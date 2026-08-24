@@ -93,9 +93,16 @@
                 </x-td>
                 <x-td class="text-center">
                     <div class="flex justify-center gap-2">
+                        
+                        {{-- TOMBOL BARU: LIHAT RIWAYAT --}}
+                        <a href="{{ route('admin.tata-gereja.pejabat.show', $p->id) }}" class="text-slate-400 hover:text-blue-600 transition" title="Lihat Riwayat Pelayanan">
+                            <i class="fas fa-folder-open"></i>
+                        </a>
+
                         <a href="{{ route('admin.tata-gereja.pejabat.edit', $p->id) }}" class="text-slate-400 hover:text-yellow-600 transition" title="Edit Data">
                             <i class="fas fa-edit"></i>
                         </a>
+                        
                         <form action="{{ route('admin.tata-gereja.pejabat.destroy', $p->id) }}" method="POST" onsubmit="return confirm('Hapus data pejabat ini?')" class="inline">
                             @csrf @method('DELETE')
                             <button type="submit" class="text-slate-400 hover:text-red-600 transition" title="Hapus">

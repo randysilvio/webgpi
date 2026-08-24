@@ -375,6 +375,24 @@
                     </button>
                 </div>
 
+                {{-- BLOK BARU: MENAMPILKAN PESAN ERROR VALIDASI (MENCEGAH SILENT ERROR) --}}
+                @if ($errors->any())
+                     <div class="mb-6 bg-red-50 border-l-4 border-red-600 p-4 rounded shadow-sm flex items-start justify-between"> 
+                        <div class="flex items-start">
+                            <i class="fas fa-exclamation-circle text-red-600 mr-3 text-lg mt-0.5"></i>
+                            <div>
+                                <p class="font-bold text-sm text-red-800 uppercase tracking-wide">Peringatan: Terdapat Kesalahan Input</p>
+                                <ul class="text-xs text-red-700 mt-1 list-disc list-inside">
+                                    @foreach ($errors->all() as $error)
+                                        <li>{{ $error }}</li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        </div>
+                        <button onclick="this.parentElement.remove()" class="text-red-400 hover:text-red-600"><i class="fas fa-times text-sm"></i></button>
+                    </div>
+                @endif
+
                 @if (session('success'))
                      <div class="mb-6 bg-white border-l-4 border-emerald-600 p-4 rounded shadow-sm flex items-center justify-between"> 
                         <div class="flex items-center">

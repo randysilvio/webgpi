@@ -91,6 +91,21 @@ class PejabatGerejawiController extends Controller
     }
 
     /**
+     * Tinjau Riwayat Pelayanan (Show) - MENAMBAHKAN FUNGSI BARU INI
+     */
+    public function show($id)
+    {
+        $pejabat = PejabatGerejawi::with('anggotaJemaat.jemaat')->findOrFail($id);
+        
+        // Tarik SELURUH riwayat pelayanan orang ini berdasarkan ID Anggota-nya
+        $riwayatPelayanan = PejabatGerejawi::where('anggota_jemaat_id', $pejabat->anggota_jemaat_id)
+                            ->orderBy('periode_mulai', 'desc') // Urutkan dari yang terbaru
+                            ->get();
+
+        return view('admin.tata_gereja.pejabat.show', compact('pejabat', 'riwayatPelayanan'));
+    }
+
+    /**
      * Form Edit (Edit)
      */
     public function edit($id)

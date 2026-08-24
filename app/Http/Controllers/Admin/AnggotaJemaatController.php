@@ -251,8 +251,17 @@ class AnggotaJemaatController extends Controller
         }
 
         try {
+            // FIX: Simpan aset ekonomi sebagai comma-separated string
             if($request->has('aset_ekonomi')) {
                 $validatedData['aset_ekonomi'] = implode(', ', $request->aset_ekonomi);
+            }
+
+            // FIX: Pastikan nama ayah/ibu yang diketik manual tersimpan jika dropdown kosong
+            if (empty($validatedData['ayah_id']) && $request->filled('nama_ayah')) {
+                $validatedData['nama_ayah'] = strtoupper($request->nama_ayah);
+            }
+            if (empty($validatedData['ibu_id']) && $request->filled('nama_ibu')) {
+                $validatedData['nama_ibu'] = strtoupper($request->nama_ibu);
             }
 
             $anggota = AnggotaJemaat::create($validatedData);
@@ -414,6 +423,14 @@ class AnggotaJemaatController extends Controller
                 $validatedData['aset_ekonomi'] = implode(', ', $request->aset_ekonomi);
             } else {
                 $validatedData['aset_ekonomi'] = null; 
+            }
+
+            // FIX: Sama seperti di store, pastikan update menangkap teks manual
+            if (empty($validatedData['ayah_id']) && $request->filled('nama_ayah')) {
+                $validatedData['nama_ayah'] = strtoupper($request->nama_ayah);
+            }
+            if (empty($validatedData['ibu_id']) && $request->filled('nama_ibu')) {
+                $validatedData['nama_ibu'] = strtoupper($request->nama_ibu);
             }
 
             $anggotaJemaat->update($validatedData);
