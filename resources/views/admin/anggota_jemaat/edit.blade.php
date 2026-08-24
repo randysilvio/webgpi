@@ -96,6 +96,17 @@
                     </select>
                 </div>
 
+                {{-- FIX: TAMBAHAN PENDIDIKAN TERAKHIR --}}
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Pendidikan Terakhir</label>
+                    <select name="pendidikan_terakhir" class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white">
+                        <option value="">-- Pilih --</option>
+                        @foreach(['Tidak/Belum Sekolah', 'SD/Sederajat', 'SMP/Sederajat', 'SMA/Sederajat', 'Diploma (D1-D3)', 'Sarjana (S1)', 'Magister (S2)', 'Doktor (S3)'] as $p)
+                            <option value="{{ $p }}" {{ old('pendidikan_terakhir', $anggotaJemaat->pendidikan_terakhir) == $p ? 'selected' : '' }}>{{ $p }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <div>
                     <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">No. Telepon / Ponsel Aktif</label>
                     <input type="text" name="telepon" value="{{ old('telepon', $anggotaJemaat->telepon) }}" class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white font-mono">
@@ -185,8 +196,8 @@
         </div>
 
         {{-- SECTION 4: ANALISIS RENSTRA --}}
-        <div class="bg-gray-100 border border-gray-300 p-5 rounded shadow-sm">
-            <h4 class="font-bold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-300 pb-2 mb-4"><i class="fas fa-chart-pie mr-2 text-gray-600"></i> IV. Analisis Kesejahteraan & Kapabilitas Digital (Renstra)</h4>
+        <div class="bg-white border border-gray-300 p-5 rounded shadow-sm border-t-4 border-t-gray-600">
+            <h4 class="font-bold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-200 pb-2 mb-4"><i class="fas fa-chart-pie mr-2 text-gray-600"></i> IV. Analisis Kesejahteraan & Kapabilitas Digital (Renstra)</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                 <div>

@@ -82,6 +82,17 @@
                     </select>
                 </div>
 
+                {{-- FIX: TAMBAHAN PENDIDIKAN TERAKHIR --}}
+                <div>
+                    <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Pendidikan Terakhir</label>
+                    <select name="pendidikan_terakhir" class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white">
+                        <option value="">-- Pilih --</option>
+                        @foreach(['Tidak/Belum Sekolah', 'SD/Sederajat', 'SMP/Sederajat', 'SMA/Sederajat', 'Diploma (D1-D3)', 'Sarjana (S1)', 'Magister (S2)', 'Doktor (S3)'] as $p)
+                            <option value="{{ $p }}" {{ old('pendidikan_terakhir') == $p ? 'selected' : '' }}>{{ $p }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
                 <div>
                     <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">No. Telepon / Ponsel Aktif</label>
                     <input type="text" name="telepon" value="{{ old('telepon') }}" class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white font-mono">

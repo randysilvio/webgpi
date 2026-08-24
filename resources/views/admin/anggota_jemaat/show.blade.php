@@ -88,7 +88,11 @@
                             <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase">Tempat Kelahiran</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->tempat_lahir ?? '-' }}</td></tr>
                             <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase">Tanggal Kelahiran</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->tanggal_lahir ? \Carbon\Carbon::parse($anggotaJemaat->tanggal_lahir)->isoFormat('D MMMM Y') : '-' }} <span class="text-[10px] text-gray-400 normal-case">({{ $anggotaJemaat->tanggal_lahir ? \Carbon\Carbon::parse($anggotaJemaat->tanggal_lahir)->age . ' Tahun' : '' }})</span></td></tr>
                             <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase">Golongan Darah</td><td class="py-2.5 font-bold text-red-600">{{ $anggotaJemaat->golongan_darah ?? '-' }}</td></tr>
-                            <tr><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase">Status Disabilitas</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->disabilitas ?? 'Tidak Ada' }}</td></tr>
+                            <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase">Status Disabilitas</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->disabilitas ?? 'Tidak Ada' }}</td></tr>
+                            
+                            {{-- FIX: TAMBAHAN PENDIDIKAN TERAKHIR --}}
+                            <tr><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase">Pendidikan Terakhir</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->pendidikan_terakhir ?? '-' }}</td></tr>
+
                         </table>
                     </div>
                     <div>
