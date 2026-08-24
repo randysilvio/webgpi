@@ -25,7 +25,7 @@ class AnggotaJemaatController extends Controller
     public function __construct()
     {
          $this->middleware(['auth']);
-         $this->middleware('can:view anggota jemaat')->only(['index', 'show', 'cetakKartuKeluarga']);
+         $this->middleware('can:view anggota jemaat')->only(['index', 'show', 'cetakKartuKeluarga', 'cetakFormulirKosong']);
          $this->middleware('can:create anggota jemaat')->only(['create', 'store']);
          $this->middleware('can:edit anggota jemaat')->only(['edit', 'update']);
          $this->middleware('can:delete anggota jemaat')->only(['destroy']);
@@ -601,5 +601,16 @@ class AnggotaJemaatController extends Controller
                   ->setPaper('a4', 'landscape'); 
 
         return $pdf->stream('KK-' . Str::slug($anggota->nama_kepala_keluarga ?? $anggota->nama_lengkap) . '.pdf');
+    }
+
+    // --- CETAK FORMULIR SENSUS KOSONG ---
+    public function cetakFormulirKosong()
+    {
+        $setting = Setting::first();
+        
+        $pdf = Pdf::loadView('admin.anggota_jemaat.formulir-sensus', compact('setting'))
+                  ->setPaper('a4', 'portrait');
+
+        return $pdf->stream('Formulir_Sensus_Jemaat_GPI.pdf');
     }
 }

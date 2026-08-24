@@ -12,6 +12,12 @@
             <p class="text-xs text-gray-600 mt-1">Pangkalan data registrasi seluruh anggota jemaat (Sidi, Baptis, dan Anak).</p>
         </div>
         <div class="flex flex-col sm:flex-row gap-2">
+            
+            {{-- TOMBOL BARU: FORMULIR KOSONG --}}
+            <a href="{{ route('admin.anggota-jemaat.formulir-kosong') }}" target="_blank" class="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded text-[10px] font-bold uppercase hover:bg-gray-100 transition flex items-center shadow-sm">
+                <i class="fas fa-file-pdf mr-2 text-red-600"></i> Unduh Blangko Sensus
+            </a>
+
             @can('import anggota jemaat')
             <a href="{{ route('admin.anggota-jemaat.import-form') }}" class="bg-white border border-gray-300 text-gray-700 px-4 py-2 rounded text-[10px] font-bold uppercase hover:bg-gray-100 transition flex items-center">
                 <i class="fas fa-file-excel mr-2 text-green-700"></i> Import Data

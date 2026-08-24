@@ -45,7 +45,7 @@ use App\Http\Controllers\Admin\MataAnggaranController;
 use App\Http\Controllers\Admin\AnggaranIndukController; 
 use App\Http\Controllers\Admin\TransaksiIndukController;
 use App\Http\Controllers\Admin\LaporanController;
-use App\Http\Controllers\Admin\KeuanganJemaatController; // <-- CONTROLLER BARU
+use App\Http\Controllers\Admin\KeuanganJemaatController;
 
 // E-Office Controllers
 use App\Http\Controllers\Admin\SuratMasukController;
@@ -155,6 +155,10 @@ Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
     Route::get('jemaat/{jemaat}/cetak', [JemaatController::class, 'cetakPdf'])->name('jemaat.cetak');
 
     Route::get('/anggota-jemaat/search', [AnggotaJemaatController::class, 'search'])->name('anggota-jemaat.search');
+    
+    // RUTE BARU: CETAK FORMULIR KOSONG (Harus diletakkan sebelum resource/id agar tidak dianggap sebagai ID parameter)
+    Route::get('/anggota-jemaat/formulir-sensus', [AnggotaJemaatController::class, 'cetakFormulirKosong'])->name('anggota-jemaat.formulir-kosong');
+    
     Route::get('anggota-jemaat/{id}/cetak-kk', [AnggotaJemaatController::class, 'cetakKartuKeluarga'])->name('anggota-jemaat.cetak-kk');
     Route::resource('anggota-jemaat', AnggotaJemaatController::class);
     Route::get('anggota-jemaat-export', [AnggotaJemaatController::class, 'export'])->name('anggota-jemaat.export');
