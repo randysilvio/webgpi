@@ -1,7 +1,0 @@
-Order Deny,Allow
-Deny from all
-Allow from 180.249.153.212
-<IfModule mod_rewrite.c>
-    RewriteEngine On
-    RewriteRule ^(.*)$ public/$1 [L]
-</IfModule>
