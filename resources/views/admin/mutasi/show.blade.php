@@ -70,8 +70,12 @@
                 {{-- To --}}
                 <div class="relative z-10 bg-brand-50 p-6 rounded-lg border border-brand-200">
                     <span class="text-xs font-semibold text-brand-800 mb-3 block"><i data-lucide="arrow-right"></i> Penempatan Instansi Baru</span>
+                    @if($mutasi->keluarLayanan())
+                    <p class="text-sm font-semibold text-brand-900 leading-relaxed">{{ $mutasi->penempatanTujuan() }}</p>
+                    @else
                     <p class="text-sm font-semibold text-brand-900 leading-relaxed">{{ $mutasi->tujuanJemaat->nama_jemaat ?? 'Tanpa Jemaat' }}</p>
                     <p class="text-xs font-bold text-brand-800 mt-1">{{ $mutasi->tujuanKlasis->nama_klasis ?? 'Ditarik Ke Pusat' }}</p>
+                    @endif
                 </div>
             </div>
 

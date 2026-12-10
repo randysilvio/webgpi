@@ -32,12 +32,19 @@
                 <div>
                     <label class="label">Kategori Pergerakan Mutasi <span class="text-red-600">*</span></label>
                     <select id="jenis_mutasi" name="jenis_mutasi" onchange="toggleTujuanFields()" required class="input w-full font-bold">
-                        <option value="Rutin">MUTASI RUTIN / PERIODIK</option>
-                        <option value="Khusus">MUTASI KHUSUS / PENEMPATAN AWAL</option>
-                        <option value="Struktural">MUTASI STRUKTURAL</option>
-                        <option value="Emeritus">EMERITUS (PENSIUN)</option>
-                        <option value="Keluar">MENGUNDURKAN DIRI / KELUAR</option>
-                        <option value="Meninggal">MENINGGAL DUNIA</option>
+                        @php
+                            $opsiMutasi = [
+                                'Rutin' => 'MUTASI RUTIN / PERIODIK',
+                                'Khusus' => 'MUTASI KHUSUS / PENEMPATAN AWAL',
+                                'Struktural' => 'MUTASI STRUKTURAL',
+                                $pegawai->statusPurnabakti() => $pegawai->jenis_pegawai === 'Pendeta' ? 'EMERITUS (PURNABAKTI)' : 'PENSIUN',
+                                'Keluar' => 'MENGUNDURKAN DIRI / KELUAR',
+                                'Meninggal' => 'MENINGGAL DUNIA',
+                            ];
+                        @endphp
+                        @foreach($opsiMutasi as $nilai => $label)
+                            <option value="{{ $nilai }}" @selected(old('jenis_mutasi') == $nilai)>{{ $label }}</option>
+                        @endforeach
                     </select>
                 </div>
                 <div>
@@ -147,7 +154,7 @@
         const selectKlasis = document.getElementById('tujuan_klasis_id');
         const selectJemaat = document.getElementById('tujuan_jemaat_id');
 
-        const jenisNonAktif = ['Emeritus', 'Keluar', 'Meninggal'];
+        const jenisNonAktif = ['Emeritus', 'Pensiun', 'Keluar', 'Meninggal'];
 
         if (jenisNonAktif.includes(jenis)) {
             panel.classList.add('opacity-50', 'pointer-events-none');

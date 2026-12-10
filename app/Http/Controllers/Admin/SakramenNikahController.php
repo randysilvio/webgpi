@@ -33,10 +33,18 @@ class SakramenNikahController extends Controller
 
     private const USIA_MINIMAL = 19;
 
+    /** Kolom anggota yang diubah saat pemberkatan nikah baru (dicatat untuk pemulihan). */
+    private const KOLOM_KELUARGA = ['status_pernikahan', 'status_dalam_keluarga', 'kode_keluarga_internal', 'nama_kepala_keluarga', 'nomor_kk'];
+
     public function index(Request $request)
     {
         $query = SakramenNikah::with(['suami.jemaat', 'istri.jemaat']);
-        Wilayah::scopeRelasi($query, 'suami');
+        // Tampil di wilayah suami MAUPUN istri (sama dengan aturan buka/ubah di ambil()).
+        if (! Wilayah::isSinode()) {
+            $query->where(fn ($q) => $q
+                ->where(fn ($s) => Wilayah::scopeRelasi($s, 'suami'))
+                ->orWhere(fn ($i) => Wilayah::scopeRelasi($i, 'istri')));
+        }
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -132,6 +140,12 @@ class SakramenNikahController extends Controller
         }
 
         DB::transaction(function () use ($data, $suami, $istri) {
+            // Jejak keadaan sebelum menikah, untuk dipulihkan bila akta dibatalkan karena salah input.
+            $keadaanSebelum = [
+                'suami' => $suami->only(self::KOLOM_KELUARGA),
+                'istri' => $istri->only(self::KOLOM_KELUARGA),
+            ];
+
             $kodeKeluargaBaru = $data['no_kk_baru'] ?? null;
             $kodeKeluargaBaru = $kodeKeluargaBaru ?: 'KK-'.now()->format('Ymd').'-'.strtoupper(Str::random(4));
 
@@ -159,6 +173,7 @@ class SakramenNikahController extends Controller
                 'tempat_nikah'    => $data['tempat_nikah'],
                 'pendeta_pelayan' => $data['pendeta_pelayan'],
                 'sumber'          => 'baru',
+                'keadaan_sebelum' => $keadaanSebelum,
             ]);
         });
 
@@ -178,6 +193,14 @@ class SakramenNikahController extends Controller
         $nikah = $this->ambil($id);
 
         $data = $request->validate($this->aturan($nikah->data_lama, $nikah->id));
+
+        // Tanggal yang dikoreksi tetap harus memenuhi usia minimal kedua mempelai.
+        foreach (['suami' => 'Suami', 'istri' => 'Istri'] as $pihak => $label) {
+            $orang = $nikah->{$pihak};
+            if ($orang?->tanggal_lahir && Carbon::parse($orang->tanggal_lahir)->diffInYears(Carbon::parse($data['tanggal_nikah'])) < self::USIA_MINIMAL) {
+                return back()->withInput()->withErrors(['tanggal_nikah' => "{$label} ({$orang->nama_lengkap}) belum berusia ".self::USIA_MINIMAL.' tahun pada tanggal tersebut.']);
+            }
+        }
 
         $nikah->update($data);
 
@@ -199,16 +222,29 @@ class SakramenNikahController extends Controller
             return redirect()->route('admin.sakramen.nikah.index')->with('success', 'Catatan data lama pernikahan dihapus. Status pernikahan kedua pihak tidak diubah.');
         }
 
-        DB::transaction(function () use ($nikah) {
-            foreach ([$nikah->suami, $nikah->istri] as $pihak) {
-                if ($pihak && in_array($pihak->status_pernikahan, ['Menikah', 'Kawin'], true)) {
+        $sebelum = $nikah->keadaan_sebelum;
+
+        DB::transaction(function () use ($nikah, $sebelum) {
+            foreach (['suami', 'istri'] as $peran) {
+                $pihak = $nikah->{$peran};
+                if (! $pihak) {
+                    continue;
+                }
+                if (! empty($sebelum[$peran])) {
+                    // Kembalikan status & susunan keluarga persis seperti sebelum pemberkatan.
+                    $pihak->update(array_intersect_key($sebelum[$peran], array_flip(self::KOLOM_KELUARGA)));
+                } elseif (in_array($pihak->status_pernikahan, ['Menikah', 'Kawin'], true)) {
                     $pihak->update(['status_pernikahan' => 'Belum Menikah']);
                 }
             }
             $nikah->delete();
         });
 
-        return redirect()->route('admin.sakramen.nikah.index')->with('success', 'Akta pernikahan dihapus. Status pernikahan kedua pihak dikembalikan ke "Belum Menikah"; periksa kembali susunan keluarganya.');
+        $pesan = $sebelum
+            ? 'Akta pernikahan dihapus. Status pernikahan dan susunan keluarga kedua pihak dikembalikan seperti sebelum pemberkatan.'
+            : 'Akta pernikahan dihapus. Status pernikahan kedua pihak dikembalikan ke "Belum Menikah"; periksa kembali susunan keluarganya.';
+
+        return redirect()->route('admin.sakramen.nikah.index')->with('success', $pesan);
     }
 
     public function cetakSurat($id)

@@ -45,7 +45,7 @@
                     <label class="label">NIP / NIPG <span class="text-red-600">*</span></label>
                     <input type="text" name="nipg" value="{{ old('nipg') }}" required 
                         class="input w-full" placeholder="Nomor Induk Pegawai Gereja">
-                    <p class="text-xs text-slate-500 mt-1">NIPG akan menjadi Password Default (Awal) saat Login.</p>
+                    <p class="text-xs text-slate-500 mt-1">Maksimal 20 karakter. Kata sandi awal dibuat acak dan ditampilkan sekali setelah disimpan.</p>
                     @error('nipg') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
@@ -68,12 +68,13 @@
                     @error('tanggal_lahir') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label class="label">Jenis Kelamin</label>
-                    <select name="jenis_kelamin" class="input w-full">
-                        <option value="">- Pilih Gender -</option>
+                    <label class="label">Jenis Kelamin <span class="text-red-600">*</span></label>
+                    <select name="jenis_kelamin" class="input w-full" required>
+                        <option value="">- Pilih -</option>
                         <option value="L" {{ old('jenis_kelamin') == 'L' ? 'selected' : '' }}>Laki-laki</option>
                         <option value="P" {{ old('jenis_kelamin') == 'P' ? 'selected' : '' }}>Perempuan</option>
                     </select>
+                    @error('jenis_kelamin') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
             </div>
             
@@ -104,55 +105,7 @@
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
             <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">II. Penugasan & Kedinasan</h4>
             
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div>
-                    <label class="label">Jenis Pegawai <span class="text-red-600">*</span></label>
-                    <select id="jenis_pegawai" name="jenis_pegawai" onchange="togglePendetaFields()" class="input w-full" required>
-                        <option value="">- Klasifikasi Pegawai -</option>
-                        <option value="Pendeta" {{ old('jenis_pegawai') == 'Pendeta' ? 'selected' : '' }}>Pelayan Firman (Pendeta)</option>
-                        <option value="Pengajar" {{ old('jenis_pegawai') == 'Pengajar' ? 'selected' : '' }}>Guru Agama / Pengajar</option>
-                        <option value="Pegawai Kantor" {{ old('jenis_pegawai') == 'Pegawai Kantor' ? 'selected' : '' }}>Pegawai Kantor Sinode</option>
-                        <option value="Staff Khusus" {{ old('jenis_pegawai') == 'Staff Khusus' ? 'selected' : '' }}>Staff Khusus / Honorer</option>
-                    </select>
-                    @error('jenis_pegawai') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
-                </div>
-                <div>
-                    <label class="label">Status Kepegawaian <span class="text-red-600">*</span></label>
-                    <select name="status_kepegawaian" class="input w-full" required>
-                        <option value="Organik" {{ old('status_kepegawaian') == 'Organik' ? 'selected' : '' }}>Organik / Tetap</option>
-                        <option value="Kontrak" {{ old('status_kepegawaian') == 'Kontrak' ? 'selected' : '' }}>Kontrak / Honorer</option>
-                        <option value="Titipan" {{ old('status_kepegawaian') == 'Titipan' ? 'selected' : '' }}>Titipan (Instansi Lain)</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="label">Status Aktif Kedinasan <span class="text-red-600">*</span></label>
-                    <select name="status_aktif" class="input w-full" required>
-                        <option value="Aktif" {{ old('status_aktif') == 'Aktif' ? 'selected' : '' }}>Berstatus Aktif</option>
-                        <option value="Tugas Belajar" {{ old('status_aktif') == 'Tugas Belajar' ? 'selected' : '' }}>Tugas Belajar</option>
-                        <option value="Emeritus" {{ old('status_aktif') == 'Emeritus' ? 'selected' : '' }}>Pensiun (Emeritus)</option>
-                        <option value="Cuti" {{ old('status_aktif') == 'Cuti' ? 'selected' : '' }}>Cuti Diluar Tanggungan</option>
-                        <option value="Diberhentikan" {{ old('status_aktif') == 'Diberhentikan' ? 'selected' : '' }}>Diberhentikan</option>
-                    </select>
-                </div>
-            </div>
-
-            <div id="field_pendeta" class="mt-6 p-4 bg-slate-50 border border-slate-200 rounded-lg hidden">
-                <h5 class="text-xs font-bold text-slate-700 mb-4">Khusus Pendeta (Tahbisan)</h5>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <label class="label">Tanggal Tahbisan <span class="text-red-600">*</span></label>
-                        <input type="date" name="tanggal_tahbisan" value="{{ old('tanggal_tahbisan') }}" 
-                            class="input w-full">
-                        @error('tanggal_tahbisan') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
-                    </div>
-                    <div>
-                        <label class="label">Tempat Lokasi Tahbisan <span class="text-red-600">*</span></label>
-                        <input type="text" name="tempat_tahbisan" value="{{ old('tempat_tahbisan') }}" placeholder="Contoh: Jemaat GKI Siloam..."
-                            class="input w-full">
-                        @error('tempat_tahbisan') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
-                    </div>
-                </div>
-            </div>
+            @include('admin.pegawai._klasifikasi')
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 border-t border-slate-200 pt-4">
                 <div>
@@ -172,6 +125,8 @@
                 </div>
             </div>
         </div>
+
+        @include('admin.pegawai._administrasi')
 
         {{-- PANEL III: KONTAK & MEDIA --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">

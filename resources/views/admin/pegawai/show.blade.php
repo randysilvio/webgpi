@@ -18,7 +18,7 @@
         </div>
         <div class="flex-grow text-center md:text-left">
             <h1 class="text-2xl font-semibold text-slate-900">{{ $pegawai->gelar_depan }} {{ $pegawai->nama_lengkap }} {{ $pegawai->gelar_belakang }}</h1>
-            <p class="text-xs font-mono font-bold text-slate-600 mt-1">NIPG / NIP: {{ $pegawai->nipg ?? $pegawai->nip ?? '-' }}</p>
+            <p class="text-xs font-mono font-bold text-slate-600 mt-1">NIPG: {{ $pegawai->nipg ?? '-' }}</p>
             
             <div class="flex flex-wrap justify-center md:justify-start gap-2 mt-4">
                 <span class="px-3 py-1 bg-brand-800 text-white rounded-lg text-xs font-bold">{{ $pegawai->jenis_pegawai }}</span>
@@ -90,7 +90,20 @@
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Ponsel / WhatsApp</td><td class="py-2 font-mono text-xs">{{ $pegawai->no_hp ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Surat Elektronik</td><td class="py-2">{{ $pegawai->email ?? '-' }}</td></tr>
                             @if($pegawai->jenis_pegawai == 'Pendeta')
-                            <tr><td class="py-2 font-bold w-1/3 text-xs text-brand-800">Tanggal Tahbisan</td><td class="py-2 font-bold">{{ $pegawai->tanggal_tahbisan ? \Carbon\Carbon::parse($pegawai->tanggal_tahbisan)->format('d F Y') : '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs text-brand-800">Tahbisan</td><td class="py-2 font-bold">{{ $pegawai->tanggal_tahbisan ? \Carbon\Carbon::parse($pegawai->tanggal_tahbisan)->format('d F Y') : '-' }}{{ $pegawai->tempat_tahbisan ? ', '.$pegawai->tempat_tahbisan : '' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">No. SK Kependetaan</td><td class="py-2 font-mono text-xs">{{ $pegawai->nomor_sk_kependetaan ?? '-' }}</td></tr>
+                            <tr><td class="py-2 font-bold w-1/3 text-xs">Pendidikan Teologi</td><td class="py-2">{{ $pegawai->pendidikan_teologi_terakhir ?? '-' }}{{ $pegawai->institusi_pendidikan_teologi ? ' — '.$pegawai->institusi_pendidikan_teologi : '' }}</td></tr>
+                            @endif
+                        </table>
+                    </div>
+                    <div class="md:col-span-2">
+                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Administrasi Kepegawaian</h4>
+                        <table class="w-full text-sm text-slate-700">
+                            <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/4 text-xs">Status Kepegawaian</td><td class="py-2">{{ $pegawai->status_kepegawaian ?? '-' }}</td><td class="py-2 font-bold w-1/4 text-xs">Golongan / Jabatan</td><td class="py-2">{{ $pegawai->golongan_terakhir ?? '-' }} / {{ $pegawai->jabatan_terakhir ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2 font-bold text-xs">TMT Pegawai</td><td class="py-2">{{ $pegawai->tmt_pegawai?->format('d M Y') ?? '-' }}</td><td class="py-2 font-bold text-xs">Estimasi Pensiun</td><td class="py-2">{{ $pegawai->tanggal_pensiun?->format('d M Y') ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2 font-bold text-xs">NPWP</td><td class="py-2 font-mono text-xs">{{ $pegawai->npwp ?? '-' }}</td><td class="py-2 font-bold text-xs">BPJS Kes. / TK</td><td class="py-2 font-mono text-xs">{{ $pegawai->no_bpjs_kesehatan ?? '-' }} / {{ $pegawai->no_bpjs_ketenagakerjaan ?? '-' }}</td></tr>
+                            @if($pegawai->catatan_khusus)
+                            <tr><td class="py-2 font-bold text-xs align-top">Catatan Khusus</td><td class="py-2 whitespace-pre-line" colspan="3">{{ $pegawai->catatan_khusus }}</td></tr>
                             @endif
                         </table>
                     </div>
@@ -101,9 +114,7 @@
             <div x-show="activeTab === 'sk'" x-cloak>
                 <div class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4">
                     <h4 class="text-sm font-semibold text-slate-800">Kepangkatan & Jabatan</h4>
-                    @if($bisaKelola)
                     @if($bisaKelola)<button onclick="toggleModal('modalSK')" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition"><i data-lucide="plus"></i> Tambah SK</button>@endif
-                    @endif
                 </div>
                 <div class="border-l-2 border-slate-200 pl-6 space-y-6">
                     @forelse($pegawai->riwayatSk ?? [] as $sk)
@@ -114,7 +125,8 @@
                             <div>
                                 <div class="mb-1 text-xs font-bold text-slate-400">TMT: {{ \Carbon\Carbon::parse($sk->tmt_sk)->format('d M Y') }}</div>
                                 <h3 class="text-sm font-semibold text-slate-800">{{ $sk->jenis_sk }}</h3>
-                                <p class="text-xs font-mono text-slate-500 mt-1">No Register SK: {{ $sk->nomor_sk }}</p>
+                                <p class="text-xs font-mono text-slate-500 mt-1">No Register SK: {{ $sk->nomor_sk }}{{ $sk->tanggal_sk ? ' · tgl '.$sk->tanggal_sk->format('d/m/Y') : '' }}</p>
+                                @if($sk->file_sk)<a href="{{ \Illuminate\Support\Facades\Storage::url($sk->file_sk) }}" target="_blank" class="text-xs text-brand-700 hover:underline">Lihat berkas SK</a>@endif
                             </div>
                             @if($bisaKelola)
                             <form action="{{ route('admin.kepegawaian.sk.destroy', $sk->id) }}" method="POST" onsubmit="return confirm('Hapus riwayat SK ini?');">
@@ -153,10 +165,13 @@
                             </tr>
                         </thead>
                         <tbody class="text-sm divide-y divide-slate-200">
-                            @forelse($pegawai->riwayatPendidikan ?? [] as $pend)
+                            @forelse($pegawai->pendidikan as $pend)
                             <tr class="hover:bg-slate-50">
-                                <td class="px-4 py-3 font-bold text-slate-800">{{ $pend->tingkat }}</td>
-                                <td class="px-4 py-3 text-slate-700 font-bold text-xs">{{ $pend->nama_institusi }}</td>
+                                <td class="px-4 py-3 font-bold text-slate-800">{{ $pend->jenjang }}</td>
+                                <td class="px-4 py-3 text-slate-700 font-bold text-xs">
+                                    {{ $pend->nama_institusi }}{{ $pend->gelar_akademis ? ' ('.$pend->gelar_akademis.')' : '' }}
+                                    @if($pend->file_ijazah)<a href="{{ \Illuminate\Support\Facades\Storage::url($pend->file_ijazah) }}" target="_blank" class="block font-normal text-brand-700 hover:underline">Lihat ijazah</a>@endif
+                                </td>
                                 <td class="px-4 py-3 text-slate-600">{{ $pend->jurusan ?? '-' }}</td>
                                 <td class="px-4 py-3 text-center font-mono font-bold">{{ $pend->tahun_lulus }}</td>
                                 <td class="px-4 py-3 text-center">
@@ -185,7 +200,7 @@
                         <thead>
                             <tr class="bg-slate-100 border-b border-slate-200 text-xs text-slate-700 font-bold">
                                 <th class="px-4 py-3">Nama Anggota Keluarga</th>
-                                <th class="px-4 py-3">Status Sipil</th>
+                                <th class="px-4 py-3">Hubungan</th>
                                 <th class="px-4 py-3">Tempat, Tgl Lahir</th>
                                 <th class="px-4 py-3">Pekerjaan</th>
                                 <th class="px-4 py-3 text-center">Aksi</th>
@@ -218,6 +233,22 @@
                         </tbody>
                     </table>
                 </div>
+
+                {{-- Data keluarga di sini (tanggungan kepegawaian) terpisah dari keanggotaan jemaat. --}}
+                @if($keluargaJemaat->isNotEmpty())
+                <div class="mt-6 bg-slate-50 border border-slate-200 rounded-lg p-4">
+                    <p class="text-xs font-bold text-slate-700">Tercatat sebagai "Keluarga Pendeta" di data Anggota Jemaat</p>
+                    <p class="text-xs text-slate-500 mt-1">Daftar ini dikelola di modul Anggota Jemaat dan ikut pindah saat mutasi. Pastikan sesuai dengan tabel tanggungan di atas.</p>
+                    <ul class="mt-3 space-y-1 text-xs">
+                        @foreach($keluargaJemaat as $aj)
+                            <li class="flex justify-between gap-2">
+                                <span class="font-bold text-slate-800">{{ $aj->nama_lengkap }}</span>
+                                <span class="text-slate-500">{{ $aj->jemaat->nama_jemaat ?? '-' }} · {{ $aj->status_keanggotaan }}</span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+                @endif
             </div>
 
             {{-- TAB 5: MUTASI --}}
@@ -232,13 +263,13 @@
                     @forelse($pegawai->mutasiHistory ?? [] as $mutasi)
                     <div class="relative group">
                         <div class="absolute -left-[33px] top-1 h-4 w-4 rounded-full bg-yellow-600 border-4 border-white"></div>
-                        <div class="mb-1 text-xs font-bold text-slate-400">TMT: {{ \Carbon\Carbon::parse($mutasi->tanggal_efektif)->format('d M Y') }}</div>
-                        <h3 class="text-sm font-semibold text-slate-800">Mutasi Ke: {{ $mutasi->tujuan_instansi }}</h3>
+                        <div class="mb-1 text-xs font-bold text-slate-400">TMT: {{ ($mutasi->tanggal_efektif ?? $mutasi->tanggal_sk)?->format('d M Y') ?? '-' }}</div>
+                        <h3 class="text-sm font-semibold text-slate-800">{{ $mutasi->jenis_mutasi }} — Ke: {{ $mutasi->penempatanTujuan() }}</h3>
                         <p class="text-xs font-mono text-slate-500 mt-1">No SK: {{ $mutasi->nomor_sk }}</p>
-                        
+
                         <div class="mt-3 text-xs bg-yellow-50 p-4 rounded-lg border border-yellow-200 flex flex-col md:flex-row gap-6">
-                            <div><span class="block text-xs font-bold text-yellow-700 mb-1">Dari Instansi Asal</span> <span class="font-bold text-slate-900">{{ $mutasi->asal_instansi ?? '-' }}</span></div>
-                            <div><span class="block text-xs font-bold text-yellow-700 mb-1">Ditetapkan Tanggal</span> <span class="font-bold text-slate-900">{{ \Carbon\Carbon::parse($mutasi->tanggal_sk)->format('d/m/Y') }}</span></div>
+                            <div><span class="block text-xs font-bold text-yellow-700 mb-1">Dari Penempatan Asal</span> <span class="font-bold text-slate-900">{{ $mutasi->penempatanAsal() }}</span></div>
+                            <div><span class="block text-xs font-bold text-yellow-700 mb-1">Ditetapkan Tanggal</span> <span class="font-bold text-slate-900">{{ $mutasi->tanggal_sk?->format('d/m/Y') ?? '-' }}</span></div>
                         </div>
                     </div>
                     @empty
@@ -258,32 +289,45 @@
             <h3 class="text-xs font-semibold text-slate-800">Catat Riwayat SK</h3>
             <button type="button" onclick="toggleModal('modalSK')" class="text-slate-400 hover:text-red-600"><i data-lucide="x"></i></button>
         </div>
-        <form action="{{ route('admin.kepegawaian.sk.store') }}" method="POST">
+        <form action="{{ route('admin.kepegawaian.sk.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="pegawai_id" value="{{ $pegawai->id }}">
             <div class="p-6 space-y-4">
                 <div>
                     <label class="label">Jenis SK <span class="text-red-600">*</span></label>
-                    <input type="text" name="jenis_sk" required placeholder="Cth: SK Berkala / SK Jabatan" class="input w-full">
+                    <input type="text" name="jenis_sk" value="{{ old('jenis_sk') }}" required placeholder="Cth: SK Berkala / SK Jabatan" class="input w-full">
                 </div>
                 <div>
                     <label class="label">Nomor Registrasi SK <span class="text-red-600">*</span></label>
-                    <input type="text" name="nomor_sk" required class="input w-full font-mono">
+                    <input type="text" name="nomor_sk" value="{{ old('nomor_sk') }}" required class="input w-full font-mono">
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
+                        <label class="label">Tanggal SK <span class="text-red-600">*</span></label>
+                        <input type="date" name="tanggal_sk" value="{{ old('tanggal_sk') }}" required class="input w-full">
+                    </div>
+                    <div>
                         <label class="label">TMT SK <span class="text-red-600">*</span></label>
-                        <input type="date" name="tmt_sk" required class="input w-full">
+                        <input type="date" name="tmt_sk" value="{{ old('tmt_sk') }}" required class="input w-full">
                     </div>
                     <div>
                         <label class="label">Golongan Ruang</label>
-                        <input type="text" name="golongan_baru" placeholder="Cth: III/a" class="input w-full">
+                        <input type="text" name="golongan_baru" value="{{ old('golongan_baru') }}" placeholder="Cth: III/a" class="input w-full">
+                    </div>
+                    <div>
+                        <label class="label">Jabatan Baru</label>
+                        <input type="text" name="jabatan_baru" value="{{ old('jabatan_baru') }}" class="input w-full">
                     </div>
                 </div>
                 <div>
-                    <label class="label">Jabatan Baru (Ditetapkan Sebagai)</label>
-                    <input type="text" name="jabatan_baru" class="input w-full">
+                    <label class="label">Pejabat Penanda Tangan</label>
+                    <input type="text" name="pejabat_penanda_tangan" value="{{ old('pejabat_penanda_tangan') }}" class="input w-full">
                 </div>
+                <div>
+                    <label class="label">Berkas SK (PDF/JPG, maks. 2MB)</label>
+                    <input type="file" name="file_sk" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-xs">
+                </div>
+                <p class="text-xs text-slate-500">Golongan & jabatan dari SK dengan TMT terbaru otomatis menjadi golongan/jabatan terakhir pegawai.</p>
             </div>
             <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-end gap-3">
                 <button type="button" onclick="toggleModal('modalSK')" class="bg-white border border-slate-200/80 text-slate-700 px-4 py-2 rounded-2xl text-xs font-bold shadow-halus">Batal</button>
@@ -300,14 +344,14 @@
             <h3 class="text-xs font-semibold text-slate-800">Tambah Studi Akademik</h3>
             <button type="button" onclick="toggleModal('modalPendidikan')" class="text-slate-400 hover:text-red-600"><i data-lucide="x"></i></button>
         </div>
-        <form action="{{ route('admin.kepegawaian.pendidikan.store') }}" method="POST">
+        <form action="{{ route('admin.kepegawaian.pendidikan.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="pegawai_id" value="{{ $pegawai->id }}">
             <div class="p-6 space-y-4">
                 <div class="grid grid-cols-2 gap-4">
                     <div>
                         <label class="label">Jenjang/Tingkat <span class="text-red-600">*</span></label>
-                        <select name="tingkat" required class="input w-full">
+                        <select name="jenjang" required class="input w-full">
                             <option value="SD">SD</option><option value="SMP">SMP</option><option value="SMA">SMA/SMK</option>
                             <option value="D3">Diploma III (D3)</option><option value="S1">Strata I (S1)</option><option value="S2">Strata II (S2)</option><option value="S3">Strata III (S3)</option>
                         </select>
@@ -321,9 +365,23 @@
                     <label class="label">Nama Universitas / Institusi <span class="text-red-600">*</span></label>
                     <input type="text" name="nama_institusi" required class="input w-full">
                 </div>
-                <div>
-                    <label class="label">Fakultas / Jurusan</label>
-                    <input type="text" name="jurusan" class="input w-full">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="label">Fakultas / Jurusan</label>
+                        <input type="text" name="jurusan" class="input w-full">
+                    </div>
+                    <div>
+                        <label class="label">Gelar Akademis</label>
+                        <input type="text" name="gelar_akademis" placeholder="Cth: S.Th" class="input w-full">
+                    </div>
+                    <div>
+                        <label class="label">Nomor Ijazah</label>
+                        <input type="text" name="nomor_ijazah" class="input w-full font-mono">
+                    </div>
+                    <div>
+                        <label class="label">Berkas Ijazah</label>
+                        <input type="file" name="file_ijazah" accept=".pdf,.jpg,.jpeg,.png" class="w-full text-xs">
+                    </div>
                 </div>
             </div>
             <div class="bg-slate-50 border-t border-slate-200 px-6 py-4 flex justify-end gap-3">
@@ -351,7 +409,7 @@
                 </div>
                 <div class="grid grid-cols-2 gap-4">
                     <div>
-                        <label class="label">Hubungan Sipil <span class="text-red-600">*</span></label>
+                        <label class="label">Hubungan <span class="text-red-600">*</span></label>
                         <select name="hubungan" required class="input w-full">
                             <option value="Suami">Suami</option><option value="Istri">Istri</option><option value="Anak">Anak</option><option value="Lainnya">Lainnya</option>
                         </select>

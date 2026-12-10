@@ -28,10 +28,16 @@ class PersidanganController extends Controller
             $query->where('judul_sidang', 'like', '%'.$request->search.'%');
         }
 
-        $sidangs = $query->latest('tanggal_sidang')->paginate(15)->withQueryString();
+        $sidangs = $query->with(['klasis:id,nama_klasis', 'jemaat:id,nama_jemaat'])
+            ->latest('tanggal_sidang')->paginate(15)->withQueryString();
         $tingkatPilihan = $this->tingkatYangBoleh();
 
-        return view('admin.tata_gereja.sidang.index', compact('sidangs', 'tingkatPilihan'));
+        // Pengguna sinode memilih klasis/jemaat pemilik risalah tingkat Klasis/Jemaat.
+        $pilihWilayah = Wilayah::level() === 'sinode';
+        $daftarKlasis = $pilihWilayah ? Wilayah::daftarKlasis() : collect();
+        $daftarJemaat = $pilihWilayah ? Wilayah::daftarJemaat() : collect();
+
+        return view('admin.tata_gereja.sidang.index', compact('sidangs', 'tingkatPilihan', 'pilihWilayah', 'daftarKlasis', 'daftarJemaat'));
     }
 
     public function store(Request $request)
@@ -44,9 +50,25 @@ class PersidanganController extends Controller
             'tingkat_sidang'      => 'required|in:'.implode(',', $boleh),
             'ringkasan_keputusan' => 'nullable|string',
             'file_risalah'        => 'nullable|file|mimes:pdf|max:10240',
+            'klasis_id'           => 'nullable|exists:klasis,id',
+            'jemaat_id'           => 'nullable|exists:jemaat,id',
         ]);
 
-        $wilayah = Wilayah::wilayahPencatat();
+        if (Wilayah::level() === 'sinode') {
+            // Sinode mengarsipkan atas nama klasis/jemaat yang dipilih.
+            if ($data['tingkat_sidang'] === 'Klasis' && empty($data['klasis_id'])) {
+                return back()->withInput()->withErrors(['klasis_id' => 'Pilih klasis pemilik risalah sidang klasis.']);
+            }
+            if ($data['tingkat_sidang'] === 'Jemaat') {
+                if (empty($data['jemaat_id'])) {
+                    return back()->withInput()->withErrors(['jemaat_id' => 'Pilih jemaat pemilik risalah sidang jemaat.']);
+                }
+                $data['klasis_id'] = Wilayah::klasisDariJemaat((int) $data['jemaat_id']);
+            }
+            $wilayah = ['klasis_id' => $data['klasis_id'] ?? null, 'jemaat_id' => $data['jemaat_id'] ?? null];
+        } else {
+            $wilayah = Wilayah::wilayahPencatat();
+        }
         $data['klasis_id'] = $data['tingkat_sidang'] === 'Sinode' ? null : $wilayah['klasis_id'];
         $data['jemaat_id'] = $data['tingkat_sidang'] === 'Jemaat' ? $wilayah['jemaat_id'] : null;
 

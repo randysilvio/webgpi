@@ -38,19 +38,42 @@
                     {{-- Tingkat --}}
                     <div>
                         <label class="label">Tingkat Persidangan <span class="text-red-500">*</span></label>
-                        <select name="tingkat_sidang" class="input w-full">
+                        <select name="tingkat_sidang" id="tingkat_sidang" class="input w-full" onchange="aturWilayahSidang()">
                             @foreach($tingkatPilihan as $t)
                                 <option value="{{ $t }}" @selected(old('tingkat_sidang') == $t)>{{ $t }}</option>
                             @endforeach
                         </select>
                     </div>
 
+                    @if($pilihWilayah)
+                    <div id="pilih_klasis_sidang">
+                        <label class="label">Klasis Pemilik Risalah <span class="text-red-500">*</span></label>
+                        <select name="klasis_id" class="input w-full">
+                            <option value="">- Pilih Klasis -</option>
+                            @foreach($daftarKlasis as $k)
+                                <option value="{{ $k->id }}" @selected(old('klasis_id') == $k->id)>{{ $k->nama_klasis }}</option>
+                            @endforeach
+                        </select>
+                        @error('klasis_id') <span class="text-xs text-red-500">{{ $message }}</span> @enderror
+                    </div>
+                    <div id="pilih_jemaat_sidang">
+                        <label class="label">Jemaat Pemilik Risalah <span class="text-red-500">*</span></label>
+                        <select name="jemaat_id" class="input w-full">
+                            <option value="">- Pilih Jemaat -</option>
+                            @foreach($daftarJemaat as $j)
+                                <option value="{{ $j->id }}" @selected(old('jemaat_id') == $j->id)>{{ $j->nama_jemaat }}</option>
+                            @endforeach
+                        </select>
+                        @error('jemaat_id') <span class="text-xs text-red-500">{{ $message }}</span> @enderror
+                    </div>
+                    @endif
+
                     {{-- File Upload --}}
                     <div class="md:col-span-2">
                         <label class="label">File Dokumen Keputusan (PDF)</label>
-                        <input type="file" name="file_risalah" accept=".pdf" 
+                        <input type="file" name="file_risalah" accept=".pdf"
                             class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-slate-100 file:text-slate-700 hover:file:bg-slate-200">
-                        <p class="text-xs text-slate-400 mt-1">* Maksimal ukuran file 5MB.</p>
+                        <p class="text-xs text-slate-400 mt-1">* Maksimal ukuran file 10MB.</p>
                         @error('file_risalah') <span class="text-xs text-red-500">{{ $message }}</span> @enderror
                     </div>
 
@@ -112,6 +135,9 @@
                         <span class="px-2.5 py-1 border rounded-lg text-xs font-bold {{ $badgeColor }}">
                             {{ $s->tingkat_sidang }}
                         </span>
+                        @if($s->tingkat_sidang !== 'Sinode')
+                            <span class="block text-xs text-slate-500 mt-1">{{ $s->jemaat->nama_jemaat ?? $s->klasis->nama_klasis ?? 'Wilayah belum tercatat' }}</span>
+                        @endif
                     </td>
                     <td class="px-6 py-4 text-center align-top">
                         @if($s->file_risalah)
@@ -162,4 +188,18 @@
         @endif
     </div>
 </div>
+
+@if($pilihWilayah)
+@push('scripts')
+<script>
+    // Tampilkan pilihan klasis/jemaat sesuai tingkat sidang yang dipilih.
+    function aturWilayahSidang() {
+        const tingkat = document.getElementById('tingkat_sidang').value;
+        document.getElementById('pilih_klasis_sidang').classList.toggle('hidden', tingkat !== 'Klasis');
+        document.getElementById('pilih_jemaat_sidang').classList.toggle('hidden', tingkat !== 'Jemaat');
+    }
+    document.addEventListener('DOMContentLoaded', aturWilayahSidang);
+</script>
+@endpush
+@endif
 @endsection
