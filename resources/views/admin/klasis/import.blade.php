@@ -15,16 +15,6 @@
         </div>
 
         <div class="p-6 md:p-8">
-            {{-- Alert Kegagalan --}}
-            @if(session('error'))
-                <div class="mb-6 bg-red-50 border-red-700 p-4 text-xs text-red-800 rounded-lg shadow-sm flex items-start">
-                    <i data-lucide="triangle-alert" class="mt-0.5 mr-3 text-red-600"></i>
-                    <div>
-                        <p class="font-semibold mb-1">Gagal Memproses Dokumen</p>
-                        <p>{{ session('error') }}</p>
-                    </div>
-                </div>
-            @endif
 
             <form action="{{ route('admin.klasis.import') }}" method="POST" enctype="multipart/form-data">
                 @csrf
