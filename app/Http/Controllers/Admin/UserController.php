@@ -54,6 +54,8 @@ class UserController extends Controller
 
     public function store(Request $request)
     {
+        $this->rapikanWilayah($request);
+
         $validatedData = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:'.User::class],
@@ -88,7 +90,7 @@ class UserController extends Controller
 
         } catch (\Exception $e) {
              Log::error('Gagal buat user: ' . $e->getMessage());
-             return back()->with('error', 'Gagal: ' . $e->getMessage())->withInput();
+             return back()->with('error', 'Gagal membuat pengguna. Silakan periksa isian lalu coba lagi.')->withInput();
         }
     }
 
@@ -122,13 +124,15 @@ class UserController extends Controller
     public function update(Request $request, $id)
     {
         $user = User::findOrFail($id);
+        $this->rapikanWilayah($request);
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email,'.$id],
             'roles' => ['required', 'array'],
+            'roles.*' => ['string', Rule::exists('roles', 'name')],
             'password' => ['nullable', 'confirmed', Rules\Password::defaults()],
-            'pegawai_id' => ['nullable', 'exists:pegawai,id'], 
+            'pegawai_id' => ['nullable', 'exists:pegawai,id', Rule::unique('users', 'pegawai_id')->ignore($user->id)],
             'klasis_id' => ['nullable', 'exists:klasis,id'],
             'jemaat_id' => ['nullable', 'exists:jemaat,id'],
             'jenis_wadah_id' => ['nullable', 'exists:jenis_wadah_kategorial,id'],
@@ -148,20 +152,38 @@ class UserController extends Controller
                 $data['password'] = Hash::make($request->password);
             }
 
+            $rolesBaru = $request->roles;
+            if ($user->hasRole('Super Admin') && ! in_array('Super Admin', $rolesBaru, true)) {
+                if ((int) $user->id === (int) Auth::id()) {
+                    return back()->with('error', 'Anda tidak dapat mencabut peran Super Admin dari akun Anda sendiri.')->withInput();
+                }
+                if (User::role('Super Admin')->count() <= 1) {
+                    return back()->with('error', 'Harus ada minimal satu Super Admin di sistem.')->withInput();
+                }
+            }
+
             $user->update($data);
-            $user->syncRoles($request->roles);
+            $user->syncRoles($rolesBaru);
             
             return redirect()->route('admin.users.index')->with('success', 'User berhasil diperbarui.');
 
         } catch (\Exception $e) {
-             return back()->with('error', 'Gagal update: ' . $e->getMessage())->withInput();
+             Log::error('Gagal update user: ' . $e->getMessage());
+             return back()->with('error', 'Gagal memperbarui pengguna. Silakan coba lagi.')->withInput();
         }
     }
 
     public function destroy($id)
     {
         if ($id == 1) return back()->with('error', 'Super Admin Utama tidak bisa dihapus.');
-        User::destroy($id);
+        if ((int) $id === (int) Auth::id()) {
+            return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
+        }
+        $user = User::findOrFail($id);
+        if ($user->hasRole('Super Admin') && User::role('Super Admin')->count() <= 1) {
+            return back()->with('error', 'Harus ada minimal satu Super Admin di sistem.');
+        }
+        $user->delete();
         return redirect()->route('admin.users.index')->with('success', 'User dihapus.');
     }
 
@@ -180,8 +202,10 @@ class UserController extends Controller
         // Simpan ID asli (Super Admin) ke dalam session
         session()->put('impersonate_by', Auth::id());
 
-        // Login paksa sebagai target
+        // Login paksa sebagai target (ID sesi diganti untuk mencegah session fixation)
         Auth::loginUsingId($id);
+        session()->regenerate();
+        \App\Support\Wilayah::reset();
 
         return redirect()->route('admin.dashboard')->with('success', 'Mode Menyamar Aktif: Anda sekarang beroperasi sebagai ' . $targetUser->name);
     }
@@ -197,10 +221,23 @@ class UserController extends Controller
             
             // Login kembali sebagai Super Admin
             Auth::loginUsingId($originalUserId);
+            session()->regenerate();
+            \App\Support\Wilayah::reset();
             
             return redirect()->route('admin.users.index')->with('success', 'Penyamaran dihentikan. Anda telah kembali sebagai admin.');
         }
 
         return redirect()->route('admin.dashboard');
+    }
+
+    /** Klasis selalu mengikuti jemaat yang dipilih agar penugasan wilayah tidak bertentangan. */
+    private function rapikanWilayah(Request $request): void
+    {
+        if ($request->filled('jemaat_id')) {
+            $klasis = Jemaat::whereKey($request->jemaat_id)->value('klasis_id');
+            if ($klasis) {
+                $request->merge(['klasis_id' => $klasis]);
+            }
+        }
     }
 }

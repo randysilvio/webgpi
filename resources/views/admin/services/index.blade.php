@@ -23,7 +23,7 @@
         @forelse ($services as $service)
             <tr class="hover:bg-slate-50 transition">
                 <x-td class="text-center">
-                    <span class="bg-slate-100 text-slate-600 font-bold px-2 py-1 rounded text-xs">
+                    <span class="bg-slate-100 text-slate-600 font-bold px-2 py-1 rounded-lg text-xs">
                         {{ $service->order }}
                     </span>
                 </x-td>
@@ -42,13 +42,13 @@
                             default => 'bg-blue-100 text-blue-700',
                         };
                     @endphp
-                    <span class="{{ $colorClass }} px-2 py-1 rounded text-xs font-bold capitalize">
+                    <span class="{{ $colorClass }} px-2 py-1 rounded-lg text-xs font-bold capitalize">
                         {{ $service->color_theme }}
                     </span>
                 </x-td>
                 <x-td class="text-slate-500 capitalize">
                     @if($service->icon)
-                        <i class="fas fa-{{ $service->icon == 'hands-helping' ? 'hand-holding-heart' : $service->icon }} mr-2"></i> 
+                        <i data-lucide="{{ ['cross' => 'cross', 'book' => 'book-open', 'heart' => 'heart', 'users' => 'users', 'hands-helping' => 'hand-heart', 'calendar' => 'calendar'][$service->icon] ?? 'circle' }}" class="mr-1.5 text-slate-400"></i>
                         {{ $service->icon }}
                     @else
                         -
@@ -57,13 +57,13 @@
                 <x-td class="text-center">
                     <div class="flex justify-center gap-2">
                         <a href="{{ route('admin.services.edit', $service) }}" class="text-slate-400 hover:text-yellow-600 transition">
-                            <i class="fas fa-edit"></i>
+                            <i data-lucide="pencil"></i>
                         </a>
                         <form action="{{ route('admin.services.destroy', $service) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus layanan ini?');">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="text-slate-400 hover:text-red-600 transition">
-                                <i class="fas fa-trash"></i>
+                                <i data-lucide="trash-2"></i>
                             </button>
                         </form>
                     </div>

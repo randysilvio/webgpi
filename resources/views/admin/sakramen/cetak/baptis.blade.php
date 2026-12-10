@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Sertifikat Baptis - {{ $data->anggotaJemaat->nama_lengkap }}</title>
+    <title>{{ $data->tanpa_akta ? 'Surat Keterangan Baptis' : 'Surat Baptis' }} - {{ $data->anggotaJemaat->nama_lengkap }}</title>
     <style>
         /* Mengatur ukuran kertas A4 dan margin 0 agar kita bisa atur manual di body */
         @page { 
@@ -175,8 +175,13 @@
 
     {{-- JUDUL --}}
     <div class="judul-container">
-        <span class="judul-surat">Surat Baptisan Kudus</span>
-        <div class="nomor-surat">No. Akta: {{ $data->no_akta_baptis }}</div>
+        @if($data->tanpa_akta)
+            <span class="judul-surat">Surat Keterangan Baptisan</span>
+            <div class="nomor-surat">Berdasarkan Buku Induk Anggota Jemaat</div>
+        @else
+            <span class="judul-surat">Surat Baptisan Kudus</span>
+            <div class="nomor-surat">No. Akta: {{ $data->no_akta_baptis }}</div>
+        @endif
     </div>
 
     {{-- AYAT --}}
@@ -187,8 +192,13 @@
 
     <div class="content">
         <p class="preambule">
-            Berdasarkan Pengakuan Iman Gereja dan Amanat Tuhan Yesus Kristus, <br>
-            telah dilayani <strong>Sakramen Baptisan Kudus</strong> kepada:
+            @if($data->tanpa_akta)
+                Majelis Jemaat {{ $data->anggotaJemaat->jemaat->nama_jemaat ?? '' }} menerangkan bahwa, berdasarkan data keanggotaan jemaat, <br>
+                yang tersebut di bawah ini telah menerima <strong>Sakramen Baptisan Kudus</strong>:
+            @else
+                Berdasarkan Pengakuan Iman Gereja dan Amanat Tuhan Yesus Kristus, <br>
+                telah dilayani <strong>Sakramen Baptisan Kudus</strong> kepada:
+            @endif
         </p>
 
         {{-- TABEL BIODATA --}}
@@ -201,7 +211,7 @@
             <tr>
                 <td class="label">Tempat, Tanggal Lahir</td>
                 <td class="sep">:</td>
-                <td class="data">{{ $data->anggotaJemaat->tempat_lahir }}, {{ $data->anggotaJemaat->tanggal_lahir ? $data->anggotaJemaat->tanggal_lahir->isoFormat('D MMMM Y') : '-' }}</td>
+                <td class="data">{{ $data->anggotaJemaat->tempat_lahir }}, {{ $data->anggotaJemaat->tanggal_lahir ? \Carbon\Carbon::parse($data->anggotaJemaat->tanggal_lahir)->isoFormat('D MMMM Y') : '-' }}</td>
             </tr>
             <tr>
                 <td class="label">Jenis Kelamin</td>
@@ -222,7 +232,7 @@
 
         <br>
         <p class="preambule" style="text-align: left; margin-bottom: 10px;">
-            Baptisan Kudus ini dilaksanakan dalam Ibadah Jemaat pada:
+            {{ $data->tanpa_akta ? 'Baptisan Kudus tersebut diterima pada:' : 'Baptisan Kudus ini dilaksanakan dalam Ibadah Jemaat pada:' }}
         </p>
 
         {{-- TABEL PELAKSANAAN --}}
@@ -232,16 +242,20 @@
                 <td class="sep">:</td>
                 <td class="data-small"><strong>{{ \Carbon\Carbon::parse($data->tanggal_baptis)->isoFormat('dddd, D MMMM Y') }}</strong></td>
             </tr>
+            @if($data->tempat_baptis)
             <tr>
                 <td class="label">Bertempat di</td>
                 <td class="sep">:</td>
                 <td class="data-small">{{ $data->tempat_baptis }}</td>
             </tr>
+            @endif
+            @if($data->pendeta_pelayan)
             <tr>
                 <td class="label">Dilayani Oleh</td>
                 <td class="sep">:</td>
                 <td class="data-small">{{ $data->pendeta_pelayan }}</td>
             </tr>
+            @endif
         </table>
     </div>
 
@@ -250,12 +264,17 @@
         <div class="ttd-box">
             <div class="ttd-date">
                 Ditetapkan di: {{ $data->anggotaJemaat->jemaat->kota ?? 'Papua' }}<br>
-                Pada Tanggal: {{ date('d F Y') }}
+                Pada Tanggal: {{ now()->translatedFormat('d F Y') }}
             </div>
+            @if($data->tanpa_akta)
+                <div class="ttd-role">Ketua Majelis Jemaat,</div>
+                <span class="ttd-name">( ........................................ )</span>
+                <span class="ttd-jabatan">{{ $data->anggotaJemaat->jemaat->nama_jemaat ?? '' }}</span>
+            @else
             <div class="ttd-role">Pelayan Firman / Ketua Majelis,</div>
-            
             <span class="ttd-name">{{ $data->pendeta_pelayan }}</span>
             <span class="ttd-jabatan">Pendeta Jemaat</span>
+            @endif
         </div>
     </div>
 

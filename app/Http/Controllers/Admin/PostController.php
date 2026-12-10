@@ -99,11 +99,15 @@ class PostController extends Controller
 
     public function edit(Post $post)
     {
+        $this->pastikanBoleh($post);
+
         return view('admin.posts.edit', compact('post'));
     }
 
     public function update(Request $request, Post $post)
     {
+        $this->pastikanBoleh($post);
+
          $validatedData = $request->validate([
             'title' => 'required|string|max:255|unique:posts,title,' . $post->id,
             'content' => 'required|string',
@@ -137,6 +141,10 @@ class PostController extends Controller
                 $updateData['status'] = 'draft';
                 $updateData['published_at'] = null;
             }
+        } elseif (! $this->bisaTerbit() && $post->status === 'published') {
+            // Berita yang sudah tayang lalu diubah kontributor harus diperiksa ulang redaksi.
+            $updateData['status'] = 'pending';
+            $updateData['published_at'] = null;
         }
 
         try {
@@ -151,6 +159,8 @@ class PostController extends Controller
 
     public function destroy(Post $post)
     {
+        $this->pastikanBoleh($post);
+
         try {
              if ($post->image_path && Storage::disk('public')->exists($post->image_path)) {
                 Storage::disk('public')->delete($post->image_path);
@@ -161,5 +171,20 @@ class PostController extends Controller
              return back()->with('error', 'Gagal menghapus postingan.');
         }
         return redirect()->route('admin.posts.index')->with('success', 'Berita berhasil dihapus!');
+    }
+
+    private function bisaTerbit(): bool
+    {
+        return auth()->user()->hasAnyRole(['Super Admin', 'Admin Bidang 4']);
+    }
+
+    /** Kontributor hanya boleh mengelola tulisannya sendiri; redaksi (SA/Bidang 4) boleh semua. */
+    private function pastikanBoleh(Post $post): void
+    {
+        abort_unless(
+            $this->bisaTerbit() || (int) $post->author_id === (int) auth()->id(),
+            403,
+            'Anda hanya dapat mengubah berita yang Anda tulis sendiri.'
+        );
     }
 }

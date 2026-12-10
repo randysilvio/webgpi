@@ -35,9 +35,31 @@ class TransaksiInduk extends Model
      */
     protected static function booted()
     {
+        // Tutup buku: transaksi pada periode yang sudah ditutup tidak boleh ditambah, diubah, atau dihapus.
+        static::saving(function ($transaksi) {
+            \App\Support\Periode::pastikanTerbuka(\App\Support\Periode::bukuInduk($transaksi->klasis_id), $transaksi->tanggal_transaksi, 'tanggal_transaksi');
+            if ($transaksi->exists) {
+                \App\Support\Periode::pastikanTerbuka(\App\Support\Periode::bukuInduk($transaksi->getOriginal('klasis_id')), $transaksi->getOriginal('tanggal_transaksi'), 'tanggal_transaksi');
+            }
+        });
+        static::deleting(function ($transaksi) {
+            \App\Support\Periode::pastikanTerbuka(\App\Support\Periode::bukuInduk($transaksi->getOriginal('klasis_id')), $transaksi->getOriginal('tanggal_transaksi'), 'tanggal_transaksi');
+        });
+
         // Setiap kali transaksi disimpan, update jumlah_realisasi di tabel anggaran_induk
         static::saved(function ($transaksi) {
             $transaksi->updateRealisasiAnggaran();
+
+            // Bila mata anggaran, tanggal, atau buku berubah, pos lama juga dihitung ulang.
+            if ($transaksi->wasChanged(['mata_anggaran_id', 'tanggal_transaksi', 'klasis_id', 'jemaat_id']) && ! $transaksi->wasRecentlyCreated) {
+                $lama = (new static)->forceFill([
+                    'mata_anggaran_id'  => $transaksi->getOriginal('mata_anggaran_id'),
+                    'tanggal_transaksi' => $transaksi->getOriginal('tanggal_transaksi'),
+                    'klasis_id'         => $transaksi->getOriginal('klasis_id'),
+                    'jemaat_id'         => $transaksi->getOriginal('jemaat_id'),
+                ]);
+                $lama->updateRealisasiAnggaran();
+            }
         });
 
         static::deleted(function ($transaksi) {

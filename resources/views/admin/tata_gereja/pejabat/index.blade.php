@@ -32,8 +32,8 @@
                 {{-- Search --}}
                 <div class="md:col-span-2 relative">
                     <x-form-input name="search" value="{{ request('search') }}" placeholder="Cari Nama Pejabat..." />
-                    <button type="submit" class="absolute right-2 top-1.5 text-slate-400 hover:text-blue-600">
-                        <i class="fas fa-search"></i>
+                    <button type="submit" class="absolute right-2 top-1.5 text-slate-400 hover:text-brand-700">
+                        <i data-lucide="search"></i>
                     </button>
                 </div>
             </form>
@@ -53,12 +53,12 @@
             <tr class="hover:bg-slate-50 transition group">
                 <x-td>
                     <div class="flex items-center gap-3">
-                        <div class="h-8 w-8 rounded bg-slate-100 flex items-center justify-center text-slate-500 font-bold text-xs">
+                        <div class="h-8 w-8 rounded-lg bg-slate-100 flex items-center justify-center text-slate-500 font-bold text-xs">
                             {{ substr($p->anggotaJemaat->nama_lengkap ?? 'X', 0, 1) }}
                         </div>
                         <div>
                             <div class="font-bold text-slate-800 text-sm">{{ $p->anggotaJemaat->nama_lengkap ?? 'Data Terhapus' }}</div>
-                            <div class="text-[10px] text-slate-500 uppercase tracking-wide">{{ $p->anggotaJemaat->jemaat->nama_jemaat ?? '-' }}</div>
+                            <div class="text-xs text-slate-500 tracking-wide">{{ $p->anggotaJemaat->jemaat->nama_jemaat ?? '-' }}</div>
                         </div>
                     </div>
                 </x-td>
@@ -66,7 +66,7 @@
                     @php
                         $badgeColor = $p->jabatan == 'Penatua' ? 'bg-purple-100 text-purple-700' : 'bg-orange-100 text-orange-700';
                     @endphp
-                    <span class="{{ $badgeColor }} px-2 py-1 rounded text-[10px] font-bold uppercase">
+                    <span class="{{ $badgeColor }} px-2 py-1 rounded-lg text-xs font-bold">
                         {{ $p->jabatan }}
                     </span>
                 </x-td>
@@ -75,7 +75,7 @@
                         {{ $p->periode_mulai }} <span class="text-slate-400 mx-1">&mdash;</span> {{ $p->periode_selesai }}
                     </div>
                     @if($p->no_sk_pelantikan)
-                        <div class="text-[10px] text-slate-400 mt-0.5">SK: {{ $p->no_sk_pelantikan }}</div>
+                        <div class="text-xs text-slate-400 mt-0.5">SK: {{ $p->no_sk_pelantikan }}</div>
                     @endif
                 </x-td>
                 <x-td class="text-center">
@@ -87,7 +87,7 @@
                             default => 'bg-red-100 text-red-700'
                         };
                     @endphp
-                    <span class="{{ $statusColor }} px-2 py-1 rounded-full text-[9px] font-black uppercase tracking-wider">
+                    <span class="{{ $statusColor }} px-2 py-1 rounded-full text-xs font-semibold">
                         {{ $p->status_aktif }}
                     </span>
                 </x-td>
@@ -95,18 +95,18 @@
                     <div class="flex justify-center gap-2">
                         
                         {{-- TOMBOL BARU: LIHAT RIWAYAT --}}
-                        <a href="{{ route('admin.tata-gereja.pejabat.show', $p->id) }}" class="text-slate-400 hover:text-blue-600 transition" title="Lihat Riwayat Pelayanan">
-                            <i class="fas fa-folder-open"></i>
+                        <a href="{{ route('admin.tata-gereja.pejabat.show', $p->id) }}" class="text-slate-400 hover:text-brand-700 transition" title="Lihat Riwayat Pelayanan">
+                            <i data-lucide="folder-open"></i>
                         </a>
 
                         <a href="{{ route('admin.tata-gereja.pejabat.edit', $p->id) }}" class="text-slate-400 hover:text-yellow-600 transition" title="Edit Data">
-                            <i class="fas fa-edit"></i>
+                            <i data-lucide="pencil"></i>
                         </a>
                         
                         <form action="{{ route('admin.tata-gereja.pejabat.destroy', $p->id) }}" method="POST" onsubmit="return confirm('Hapus data pejabat ini?')" class="inline">
                             @csrf @method('DELETE')
                             <button type="submit" class="text-slate-400 hover:text-red-600 transition" title="Hapus">
-                                <i class="fas fa-trash-alt"></i>
+                                <i data-lucide="trash-2"></i>
                             </button>
                         </form>
                     </div>

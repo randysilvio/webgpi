@@ -107,6 +107,32 @@ class MutasiPendetaController extends Controller
         
         $validatedData['pegawai_id'] = $pegawai->id;
 
+        // Asal selalu diambil dari penempatan saat ini (bukan dari isian form).
+        $validatedData['asal_klasis_id'] = $pegawai->klasis_id;
+        $validatedData['asal_jemaat_id'] = $pegawai->jemaat_id;
+
+        $keluarLayanan = in_array(strtolower($validatedData['jenis_mutasi']), ['emeritus', 'pensiun', 'keluar', 'meninggal'], true);
+
+        if (! $keluarLayanan) {
+            // Klasis tujuan diturunkan dari jemaat tujuan agar tidak pernah bertentangan.
+            if (! empty($validatedData['tujuan_jemaat_id'])) {
+                $klasisJemaat = \App\Support\Wilayah::klasisDariJemaat((int) $validatedData['tujuan_jemaat_id']);
+                if (! empty($validatedData['tujuan_klasis_id']) && (int) $validatedData['tujuan_klasis_id'] !== $klasisJemaat) {
+                    return back()->withInput()->withErrors(['tujuan_jemaat_id' => 'Jemaat tujuan tidak berada di Klasis tujuan yang dipilih.']);
+                }
+                $validatedData['tujuan_klasis_id'] = $klasisJemaat;
+            }
+            if (empty($validatedData['tujuan_klasis_id']) && empty($validatedData['tujuan_jemaat_id']) && $pegawai->jenis_pegawai === 'Pendeta') {
+                return back()->withInput()->withErrors(['tujuan_jemaat_id' => 'Tentukan Klasis/Jemaat tujuan penempatan.']);
+            }
+            if ((int) $validatedData['tujuan_jemaat_id'] === (int) $pegawai->jemaat_id && (int) $validatedData['tujuan_klasis_id'] === (int) $pegawai->klasis_id) {
+                return back()->withInput()->withErrors(['tujuan_jemaat_id' => 'Tujuan mutasi sama dengan penempatan saat ini.']);
+            }
+        } else {
+            $validatedData['tujuan_klasis_id'] = null;
+            $validatedData['tujuan_jemaat_id'] = null;
+        }
+
         DB::beginTransaction();
         try {
             $mutasi = MutasiPendeta::create($validatedData);
@@ -114,18 +140,33 @@ class MutasiPendetaController extends Controller
             $tujuanKlasisId = $mutasi->tujuan_klasis_id;
             $tujuanJemaatId = $mutasi->tujuan_jemaat_id;
             
-            // Logika Sanitasi Pensiun/Meninggal
-            if (in_array(strtolower($mutasi->jenis_mutasi), ['emeritus', 'pensiun', 'keluar', 'meninggal'])) {
-                 $tujuanKlasisId = null; 
-                 $tujuanJemaatId = null;
-                 $pegawai->status_aktif = ucfirst($mutasi->jenis_mutasi);
+            $penempatan = [
+                'klasis_id' => $tujuanKlasisId,
+                'jemaat_id' => $tujuanJemaatId,
+            ];
+            if ($keluarLayanan) {
+                $penempatan['status_aktif'] = ucfirst(strtolower($mutasi->jenis_mutasi));
             }
 
             // Update penempatan di tabel pegawai
-            $pegawai->update([
-                'klasis_id' => $tujuanKlasisId,
-                'jemaat_id' => $tujuanJemaatId,
-            ]);
+            $pegawai->update($penempatan);
+
+            // Keluarga pendeta (kategori "Keluarga Pendeta") ikut pindah ke jemaat penempatan baru.
+            $keluarga = \App\Models\AnggotaJemaat::where('pegawai_id', $pegawai->id)
+                ->where('kategori_keanggotaan', 'Keluarga Pendeta')
+                ->whereIn('status_keanggotaan', ['Aktif', 'Tidak Aktif'])
+                ->get();
+            $catatanKeluarga = '';
+            if ($keluarga->isNotEmpty()) {
+                if (! $keluarLayanan && $tujuanJemaatId) {
+                    foreach ($keluarga as $k) {
+                        $k->update(['jemaat_id' => $tujuanJemaatId, 'tanggal_masuk_jemaat' => $mutasi->tanggal_efektif ?? now()->toDateString()]);
+                    }
+                    $catatanKeluarga = ' '.$keluarga->count().' anggota keluarga pendeta ikut dipindahkan ke jemaat tujuan.';
+                } else {
+                    $catatanKeluarga = ' Tinjau kategori '.$keluarga->count().' anggota keluarga pendeta yang masih tercatat di jemaat lama.';
+                }
+            }
 
             // Update penempatan di tabel users (Akses Login)
             if ($pegawai->user) {
@@ -133,18 +174,22 @@ class MutasiPendetaController extends Controller
                     'klasis_id' => $tujuanKlasisId,
                     'jemaat_id' => $tujuanJemaatId,
                 ]);
+                // Yang keluar/meninggal tidak boleh lagi masuk sistem.
+                if (in_array(strtolower($mutasi->jenis_mutasi), ['keluar', 'meninggal'], true)) {
+                    $pegawai->user->syncRoles([]);
+                }
             }
 
             DB::commit();
             
             return redirect()->route('admin.kepegawaian.pegawai.show', $pegawai->id)
-                             ->with('success', 'Arsip mutasi dan penyesuaian wilayah kedinasan personel berhasil diproses.');
+                             ->with('success', 'Arsip mutasi dan penyesuaian wilayah kedinasan personel berhasil diproses.'.$catatanKeluarga);
                              
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error("Gagal simpan mutasi (Pegawai ID: {$pegawai->id}). Error: " . $e->getMessage());
             return redirect()->back()
-                             ->with('error', 'Gagal memproses surat mutasi. Kesalahan sistem: ' . $e->getMessage())
+                             ->with('error', 'Gagal memproses surat mutasi. Silakan coba lagi atau hubungi admin sistem.')
                              ->withInput();
         }
     }
@@ -198,11 +243,30 @@ class MutasiPendetaController extends Controller
     {
         $mutasi = MutasiPendeta::findOrFail($id);
         
+        // Hanya mutasi terakhir yang boleh dibatalkan, dan penempatan dikembalikan ke asal.
+        $terakhir = MutasiPendeta::where('pegawai_id', $mutasi->pegawai_id)
+            ->orderByDesc('tanggal_sk')->orderByDesc('id')->value('id');
+        if ((int) $terakhir !== (int) $mutasi->id) {
+            return back()->with('error', 'Hanya mutasi terakhir yang dapat dibatalkan, agar riwayat penempatan tetap runtut.');
+        }
+
         try {
-            $mutasi->delete();
-            return redirect()->route('admin.mutasi.index')->with('success', 'Arsip Surat Mutasi berhasil dihapus/dibatalkan.');
+            DB::transaction(function () use ($mutasi) {
+                if ($pegawai = $mutasi->pegawai) {
+                    $pegawai->update([
+                        'klasis_id' => $mutasi->asal_klasis_id,
+                        'jemaat_id' => $mutasi->asal_jemaat_id,
+                    ]);
+                    $pegawai->user?->update([
+                        'klasis_id' => $mutasi->asal_klasis_id,
+                        'jemaat_id' => $mutasi->asal_jemaat_id,
+                    ]);
+                }
+                $mutasi->delete();
+            });
+            return redirect()->route('admin.mutasi.index')->with('success', 'Mutasi dibatalkan dan penempatan personel dikembalikan ke posisi asal.');
         } catch (\Exception $e) {
-            return redirect()->back()->with('error', 'Gagal menghapus mutasi. Error: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Gagal menghapus mutasi.');
         }
     }
 }

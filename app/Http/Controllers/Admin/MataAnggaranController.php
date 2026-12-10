@@ -18,8 +18,8 @@ class MataAnggaranController extends Controller
 
         // Filter Pencarian
         if ($request->filled('search')) {
-            $query->where('nama_mata_anggaran', 'like', '%' . $request->search . '%')
-                  ->orWhere('kode', 'like', '%' . $request->search . '%');
+            $query->where(fn ($q) => $q->where('nama_mata_anggaran', 'like', '%' . $request->search . '%')
+                  ->orWhere('kode', 'like', '%' . $request->search . '%'));
         }
 
         // Filter Jenis
@@ -45,14 +45,16 @@ class MataAnggaranController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
+        $data = $request->validate([
             'kode' => 'required|string|unique:mata_anggaran,kode|max:20',
             'nama_mata_anggaran' => 'required|string|max:255',
             'jenis' => 'required|in:Pendapatan,Belanja',
             'kelompok' => 'nullable|string|max:100',
+            'deskripsi' => 'nullable|string',
         ]);
+        $data['is_active'] = true;
 
-        MataAnggaran::create($request->all());
+        MataAnggaran::create($data);
 
         return redirect()->route('admin.perbendaharaan.mata-anggaran.index')
                          ->with('success', 'Mata Anggaran baru berhasil ditambahkan.');
@@ -71,13 +73,16 @@ class MataAnggaranController extends Controller
      */
     public function update(Request $request, MataAnggaran $mataAnggaran)
     {
-        $request->validate([
+        $data = $request->validate([
             'kode' => ['required', 'string', 'max:20', Rule::unique('mata_anggaran')->ignore($mataAnggaran->id)],
             'nama_mata_anggaran' => 'required|string|max:255',
             'jenis' => 'required|in:Pendapatan,Belanja',
+            'kelompok' => 'nullable|string|max:100',
+            'deskripsi' => 'nullable|string',
         ]);
+        $data['is_active'] = $request->boolean('is_active'); // checkbox tidak dicentang = nonaktif
 
-        $mataAnggaran->update($request->all());
+        $mataAnggaran->update($data);
 
         return redirect()->route('admin.perbendaharaan.mata-anggaran.index')
                          ->with('success', 'Mata Anggaran berhasil diperbarui.');
@@ -88,7 +93,15 @@ class MataAnggaranController extends Controller
      */
     public function destroy(MataAnggaran $mataAnggaran)
     {
-        // Cek jika sudah digunakan di transaksi/anggaran sebelum hapus (opsional)
+        $dipakai = $mataAnggaran->anggaranInduk()->exists()
+            || \App\Models\TransaksiInduk::where('mata_anggaran_id', $mataAnggaran->id)->exists();
+
+        if ($dipakai) {
+            $mataAnggaran->update(['is_active' => false]);
+            return redirect()->route('admin.perbendaharaan.mata-anggaran.index')
+                             ->with('warning', 'Kode akun ini sudah dipakai di anggaran/transaksi, jadi hanya dinonaktifkan (tidak muncul lagi di formulir baru).');
+        }
+
         $mataAnggaran->delete();
 
         return redirect()->route('admin.perbendaharaan.mata-anggaran.index')

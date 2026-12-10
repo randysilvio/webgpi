@@ -6,26 +6,26 @@
 <div class="space-y-6">
 
     {{-- 1. HEADER & TOOLS --}}
-    <div class="bg-white rounded border border-gray-300 p-5 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border-l-4 border-l-gray-800">
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-halus flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <h2 class="text-lg font-black text-gray-900 uppercase tracking-widest">Laporan Agregat Demografi</h2>
-            <p class="text-xs text-gray-600 mt-1">Sistem analisa demografi umat berdasarkan struktur kategorial resmi.</p>
+            <h2 class="text-lg font-semibold text-slate-900">Laporan Agregat Demografi</h2>
+            <p class="text-xs text-slate-600 mt-1">Anggota wadah diambil dari data anggota jemaat aktif sesuai usia dan jenis kelamin wadah. Angka resmi hanya menghitung kategori Anggota; jemaat tamu dan keluarga pendeta ditampilkan terpisah.</p>
         </div>
         <div class="flex gap-2">
-            <a href="{{ route('admin.wadah.statistik.print', request()->all()) }}" target="_blank" class="bg-gray-800 hover:bg-gray-900 text-white px-6 py-2.5 rounded text-[10px] font-bold uppercase tracking-widest shadow-sm transition flex items-center justify-center">
-                <i class="fas fa-print mr-2"></i> Cetak Dokumen PDF
+            <a href="{{ route('admin.wadah.statistik.print', request()->all()) }}" target="_blank" class="bg-brand-800 hover:bg-brand-900 text-white px-6 py-2.5 rounded-lg text-xs font-bold shadow-sm transition flex items-center justify-center">
+                <i data-lucide="printer"></i> Cetak Dokumen PDF
             </a>
         </div>
     </div>
 
     {{-- FILTER SEARCH --}}
-    <div class="bg-gray-50 border border-gray-200 rounded p-4 shadow-sm">
+    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 shadow-sm">
         <form method="GET" action="{{ route('admin.wadah.statistik.index') }}" class="w-full flex flex-col md:flex-row gap-4">
             
             {{-- Filter Klasis --}}
-            @if(auth()->user()->hasRole(['Super Admin', 'Admin Sinode']))
+            @if(\App\Support\Wilayah::isSinode())
                 <div class="w-full md:w-64 flex-shrink-0">
-                    <select name="klasis_id" class="w-full border border-gray-300 rounded text-xs font-bold uppercase focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white" onchange="this.form.submit()">
+                    <select name="klasis_id" class="input w-full font-bold" onchange="this.form.submit()">
                         <option value="">- Seluruh Wilayah Sinode -</option>
                         @foreach($klasisList as $klasis)
                             <option value="{{ $klasis->id }}" {{ request('klasis_id') == $klasis->id ? 'selected' : '' }}>
@@ -37,9 +37,9 @@
             @endif
 
             {{-- Filter Jemaat --}}
-            @if(auth()->user()->hasRole(['Super Admin', 'Admin Sinode', 'Admin Klasis']))
+            @if(in_array(\App\Support\Wilayah::level(), ['sinode','klasis']))
                 <div class="w-full md:w-64 flex-shrink-0">
-                    <select name="jemaat_id" class="w-full border border-gray-300 rounded text-xs font-bold uppercase focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white" onchange="this.form.submit()">
+                    <select name="jemaat_id" class="input w-full font-bold" onchange="this.form.submit()">
                         <option value="">- Seluruh Jemaat -</option>
                         @foreach($jemaatList as $jemaat)
                             <option value="{{ $jemaat->id }}" {{ request('jemaat_id') == $jemaat->id ? 'selected' : '' }}>
@@ -54,8 +54,8 @@
 
             {{-- Tombol Reset --}}
             <div class="flex-shrink-0">
-                <a href="{{ route('admin.wadah.statistik.index') }}" class="w-full bg-white border border-gray-300 hover:bg-gray-100 text-gray-700 px-6 py-2.5 rounded text-[10px] font-bold uppercase transition flex items-center justify-center shadow-sm">
-                    <i class="fas fa-undo mr-2"></i> Reset Parameter
+                <a href="{{ route('admin.wadah.statistik.index') }}" class="w-full bg-white border border-slate-200/80 hover:bg-slate-100 text-slate-700 px-6 py-2.5 rounded-2xl text-xs font-bold transition flex items-center justify-center shadow-halus">
+                    <i data-lucide="undo-2"></i> Reset Parameter
                 </a>
             </div>
             
@@ -66,16 +66,16 @@
     {{-- 2. DASHBOARD GRAFIK --}}
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {{-- Pie Chart --}}
-        <div class="bg-white p-5 rounded border border-gray-300 shadow-sm border-t-4 border-t-blue-800">
-            <h3 class="text-[10px] font-black text-gray-800 uppercase tracking-widest mb-4 border-b border-gray-200 pb-2"><i class="fas fa-chart-pie mr-2 text-gray-500"></i> Komposisi Keanggotaan</h3>
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
+            <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">Komposisi Keanggotaan</h3>
             <div class="relative h-64">
                 <canvas id="wadahPieChart"></canvas>
             </div>
         </div>
 
         {{-- Bar Chart --}}
-        <div class="lg:col-span-2 bg-white p-5 rounded border border-gray-300 shadow-sm border-t-4 border-t-gray-800">
-            <h3 class="text-[10px] font-black text-gray-800 uppercase tracking-widest mb-4 border-b border-gray-200 pb-2"><i class="fas fa-chart-bar mr-2 text-gray-500"></i> Distribusi Populasi Berdasarkan Usia</h3>
+        <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
+            <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">Distribusi Populasi Berdasarkan Usia</h3>
             <div class="relative h-64">
                 <canvas id="wadahBarChart"></canvas>
             </div>
@@ -84,55 +84,59 @@
 
     {{-- 3. KARTU DETAIL DEMOGRAFI KATEGORIAL --}}
     <div class="mt-8">
-        <h3 class="text-xs font-black text-gray-900 uppercase tracking-widest mb-4 flex items-center border-b-2 border-gray-800 pb-2">
-            <i class="fas fa-table mr-2 text-gray-500"></i> Matriks Rincian Demografi
+        <h3 class="text-xs font-semibold text-slate-900 mb-4 flex items-center border-b border-slate-200 pb-2">
+            Matriks Rincian Demografi
         </h3>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">
             @foreach($statistik as $stat)
-                <div class="bg-white rounded border border-gray-300 shadow-sm hover:shadow transition flex flex-col h-full overflow-hidden" style="border-top: 4px solid {{ $stat['warna'] }};">
-                    <div class="p-4 flex flex-col flex-grow bg-gray-50/50">
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-halus hover:shadow transition flex flex-col h-full overflow-hidden" style="border-top: 4px solid {{ $stat['warna'] }};">
+                    <div class="p-4 flex flex-col flex-grow bg-slate-50/50">
                         {{-- Header Kartu --}}
                         <div class="flex justify-between items-start mb-4">
                             <div>
-                                <h4 class="font-black text-sm text-gray-900 leading-tight uppercase">{{ $stat['nama'] }}</h4>
-                                <span class="text-[9px] font-bold text-gray-600 uppercase tracking-widest bg-white px-2 py-0.5 rounded mt-1.5 inline-block border border-gray-300">
+                                <h4 class="font-semibold text-sm text-slate-900 leading-tight">{{ $stat['nama'] }}</h4>
+                                <span class="text-xs font-bold text-slate-600 bg-white px-2 py-0.5 rounded-lg mt-1.5 inline-block border border-slate-300">
                                     USIA: {{ $stat['range'] }}
                                 </span>
                             </div>
                             <div class="text-right">
-                                <span class="block text-xl font-mono font-black text-gray-900">{{ number_format($stat['total']) }}</span>
-                                <span class="text-[8px] text-gray-500 uppercase font-bold tracking-widest">Total Jiwa</span>
+                                <span class="block text-xl font-mono font-semibold text-slate-900">{{ number_format($stat['total']) }}</span>
+                                <span class="text-[10px] text-slate-500 font-semibold">jiwa dihitung</span>
                             </div>
                         </div>
 
-                        <div class="border-t border-gray-200 mb-3"></div>
+                        <div class="border-t border-slate-200 mb-3"></div>
 
                         {{-- Gender Stats --}}
                         <div class="space-y-2 mb-4">
-                            <div class="flex justify-between text-[11px] text-gray-800 font-bold uppercase tracking-wider">
-                                <span class="flex items-center"><i class="fas fa-male w-4 text-center text-blue-700 mr-1"></i> Laki-laki</span>
+                            <div class="flex justify-between text-xs text-slate-800 font-bold">
+                                <span class="flex items-center">Laki-laki</span>
                                 <span>{{ number_format($stat['laki']) }}</span>
                             </div>
-                            <div class="flex justify-between text-[11px] text-gray-800 font-bold uppercase tracking-wider">
-                                <span class="flex items-center"><i class="fas fa-female w-4 text-center text-pink-700 mr-1"></i> Perempuan</span>
+                            <div class="flex justify-between text-xs text-slate-800 font-bold">
+                                <span class="flex items-center">Perempuan</span>
                                 <span>{{ number_format($stat['perempuan']) }}</span>
                             </div>
                             {{-- Mini Bar Gender --}}
-                            <div class="w-full bg-gray-300 rounded h-1.5 flex overflow-hidden mt-2 border border-gray-400">
-                                <div class="bg-blue-700 h-1.5" style="width: {{ $stat['persen_laki'] }}%"></div>
+                            <div class="w-full bg-slate-300 rounded-lg h-1.5 flex overflow-hidden mt-2 border border-slate-400">
+                                <div class="bg-brand-800 h-1.5" style="width: {{ $stat['persen_laki'] }}%"></div>
                                 <div class="bg-pink-700 h-1.5" style="width: {{ $stat['persen_perempuan'] }}%"></div>
                             </div>
                         </div>
 
+                        @if($stat['dilayani_lain'] > 0)
+                            <p class="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1 mb-3">+{{ number_format($stat['dilayani_lain']) }} dilayani (tamu / keluarga pendeta), tidak dihitung</p>
+                        @endif
+
                         {{-- Sidi Stats --}}
-                        <div class="grid grid-cols-2 gap-3 mt-auto pt-3 border-t border-gray-200">
-                            <div class="bg-green-50 p-2 border border-green-300 text-center rounded">
-                                <span class="block text-xs font-mono font-black text-green-800">{{ number_format($stat['sidi']) }}</span>
-                                <span class="block text-[8px] font-bold text-green-700 uppercase tracking-widest mt-0.5">Telah Sidi</span>
+                        <div class="grid grid-cols-2 gap-3 mt-auto pt-3 border-t border-slate-200">
+                            <div class="bg-green-50 p-2 border border-green-300 text-center rounded-lg">
+                                <span class="block text-xs font-mono font-semibold text-green-800">{{ number_format($stat['sidi']) }}</span>
+                                <span class="block text-[8px] font-bold text-green-700 mt-0.5">Telah Sidi</span>
                             </div>
-                            <div class="bg-white p-2 border border-gray-300 text-center rounded">
-                                <span class="block text-xs font-mono font-black text-gray-700">{{ number_format($stat['belum_sidi']) }}</span>
-                                <span class="block text-[8px] font-bold text-gray-500 uppercase tracking-widest mt-0.5">Belum Sidi</span>
+                            <div class="bg-white p-2 border border-slate-300 text-center rounded-lg">
+                                <span class="block text-xs font-mono font-semibold text-slate-700">{{ number_format($stat['belum_sidi']) }}</span>
+                                <span class="block text-[8px] font-bold text-slate-500 mt-0.5">Belum Sidi</span>
                             </div>
                         </div>
                     </div>

@@ -19,6 +19,7 @@ class KlasisController extends Controller
     public function __construct()
     {
         $this->middleware(['auth']);
+        $this->middleware(\App\Support\Akses::role('klasis_lihat'))->only(['index', 'show']);
         $this->middleware('role:Super Admin|Admin Bidang 3')->except(['index', 'show']);
     }
 

@@ -16,20 +16,22 @@ use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 use Illuminate\Support\Str;
 use Barryvdh\DomPDF\Facade\Pdf;
+use App\Support\Akses;
+use App\Support\Wilayah;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
 
 class PegawaiController extends Controller
 {
+    /** Usia pensiun (dipakai untuk estimasi tanggal pensiun). */
+    private const USIA_PENSIUN = 60;
+
     public function index(Request $request)
     {
         $user = Auth::user();
         $query = Pegawai::with(['klasis', 'jemaat', 'user']);
 
-        // RBAC Scoping
-        if ($user->hasRole('Admin Klasis') && $user->klasis_id) {
-            $query->where('klasis_id', $user->klasis_id);
-        } elseif ($user->hasRole('Admin Jemaat') && $user->jemaat_id) {
-            $query->where('jemaat_id', $user->jemaat_id);
-        }
+        Wilayah::scopeKolom($query);
 
         $statsQuery = clone $query;
         $stats = $statsQuery->reorder()->selectRaw('
@@ -39,15 +41,7 @@ class PegawaiController extends Controller
             sum(case when status_aktif = "Aktif" then 1 else 0 end) as total_aktif
         ')->first();
 
-        if ($request->filled('search')) {
-            $query->where(function($q) use ($request) {
-                $q->where('nama_lengkap', 'like', '%' . $request->search . '%')
-                  ->orWhere('nipg', 'like', '%' . $request->search . '%');
-            });
-        }
-        if ($request->filled('jenis')) {
-            $query->where('jenis_pegawai', $request->jenis);
-        }
+        $this->terapkanFilter($query, $request);
 
         $pegawais = $query->latest()->paginate(15)->withQueryString();
 
@@ -62,101 +56,70 @@ class PegawaiController extends Controller
 
     public function store(Request $request)
     {
-        $rules = [
-            'nama_lengkap' => 'required|string|max:255',
-            'nipg' => 'required|string|unique:pegawai,nipg|max:30',
-            'jenis_pegawai' => 'required|string',
-            'status_kepegawaian' => 'required|string',
-            'tanggal_lahir' => 'required|date',
-            'email' => 'nullable|email|unique:users,email',
-            'klasis_id' => 'nullable|exists:klasis,id',
-            'jemaat_id' => 'nullable|exists:jemaat,id',
-            'foto_diri' => 'nullable|image|max:2048',
-        ];
-
-        if ($request->jenis_pegawai == 'Pendeta') {
-            $rules['tanggal_tahbisan'] = 'required|date';
-            $rules['tempat_tahbisan'] = 'required|string|max:255';
-        }
-
-        $request->validate($rules);
+        $data = $this->validasi($request);
+        $passwordAwal = Str::password(10, symbols: false);
 
         try {
-            DB::transaction(function () use ($request) {
-                $email = $request->email ?? strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $request->nipg) . '@gpipapua.org');
+            $pegawai = DB::transaction(function () use ($request, $data, $passwordAwal) {
+                $email = $request->email ?: strtolower(preg_replace('/[^a-zA-Z0-9]/', '', $request->nipg) . '@gpipapua.org');
+                if (User::where('email', $email)->exists()) {
+                    throw ValidationException::withMessages(['email' => 'Email login ' . $email . ' sudah dipakai akun lain. Isi email lain secara manual.']);
+                }
+
                 $user = User::create([
-                    'name' => $request->nama_lengkap,
+                    'name' => $data['nama_lengkap'],
                     'email' => $email,
-                    'password' => Hash::make($request->nipg),
-                    'klasis_id' => $request->klasis_id,
-                    'jemaat_id' => $request->jemaat_id,
+                    'password' => Hash::make($passwordAwal),
+                    'klasis_id' => $data['klasis_id'] ?? null,
+                    'jemaat_id' => $data['jemaat_id'] ?? null,
                 ]);
+                $user->assignRole($data['jenis_pegawai'] === 'Pendeta' ? 'Pendeta' : 'Pegawai');
 
-                if ($request->jenis_pegawai == 'Pendeta') {
-                    $user->assignRole('Pendeta');
-                } else {
-                    $user->assignRole('Pegawai'); 
-                }
-
-                $fotoPath = null;
                 if ($request->hasFile('foto_diri')) {
-                    $fotoPath = $request->file('foto_diri')->store('foto_pegawai', 'public');
+                    $data['foto_diri'] = $request->file('foto_diri')->store('foto_pegawai', 'public');
                 }
 
-                $tglPensiun = \Carbon\Carbon::parse($request->tanggal_lahir)->addYears(60);
-
-                $pegawai = Pegawai::create(array_merge($request->all(), [
+                $pegawai = Pegawai::create(array_merge($data, [
                     'user_id' => $user->id,
-                    'foto_diri' => $fotoPath,
-                    'status_aktif' => 'Aktif',
-                    'tanggal_pensiun' => $tglPensiun
+                    'email' => $email,
+                    'status_aktif' => $data['status_aktif'] ?? 'Aktif',
+                    'tanggal_pensiun' => \Carbon\Carbon::parse($data['tanggal_lahir'])->addYears(self::USIA_PENSIUN),
                 ]));
-                
+
                 $user->update(['pegawai_id' => $pegawai->id]);
+
+                return $pegawai;
             });
-
-            return redirect()->route('admin.kepegawaian.pegawai.index')->with('success', 'Data Personil berhasil disimpan.');
-
-        } catch (\Exception $e) {
-            return back()->withInput()->with('error', 'Gagal menyimpan: ' . $e->getMessage());
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Gagal menyimpan pegawai: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Gagal menyimpan data personel. Silakan coba lagi.');
         }
+
+        return redirect()->route('admin.kepegawaian.pegawai.show', $pegawai->id)
+            ->with('success', 'Data personel tersimpan. Akun login: ' . $pegawai->email . ' | Kata sandi awal: ' . $passwordAwal . ' (catat sekarang, hanya ditampilkan sekali; minta pegawai menggantinya setelah masuk).');
     }
 
     public function show(Pegawai $pegawai)
     {
+        Wilayah::pastikanRekaman($pegawai);
         $pegawai->load(['keluarga', 'pendidikan', 'riwayatSk', 'mutasiHistory', 'klasis', 'jemaat']);
-        return view('admin.pegawai.show', compact('pegawai'));
+        $bisaKelola = Akses::boleh('pegawai_kelola');
+
+        return view('admin.pegawai.show', compact('pegawai', 'bisaKelola'));
     }
 
     public function edit(Pegawai $pegawai)
     {
         $klasisList = Klasis::orderBy('nama_klasis')->get();
-        $jemaatList = Jemaat::where('klasis_id', $pegawai->klasis_id)->get();
+        $jemaatList = Jemaat::where('klasis_id', $pegawai->klasis_id)->orderBy('nama_jemaat')->get();
         return view('admin.pegawai.edit', compact('pegawai', 'klasisList', 'jemaatList'));
     }
 
     public function update(Request $request, Pegawai $pegawai)
     {
-        $rules = [
-            'nama_lengkap' => 'required|string|max:255',
-            'nipg' => ['required', 'string', 'max:30', Rule::unique('pegawai')->ignore($pegawai->id)],
-            'jenis_pegawai' => 'required|string',
-            'status_kepegawaian' => 'required|string',
-            'tanggal_lahir' => 'required|date',
-            'email' => ['nullable', 'email', Rule::unique('users', 'email')->ignore($pegawai->user_id ?? 0)],
-            'klasis_id' => 'nullable|exists:klasis,id',
-            'jemaat_id' => 'nullable|exists:jemaat,id',
-            'foto_diri' => 'nullable|image|max:2048',
-        ];
-        
-        if ($request->jenis_pegawai == 'Pendeta') {
-             $rules['tanggal_tahbisan'] = 'required|date';
-             $rules['tempat_tahbisan'] = 'required|string|max:255';
-        }
-        
-        $request->validate($rules);
-
-        $data = $request->except(['foto_diri', 'email']);
+        $data = $this->validasi($request, $pegawai);
 
         if ($request->hasFile('foto_diri')) {
             if ($pegawai->foto_diri && Storage::disk('public')->exists($pegawai->foto_diri)) {
@@ -166,32 +129,55 @@ class PegawaiController extends Controller
         }
 
         // Sanitasi: Kosongkan tahbisan jika diubah menjadi non-Pendeta
-        if ($request->jenis_pegawai != 'Pendeta') {
+        if ($data['jenis_pegawai'] !== 'Pendeta') {
             $data['tanggal_tahbisan'] = null;
             $data['tempat_tahbisan'] = null;
         }
 
-        // Update estimasi pensiun jika tanggal lahir berubah
-        $data['tanggal_pensiun'] = \Carbon\Carbon::parse($request->tanggal_lahir)->addYears(60);
+        $data['tanggal_pensiun'] = \Carbon\Carbon::parse($data['tanggal_lahir'])->addYears(self::USIA_PENSIUN);
+        $jenisLama = $pegawai->jenis_pegawai;
 
-        $pegawai->update($data);
-        
-        if ($pegawai->user) {
-            $pegawai->user->update([
-                'name' => $request->nama_lengkap,
-                'klasis_id' => $request->klasis_id,
-                'jemaat_id' => $request->jemaat_id
-            ]);
-            if($request->email) {
-                $pegawai->user->update(['email' => $request->email]);
+        DB::transaction(function () use ($pegawai, $data, $jenisLama) {
+            $pegawai->update($data);
+
+            if ($user = $pegawai->user) {
+                $user->update(array_filter([
+                    'name' => $data['nama_lengkap'],
+                    'klasis_id' => $data['klasis_id'] ?? null,
+                    'jemaat_id' => $data['jemaat_id'] ?? null,
+                    'email' => $data['email'] ?? null,
+                ], fn ($v, $k) => $k !== 'email' || $v, ARRAY_FILTER_USE_BOTH));
+
+                // Sesuaikan peran dasar bila jenis pegawai berubah (peran admin lain tidak disentuh).
+                if ($jenisLama !== $data['jenis_pegawai']) {
+                    if ($data['jenis_pegawai'] === 'Pendeta') {
+                        $user->removeRole('Pegawai');
+                        $user->assignRole('Pendeta');
+                    } elseif ($jenisLama === 'Pendeta') {
+                        $user->removeRole('Pendeta');
+                        $user->assignRole('Pegawai');
+                    }
+                }
+
+                // Pegawai yang tidak aktif lagi tidak boleh masuk sistem.
+                if (in_array($data['status_aktif'] ?? 'Aktif', ['Pensiun', 'Diberhentikan', 'Meninggal', 'Keluar'], true)) {
+                    $user->syncRoles([]);
+                }
             }
-        }
+        });
 
         return redirect()->route('admin.kepegawaian.pegawai.show', $pegawai->id)->with('success', 'Data diperbarui dengan sukses.');
     }
 
     public function destroy(Pegawai $pegawai)
     {
+        if ($pegawai->user_id && (int) $pegawai->user_id === (int) Auth::id()) {
+            return back()->with('error', 'Anda tidak dapat menghapus data kepegawaian akun Anda sendiri.');
+        }
+        if ($pegawai->user && $pegawai->user->hasAnyRole(['Super Admin'])) {
+            return back()->with('error', 'Akun Super Admin tidak dapat dihapus melalui modul kepegawaian.');
+        }
+
         if ($pegawai->user) $pegawai->user->delete();
         $pegawai->delete();
         return redirect()->route('admin.kepegawaian.pegawai.index')->with('success', 'Data dihapus.');
@@ -200,10 +186,109 @@ class PegawaiController extends Controller
     public function print($id)
     {
         $pegawai = Pegawai::with(['klasis', 'jemaat', 'riwayatSk'])->findOrFail($id);
+        Wilayah::pastikanRekaman($pegawai);
         $setting = \App\Models\Setting::firstOrCreate(['id' => 1]);
         $pdf = Pdf::loadView('admin.pegawai.pdf_biodata', compact('pegawai', 'setting'));
         $pdf->setPaper('a4', 'portrait');
         $namaFile = 'Kutipan_Buku_Induk_' . str_replace(' ', '_', $pegawai->nama_lengkap) . '.pdf';
         return $pdf->stream($namaFile);
     }    
+
+    /** Ekspor daftar pegawai (sesuai filter) ke CSV yang dapat dibuka di Excel. */
+    public function export(Request $request)
+    {
+        $query = Pegawai::with(['klasis', 'jemaat']);
+        Wilayah::scopeKolom($query);
+        $this->terapkanFilter($query, $request);
+
+        $namaFile = 'Data_Pegawai_' . now()->format('Ymd_His') . '.csv';
+
+        return response()->streamDownload(function () use ($query) {
+            $out = fopen('php://output', 'w');
+            fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
+            fputcsv($out, ['NIPG', 'Nama Lengkap', 'Jenis Pegawai', 'Status Kepegawaian', 'Status Aktif', 'JK', 'Tempat Lahir', 'Tanggal Lahir', 'Tanggal Pensiun', 'Klasis', 'Jemaat', 'No HP', 'Email'], ';');
+            $query->orderBy('nama_lengkap')->chunk(500, function ($rows) use ($out) {
+                foreach ($rows as $p) {
+                    fputcsv($out, [
+                        $p->nipg,
+                        trim(($p->gelar_depan ? $p->gelar_depan . ' ' : '') . $p->nama_lengkap . ($p->gelar_belakang ? ', ' . $p->gelar_belakang : '')),
+                        $p->jenis_pegawai,
+                        $p->status_kepegawaian,
+                        $p->status_aktif,
+                        $p->jenis_kelamin,
+                        $p->tempat_lahir,
+                        $p->tanggal_lahir ? \Carbon\Carbon::parse($p->tanggal_lahir)->format('d-m-Y') : '',
+                        $p->tanggal_pensiun ? \Carbon\Carbon::parse($p->tanggal_pensiun)->format('d-m-Y') : '',
+                        $p->klasis->nama_klasis ?? 'Sinode',
+                        $p->jemaat->nama_jemaat ?? '',
+                        $p->no_hp,
+                        $p->email,
+                    ], ';');
+                }
+            });
+            fclose($out);
+        }, $namaFile, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    private function terapkanFilter($query, Request $request): void
+    {
+        if ($request->filled('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->where('nama_lengkap', 'like', '%' . $request->search . '%')
+                  ->orWhere('nipg', 'like', '%' . $request->search . '%');
+            });
+        }
+        if ($request->filled('jenis')) {
+            $query->where('jenis_pegawai', $request->jenis);
+        }
+    }
+
+    /** Validasi & ambil hanya field biodata yang boleh diisi dari form. */
+    private function validasi(Request $request, ?Pegawai $pegawai = null): array
+    {
+        $rules = [
+            'nama_lengkap' => 'required|string|max:255',
+            'gelar_depan' => 'nullable|string|max:50',
+            'gelar_belakang' => 'nullable|string|max:100',
+            'nipg' => ['required', 'string', 'max:30', Rule::unique('pegawai', 'nipg')->ignore($pegawai?->id)],
+            'jenis_pegawai' => 'required|string|max:50',
+            'status_kepegawaian' => 'required|string|max:50',
+            'status_aktif' => 'nullable|in:Aktif,Tugas Belajar,Cuti,Emeritus,Pensiun,Diberhentikan,Meninggal,Keluar',
+            'tempat_lahir' => 'nullable|string|max:100',
+            'tanggal_lahir' => 'required|date|before:today',
+            'jenis_kelamin' => 'nullable|in:L,P',
+            'status_pernikahan' => 'nullable|string|max:50',
+            'golongan_darah' => 'nullable|string|max:5',
+            'nik_ktp' => 'nullable|digits:16',
+            'alamat_domisili' => 'nullable|string|max:500',
+            'no_hp' => 'nullable|string|max:20',
+            'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($pegawai?->user_id ?? 0)],
+            'klasis_id' => 'nullable|exists:klasis,id',
+            'jemaat_id' => 'nullable|exists:jemaat,id',
+            'foto_diri' => 'nullable|image|max:2048',
+            'tanggal_tahbisan' => 'nullable|date',
+            'tempat_tahbisan' => 'nullable|string|max:255',
+        ];
+
+        if ($request->jenis_pegawai == 'Pendeta') {
+            $rules['tanggal_tahbisan'] = 'required|date|after:tanggal_lahir';
+            $rules['tempat_tahbisan'] = 'required|string|max:255';
+        }
+
+        $data = $request->validate($rules, [
+            'nik_ktp.digits' => 'NIK KTP harus 16 digit angka.',
+        ]);
+        unset($data['foto_diri']);
+
+        // Jemaat tugas harus berada di klasis yang dipilih (klasis diturunkan dari jemaat).
+        if (! empty($data['jemaat_id'])) {
+            $klasisJemaat = Wilayah::klasisDariJemaat((int) $data['jemaat_id']);
+            if (! empty($data['klasis_id']) && (int) $data['klasis_id'] !== $klasisJemaat) {
+                throw ValidationException::withMessages(['jemaat_id' => 'Jemaat yang dipilih tidak berada di klasis tersebut.']);
+            }
+            $data['klasis_id'] = $klasisJemaat;
+        }
+
+        return $data;
+    }
 }

@@ -3,177 +3,181 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use App\Models\SakramenSidi;
 use App\Models\AnggotaJemaat;
+use App\Models\SakramenSidi;
 use App\Models\Setting;
+use App\Support\Wilayah;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
+/**
+ * Peneguhan Sidi. Sesuai tata gereja (GPI/GPM), sidi adalah peneguhan atas
+ * baptisan, sehingga hanya anggota yang SUDAH dibaptis yang dapat disidi.
+ */
 class SakramenSidiController extends Controller
 {
-    /**
-     * Menampilkan Daftar Sidi
-     */
     public function index(Request $request)
     {
-        $user = Auth::user();
         $query = SakramenSidi::with(['anggotaJemaat.jemaat.klasis']);
+        Wilayah::scopeRelasi($query, 'anggotaJemaat');
 
-        // Filter Wilayah
-        if ($user->hasRole('Admin Klasis') && $user->klasis_id) {
-            $query->whereHas('anggotaJemaat.jemaat', fn($q) => $q->where('klasis_id', $user->klasis_id));
-        } elseif ($user->hasRole('Admin Jemaat') && $user->jemaat_id) {
-            $query->whereHas('anggotaJemaat', fn($q) => $q->where('jemaat_id', $user->jemaat_id));
-        }
-
-        // Pencarian
-        if ($request->search) {
-            $query->where(function($q) use ($request) {
-                $q->whereHas('anggotaJemaat', fn($sub) => $sub->where('nama_lengkap', 'like', "%{$request->search}%"))
-                  ->orWhere('no_akta_sidi', 'like', "%{$request->search}%");
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->whereHas('anggotaJemaat', fn ($sub) => $sub->where('nama_lengkap', 'like', "%{$search}%"))
+                  ->orWhere('no_akta_sidi', 'like', "%{$search}%");
             });
         }
 
-        $sidi = $query->latest('tanggal_sidi')->paginate(15);
+        if ($request->input('sumber') === 'historis') {
+            $query->where('sumber', 'historis');
+        } elseif ($request->input('sumber') === 'lengkapi') {
+            $query->where('sumber', 'historis')->whereNull('no_akta_sidi');
+        }
+
+        $sidi = $query->latest('tanggal_sidi')->paginate(15)->withQueryString();
 
         return view('admin.sakramen.sidi.index', compact('sidi'));
     }
 
-    /**
-     * Form Tambah
-     */
-    public function create()
+    public function create(Request $request)
     {
-        $user = Auth::user();
-        
-        // Cari Anggota Aktif yg BELUM Sidi
-        $anggotaQuery = AnggotaJemaat::where('status_keanggotaan', 'Aktif')
-            ->whereNull('tanggal_sidi')
-            ->doesntHave('dataSidi');
-
-        if ($user->hasRole('Admin Klasis') && $user->klasis_id) {
-            $anggotaQuery->whereHas('jemaat', fn($q) => $q->where('klasis_id', $user->klasis_id));
-        } elseif ($user->hasRole('Admin Jemaat') && $user->jemaat_id) {
-            $anggotaQuery->where('jemaat_id', $user->jemaat_id);
-        }
+        // Anggota aktif yang belum sidi. Yang belum tercatat baptis hanya dapat dicatat sebagai data lama.
+        $anggotaQuery = AnggotaJemaat::where('status_keanggotaan', 'Aktif')->doesntHave('dataSidi');
+        Wilayah::scopeKolom($anggotaQuery, 'jemaat_id', null);
 
         $anggotaTanpaSidi = $anggotaQuery->with('jemaat:id,nama_jemaat')
             ->orderBy('nama_lengkap')
-            ->get(['id', 'nama_lengkap', 'jemaat_id', 'tanggal_lahir']);
+            ->get(['id', 'nama_lengkap', 'jemaat_id', 'tanggal_lahir', 'tanggal_baptis']);
 
-        return view('admin.sakramen.sidi.create', compact('anggotaTanpaSidi'));
+        $anggotaTerpilih = $request->integer('anggota') ?: null;
+
+        return view('admin.sakramen.sidi.create', compact('anggotaTanpaSidi', 'anggotaTerpilih'));
     }
 
-    /**
-     * Simpan Data
-     */
     public function store(Request $request)
     {
-        $request->validate([
-            'anggota_jemaat_id' => 'required|exists:anggota_jemaat,id',
-            'no_akta_sidi'      => 'required|unique:sakramen_sidi,no_akta_sidi',
-            'tanggal_sidi'      => 'required|date',
-            'tempat_sidi'       => 'required|string',
-            'pendeta_pelayan'   => 'required|string'
+        $lama = $request->boolean('data_lama');
+        $data = $request->validate($this->aturan($lama) + [
+            'anggota_jemaat_id' => 'required|exists:anggota_jemaat,id|unique:sakramen_sidi,anggota_jemaat_id',
+        ], [
+            'anggota_jemaat_id.unique' => 'Anggota ini sudah memiliki catatan sidi.',
         ]);
+        $data['sumber'] = $lama ? 'historis' : 'baru';
 
-        try {
-            DB::beginTransaction();
+        $anggota = AnggotaJemaat::findOrFail($data['anggota_jemaat_id']);
+        Wilayah::pastikanJemaat($anggota->jemaat_id);
 
-            // 1. Simpan Arsip
-            SakramenSidi::create($request->all());
-
-            // 2. Update Status Anggota
-            $anggota = AnggotaJemaat::findOrFail($request->anggota_jemaat_id);
-            $anggota->update([
-                'tanggal_sidi' => $request->tanggal_sidi,
-                'tempat_sidi' => $request->tempat_sidi
-            ]);
-
-            DB::commit();
-            return redirect()->route('admin.sakramen.sidi.index')->with('success', 'Data Sidi berhasil dicatat.');
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->with('error', 'Gagal: ' . $e->getMessage())->withInput();
+        if ($pesan = $this->cekUrutan($anggota, $data['tanggal_sidi'], $lama)) {
+            return back()->withInput()->withErrors(['tanggal_sidi' => $pesan]);
         }
+
+        DB::transaction(function () use ($data, $anggota) {
+            SakramenSidi::create($data);
+            $anggota->update([
+                'tanggal_sidi' => $data['tanggal_sidi'],
+                'tempat_sidi'  => $data['tempat_sidi'] ?? null,
+            ]);
+        });
+
+        return redirect()->route('admin.sakramen.sidi.index')->with('success', ($data['sumber'] === 'historis' ? 'Data lama sidi ' : 'Peneguhan sidi ').$anggota->nama_lengkap.' berhasil dicatat.');
     }
 
-    /**
-     * Form Edit
-     */
     public function edit($id)
     {
-        $sidi = SakramenSidi::findOrFail($id);
+        $sidi = $this->ambil($id);
+
         return view('admin.sakramen.sidi.edit', compact('sidi'));
     }
 
-    /**
-     * Update Data
-     */
     public function update(Request $request, $id)
     {
-        $sidi = SakramenSidi::findOrFail($id);
+        $sidi = $this->ambil($id);
 
-        $request->validate([
-            'no_akta_sidi'    => 'required|unique:sakramen_sidi,no_akta_sidi,'.$id,
-            'tanggal_sidi'    => 'required|date',
-            'tempat_sidi'     => 'required|string',
-            'pendeta_pelayan' => 'required|string'
-        ]);
+        $data = $request->validate($this->aturan($sidi->data_lama, $sidi->id));
 
-        try {
-            DB::beginTransaction();
-            
-            $sidi->update($request->all());
-
-            // Sinkronisasi ke Profil Anggota
-            $anggota = AnggotaJemaat::find($sidi->anggota_jemaat_id);
-            if($anggota) {
-                $anggota->update([
-                    'tanggal_sidi' => $request->tanggal_sidi,
-                    'tempat_sidi'  => $request->tempat_sidi
-                ]);
-            }
-
-            DB::commit();
-            return redirect()->route('admin.sakramen.sidi.index')->with('success', 'Data berhasil diperbarui.');
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return back()->with('error', 'Gagal update: ' . $e->getMessage());
+        $anggota = $sidi->anggotaJemaat;
+        if ($anggota && ($pesan = $this->cekUrutan($anggota, $data['tanggal_sidi'], $sidi->data_lama))) {
+            return back()->withInput()->withErrors(['tanggal_sidi' => $pesan]);
         }
+
+        DB::transaction(function () use ($sidi, $data, $anggota) {
+            $sidi->update($data);
+            $anggota?->update([
+                'tanggal_sidi' => $data['tanggal_sidi'],
+                'tempat_sidi'  => $data['tempat_sidi'] ?? null,
+            ]);
+        });
+
+        return redirect()->route('admin.sakramen.sidi.index')->with('success', 'Data sidi berhasil diperbarui.');
     }
 
-    /**
-     * Hapus Data
-     */
     public function destroy($id)
     {
-        $sidi = SakramenSidi::findOrFail($id);
-        $anggota = AnggotaJemaat::find($sidi->anggota_jemaat_id);
+        $sidi = $this->ambil($id);
 
-        if ($anggota) {
-            $anggota->update([
-                'tanggal_sidi' => null,
-                'tempat_sidi'  => null
-            ]);
-        }
+        DB::transaction(function () use ($sidi) {
+            // Catatan dihapus lebih dulu agar salinan di data anggota ikut kosong.
+            $sidi->delete();
+            $sidi->anggotaJemaat?->update(['tanggal_sidi' => null, 'tempat_sidi' => null]);
+        });
 
-        $sidi->delete();
-        return redirect()->route('admin.sakramen.sidi.index')->with('success', 'Data dihapus.');
+        return redirect()->route('admin.sakramen.sidi.index')->with('success', 'Data sidi dihapus.');
+    }
+
+    public function cetakSurat($id)
+    {
+        $data = $this->ambil($id, ['anggotaJemaat.jemaat.klasis']);
+        $setting = Setting::first();
+
+        return view('admin.sakramen.cetak.sidi', compact('data', 'setting'));
+    }
+
+    /** Data lama boleh tanpa nomor akta, tempat, dan pendeta; peneguhan baru wajib lengkap. */
+    private function aturan(bool $lama, ?int $abaikan = null): array
+    {
+        $wajib = $lama ? 'nullable' : 'required';
+
+        return [
+            'no_akta_sidi'    => [$wajib, 'string', 'max:100', Rule::unique('sakramen_sidi', 'no_akta_sidi')->ignore($abaikan)],
+            'tanggal_sidi'    => 'required|date|before_or_equal:today',
+            'tempat_sidi'     => $wajib.'|string|max:150',
+            'pendeta_pelayan' => $wajib.'|string|max:150',
+        ];
     }
 
     /**
-     * Cetak Sertifikat
+     * Validasi urutan: lahir <= baptis <= sidi. Mengembalikan pesan bila tidak valid.
+     * Data lama boleh belum memiliki catatan baptis (pendataan awal sering tidak lengkap).
      */
-    public function cetakSurat($id)
+    private function cekUrutan(AnggotaJemaat $anggota, string $tanggalSidi, bool $lama = false): ?string
     {
-        $data = SakramenSidi::with(['anggotaJemaat.jemaat.klasis'])->findOrFail($id);
-        $setting = Setting::first();
+        $sidi = Carbon::parse($tanggalSidi);
 
-        // Pastikan file view ada di folder: resources/views/admin/sakramen/cetak/sidi.blade.php
-        return view('admin.sakramen.cetak.sidi', compact('data', 'setting'));
+        if (! $anggota->tanggal_baptis) {
+            if ($lama) {
+                return $anggota->tanggal_lahir && Carbon::parse($anggota->tanggal_lahir)->gt($sidi) ? 'Tanggal sidi tidak boleh sebelum tanggal lahir.' : null;
+            }
+
+            return 'Anggota ini belum tercatat dibaptis. Catat baptisannya terlebih dahulu sebelum peneguhan sidi.';
+        }
+        if (Carbon::parse($anggota->tanggal_baptis)->gt($sidi)) {
+            return 'Tanggal sidi tidak boleh sebelum tanggal baptis ('.Carbon::parse($anggota->tanggal_baptis)->format('d/m/Y').').';
+        }
+        if ($anggota->tanggal_lahir && Carbon::parse($anggota->tanggal_lahir)->gt($sidi)) {
+            return 'Tanggal sidi tidak boleh sebelum tanggal lahir.';
+        }
+
+        return null;
+    }
+
+    private function ambil($id, array $with = ['anggotaJemaat']): SakramenSidi
+    {
+        $sidi = SakramenSidi::with($with)->findOrFail($id);
+        Wilayah::pastikanJemaat(optional($sidi->anggotaJemaat)->jemaat_id);
+
+        return $sidi;
     }
 }

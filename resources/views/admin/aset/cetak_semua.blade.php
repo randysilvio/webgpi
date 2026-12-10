@@ -6,17 +6,17 @@
 <div class="max-w-6xl mx-auto space-y-6">
     
     {{-- Panel Kontrol --}}
-    <div class="bg-white p-4 rounded border border-gray-300 shadow-sm print:hidden flex justify-between items-center border-l-4 border-l-blue-800">
-        <h2 class="text-[10px] font-black text-gray-800 uppercase tracking-widest flex items-center">
-            <i class="fas fa-boxes mr-3 text-gray-500 text-lg"></i> Register Inventaris Aktiva Tetap
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-halus print:hidden flex justify-between items-center">
+        <h2 class="text-xs font-semibold text-slate-800 flex items-center">
+            Register Inventaris Aktiva Tetap
         </h2>
-        <button onclick="window.print()" class="bg-gray-800 text-white px-6 py-2 rounded text-[10px] font-bold uppercase tracking-widest hover:bg-gray-900 transition flex items-center shadow-sm">
-            <i class="fas fa-print mr-2"></i> Cetak Daftar Aset
+        <button onclick="window.print()" class="bg-brand-800 text-white px-6 py-2 rounded-lg text-xs font-bold hover:bg-brand-900 transition flex items-center shadow-sm">
+            <i data-lucide="printer"></i> Cetak Daftar Aset
         </button>
     </div>
 
     {{-- Kertas Laporan Cetak (Landscape) --}}
-    <div class="bg-white p-12 md:p-16 border border-gray-200 rounded report-document print:shadow-none print:border-none print:p-0">
+    <div class="bg-white p-12 md:p-16 border border-slate-200 rounded-lg report-document print:shadow-none print:border-none print:p-0">
         
         {{-- KOP SURAT FORMAL --}}
         <div class="flex items-center border-b-[3px] border-black pb-4 mb-1">
@@ -24,15 +24,15 @@
                 @if (isset($setting) && $setting->logo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($setting->logo_path))
                     <img src="{{ \Illuminate\Support\Facades\Storage::url($setting->logo_path) }}" class="h-20 w-auto object-contain mx-auto">
                 @else
-                    <div class="text-[9px] font-bold border border-black p-2">LOGO</div>
+                    <div class="text-xs font-bold border border-black p-2">LOGO</div>
                 @endif
             </div>
             <div class="flex-grow text-center pr-12">
-                <h1 class="text-2xl font-serif font-black uppercase tracking-tight leading-tight text-black">Gereja Protestan Indonesia Di Papua</h1>
-                <h2 class="text-lg font-serif font-bold uppercase mb-1 tracking-widest text-black">
+                <h1 class="text-2xl font-serif font-semibold tracking-tight leading-tight text-black">Gereja Protestan Indonesia Di Papua</h1>
+                <h2 class="text-lg font-serif font-bold mb-1 text-black">
                     @if(Auth::user()->hasRole(['Super Admin', 'Admin Sinode'])) MAJELIS PEKERJA SINODE @else {{ Auth::user()->klasisTugas->nama_klasis ?? (Auth::user()->jemaatTugas->nama_jemaat ?? 'INSTANSI PUSAT') }} @endif
                 </h2>
-                <div class="text-[10px] leading-tight font-medium text-black uppercase">
+                <div class="text-xs leading-tight font-medium text-black">
                     {{ $setting->contact_address ?? 'Alamat Belum Diatur' }}
                 </div>
             </div>
@@ -41,36 +41,36 @@
 
         {{-- JUDUL LAPORAN --}}
         <div class="text-center mb-10 text-black">
-            <h3 class="text-lg font-serif font-black uppercase underline underline-offset-4">Daftar Inventaris & Aset Tetap</h3>
-            <p class="text-[11px] font-serif mt-1 font-bold">Posisi Per Tanggal: {{ now()->isoFormat('D MMMM Y') }}</p>
+            <h3 class="text-lg font-serif font-semibold underline underline-offset-4">Daftar Inventaris & Aset Tetap</h3>
+            <p class="text-xs font-serif mt-1 font-bold">Posisi Per Tanggal: {{ now()->isoFormat('D MMMM Y') }}</p>
         </div>
 
-        <table class="w-full text-[11px] font-serif border-collapse border border-black mb-12 text-black">
-            <thead class="bg-gray-100">
+        <table class="w-full text-xs font-serif border-collapse border border-black mb-12 text-black">
+            <thead class="bg-slate-100">
                 <tr>
-                    <th class="border border-black py-2 px-2 text-center w-10 uppercase">No.</th>
-                    <th class="border border-black py-2 px-2 text-left uppercase">Nama Barang / Uraian Aset</th>
-                    <th class="border border-black py-2 px-2 text-left w-32 uppercase">Kode Inventaris</th>
-                    <th class="border border-black py-2 px-2 text-center w-24 uppercase">Kondisi Fisik</th>
-                    <th class="border border-black py-2 px-2 text-right w-40 uppercase">Nilai Perolehan (Rp)</th>
+                    <th class="border border-black py-2 px-2 text-center w-10">No.</th>
+                    <th class="border border-black py-2 px-2 text-left">Nama Barang / Uraian Aset</th>
+                    <th class="border border-black py-2 px-2 text-left w-32">Kode Inventaris</th>
+                    <th class="border border-black py-2 px-2 text-center w-24">Kondisi Fisik</th>
+                    <th class="border border-black py-2 px-2 text-right w-40">Nilai Perolehan (Rp)</th>
                 </tr>
             </thead>
             <tbody>
                 @forelse($asets as $index => $aset)
                 <tr>
                     <td class="border border-black py-2 px-2 text-center">{{ $index + 1 }}</td>
-                    <td class="border border-black py-2 px-2 font-bold uppercase">{{ $aset->nama_aset }}</td>
-                    <td class="border border-black py-2 px-2 font-mono uppercase text-[9px]">{{ $aset->kode_aset }}</td>
+                    <td class="border border-black py-2 px-2 font-bold">{{ $aset->nama_aset }}</td>
+                    <td class="border border-black py-2 px-2 font-mono text-xs">{{ $aset->kode_aset }}</td>
                     <td class="border border-black py-2 px-2 text-center font-bold">{{ strtoupper($aset->kondisi) }}</td>
                     <td class="border border-black py-2 px-2 text-right">{{ number_format($aset->nilai_perolehan, 0, ',', '.') }}</td>
                 </tr>
                 @empty
-                <tr><td colspan="5" class="py-8 text-center italic border border-black text-gray-500 text-[10px]">Data inventaris kosong.</td></tr>
+                <tr><td colspan="5" class="py-8 text-center italic border border-black text-slate-500 text-xs">Data inventaris kosong.</td></tr>
                 @endforelse
             </tbody>
-            <tfoot class="bg-gray-100 font-black">
+            <tfoot class="bg-slate-100 font-semibold">
                 <tr>
-                    <td colspan="4" class="border border-black py-3 px-4 text-right uppercase text-[10px] tracking-widest">Total Akumulasi Nilai Aset Tetap</td>
+                    <td colspan="4" class="border border-black py-3 px-4 text-right text-xs">Total Akumulasi Nilai Aset Tetap</td>
                     <td class="border border-black py-3 px-2 text-right text-sm">Rp {{ number_format($asets->sum('nilai_perolehan'), 0, ',', '.') }}</td>
                 </tr>
             </tfoot>
@@ -82,25 +82,25 @@
                 <div class="text-center space-y-24">
                     <div>
                         <p class="mb-1 font-bold">Mengetahui,</p>
-                        <p class="font-black uppercase tracking-tight">Pimpinan / Ketua Majelis</p>
+                        <p class="font-semibold tracking-tight">Pimpinan / Ketua Majelis</p>
                     </div>
                     <div>
-                        <p class="border-t border-black inline-block px-12 pt-1 font-black uppercase tracking-widest">(.........................................)</p>
+                        <p class="border-t border-black inline-block px-12 pt-1 font-semibold">(.........................................)</p>
                     </div>
                 </div>
                 <div class="text-center space-y-24">
                     <div>
                         <p class="mb-1 italic">&nbsp;</p>
-                        <p class="font-black uppercase tracking-tight">Otorisator Pengurus Barang (Aset)</p>
+                        <p class="font-semibold tracking-tight">Otorisator Pengurus Barang (Aset)</p>
                     </div>
                     <div>
-                        <p class="border-t border-black inline-block px-12 pt-1 font-black uppercase tracking-widest">(.........................................)</p>
+                        <p class="border-t border-black inline-block px-12 pt-1 font-semibold">(.........................................)</p>
                     </div>
                 </div>
             </div>
         </div>
         
-        <div class="mt-10 text-[8px] italic text-gray-500 print:block hidden border-t border-gray-300 pt-2 text-right">
+        <div class="mt-10 text-[8px] italic text-slate-500 print:block hidden border-t border-slate-300 pt-2 text-right">
             Sistem Informasi Manajemen Terpadu (SIM-GPI) | {{ now()->format('d/m/Y H:i:s') }}
         </div>
     </div>

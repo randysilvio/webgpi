@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use App\Support\Wilayah;
 
 class AsetController extends Controller
 {
@@ -29,12 +30,8 @@ class AsetController extends Controller
         // 1. Query Dasar
         $query = AsetGereja::with(['klasis', 'jemaat']);
 
-        // 2. Scoping Data Wilayah (RBAC)
-        if ($user->hasRole('Admin Klasis')) {
-            $query->where('klasis_id', $user->klasis_id);
-        } elseif ($user->hasRole('Admin Jemaat')) {
-            $query->where('jemaat_id', $user->jemaat_id);
-        }
+        // 2. Scoping Data Wilayah
+        Wilayah::scopeKolom($query);
 
         // 3. Filter (Kategori, Kondisi, Pencarian)
         if ($request->filled('kategori')) {
@@ -81,11 +78,7 @@ class AsetController extends Controller
         $query = AsetGereja::with(['klasis', 'jemaat']);
 
         // Keamanan Wilayah
-        if ($user->hasRole('Admin Klasis')) {
-            $query->where('klasis_id', $user->klasis_id);
-        } elseif ($user->hasRole('Admin Jemaat')) {
-            $query->where('jemaat_id', $user->jemaat_id);
-        }
+        Wilayah::scopeKolom($query);
 
         // Terapkan Filter yang sama seperti Index
         if ($request->filled('kategori')) $query->where('kategori', $request->kategori);
@@ -112,9 +105,7 @@ class AsetController extends Controller
     {
         $user = Auth::user();
         
-        // Keamanan: Tolak jika mencoba cetak aset wilayah lain
-        if ($user->hasRole('Admin Klasis') && $aset->klasis_id != $user->klasis_id) abort(403);
-        if ($user->hasRole('Admin Jemaat') && $aset->jemaat_id != $user->jemaat_id) abort(403);
+        Wilayah::pastikanRekaman($aset);
 
         $setting = Setting::firstOrCreate(['id' => 1]);
         
@@ -126,14 +117,9 @@ class AsetController extends Controller
      */
     public function create()
     {
-        $user = Auth::user();
-        $klasisOptions = Klasis::orderBy('nama_klasis')->pluck('nama_klasis', 'id');
-        
-        if ($user->hasRole('Admin Klasis')) {
-            $klasisOptions = Klasis::where('id', $user->klasis_id)->pluck('nama_klasis', 'id');
-        }
+        abort_if(Wilayah::level() === 'none', 403, Wilayah::PESAN_TOLAK);
 
-        return view('admin.aset.create', compact('klasisOptions'));
+        return view('admin.aset.create');
     }
 
     /**
@@ -143,26 +129,11 @@ class AsetController extends Controller
     {
         $user = Auth::user();
 
-        // Otorisasi Otomatis agar Jemaat/Klasis tidak memanipulasi wilayah
-        if ($user->hasRole('Admin Jemaat')) {
-            $request->merge([
-                'jemaat_id' => $user->jemaat_id,
-                'klasis_id' => Jemaat::find($user->jemaat_id)->klasis_id ?? null,
-            ]);
-        } elseif ($user->hasRole('Admin Klasis')) {
-            $request->merge(['klasis_id' => $user->klasis_id]);
-        }
+        abort_if(Wilayah::level() === 'none', 403, Wilayah::PESAN_TOLAK);
 
-        $request->validate([
-            'nama_aset' => 'required|string|max:255',
-            'kategori' => 'required',
-            'kondisi' => 'required',
-            'nilai_perolehan' => 'nullable|numeric',
-            'file_dokumen' => 'nullable|mimes:pdf,jpg,jpeg,png|max:5120',
-            'foto_aset' => 'nullable|image|max:2048',
-        ]);
-
-        $data = $request->all();
+        $data = $this->validasi($request);
+        // Aset selalu dicatat atas nama kantor pencatat (Sinode / Klasis / Jemaat).
+        $data = array_merge($data, Wilayah::wilayahPencatat());
 
         if ($request->hasFile('file_dokumen')) {
             $data['file_dokumen_path'] = $request->file('file_dokumen')->store('dokumen_aset', 'public');
@@ -173,8 +144,10 @@ class AsetController extends Controller
         }
 
         // Auto Generate Kode Aset jika kosong
-        if (!$request->filled('kode_aset')) {
-            $data['kode_aset'] = 'AST-' . strtoupper(Str::random(6));
+        if (empty($data['kode_aset'])) {
+            do {
+                $data['kode_aset'] = 'AST-' . date('Y') . '-' . strtoupper(Str::random(5));
+            } while (AsetGereja::withTrashed()->where('kode_aset', $data['kode_aset'])->exists());
         }
 
         AsetGereja::create($data);
@@ -187,11 +160,10 @@ class AsetController extends Controller
      */
     public function show(AsetGereja $aset)
     {
-        $user = Auth::user();
-        if ($user->hasRole('Admin Klasis') && $aset->klasis_id != $user->klasis_id) abort(403);
-        if ($user->hasRole('Admin Jemaat') && $aset->jemaat_id != $user->jemaat_id) abort(403);
+        Wilayah::pastikanRekaman($aset);
+        $bisaUbah = Wilayah::milikKantor($aset->klasis_id, $aset->jemaat_id);
 
-        return view('admin.aset.show', compact('aset'));
+        return view('admin.aset.show', compact('aset', 'bisaUbah'));
     }
 
     /**
@@ -199,20 +171,9 @@ class AsetController extends Controller
      */
     public function edit(AsetGereja $aset)
     {
-        $user = Auth::user();
-        
-        // Pengecekan Hak Akses
-        if ($user->hasRole('Admin Klasis') && $aset->klasis_id != $user->klasis_id) abort(403);
-        if ($user->hasRole('Admin Jemaat') && $aset->jemaat_id != $user->jemaat_id) abort(403);
+        $this->pastikanMilik($aset);
 
-        $klasisOptions = Klasis::orderBy('nama_klasis')->pluck('nama_klasis', 'id');
-        $jemaatOptions = Jemaat::where('klasis_id', $aset->klasis_id)->orderBy('nama_jemaat')->pluck('nama_jemaat', 'id');
-        
-        if ($user->hasRole('Admin Klasis')) {
-            $klasisOptions = Klasis::where('id', $user->klasis_id)->pluck('nama_klasis', 'id');
-        }
-
-        return view('admin.aset.edit', compact('aset', 'klasisOptions', 'jemaatOptions'));
+        return view('admin.aset.edit', compact('aset'));
     }
 
     /**
@@ -220,28 +181,10 @@ class AsetController extends Controller
      */
     public function update(Request $request, AsetGereja $aset)
     {
-        $user = Auth::user();
+        $this->pastikanMilik($aset);
 
-        // Otorisasi Paksa (Mencegah injeksi manipulasi form via inspect element)
-        if ($user->hasRole('Admin Jemaat')) {
-            $request->merge([
-                'jemaat_id' => $user->jemaat_id,
-                'klasis_id' => Jemaat::find($user->jemaat_id)->klasis_id ?? null,
-            ]);
-        } elseif ($user->hasRole('Admin Klasis')) {
-            $request->merge(['klasis_id' => $user->klasis_id]);
-        }
-
-        $request->validate([
-            'nama_aset' => 'required|string|max:255',
-            'kategori' => 'required',
-            'kondisi' => 'required',
-            'nilai_perolehan' => 'nullable|numeric',
-            'file_dokumen' => 'nullable|mimes:pdf,jpg,jpeg,png|max:5120',
-            'foto_aset' => 'nullable|image|max:2048',
-        ]);
-
-        $data = $request->all();
+        // Wilayah pemilik aset tidak dapat diubah lewat form.
+        $data = $this->validasi($request, $aset);
 
         // Update File Dokumen
         if ($request->hasFile('file_dokumen')) {
@@ -265,15 +208,47 @@ class AsetController extends Controller
      */
     public function destroy(AsetGereja $aset)
     {
-        $user = Auth::user();
-        if ($user->hasRole('Admin Klasis') && $aset->klasis_id != $user->klasis_id) abort(403);
-        if ($user->hasRole('Admin Jemaat') && $aset->jemaat_id != $user->jemaat_id) abort(403);
+        $this->pastikanMilik($aset);
 
         // Opsi: Jika ingin langsung menghapus file dari storage (Hard Delete)
         // if ($aset->foto_aset_path) Storage::disk('public')->delete($aset->foto_aset_path);
         // if ($aset->file_dokumen_path) Storage::disk('public')->delete($aset->file_dokumen_path);
         
         $aset->delete();
-        return redirect()->route('admin.perbendaharaan.aset.index')->with('success', 'Arsip Aset berhasil dimusnahkan.');
+        return redirect()->route('admin.perbendaharaan.aset.index')->with('success', 'Data aset berhasil dihapus.');
+    }
+
+    private function pastikanMilik(AsetGereja $aset): void
+    {
+        Wilayah::pastikanRekaman($aset);
+        abort_unless(
+            Wilayah::milikKantor($aset->klasis_id, $aset->jemaat_id),
+            403,
+            'Aset ini dicatat oleh kantor lain. Anda hanya dapat melihatnya.'
+        );
+    }
+
+    private function validasi(Request $request, ?AsetGereja $aset = null): array
+    {
+        $data = $request->validate([
+            'nama_aset' => 'required|string|max:255',
+            'kode_aset' => ['nullable', 'string', 'max:50', \Illuminate\Validation\Rule::unique('aset_gereja', 'kode_aset')->ignore($aset?->id)],
+            'kategori' => 'required|in:Tanah,Gedung,Kendaraan,Peralatan Elektronik,Meubelair,Alat Musik,Lainnya',
+            'kondisi' => 'required|in:Baik,Rusak Ringan,Rusak Berat',
+            'tanggal_perolehan' => 'nullable|date|before_or_equal:today',
+            'nilai_perolehan' => 'nullable|numeric|min:0',
+            'sumber_perolehan' => 'nullable|string|max:255',
+            'status_kepemilikan' => 'nullable|in:Milik Sendiri,Sewa,Pinjam Pakai',
+            'lokasi_fisik' => 'nullable|string|max:255',
+            'nomor_dokumen' => 'nullable|string|max:255',
+            'catatan' => 'nullable|string|max:2000',
+            'file_dokumen' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'foto_aset' => 'nullable|image|max:2048',
+        ]);
+        unset($data['file_dokumen'], $data['foto_aset']);
+        $data['nilai_perolehan'] = $data['nilai_perolehan'] ?? 0;
+        $data['status_kepemilikan'] = $data['status_kepemilikan'] ?? 'Milik Sendiri';
+
+        return $data;
     }
 }

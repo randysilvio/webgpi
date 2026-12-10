@@ -13,13 +13,13 @@ class RiwayatSkController extends Controller
     {
         $request->validate([
             'pegawai_id' => 'required|exists:pegawai,id',
-            'nomor_sk' => 'required|string',
-            'jenis_sk' => 'required|string',
+            'nomor_sk' => 'required|string|max:100',
+            'jenis_sk' => 'required|string|max:100',
             'tmt_sk' => 'required|date',
             'file_sk' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
         ]);
 
-        $data = $request->all();
+        $data = $request->only((new RiwayatSk)->getFillable());
 
         if ($request->hasFile('file_sk')) {
             $data['file_sk'] = $request->file('file_sk')->store('dokumen_pegawai/sk', 'public');
@@ -33,13 +33,13 @@ class RiwayatSkController extends Controller
     public function update(Request $request, RiwayatSk $sk)
     {
         $request->validate([
-            'nomor_sk' => 'required|string',
-            'jenis_sk' => 'required|string',
+            'nomor_sk' => 'required|string|max:100',
+            'jenis_sk' => 'required|string|max:100',
             'tmt_sk' => 'required|date',
             'file_sk' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
         ]);
 
-        $data = $request->except('file_sk');
+        $data = $request->except(['file_sk', 'pegawai_id']);
 
         if ($request->hasFile('file_sk')) {
             if ($sk->file_sk) {

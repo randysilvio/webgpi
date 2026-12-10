@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Wilayah;
 use App\Http\Controllers\Controller;
 use App\Models\AnggotaJemaat;
 use App\Models\Jemaat;
@@ -22,17 +23,14 @@ class LaporanRenstraController extends Controller
     private function getFilteredQuery(Request $request)
     {
         $user = Auth::user();
-        $query = AnggotaJemaat::aktif();
+        // Statistik resmi: jemaat tamu dan keluarga pendeta tidak dihitung.
+        $query = AnggotaJemaat::dihitung();
 
-        // 1. RBAC (Keamanan Wilayah)
-        if ($user->hasRole('Admin Jemaat')) {
-            $query->where('jemaat_id', $user->jemaat_id);
-        } elseif ($user->hasRole('Admin Klasis')) {
-            $query->whereHas('jemaat', fn($q) => $q->where('klasis_id', $user->klasis_id));
-        }
+        // 1. Keamanan Wilayah (filter di bawah selalu beririsan dengan batas ini)
+        Wilayah::scopeKolom($query, 'jemaat_id', null);
 
         // 2. Filter Wilayah
-        if ($request->filled('klasis_id') && !$user->hasRole('Admin Klasis')) {
+        if ($request->filled('klasis_id')) {
             $query->whereHas('jemaat', fn($q) => $q->where('klasis_id', $request->klasis_id));
         }
         if ($request->filled('jemaat_id')) {
@@ -96,10 +94,10 @@ class LaporanRenstraController extends Controller
         // --- A. DATA UNTUK DROPDOWN FILTER (DINAMIS) ---
         // Kita ambil data unik dari database agar dropdown sesuai isi data lapangan
         $filterOptions = [
-            'klasis' => Klasis::orderBy('nama_klasis')->pluck('nama_klasis', 'id'),
-            'jemaat' => $user->hasRole('Admin Klasis') 
-                ? Jemaat::where('klasis_id', $user->klasis_id)->orderBy('nama_jemaat')->pluck('nama_jemaat', 'id')
-                : ($request->klasis_id ? Jemaat::where('klasis_id', $request->klasis_id)->orderBy('nama_jemaat')->pluck('nama_jemaat', 'id') : Jemaat::orderBy('nama_jemaat')->pluck('nama_jemaat', 'id')),
+            'klasis' => Wilayah::daftarKlasis()->pluck('nama_klasis', 'id'),
+            'jemaat' => (Wilayah::isSinode() && $request->klasis_id)
+                ? Jemaat::where('klasis_id', $request->klasis_id)->orderBy('nama_jemaat')->pluck('nama_jemaat', 'id')
+                : Wilayah::daftarJemaat()->pluck('nama_jemaat', 'id'),
             
             // Ambil unique values untuk filter lanjutan
             'pendidikan' => AnggotaJemaat::aktif()->whereNotNull('pendidikan_terakhir')->distinct()->pluck('pendidikan_terakhir', 'pendidikan_terakhir'),
@@ -162,11 +160,11 @@ class LaporanRenstraController extends Controller
         $subtitle = "SELURUH WILAYAH PELAYANAN";
         $filtersApplied = [];
 
-        if ($request->jemaat_id) {
-            $j = Jemaat::find($request->jemaat_id);
+        $jemaatJudul = $request->jemaat_id ?: (Wilayah::level() === 'jemaat' ? Wilayah::jemaatId() : null);
+        $klasisJudul = $request->klasis_id ?: (Wilayah::level() === 'klasis' ? Wilayah::klasisId() : null);
+        if ($jemaatJudul && ($j = Jemaat::find($jemaatJudul))) {
             $subtitle = "JEMAAT " . strtoupper($j->nama_jemaat);
-        } elseif ($request->klasis_id) {
-            $k = Klasis::find($request->klasis_id);
+        } elseif ($klasisJudul && ($k = Klasis::find($klasisJudul))) {
             $subtitle = "KLASIS " . strtoupper($k->nama_klasis);
         }
 

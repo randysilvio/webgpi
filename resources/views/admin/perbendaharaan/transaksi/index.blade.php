@@ -4,45 +4,63 @@
 
 @section('content')
     <x-admin-index 
-        title="Buku Kas Umum (BKU)" 
-        subtitle="Pencatatan harian transaksi penerimaan dan pengeluaran kas."
-        create-route="{{ route('admin.perbendaharaan.transaksi.create') }}"
+        title="Buku Kas Umum · {{ \App\Support\BukuKas::nama($buku) }}" 
+        subtitle="Pencatatan harian penerimaan dan pengeluaran kas tahun {{ $tahun }}."
+        create-route="{{ $bisaMencatat ? route('admin.perbendaharaan.transaksi.create') : '' }}"
         create-label="Catat Kas Baru"
         :pagination="$transaksis"
     >
+        <x-slot name="stats">
+            @php($rp = fn ($n) => 'Rp '.number_format($n, 0, ',', '.'))
+            <div class="stat"><p class="stat-label">Saldo awal</p><p class="stat-value text-xl">{{ $rp($ringkasan['saldo_awal']) }}</p></div>
+            <div class="stat"><p class="stat-label">Penerimaan {{ $ringkasan['label'] }}</p><p class="stat-value text-xl text-emerald-700">{{ $rp($ringkasan['masuk']) }}</p></div>
+            <div class="stat"><p class="stat-label">Pengeluaran {{ $ringkasan['label'] }}</p><p class="stat-value text-xl text-rose-700">{{ $rp($ringkasan['keluar']) }}</p></div>
+            <div class="stat"><p class="stat-label">Saldo akhir</p><p class="stat-value text-xl {{ $ringkasan['saldo_akhir'] < 0 ? 'text-rose-700' : '' }}">{{ $rp($ringkasan['saldo_akhir']) }}</p></div>
+        </x-slot>
+
+        <x-slot name="sisipan">
+            @include('admin.perbendaharaan._periode', ['kodeBuku' => $kodeBuku, 'jenis' => 'induk', 'bolehTutup' => $bisaMencatat])
+        </x-slot>
+
         {{-- SLOT FILTERS --}}
         <x-slot name="filters">
-            <form action="{{ route('admin.perbendaharaan.transaksi.index') }}" method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                
-                {{-- Filter Bulan --}}
-                <div class="relative">
-                    <i class="fas fa-calendar absolute left-3 top-2.5 text-slate-400"></i>
-                    <select name="bulan" onchange="this.form.submit()" class="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-sm focus:ring-slate-500 focus:border-slate-500 text-slate-600 font-medium">
-                        <option value="">- Semua Bulan -</option>
-                        @for($i=1; $i<=12; $i++)
-                            <option value="{{ $i }}" {{ request('bulan') == $i ? 'selected' : '' }}>{{ date('F', mktime(0,0,0,$i,1)) }}</option>
+            <form action="{{ route('admin.perbendaharaan.transaksi.index') }}" method="GET" class="flex flex-wrap gap-3 items-end">
+                @if($pilihanBuku = \App\Support\BukuKas::pilihan())
+                    <div class="w-full sm:w-56">
+                        <label class="label">Buku kas</label>
+                        <select name="klasis_id" onchange="this.form.submit()" class="input">
+                            @foreach($pilihanBuku as $id => $nama)
+                                <option value="{{ $id }}" @selected((string) request('klasis_id') === (string) $id)>{{ $nama }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                @endif
+                <div class="w-28">
+                    <label class="label">Tahun</label>
+                    <select name="tahun" onchange="this.form.submit()" class="input">
+                        @for($t = now()->year + 1; $t >= now()->year - 5; $t--)
+                            <option value="{{ $t }}" @selected($tahun == $t)>{{ $t }}</option>
                         @endfor
                     </select>
                 </div>
-
-                {{-- Filter Tahun (Optional jika controller mendukung) --}}
-                {{-- <x-form-select name="tahun" ... /> --}}
-
-                {{-- Pencarian --}}
-                <div class="md:col-span-2 relative">
-                    <x-form-input name="search" value="{{ request('search') }}" placeholder="Cari Uraian / No. Bukti..." />
-                    <button type="submit" class="absolute right-3 top-2 text-slate-400 hover:text-blue-600">
-                        <i class="fas fa-search"></i>
-                    </button>
+                <div class="w-40">
+                    <label class="label">Bulan</label>
+                    <select name="bulan" onchange="this.form.submit()" class="input">
+                        <option value="">Semua bulan</option>
+                        @for($i = 1; $i <= 12; $i++)
+                            <option value="{{ $i }}" @selected(request('bulan') == $i)>{{ \Carbon\Carbon::create(null, $i, 1)->translatedFormat('F') }}</option>
+                        @endfor
+                    </select>
                 </div>
-
-                {{-- Reset --}}
-                <div>
-                    <a href="{{ route('admin.perbendaharaan.transaksi.index') }}" class="inline-flex items-center justify-center w-full py-2 border border-slate-300 rounded-lg text-sm font-bold text-slate-600 hover:bg-slate-50 transition">
-                        <i class="fas fa-undo mr-2"></i> Reset
-                    </a>
+                <div class="flex-1 min-w-[12rem]">
+                    <label class="label">Cari</label>
+                    <input type="search" name="search" value="{{ request('search') }}" placeholder="Uraian atau nomor bukti" class="input">
                 </div>
+                <button type="submit" class="btn-light"><i data-lucide="search"></i> Terapkan</button>
             </form>
+            @unless($bisaMencatat)
+                <p class="mt-3 text-xs text-slate-500"><i data-lucide="eye"></i> Mode baca: transaksi hanya dapat dicatat oleh kantor pemilik buku ini.</p>
+            @endunless
         </x-slot>
 
         {{-- SLOT TABLE HEAD --}}
@@ -59,17 +77,16 @@
             <tr class="hover:bg-slate-50 transition group">
                 <x-td>
                     <div class="font-bold text-slate-700 text-sm">{{ $trx->tanggal_transaksi->format('d/m/Y') }}</div>
-                    <div class="text-[10px] text-slate-400 mt-0.5">{{ $trx->tanggal_transaksi->format('H:i') }}</div>
                 </x-td>
                 <x-td>
                     <div class="flex items-start gap-3">
-                        <span class="font-mono font-bold text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded border border-slate-200 mt-0.5">
-                            {{ $trx->mataAnggaran->kode }}
+                        <span class="font-mono font-bold text-xs bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded-lg border border-slate-200 mt-0.5">
+                            {{ $trx->mataAnggaran->kode ?? '-' }}
                         </span>
                         <div>
                             <div class="font-bold text-slate-800 text-sm">{{ $trx->keterangan }}</div>
-                            <div class="text-[11px] text-slate-500 mt-0.5">
-                                Akun: {{ $trx->mataAnggaran->nama_mata_anggaran }}
+                            <div class="text-xs text-slate-500 mt-0.5">
+                                Akun: {{ $trx->mataAnggaran->nama_mata_anggaran ?? '-' }}
                                 @if($trx->nomor_bukti)
                                     <span class="mx-1 text-slate-300">|</span> No. Bukti: <span class="font-mono text-slate-600">{{ $trx->nomor_bukti }}</span>
                                 @endif
@@ -78,8 +95,8 @@
                     </div>
                 </x-td>
                 <x-td class="text-right">
-                    @if($trx->mataAnggaran->jenis == 'Pendapatan')
-                        <span class="font-mono font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded">
+                    @if(optional($trx->mataAnggaran)->jenis == 'Pendapatan')
+                        <span class="font-mono font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-lg">
                             {{ number_format($trx->nominal, 0, ',', '.') }}
                         </span>
                     @else
@@ -87,8 +104,8 @@
                     @endif
                 </x-td>
                 <x-td class="text-right">
-                    @if($trx->mataAnggaran->jenis == 'Belanja')
-                        <span class="font-mono font-bold text-red-600 bg-red-50 px-2 py-1 rounded">
+                    @if(optional($trx->mataAnggaran)->jenis == 'Belanja')
+                        <span class="font-mono font-bold text-red-600 bg-red-50 px-2 py-1 rounded-lg">
                             {{ number_format($trx->nominal, 0, ',', '.') }}
                         </span>
                     @else
@@ -98,17 +115,24 @@
                 <x-td class="text-center">
                     <div class="flex justify-center gap-2">
                         @if($trx->file_bukti_path)
-                            <a href="{{ Storage::url($trx->file_bukti_path) }}" target="_blank" class="text-blue-500 hover:text-blue-700 p-1" title="Lihat Bukti Lampiran">
-                                <i class="fas fa-file-invoice"></i>
+                            <a href="{{ Storage::url($trx->file_bukti_path) }}" target="_blank" class="text-brand-600 hover:text-brand-800 p-1" title="Lihat Bukti Lampiran">
+                                <i data-lucide="receipt"></i>
                             </a>
                         @endif
                         
+                        @if($bisaMencatat && $terkunciSampai && $trx->tanggal_transaksi->lte($terkunciSampai))
+                            <span class="text-slate-400 p-1" title="Periode sudah ditutup"><i data-lucide="lock"></i></span>
+                        @elseif($bisaMencatat)
+                        <a href="{{ route('admin.perbendaharaan.transaksi.edit', $trx->id) }}" class="text-slate-400 hover:text-brand-700 p-1" title="Ubah">
+                            <i data-lucide="pencil"></i>
+                        </a>
                         <form action="{{ route('admin.perbendaharaan.transaksi.destroy', $trx->id) }}" method="POST" class="inline" onsubmit="return confirm('Batalkan transaksi ini? Saldo akan disesuaikan kembali.');">
                             @csrf @method('DELETE')
                             <button type="submit" class="text-slate-400 hover:text-red-600 p-1 transition" title="Batalkan Transaksi">
-                                <i class="fas fa-trash-alt"></i>
+                                <i data-lucide="trash-2"></i>
                             </button>
                         </form>
+                        @endif
                     </div>
                 </x-td>
             </tr>

@@ -130,6 +130,17 @@ class AnggotaJemaatImport implements ToModel, WithHeadingRow, WithValidation
 
         if ($asetString) $anggota->aset_ekonomi = $asetString;
 
+        // Kolom opsional "kategori": hanya jemaat tamu yang dapat diimpor (wajib "gereja_asal").
+        // Keluarga pendeta harus diatur dari formulir karena wajib terhubung ke data pendeta.
+        $kategori = strtolower(trim((string) $this->findValue($row, 'kategori')));
+        if ($kategori !== '' && str_contains($kategori, 'tamu')) {
+            $asal = $this->findValue($row, 'gereja_asal');
+            if (! empty($asal)) {
+                $anggota->kategori_keanggotaan = 'Jemaat Tamu';
+                $anggota->keterangan_kategori = mb_substr((string) $asal, 0, 255);
+            }
+        }
+
         $smartphone = $this->findValue($row, 'smartphone');
         if ($smartphone !== null) $anggota->punya_smartphone = (int)$smartphone > 0;
 

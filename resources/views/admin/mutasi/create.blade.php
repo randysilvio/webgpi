@@ -4,13 +4,13 @@
 @section('header-title', 'Kepegawaian & Mutasi')
 
 @section('content')
-<div class="mb-6 flex flex-col md:flex-row items-start md:items-center justify-between border-b-2 border-gray-800 pb-4">
+<div class="mb-6 flex flex-col md:flex-row items-start md:items-center justify-between border-b border-slate-200 pb-4">
     <div>
-        <h2 class="text-xl font-black text-gray-900 uppercase tracking-widest">Pencatatan Surat Mutasi</h2>
-        <p class="text-xs text-gray-600 mt-1">Formulir perpindahan tugas kedinasan atas nama: <strong class="text-gray-900 uppercase">{{ $pegawai->nama_lengkap }}</strong></p>
+        <h2 class="text-xl font-semibold text-slate-900">Pencatatan Surat Mutasi</h2>
+        <p class="text-xs text-slate-600 mt-1">Formulir perpindahan tugas kedinasan atas nama: <strong class="text-slate-900">{{ $pegawai->nama_lengkap }}</strong></p>
     </div>
-    <a href="{{ route('admin.kepegawaian.pegawai.show', $pegawai->id) }}" class="text-gray-500 hover:text-blue-800 font-bold text-xs uppercase transition flex items-center mt-3 md:mt-0">
-        <i class="fas fa-arrow-left mr-2"></i> Batal & Kembali
+    <a href="{{ route('admin.kepegawaian.pegawai.show', $pegawai->id) }}" class="text-slate-500 hover:text-brand-800 font-bold text-xs transition flex items-center mt-3 md:mt-0">
+        <i data-lucide="arrow-left"></i> Batal & Kembali
     </a>
 </div>
 
@@ -19,19 +19,19 @@
     <div class="space-y-6 max-w-5xl mx-auto">
 
         {{-- PANEL 1: REGISTRASI SURAT KEPUTUSAN --}}
-        <div class="bg-white border border-gray-200 p-5 rounded shadow-sm border-t-4 border-t-gray-800">
-            <h4 class="font-bold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-200 pb-2 mb-4">I. Legalitas Surat Keputusan (SK)</h4>
+        <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
+            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">I. Legalitas Surat Keputusan (SK)</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                    <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Nomor Registrasi SK <span class="text-red-600">*</span></label>
+                    <label class="label">Nomor Registrasi SK <span class="text-red-600">*</span></label>
                     <input type="text" name="nomor_sk" value="{{ old('nomor_sk') }}" required 
-                        class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm font-mono" placeholder="Cth: 001/SK/MPS/2026">
-                    @error('nomor_sk') <p class="text-red-600 text-[10px] mt-1">{{ $message }}</p> @enderror
+                        class="input w-full font-mono" placeholder="Cth: 001/SK/MPS/2026">
+                    @error('nomor_sk') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Kategori Pergerakan Mutasi <span class="text-red-600">*</span></label>
-                    <select id="jenis_mutasi" name="jenis_mutasi" onchange="toggleTujuanFields()" required class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white font-bold text-gray-800">
+                    <label class="label">Kategori Pergerakan Mutasi <span class="text-red-600">*</span></label>
+                    <select id="jenis_mutasi" name="jenis_mutasi" onchange="toggleTujuanFields()" required class="input w-full font-bold">
                         <option value="Rutin">MUTASI RUTIN / PERIODIK</option>
                         <option value="Khusus">MUTASI KHUSUS / PENEMPATAN AWAL</option>
                         <option value="Struktural">MUTASI STRUKTURAL</option>
@@ -41,48 +41,48 @@
                     </select>
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Tanggal SK Ditetapkan <span class="text-red-600">*</span></label>
+                    <label class="label">Tanggal SK Ditetapkan <span class="text-red-600">*</span></label>
                     <input type="date" name="tanggal_sk" value="{{ old('tanggal_sk', date('Y-m-d')) }}" required 
-                        class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white">
+                        class="input w-full">
                 </div>
                 <div>
-                    <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">TMT (Tanggal Mulai Tugas / Efektif)</label>
+                    <label class="label">TMT (Tanggal Mulai Tugas / Efektif)</label>
                     <input type="date" name="tanggal_efektif" value="{{ old('tanggal_efektif', date('Y-m-d')) }}" 
-                        class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white">
+                        class="input w-full">
                 </div>
             </div>
         </div>
 
         {{-- PANEL 2: RUTE PERGERAKAN PENUGASAN --}}
-        <div class="bg-white border border-gray-200 p-5 rounded shadow-sm">
-            <h4 class="font-bold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-200 pb-2 mb-4">II. Rute Pergerakan Wilayah</h4>
+        <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
+            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">II. Rute Pergerakan Wilayah</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
                 {{-- Kiri: Asal (Readonly) --}}
-                <div class="bg-gray-50 p-4 border border-gray-200 rounded">
-                    <h5 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-3 flex items-center"><i class="far fa-circle mr-2"></i> Titik Asal Keberangkatan</h5>
+                <div class="bg-slate-50 p-4 border border-slate-200 rounded-lg">
+                    <h5 class="text-xs font-semibold text-slate-400 mb-3 flex items-center">Titik Asal Keberangkatan</h5>
                     
                     {{-- Menyimpan ID Asal ke database secara diam-diam --}}
                     <input type="hidden" name="asal_klasis_id" value="{{ $asalKlasisId }}">
                     <input type="hidden" name="asal_jemaat_id" value="{{ $asalJemaatId }}">
                     
                     <div class="mb-4">
-                        <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Wilayah Klasis Asal</label>
-                        <input type="text" readonly value="{{ $pegawai->klasis->nama_klasis ?? 'Kantor Sinode (Pusat)' }}" class="w-full border border-gray-300 rounded text-sm bg-gray-100 text-gray-500 font-bold uppercase cursor-not-allowed">
+                        <label class="label">Wilayah Klasis Asal</label>
+                        <input type="text" readonly value="{{ $pegawai->klasis->nama_klasis ?? 'Kantor Sinode (Pusat)' }}" class="input w-full bg-slate-100 font-bold cursor-not-allowed">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Lokal Jemaat Asal</label>
-                        <input type="text" readonly value="{{ $pegawai->jemaat->nama_jemaat ?? 'Tanpa Jemaat Lokal' }}" class="w-full border border-gray-300 rounded text-sm bg-gray-100 text-gray-500 font-bold uppercase cursor-not-allowed">
+                        <label class="label">Lokal Jemaat Asal</label>
+                        <input type="text" readonly value="{{ $pegawai->jemaat->nama_jemaat ?? 'Tanpa Jemaat Lokal' }}" class="input w-full bg-slate-100 font-bold cursor-not-allowed">
                     </div>
                 </div>
 
                 {{-- Kanan: Tujuan --}}
-                <div id="panel_tujuan" class="bg-blue-50 p-4 border border-blue-200 rounded transition-opacity duration-300">
-                    <h5 class="text-[10px] font-black text-blue-800 uppercase tracking-widest mb-3 flex items-center"><i class="fas fa-arrow-right mr-2"></i> Titik Tujuan Penempatan Baru</h5>
+                <div id="panel_tujuan" class="bg-brand-50 p-4 border border-brand-200 rounded-lg transition-opacity duration-300">
+                    <h5 class="text-xs font-semibold text-brand-800 mb-3 flex items-center"><i data-lucide="arrow-right"></i> Titik Tujuan Penempatan Baru</h5>
                     
                     <div class="mb-4">
-                        <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Wilayah Klasis Tujuan</label>
-                        <select id="tujuan_klasis_id" name="tujuan_klasis_id" onchange="loadJemaat(this.value)" class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white">
+                        <label class="label">Wilayah Klasis Tujuan</label>
+                        <select id="tujuan_klasis_id" name="tujuan_klasis_id" onchange="loadJemaat(this.value)" class="input w-full">
                             <option value="">- Ditarik Ke Pusat (Sinode) -</option>
                             @foreach($klasisOptions as $id => $nama)
                                 <option value="{{ $id }}" {{ old('tujuan_klasis_id') == $id ? 'selected' : '' }}>{{ $nama }}</option>
@@ -90,8 +90,8 @@
                         </select>
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Lokal Jemaat Tujuan</label>
-                        <select id="tujuan_jemaat_id" name="tujuan_jemaat_id" class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white">
+                        <label class="label">Lokal Jemaat Tujuan</label>
+                        <select id="tujuan_jemaat_id" name="tujuan_jemaat_id" class="input w-full">
                             <option value="">- Silakan Pilih Klasis Dahulu -</option>
                         </select>
                     </div>
@@ -100,17 +100,17 @@
         </div>
 
         {{-- PANEL 3: CATATAN --}}
-        <div class="bg-white border border-gray-200 p-5 rounded shadow-sm">
-            <h4 class="font-bold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-200 pb-2 mb-4">III. Catatan Administratif</h4>
+        <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
+            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">III. Catatan Administratif</h4>
             <div>
-                <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Keterangan / Alasan Mutasi (Opsional)</label>
-                <textarea name="keterangan" rows="3" class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-gray-50" placeholder="Berikan catatan tambahan jika diperlukan...">{{ old('keterangan') }}</textarea>
+                <label class="label">Keterangan / Alasan Mutasi (Opsional)</label>
+                <textarea name="keterangan" rows="3" class="input w-full bg-slate-50" placeholder="Berikan catatan tambahan jika diperlukan...">{{ old('keterangan') }}</textarea>
             </div>
         </div>
 
         <div class="flex justify-end pt-2 pb-10">
-            <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white px-8 py-3 rounded text-xs font-bold uppercase tracking-widest shadow-sm transition flex items-center">
-                <i class="fas fa-save mr-2"></i> Eksekusi Mutasi Pegawai
+            <button type="submit" class="bg-brand-800 hover:bg-brand-900 text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition flex items-center">
+                <i data-lucide="save"></i> Eksekusi Mutasi Pegawai
             </button>
         </div>
 

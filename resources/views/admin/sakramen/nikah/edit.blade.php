@@ -1,37 +1,22 @@
 @extends('layouts.app')
 
-@section('title', 'Edit Pernikahan')
+@section('title', 'Ubah Pernikahan')
 
 @section('content')
-    <x-admin-form 
-        title="Edit Akta Nikah: {{ $nikah->no_akta_nikah }}" 
-        action="{{ route('admin.sakramen.nikah.update', $nikah->id) }}" 
-        method="PUT"
-        back-route="{{ route('admin.sakramen.nikah.index') }}"
-    >
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            
-            {{-- INFO READONLY --}}
-            <div class="md:col-span-2 bg-slate-50 p-4 rounded border border-slate-200">
-                <div class="flex justify-between items-center text-sm">
-                    <div><strong>Suami:</strong> {{ $nikah->suami->nama_lengkap }}</div>
-                    <div><i class="fas fa-heart text-pink-400 mx-2"></i></div>
-                    <div><strong>Istri:</strong> {{ $nikah->istri->nama_lengkap }}</div>
+    <x-admin-form title="Ubah catatan pernikahan" action="{{ route('admin.sakramen.nikah.update', $nikah->id) }}" method="PUT" back-route="{{ route('admin.sakramen.nikah.index') }}">
+        <div class="rounded-xl bg-slate-50 border border-slate-200 px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="grid grid-cols-2 gap-6">
+                    <div><p class="text-xs text-slate-500">Suami</p><p class="font-semibold text-slate-900">{{ $nikah->suami->nama_lengkap ?? '-' }}</p></div>
+                    <div><p class="text-xs text-slate-500">Istri</p><p class="font-semibold text-slate-900">{{ $nikah->istri->nama_lengkap ?? '-' }}</p></div>
                 </div>
-                <p class="text-[10px] text-red-500 mt-2 italic">* Pasangan nikah tidak dapat diubah. Hapus data dan buat baru jika salah input pasangan.</p>
+                @if($nikah->data_lama)
+                    <span class="badge-emas">Data lama</span>
+                @endif
             </div>
-
-            <x-form-input label="Nomor Akta Nikah" name="no_akta_nikah" value="{{ $nikah->no_akta_nikah }}" required />
-            
-            <x-form-input type="date" label="Tanggal Pemberkatan" name="tanggal_nikah" value="{{ \Carbon\Carbon::parse($nikah->tanggal_nikah)->format('Y-m-d') }}" required />
-
-            <div class="md:col-span-2">
-                <x-form-input label="Tempat / Gedung Gereja" name="tempat_nikah" value="{{ $nikah->tempat_nikah }}" required />
-            </div>
-
-            <div class="md:col-span-2">
-                <x-form-input label="Pendeta Pelayan" name="pendeta_pelayan" value="{{ $nikah->pendeta_pelayan }}" required />
-            </div>
+            <p class="hint">Pasangan tidak dapat diubah. Bila salah pasangan, hapus catatan ini lalu catat ulang.</p>
         </div>
+
+        @include('admin.sakramen._rincian', ['jenis' => 'nikah', 'lama' => $nikah->data_lama, 'catatan' => $nikah, 'labelTanggal' => 'Tanggal pemberkatan'])
     </x-admin-form>
 @endsection

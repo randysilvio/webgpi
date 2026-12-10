@@ -41,14 +41,11 @@ class SettingController extends Controller
             'social_instagram' => 'nullable|url|max:255',
             'social_twitter' => 'nullable|url|max:255',
             'footer_description' => 'nullable|string',
-            'module_access' => 'nullable|array', // Validasi array matriks
         ]);
 
         $setting = Setting::firstOrCreate(['id' => 1]); 
-        $updateData = $request->except(['_token', '_method', 'site_logo', 'about_image']);
-
-        // Pastikan array tersimpan dengan aman (meskipun kosong)
-        $updateData['module_access'] = $request->input('module_access', []);
+        // Hak akses modul ditetapkan di App\Support\Akses (bukan dari formulir ini).
+        $updateData = $request->except(['_token', '_method', 'site_logo', 'about_image', 'module_access']);
 
         if ($request->hasFile('site_logo')) {
             if ($setting->logo_path && Storage::disk('public')->exists($setting->logo_path)) {

@@ -1,3 +1,3 @@
-<td {{ $attributes->merge(['class' => 'px-6 py-4 text-sm text-slate-700']) }}>
+<td {{ $attributes->merge(['class' => 'px-5 py-3.5 text-sm text-slate-700 align-top']) }}>
     {{ $slot }}
 </td>

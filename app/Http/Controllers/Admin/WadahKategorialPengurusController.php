@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use App\Support\Wilayah;
 
 class WadahKategorialPengurusController extends Controller
 {
@@ -21,16 +22,7 @@ class WadahKategorialPengurusController extends Controller
         
         $query = WadahKategorialPengurus::with(['jenisWadah', 'klasis', 'jemaat', 'anggotaJemaat']);
 
-        if ($user->hasRole('Admin Klasis') && $user->klasis_id) {
-            $query->where(function($q) use ($user) {
-                $q->where('klasis_id', $user->klasis_id)
-                  ->orWhereHas('jemaat', function($j) use ($user) {
-                      $j->where('klasis_id', $user->klasis_id);
-                  });
-            });
-        } elseif ($user->hasRole('Admin Jemaat') && $user->jemaat_id) {
-            $query->where('jemaat_id', $user->jemaat_id);
-        }
+        Wilayah::scopeKolom($query);
 
         if ($request->filled('jenis_wadah_id')) $query->where('jenis_wadah_id', $request->jenis_wadah_id);
         if ($request->filled('tingkat')) $query->where('tingkat', $request->tingkat);
@@ -58,90 +50,49 @@ class WadahKategorialPengurusController extends Controller
 
         $pengurus = $query->latest()->paginate(15)->withQueryString();
         
-        $jenisWadahs = JenisWadahKategorial::all();
-        $klasisList = collect();
-        
-        if ($user->hasAnyRole(['Super Admin', 'Admin Sinode', 'Admin Bidang 3'])) {
-            $klasisList = Klasis::orderBy('nama_klasis')->get();
-        } elseif ($user->hasRole('Admin Klasis')) {
-            $klasisList = Klasis::where('id', $user->klasis_id)->get();
-        }
+        $jenisWadahs = JenisWadahKategorial::tampil()->get();
+        $klasisList = Wilayah::daftarKlasis();
         
         return view('admin.wadah.pengurus.index', compact('pengurus', 'jenisWadahs', 'klasisList', 'stats'));
     }
 
     public function create()
     {
-        $jenisWadahs = JenisWadahKategorial::all();
-        $user = Auth::user();
+        $jenisWadahs = JenisWadahKategorial::tampil()->get();
         
-        $klasisList = collect();
-        $jemaatList = collect();
-
-        // FIX: Otomatis membaca referensi untuk Jemaat dan Klasis
-        if ($user->hasAnyRole(['Super Admin', 'Admin Sinode', 'Admin Bidang 3'])) {
-            $klasisList = Klasis::orderBy('nama_klasis')->get();
-        } elseif ($user->hasRole('Admin Klasis')) {
-            $klasisList = Klasis::where('id', $user->klasis_id)->get();
-            $jemaatList = Jemaat::where('klasis_id', $user->klasis_id)->orderBy('nama_jemaat')->get();
-        } elseif ($user->hasRole('Admin Jemaat')) {
-            $jemaat = Jemaat::find($user->jemaat_id);
-            if ($jemaat) {
-                $klasisList = Klasis::where('id', $jemaat->klasis_id)->get();
-            }
-            $jemaatList = Jemaat::where('id', $user->jemaat_id)->get();
-        }
+        $klasisList = Wilayah::daftarKlasis();
+        $jemaatList = Wilayah::daftarJemaat();
 
         return view('admin.wadah.pengurus.create', compact('jenisWadahs', 'klasisList', 'jemaatList'));
     }
 
     public function store(Request $request)
     {
-        $user = Auth::user();
-        
-        // PENGAMANAN GANDA WILAYAH (Backend Authorization)
-        if ($user->hasRole('Admin Jemaat')) {
-            $jemaat = Jemaat::findOrFail($user->jemaat_id);
-            $request->merge([
-                'tingkat' => 'jemaat',
-                'klasis_id' => $jemaat->klasis_id,
-                'jemaat_id' => $jemaat->id,
-            ]);
-        } elseif ($user->hasRole('Admin Klasis')) {
-            $request->merge(['klasis_id' => $user->klasis_id]);
-            if ($request->tingkat == 'sinode') {
-                $request->merge(['tingkat' => 'klasis']); // Paksa turun kasta jika bandel
-            }
-        }
-
         $request->validate([
             'jenis_wadah_id' => 'required|exists:jenis_wadah_kategorial,id',
             'tingkat' => ['required', Rule::in(['sinode', 'klasis', 'jemaat'])],
-            'klasis_id' => 'required_if:tingkat,klasis|required_if:tingkat,jemaat|nullable|exists:klasis,id',
-            'jemaat_id' => 'required_if:tingkat,jemaat|nullable|exists:jemaat,id',
+            'klasis_id' => 'nullable|exists:klasis,id',
+            'jemaat_id' => 'nullable|exists:jemaat,id',
             'anggota_jemaat_id' => 'nullable|exists:anggota_jemaat,id',
             'jabatan' => 'required|string|max:255',
             'nomor_sk' => 'nullable|string|max:255',
             'periode_mulai' => 'required|date',
             'periode_selesai' => 'required|date|after:periode_mulai',
-            'is_active' => 'boolean',
+            'is_active' => 'nullable',
         ]);
 
-        try {
-            DB::transaction(function () use ($request) {
-                $klasisId = $request->klasis_id;
-                $jemaatId = $request->jemaat_id;
+        $wil = $this->wilayahPengurus($request);
+        $this->periksaAturan($request, $wil);
+        $klasisId = $wil['klasis_id'];
+        $jemaatId = $wil['jemaat_id'];
+        $tingkat = $wil['tingkat'];
 
-                if ($request->tingkat == 'sinode') {
-                    $klasisId = null;
-                    $jemaatId = null;
-                } elseif ($request->tingkat == 'klasis') {
-                    $jemaatId = null;
-                }
+        try {
+            DB::transaction(function () use ($request, $klasisId, $jemaatId, $tingkat) {
 
                 WadahKategorialPengurus::create([
                     'jenis_wadah_id' => $request->jenis_wadah_id,
-                    'tingkat' => $request->tingkat,
+                    'tingkat' => $tingkat,
                     'klasis_id' => $klasisId,
                     'jemaat_id' => $jemaatId,
                     'anggota_jemaat_id' => $request->anggota_jemaat_id,
@@ -155,84 +106,49 @@ class WadahKategorialPengurusController extends Controller
 
             return redirect()->route('admin.wadah.pengurus.index')->with('success', 'Data Pengurus berhasil ditambahkan.');
         } catch (\Exception $e) {
-            return back()->withInput()->with('error', 'Gagal menyimpan data: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Gagal menyimpan data. Silakan periksa kembali isian Anda.');
         }
     }
 
     public function edit(WadahKategorialPengurus $pengurus)
     {
-        $jenisWadahs = JenisWadahKategorial::all();
-        $user = Auth::user();
-        
-        $klasisList = collect();
-        $jemaatList = collect();
+        Wilayah::pastikanRekaman($pengurus);
 
-        // FIX: Sama seperti create, referensi harus tepat
-        if ($user->hasAnyRole(['Super Admin', 'Admin Sinode', 'Admin Bidang 3'])) {
-            $klasisList = Klasis::orderBy('nama_klasis')->get();
-            if ($pengurus->klasis_id) {
-                $jemaatList = Jemaat::where('klasis_id', $pengurus->klasis_id)->orderBy('nama_jemaat')->get();
-            }
-        } elseif ($user->hasRole('Admin Klasis')) {
-            $klasisList = Klasis::where('id', $user->klasis_id)->get();
-            $jemaatList = Jemaat::where('klasis_id', $user->klasis_id)->orderBy('nama_jemaat')->get();
-        } elseif ($user->hasRole('Admin Jemaat')) {
-            $jemaat = Jemaat::find($user->jemaat_id);
-            if ($jemaat) {
-                $klasisList = Klasis::where('id', $jemaat->klasis_id)->get();
-            }
-            $jemaatList = Jemaat::where('id', $user->jemaat_id)->get();
-        }
+        $jenisWadahs = JenisWadahKategorial::tampil()->orWhere('id', $pengurus->jenis_wadah_id)->get();
+        $klasisList = Wilayah::daftarKlasis();
+        $jemaatList = Wilayah::daftarJemaat();
 
         return view('admin.wadah.pengurus.edit', compact('pengurus', 'jenisWadahs', 'klasisList', 'jemaatList'));
     }
 
     public function update(Request $request, WadahKategorialPengurus $pengurus)
     {
-        $user = Auth::user();
-        
-        // PENGAMANAN GANDA WILAYAH (Backend Authorization)
-        if ($user->hasRole('Admin Jemaat')) {
-            $jemaat = Jemaat::findOrFail($user->jemaat_id);
-            $request->merge([
-                'tingkat' => 'jemaat',
-                'klasis_id' => $jemaat->klasis_id,
-                'jemaat_id' => $jemaat->id,
-            ]);
-        } elseif ($user->hasRole('Admin Klasis')) {
-            $request->merge(['klasis_id' => $user->klasis_id]);
-            if ($request->tingkat == 'sinode') {
-                $request->merge(['tingkat' => 'klasis']);
-            }
-        }
+        Wilayah::pastikanRekaman($pengurus);
 
         $request->validate([
             'jenis_wadah_id' => 'required|exists:jenis_wadah_kategorial,id',
             'tingkat' => ['required', Rule::in(['sinode', 'klasis', 'jemaat'])],
-            'klasis_id' => 'required_if:tingkat,klasis|required_if:tingkat,jemaat|nullable|exists:klasis,id',
-            'jemaat_id' => 'required_if:tingkat,jemaat|nullable|exists:jemaat,id',
+            'klasis_id' => 'nullable|exists:klasis,id',
+            'jemaat_id' => 'nullable|exists:jemaat,id',
             'anggota_jemaat_id' => 'nullable|exists:anggota_jemaat,id',
             'jabatan' => 'required|string|max:255',
             'nomor_sk' => 'nullable|string|max:255',
             'periode_mulai' => 'required|date',
             'periode_selesai' => 'required|date|after:periode_mulai',
-            'is_active' => 'boolean',
+            'is_active' => 'nullable',
         ]);
 
-        try {
-            $klasisId = $request->klasis_id;
-            $jemaatId = $request->jemaat_id;
+        $wil = $this->wilayahPengurus($request);
+        $this->periksaAturan($request, $wil, $pengurus->id);
+        $klasisId = $wil['klasis_id'];
+        $jemaatId = $wil['jemaat_id'];
+        $tingkat = $wil['tingkat'];
 
-            if ($request->tingkat == 'sinode') {
-                $klasisId = null;
-                $jemaatId = null;
-            } elseif ($request->tingkat == 'klasis') {
-                $jemaatId = null;
-            }
+        try {
 
             $pengurus->update([
                 'jenis_wadah_id' => $request->jenis_wadah_id,
-                'tingkat' => $request->tingkat,
+                'tingkat' => $tingkat,
                 'klasis_id' => $klasisId,
                 'jemaat_id' => $jemaatId,
                 'anggota_jemaat_id' => $request->anggota_jemaat_id,
@@ -245,17 +161,79 @@ class WadahKategorialPengurusController extends Controller
 
             return redirect()->route('admin.wadah.pengurus.index')->with('success', 'Data Pengurus berhasil diperbarui.');
         } catch (\Exception $e) {
-            return back()->withInput()->with('error', 'Gagal memperbarui data: ' . $e->getMessage());
+            return back()->withInput()->with('error', 'Gagal memperbarui data. Silakan periksa kembali isian Anda.');
         }
     }
 
     public function destroy(WadahKategorialPengurus $pengurus)
     {
+        Wilayah::pastikanRekaman($pengurus);
+
         try {
             $pengurus->delete();
             return redirect()->route('admin.wadah.pengurus.index')->with('success', 'Data Pengurus berhasil dihapus.');
         } catch (\Exception $e) {
             return back()->with('error', 'Gagal menghapus data.');
         }
+    }
+
+    /**
+     * Aturan kepengurusan:
+     *  - wadah khusus (PERWATA/PERPRI) hanya diurus anggota berjenis kelamin yang sesuai;
+     *  - satu unit hanya punya satu Ketua aktif per wadah.
+     */
+    private function periksaAturan(Request $request, array $wil, ?int $abaikanId = null): void
+    {
+        $wadah = JenisWadahKategorial::find($request->jenis_wadah_id);
+
+        if ($wadah && $wadah->jenis_kelamin && $request->filled('anggota_jemaat_id')) {
+            $jk = (string) AnggotaJemaat::whereKey($request->anggota_jemaat_id)->value('jenis_kelamin');
+            $cocok = $wadah->jenis_kelamin === 'Perempuan'
+                ? in_array($jk, ['Perempuan', 'P', 'p', 'Wanita', '2'], true)
+                : in_array($jk, ['Laki-laki', 'L', 'l', 'Pria', '1'], true);
+            if (! $cocok) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'anggota_jemaat_id' => "{$wadah->nama_wadah} khusus {$wadah->jenis_kelamin}; jenis kelamin anggota yang dipilih tidak sesuai.",
+                ]);
+            }
+        }
+
+        if ($request->has('is_active') && WadahKategorialPengurus::jabatanKetua($request->jabatan)) {
+            $bentrok = WadahKategorialPengurus::query()
+                ->where('jenis_wadah_id', $request->jenis_wadah_id)
+                ->where('tingkat', $wil['tingkat'])
+                ->where('klasis_id', $wil['tingkat'] === 'sinode' ? null : $wil['klasis_id'])
+                ->where('jemaat_id', $wil['tingkat'] === 'jemaat' ? $wil['jemaat_id'] : null)
+                ->where('is_active', true)
+                ->when($abaikanId, fn ($q) => $q->whereKeyNot($abaikanId))
+                ->get(['id', 'jabatan'])
+                ->first(fn ($p) => WadahKategorialPengurus::jabatanKetua($p->jabatan));
+            if ($bentrok) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'jabatan' => 'Unit ini sudah memiliki Ketua aktif untuk wadah tersebut. Nonaktifkan ketua lama terlebih dahulu.',
+                ]);
+            }
+        }
+    }
+
+    /** Tingkat & wilayah pengurus dikunci sesuai wewenang; anggota harus berasal dari wilayah yang sama. */
+    private function wilayahPengurus(Request $request): array
+    {
+        $data = Wilayah::rapikanTingkat($request->only(['tingkat', 'klasis_id', 'jemaat_id']));
+
+        if ($request->filled('anggota_jemaat_id')) {
+            $anggota = AnggotaJemaat::select('id', 'jemaat_id')->find($request->anggota_jemaat_id);
+            $jemaatAnggota = $anggota ? (int) $anggota->jemaat_id : null;
+            $sesuai = $anggota && Wilayah::bolehJemaat($jemaatAnggota) && match ($data['tingkat']) {
+                'jemaat' => $jemaatAnggota === (int) $data['jemaat_id'],
+                'klasis' => Wilayah::klasisDariJemaat($jemaatAnggota) === (int) $data['klasis_id'],
+                default => true,
+            };
+            if (! $sesuai) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['anggota_jemaat_id' => 'Anggota yang dipilih tidak berasal dari wilayah kepengurusan ini.']);
+            }
+        }
+
+        return $data;
     }
 }

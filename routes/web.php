@@ -1,8 +1,7 @@
 <?php
 
+use App\Support\Akses;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 
 // Public Controllers
 use App\Http\Controllers\PostPublicController;
@@ -20,9 +19,9 @@ use App\Http\Controllers\Admin\AnggotaJemaatController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\MutasiPendetaController;
-use App\Http\Controllers\Admin\PopupAdController; 
+use App\Http\Controllers\Admin\PopupAdController;
 use App\Http\Controllers\Admin\LaporanRenstraController;
-use App\Http\Controllers\Admin\JurnalPelayananController; 
+use App\Http\Controllers\Admin\JurnalPelayananController;
 use App\Http\Controllers\Admin\MateriKhotbahController;
 use App\Http\Controllers\Admin\TransaksiMateriController;
 
@@ -42,7 +41,7 @@ use App\Http\Controllers\Admin\RiwayatSkController;
 // Perbendaharaan & Aset Controllers
 use App\Http\Controllers\Admin\AsetController;
 use App\Http\Controllers\Admin\MataAnggaranController;
-use App\Http\Controllers\Admin\AnggaranIndukController; 
+use App\Http\Controllers\Admin\AnggaranIndukController;
 use App\Http\Controllers\Admin\TransaksiIndukController;
 use App\Http\Controllers\Admin\LaporanController;
 use App\Http\Controllers\Admin\KeuanganJemaatController;
@@ -54,11 +53,10 @@ use App\Http\Controllers\Admin\SuratKeluarController;
 // Sakramen Controllers
 use App\Http\Controllers\Admin\SakramenBaptisController;
 use App\Http\Controllers\Admin\SakramenNikahController;
-use App\Http\Controllers\Admin\SakramenSidiController; 
-use App\Http\Controllers\Admin\SakramenCetakController;
+use App\Http\Controllers\Admin\SakramenSidiController;
 
 // Pejabat & Sidang Controllers
-use App\Http\Controllers\Admin\PejabatGerejawiController; 
+use App\Http\Controllers\Admin\PejabatGerejawiController;
 use App\Http\Controllers\Admin\PersidanganController;
 
 // Models
@@ -66,188 +64,242 @@ use App\Models\Setting;
 use App\Models\Post;
 use App\Models\Service;
 use App\Models\Jemaat;
-use App\Models\Klasis;
 use App\Models\PopupAd;
 
-Route::get('/', function () {
-    try {
-        $setting = Setting::firstOrCreate(['id' => 1]);
-        $posts = Post::whereNotNull('published_at')->where('published_at', '<=', now())->where('status', 'published')->latest('published_at')->take(3)->get();
-        $services = Service::orderBy('order')->orderBy('created_at')->get();
-        $slideshows = PopupAd::where('is_active', true)->whereDate('mulai_tanggal', '<=', now())->whereDate('selesai_tanggal', '>=', now())->latest()->get();
-    } catch (\Exception $e) {
-        $setting = new Setting(); $posts = collect(); $services = collect(); $slideshows = collect();
-    }
-    return view('welcome', compact('setting', 'posts', 'services', 'slideshows'));
-})->name('home');
+/*
+|--------------------------------------------------------------------------
+| HALAMAN PUBLIK
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/', \App\Http\Controllers\BerandaController::class)->name('home');
 
 Route::get('/berita', [PostPublicController::class, 'index'])->name('posts.public.index');
 Route::get('/berita/{slug}', [PostPublicController::class, 'show'])->name('posts.public.show');
-Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+// Batasi 5 pesan per menit per IP untuk mencegah spam formulir kontak.
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 
-Route::prefix('admin')->name('admin.')->middleware('auth')->group(function () {
+/*
+|--------------------------------------------------------------------------
+| PANEL ADMINISTRASI
+| Setiap modul dijaga matriks App\Support\Akses (role) dan pembatasan wilayah
+| di dalam controller (App\Support\Wilayah).
+|--------------------------------------------------------------------------
+*/
 
-    Route::get('/', function () { return redirect()->route('admin.dashboard'); });
+// Alamat lama: /dashboard dan /home diarahkan ke panel admin.
+Route::redirect('/dashboard', '/admin/dashboard');
+Route::redirect('/home', '/admin/dashboard');
+
+Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(function () {
+
+    Route::get('/', fn () => redirect()->route('admin.dashboard'));
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/peta-widget', [DashboardController::class, 'petaWidget'])->name('dashboard.peta_widget');
 
-    Route::middleware('role:Super Admin|Admin Bidang 4')->group(function () {
+
+    // ---------------- BIDANG 4: KOMINFO ----------------
+    Route::middleware(Akses::role('web'))->group(function () {
         Route::get('/settings', [SettingController::class, 'edit'])->name('settings');
         Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
         Route::get('/messages', [MessageController::class, 'index'])->name('messages');
         Route::get('/messages/{message}', [MessageController::class, 'show'])->name('messages.show');
         Route::delete('/messages/{message}', [MessageController::class, 'destroy'])->name('messages.destroy');
-        Route::resource('services', ServiceController::class);
+        Route::resource('services', ServiceController::class)->except(['show']);
         Route::get('/popup-ads', [PopupAdController::class, 'index'])->name('popup.index');
         Route::post('/popup-ads', [PopupAdController::class, 'store'])->name('popup.store');
         Route::delete('/popup-ads/{popup}', [PopupAdController::class, 'destroy'])->name('popup.destroy');
         Route::patch('/popup-ads/{popup}/toggle', [PopupAdController::class, 'toggle'])->name('popup.toggle');
     });
 
-    Route::resource('posts', AdminPostController::class);
+    Route::resource('posts', AdminPostController::class)->except(['show'])->middleware(Akses::role('berita'));
 
-    Route::prefix('e-office')->name('e-office.')->group(function () {
-        Route::resource('surat-masuk', SuratMasukController::class);
-        Route::resource('surat-keluar', SuratKeluarController::class);
+    // ---------------- TATA PERSURATAN ----------------
+    Route::prefix('e-office')->name('e-office.')->middleware(Akses::role('surat'))->group(function () {
+        Route::get('surat-masuk/create', fn () => redirect()->route('admin.e-office.surat-masuk.index', ['baru' => 1]))->name('surat-masuk.create');
+        Route::resource('surat-masuk', SuratMasukController::class)->only(['index', 'store', 'destroy'])->parameters(['surat-masuk' => 'surat']);
         Route::post('surat-masuk/{surat}/disposisi', [SuratMasukController::class, 'disposisi'])->name('surat-masuk.disposisi');
+        Route::resource('surat-keluar', SuratKeluarController::class)->only(['index', 'store', 'destroy']);
     });
 
-    Route::prefix('sakramen')->name('sakramen.')->group(function () {
-        Route::get('baptis', [SakramenBaptisController::class, 'index'])->name('baptis.index');
-        Route::get('baptis/create', [SakramenBaptisController::class, 'create'])->name('baptis.create');
-        Route::post('baptis', [SakramenBaptisController::class, 'store'])->name('baptis.store');
-        Route::get('baptis/{id}/edit', [SakramenBaptisController::class, 'edit'])->name('baptis.edit');
-        Route::put('baptis/{id}', [SakramenBaptisController::class, 'update'])->name('baptis.update');
-        Route::delete('baptis/{id}', [SakramenBaptisController::class, 'destroy'])->name('baptis.destroy');
-        Route::get('baptis/{id}/cetak', [SakramenBaptisController::class, 'cetakSurat'])->name('baptis.cetak'); 
-
-        Route::get('sidi', [SakramenSidiController::class, 'index'])->name('sidi.index');
-        Route::get('sidi/create', [SakramenSidiController::class, 'create'])->name('sidi.create');
-        Route::post('sidi', [SakramenSidiController::class, 'store'])->name('sidi.store');
-        Route::get('sidi/{id}/edit', [SakramenSidiController::class, 'edit'])->name('sidi.edit');
-        Route::put('sidi/{id}', [SakramenSidiController::class, 'update'])->name('sidi.update');
-        Route::delete('sidi/{id}', [SakramenSidiController::class, 'destroy'])->name('sidi.destroy');
-        Route::get('sidi/{id}/cetak', [SakramenSidiController::class, 'cetakSurat'])->name('sidi.cetak'); 
-        
-        Route::get('nikah', [SakramenNikahController::class, 'index'])->name('nikah.index');
-        Route::get('nikah/create', [SakramenNikahController::class, 'create'])->name('nikah.create');
-        Route::post('nikah', [SakramenNikahController::class, 'store'])->name('nikah.store');
-        Route::get('nikah/{id}/edit', [SakramenNikahController::class, 'edit'])->name('nikah.edit');
-        Route::put('nikah/{id}', [SakramenNikahController::class, 'update'])->name('nikah.update');
-        Route::delete('nikah/{id}', [SakramenNikahController::class, 'destroy'])->name('nikah.destroy');
-        Route::get('nikah/{id}/cetak', [SakramenNikahController::class, 'cetakSurat'])->name('nikah.cetak');
+    // ---------------- BIDANG 1: SAKRAMEN & TATA GEREJA ----------------
+    Route::prefix('sakramen')->name('sakramen.')->middleware(Akses::role('sakramen'))->group(function () {
+        foreach (['baptis' => SakramenBaptisController::class, 'sidi' => SakramenSidiController::class, 'nikah' => SakramenNikahController::class] as $jenis => $controller) {
+            Route::get($jenis, [$controller, 'index'])->name("$jenis.index");
+            Route::get("$jenis/create", [$controller, 'create'])->name("$jenis.create");
+            Route::post($jenis, [$controller, 'store'])->name("$jenis.store");
+            Route::get("$jenis/{id}/edit", [$controller, 'edit'])->whereNumber('id')->name("$jenis.edit");
+            Route::put("$jenis/{id}", [$controller, 'update'])->whereNumber('id')->name("$jenis.update");
+            Route::delete("$jenis/{id}", [$controller, 'destroy'])->whereNumber('id')->name("$jenis.destroy");
+            Route::get("$jenis/{id}/cetak", [$controller, 'cetakSurat'])->whereNumber('id')->name("$jenis.cetak");
+        }
     });
 
-    Route::prefix('tata-gereja')->name('tata-gereja.')->group(function () {
+    Route::prefix('tata-gereja')->name('tata-gereja.')->middleware(Akses::role('tata_gereja'))->group(function () {
         Route::resource('pejabat', PejabatGerejawiController::class);
-        Route::resource('sidang', PersidanganController::class);
+        Route::resource('sidang', PersidanganController::class)->only(['index', 'store', 'destroy']);
     });
 
+    // ---------------- DATA WILAYAH (KLASIS, JEMAAT, ANGGOTA) ----------------
+    Route::middleware(Akses::role('klasis_kelola'))->group(function () {
+        Route::get('klasis-export', [KlasisController::class, 'export'])->name('klasis.export');
+        Route::get('klasis-import', [KlasisController::class, 'showImportForm'])->name('klasis.import-form');
+        Route::post('klasis-import', [KlasisController::class, 'import'])->name('klasis.import');
+    });
     Route::resource('klasis', KlasisController::class)->parameter('klasis', 'klasis');
-    Route::get('klasis-export', [KlasisController::class, 'export'])->name('klasis.export');
-    Route::get('klasis-import', [KlasisController::class, 'showImportForm'])->name('klasis.import-form');
-    Route::post('klasis-import', [KlasisController::class, 'import'])->name('klasis.import');
 
-    Route::resource('jemaat', JemaatController::class);
-    Route::get('jemaat-export', [JemaatController::class, 'export'])->name('jemaat.export');
-    Route::get('jemaat-import', [JemaatController::class, 'showImportForm'])->name('jemaat.import-form');
-    Route::post('jemaat-import', [JemaatController::class, 'import'])->name('jemaat.import');
+    Route::middleware(Akses::role('jemaat_tambah'))->group(function () {
+        Route::get('jemaat-import', [JemaatController::class, 'showImportForm'])->name('jemaat.import-form');
+        Route::post('jemaat-import', [JemaatController::class, 'import'])->name('jemaat.import');
+        Route::get('jemaat-export', [JemaatController::class, 'export'])->name('jemaat.export');
+    });
     Route::get('jemaat/{jemaat}/cetak', [JemaatController::class, 'cetakPdf'])->name('jemaat.cetak');
+    Route::resource('jemaat', JemaatController::class);
 
-    Route::get('/anggota-jemaat/search', [AnggotaJemaatController::class, 'search'])->name('anggota-jemaat.search');
-    
-    // RUTE BARU: CETAK FORMULIR KOSONG (Harus diletakkan sebelum resource/id agar tidak dianggap sebagai ID parameter)
-    Route::get('/anggota-jemaat/formulir-sensus', [AnggotaJemaatController::class, 'cetakFormulirKosong'])->name('anggota-jemaat.formulir-kosong');
-    
-    Route::get('anggota-jemaat/{id}/cetak-kk', [AnggotaJemaatController::class, 'cetakKartuKeluarga'])->name('anggota-jemaat.cetak-kk');
-    Route::resource('anggota-jemaat', AnggotaJemaatController::class);
-    Route::get('anggota-jemaat-export', [AnggotaJemaatController::class, 'export'])->name('anggota-jemaat.export');
-    Route::get('anggota-jemaat-import', [AnggotaJemaatController::class, 'showImportForm'])->name('anggota-jemaat.import-form');
-    Route::post('anggota-jemaat-import', [AnggotaJemaatController::class, 'import'])->name('anggota-jemaat.import');
+    Route::middleware(Akses::role('anggota'))->group(function () {
+        Route::get('/anggota-jemaat/search', [AnggotaJemaatController::class, 'search'])->name('anggota-jemaat.search');
+        // Diletakkan sebelum resource agar tidak dianggap sebagai ID.
+        Route::get('/anggota-jemaat/formulir-sensus', [AnggotaJemaatController::class, 'cetakFormulirKosong'])->name('anggota-jemaat.formulir-kosong');
+        Route::get('anggota-jemaat/{id}/cetak-kk', [AnggotaJemaatController::class, 'cetakKartuKeluarga'])->whereNumber('id')->name('anggota-jemaat.cetak-kk');
+        Route::resource('anggota-jemaat', AnggotaJemaatController::class);
+        Route::get('anggota-jemaat-export', [AnggotaJemaatController::class, 'export'])->name('anggota-jemaat.export');
+        Route::get('anggota-jemaat-import', [AnggotaJemaatController::class, 'showImportForm'])->name('anggota-jemaat.import-form');
+        Route::post('anggota-jemaat-import', [AnggotaJemaatController::class, 'import'])->name('anggota-jemaat.import');
 
-    Route::prefix('wadah')->name('wadah.')->group(function () {
+        // Atestasi (pindah keanggotaan) mengikuti hak akses data anggota.
+        Route::controller(\App\Http\Controllers\Admin\AtestasiController::class)->prefix('atestasi')->name('atestasi.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('{atestasi}', 'show')->whereNumber('atestasi')->name('show');
+            Route::get('{atestasi}/cetak', 'cetak')->whereNumber('atestasi')->name('cetak');
+            Route::post('{atestasi}/terima', 'terima')->whereNumber('atestasi')->name('terima');
+            Route::post('{atestasi}/tolak', 'tolak')->whereNumber('atestasi')->name('tolak');
+            Route::post('{atestasi}/batal', 'batal')->whereNumber('atestasi')->name('batal');
+        });
+    });
+
+    // ---------------- PELAYANAN KATEGORIAL (WADAH) ----------------
+    Route::prefix('wadah')->name('wadah.')->middleware(Akses::role('wadah'))->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\WadahRingkasanController::class, 'index'])->name('ringkasan');
+        Route::get('anggota', [\App\Http\Controllers\Admin\WadahAnggotaController::class, 'index'])->name('anggota.index');
+        Route::get('anggota/csv', [\App\Http\Controllers\Admin\WadahAnggotaController::class, 'csv'])->name('anggota.csv');
+        Route::resource('kegiatan', \App\Http\Controllers\Admin\WadahKegiatanController::class)->except(['show']);
+        Route::get('laporan', [\App\Http\Controllers\Admin\WadahLaporanController::class, 'index'])->name('laporan.index');
+        Route::get('laporan/cetak', [\App\Http\Controllers\Admin\WadahLaporanController::class, 'cetak'])->name('laporan.cetak');
+        // Master jenis wadah: tingkat sinode, dikelola Bidang 1.
+        Route::resource('jenis', \App\Http\Controllers\Admin\JenisWadahController::class)->only(['index', 'store', 'update', 'destroy'])
+            ->parameters(['jenis' => 'jenis'])->middleware('role:'.implode('|', Akses::MODUL['wadah_master']));
         Route::get('statistik/cetak', [WadahStatistikController::class, 'print'])->name('statistik.print');
         Route::get('statistik', [WadahStatistikController::class, 'index'])->name('statistik.index');
-        Route::resource('pengurus', WadahKategorialPengurusController::class);
-        Route::get('program/get-parents', [WadahProgramKerjaController::class, 'getParentPrograms'])->name('program.get-parents'); 
-        Route::resource('program', WadahProgramKerjaController::class);
+        Route::resource('pengurus', WadahKategorialPengurusController::class)->except(['show'])->parameters(['pengurus' => 'pengurus']);
+        Route::get('program/get-parents', [WadahProgramKerjaController::class, 'getParentPrograms'])->name('program.get-parents');
+        Route::resource('program', WadahProgramKerjaController::class)->except(['show']);
         Route::get('anggaran/get-programs', [WadahAnggaranController::class, 'getPrograms'])->name('anggaran.get-programs');
         Route::resource('anggaran', WadahAnggaranController::class);
         Route::post('transaksi', [WadahTransaksiController::class, 'store'])->name('transaksi.store');
+        Route::put('transaksi/{transaksi}', [WadahTransaksiController::class, 'update'])->name('transaksi.update');
         Route::delete('transaksi/{transaksi}', [WadahTransaksiController::class, 'destroy'])->name('transaksi.destroy');
     });
 
-    Route::prefix('kepegawaian')->name('kepegawaian.')->middleware(['auth'])->group(function () {
-        Route::resource('pegawai', PegawaiController::class);
-        Route::get('pegawai/{pegawai}/print', [PegawaiController::class, 'print'])->name('pegawai.print');
-        Route::middleware('role:Super Admin|Admin Bidang 3')->group(function(){
+    // ---------------- BIDANG 3: KEPEGAWAIAN ----------------
+    Route::prefix('kepegawaian')->name('kepegawaian.')->group(function () {
+        Route::middleware(Akses::role('pegawai_kelola'))->group(function () {
             Route::get('pegawai-export', [PegawaiController::class, 'export'])->name('pegawai.export');
-            Route::get('pegawai-import', [PegawaiController::class, 'showImportForm'])->name('pegawai.import-form');
-            Route::post('pegawai-import', [PegawaiController::class, 'import'])->name('pegawai.import');
+            Route::get('pegawai/create', [PegawaiController::class, 'create'])->name('pegawai.create');
+            Route::post('pegawai', [PegawaiController::class, 'store'])->name('pegawai.store');
+            Route::get('pegawai/{pegawai}/edit', [PegawaiController::class, 'edit'])->name('pegawai.edit');
+            Route::put('pegawai/{pegawai}', [PegawaiController::class, 'update'])->name('pegawai.update');
+            Route::delete('pegawai/{pegawai}', [PegawaiController::class, 'destroy'])->name('pegawai.destroy');
+
+            Route::post('keluarga', [KeluargaPegawaiController::class, 'store'])->name('keluarga.store');
+            Route::put('keluarga/{keluarga}', [KeluargaPegawaiController::class, 'update'])->name('keluarga.update');
+            Route::delete('keluarga/{keluarga}', [KeluargaPegawaiController::class, 'destroy'])->name('keluarga.destroy');
+            Route::post('pendidikan', [RiwayatPendidikanController::class, 'store'])->name('pendidikan.store');
+            Route::put('pendidikan/{pendidikan}', [RiwayatPendidikanController::class, 'update'])->name('pendidikan.update');
+            Route::delete('pendidikan/{pendidikan}', [RiwayatPendidikanController::class, 'destroy'])->name('pendidikan.destroy');
+            Route::post('sk', [RiwayatSkController::class, 'store'])->name('sk.store');
+            Route::put('sk/{sk}', [RiwayatSkController::class, 'update'])->name('sk.update');
+            Route::delete('sk/{sk}', [RiwayatSkController::class, 'destroy'])->name('sk.destroy');
+            Route::get('pegawai/{pegawai}/mutasi/create', [MutasiPendetaController::class, 'create'])->name('pegawai.mutasi.create');
         });
-        Route::post('keluarga', [KeluargaPegawaiController::class, 'store'])->name('keluarga.store');
-        Route::put('keluarga/{keluarga}', [KeluargaPegawaiController::class, 'update'])->name('keluarga.update');
-        Route::delete('keluarga/{keluarga}', [KeluargaPegawaiController::class, 'destroy'])->name('keluarga.destroy');
-        Route::post('pendidikan', [RiwayatPendidikanController::class, 'store'])->name('pendidikan.store');
-        Route::put('pendidikan/{pendidikan}', [RiwayatPendidikanController::class, 'update'])->name('pendidikan.update');
-        Route::delete('pendidikan/{pendidikan}', [RiwayatPendidikanController::class, 'destroy'])->name('pendidikan.destroy');
-        Route::post('sk', [RiwayatSkController::class, 'store'])->name('sk.store');
-        Route::put('sk/{sk}', [RiwayatSkController::class, 'update'])->name('sk.update');
-        Route::delete('sk/{sk}', [RiwayatSkController::class, 'destroy'])->name('sk.destroy');
-        Route::get('pegawai/{pegawai}/mutasi/create', [MutasiPendetaController::class, 'create'])->name('pegawai.mutasi.create');
+
+        Route::middleware(Akses::role('pegawai_lihat'))->group(function () {
+            Route::get('pegawai', [PegawaiController::class, 'index'])->name('pegawai.index');
+            Route::get('pegawai/{pegawai}', [PegawaiController::class, 'show'])->name('pegawai.show');
+            Route::get('pegawai/{pegawai}/print', [PegawaiController::class, 'print'])->name('pegawai.print');
+        });
     });
 
-    Route::middleware('role:Super Admin|Admin Bidang 3')->group(function () {
+    Route::middleware(Akses::role('pegawai_kelola'))->group(function () {
         Route::post('mutasi/pegawai/{pegawai}', [MutasiPendetaController::class, 'store'])->name('mutasi.store');
         Route::resource('mutasi', MutasiPendetaController::class)->except(['create', 'store']);
     });
 
-    // PENGGABUNGAN LAPORAN ASET KE DALAM INDEX ASET
+    // ---------------- BIDANG 2: PERBENDAHARAAN & ASET ----------------
     Route::prefix('perbendaharaan')->name('perbendaharaan.')->group(function () {
-        Route::get('aset/cetak-semua', [AsetController::class, 'cetakSemua'])->name('aset.cetak-semua');
-        Route::get('aset/{aset}/cetak', [AsetController::class, 'cetakLabel'])->name('aset.cetak');
-        Route::resource('aset', AsetController::class);
-        
-        Route::resource('mata-anggaran', MataAnggaranController::class);
-        Route::resource('anggaran', AnggaranIndukController::class); 
-        Route::resource('transaksi', TransaksiIndukController::class);
-        
-        Route::get('laporan/realisasi', [LaporanController::class, 'realisasi'])->name('laporan.realisasi');
-        Route::get('laporan/gabungan', [LaporanController::class, 'gabungan'])->name('laporan.gabungan');
+        // Tutup buku: pemilik buku menutup, Bidang 2 membuka kembali (diperiksa di controller).
+        Route::middleware('role:Super Admin|Admin Bidang 1|Admin Bidang 2|Admin Klasis|Admin Jemaat')->group(function () {
+            Route::post('tutup-buku', [\App\Http\Controllers\Admin\TutupBukuController::class, 'tutup'])->name('tutup-buku.tutup');
+            Route::post('tutup-buku/buka', [\App\Http\Controllers\Admin\TutupBukuController::class, 'buka'])->name('tutup-buku.buka');
+        });
+        Route::middleware(Akses::role('aset'))->group(function () {
+            Route::get('aset/cetak-semua', [AsetController::class, 'cetakSemua'])->name('aset.cetak-semua');
+            Route::get('aset/{aset}/cetak', [AsetController::class, 'cetakLabel'])->name('aset.cetak');
+            Route::resource('aset', AsetController::class);
+        });
+
+        Route::resource('mata-anggaran', MataAnggaranController::class)->except(['show'])->middleware(Akses::role('mata_anggaran'));
+
+        Route::middleware(Akses::role('keuangan_induk'))->group(function () {
+            Route::resource('anggaran', AnggaranIndukController::class)->only(['index', 'create', 'store', 'destroy']);
+            Route::resource('transaksi', TransaksiIndukController::class)->except(['show']);
+            Route::get('laporan/realisasi', [LaporanController::class, 'realisasi'])->name('laporan.realisasi');
+            Route::get('laporan/gabungan', [LaporanController::class, 'gabungan'])->name('laporan.gabungan');
+        });
     });
 
-    // MODUL KEUANGAN JEMAAT (BARU)
-    Route::resource('keuangan-jemaat', KeuanganJemaatController::class)->only(['index', 'store', 'destroy']);
+    Route::resource('keuangan-jemaat', KeuanganJemaatController::class)->only(['index', 'store', 'update', 'destroy'])->middleware(Akses::role('keuangan_jemaat'));
 
+    // ---------------- MANAJEMEN PENGGUNA ----------------
+    // stop-impersonate harus bisa dipanggil oleh akun yang sedang "disamar".
     Route::get('users/stop-impersonate', [UserController::class, 'stopImpersonate'])->name('users.stop_impersonate');
-    Route::get('users/{id}/impersonate', [UserController::class, 'impersonate'])->name('users.impersonate')->middleware('role:Super Admin');
-    Route::resource('users', UserController::class)->middleware('role:Super Admin');
+    Route::middleware(Akses::role('pengguna'))->group(function () {
+        Route::get('users/{id}/impersonate', [UserController::class, 'impersonate'])->whereNumber('id')->name('users.impersonate');
+        Route::resource('users', UserController::class);
+    });
 
-    Route::prefix('laporan')->name('laporan.')->group(function () {
+    // ---------------- PELAPORAN ----------------
+    Route::prefix('laporan')->name('laporan.')->middleware(Akses::role('laporan'))->group(function () {
         Route::get('renstra', [LaporanRenstraController::class, 'index'])->name('renstra.index');
         Route::get('renstra/cetak', [LaporanRenstraController::class, 'cetakPdf'])->name('renstra.print');
+        Route::get('jiwa', [\App\Http\Controllers\Admin\LaporanJiwaController::class, 'index'])->name('jiwa.index');
+        Route::get('jiwa/cetak', [\App\Http\Controllers\Admin\LaporanJiwaController::class, 'cetak'])->name('jiwa.cetak');
+        Route::get('jiwa/csv', [\App\Http\Controllers\Admin\LaporanJiwaController::class, 'csv'])->name('jiwa.csv');
     });
 
-    Route::resource('jurnal', JurnalPelayananController::class);
+    // ---------------- PORTAL PELAYANAN (PENDETA) ----------------
+    Route::resource('jurnal', JurnalPelayananController::class)->only(['index', 'create', 'store', 'show'])->middleware(Akses::role('jurnal'));
 
-    Route::get('bursa/{bursa}/download', [MateriKhotbahController::class, 'download'])->name('bursa.download');
-    Route::resource('bursa', MateriKhotbahController::class);
-    
-    Route::get('bursa-transaksi', [TransaksiMateriController::class, 'index'])->name('bursa.transaksi.index');
-    Route::post('bursa-transaksi', [TransaksiMateriController::class, 'store'])->name('bursa.transaksi.store');
-    Route::put('bursa-transaksi/{transaksi}', [TransaksiMateriController::class, 'update'])->name('bursa.transaksi.update');
-
+    Route::middleware(Akses::role('bursa'))->group(function () {
+        Route::get('bursa/{bursa}/download', [MateriKhotbahController::class, 'download'])->name('bursa.download');
+        Route::resource('bursa', MateriKhotbahController::class)->except(['show']);
+        Route::get('bursa-transaksi', [TransaksiMateriController::class, 'index'])->name('bursa.transaksi.index');
+        Route::post('bursa-transaksi', [TransaksiMateriController::class, 'store'])->name('bursa.transaksi.store');
+        Route::put('bursa-transaksi/{transaksi}', [TransaksiMateriController::class, 'update'])->name('bursa.transaksi.update');
+    });
 });
 
-Route::middleware('auth')->group(function () {
+Route::middleware(['auth', 'berperan'])->group(function () {
+    // Daftar jemaat per klasis untuk dropdown bertingkat (hanya pengguna yang sudah login).
+    Route::get('/api/jemaat-by-klasis/{klasisId}', function ($klasisId) {
+        return response()->json(
+            Jemaat::where('klasis_id', $klasisId)->orderBy('nama_jemaat')->get(['id', 'nama_jemaat'])
+        );
+    })->whereNumber('klasisId')->name('api.jemaat.by.klasis');
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
-
-Route::get('/api/jemaat-by-klasis/{klasisId}', function ($klasisId) {
-    $jemaat = Jemaat::where('klasis_id', $klasisId)->orderBy('nama_jemaat')->select('id', 'nama_jemaat')->get();
-    return response()->json($jemaat);
-})->name('api.jemaat.by.klasis');
 
 require __DIR__.'/auth.php';

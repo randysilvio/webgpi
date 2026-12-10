@@ -12,12 +12,12 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
             
             {{-- INFO READONLY --}}
-            <div class="md:col-span-2 bg-slate-50 p-4 rounded border border-slate-200 flex items-center gap-4">
-                <div class="h-10 w-10 rounded bg-white border flex items-center justify-center font-bold text-slate-500">
+            <div class="md:col-span-2 bg-slate-50 p-4 rounded-lg border border-slate-200 flex items-center gap-4">
+                <div class="h-10 w-10 rounded-lg bg-white border flex items-center justify-center font-bold text-slate-500">
                     {{ substr($pejabat->anggotaJemaat->nama_lengkap, 0, 1) }}
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase text-slate-400">Nama Pejabat</label>
+                    <label class="label">Nama Pejabat</label>
                     <div class="font-bold text-slate-800">{{ $pejabat->anggotaJemaat->nama_lengkap }}</div>
                 </div>
             </div>

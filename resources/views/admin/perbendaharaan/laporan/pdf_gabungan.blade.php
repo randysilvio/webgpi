@@ -18,7 +18,7 @@
     <div class="header">
         <div class="title">LAPORAN KEUANGAN KONSOLIDASI</div>
         <div>{{ $setting->site_name ?? 'Sinode GPI Papua' }}</div>
-        <div>Tahun Anggaran: {{ $tahun }}</div>
+        <div>{{ $namaBuku }} · Tahun Anggaran: {{ $tahun }}</div>
     </div>
 
     {{-- TABEL PENERIMAAN --}}

@@ -1,80 +1,54 @@
 @extends('layouts.app')
 
-@section('title', 'Buku Baptisan Kudus')
+@section('title', 'Baptisan')
 
 @section('content')
-    <x-admin-index 
-        title="Buku Register Baptisan" 
-        subtitle="Arsip digital penerima sakramen baptisan kudus."
-        create-route="{{ route('admin.sakramen.baptis.create') }}"
-        create-label="Catat Baptisan Baru"
-        :pagination="$baptis"
-    >
-        {{-- SLOT FILTERS --}}
+    <x-admin-index title="Buku baptisan" subtitle="Catatan baptisan kudus anggota jemaat, termasuk data lama hasil pendataan awal."
+        create-route="{{ route('admin.sakramen.baptis.create') }}" create-label="Catat baptisan" :pagination="$baptis">
+        <x-slot name="actions">
+            <a href="{{ route('admin.sakramen.baptis.create', ['lama' => 1]) }}" class="btn-light">Catat data lama</a>
+        </x-slot>
+
         <x-slot name="filters">
-            <form action="{{ route('admin.sakramen.baptis.index') }}" method="GET" class="flex gap-4">
-                <x-form-input name="search" label="Cari Data" value="{{ request('search') }}" placeholder="No. Akta / Nama Anak..." />
-                <div class="flex items-end pb-0.5">
-                    <button type="submit" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded text-xs font-bold uppercase transition">
-                        Cari
-                    </button>
-                </div>
-            </form>
+            @include('admin.sakramen._filter', ['route' => 'admin.sakramen.baptis.index', 'placeholder' => 'Nama anggota atau nomor akta'])
         </x-slot>
 
-        {{-- SLOT TABLE HEAD --}}
         <x-slot name="tableHead">
-            <th class="px-6 py-4">Nomor Akta</th>
-            <th class="px-6 py-4">Nama Anggota</th>
-            <th class="px-6 py-4">Pelayanan</th>
-            <th class="px-6 py-4 text-center">Aksi</th>
+            <th class="px-5 py-3">Anggota</th>
+            <th class="px-5 py-3">Tanggal &amp; akta</th>
+            <th class="px-5 py-3">Pelayanan</th>
+            <th class="px-5 py-3 text-right">Aksi</th>
         </x-slot>
 
-        {{-- LOOP DATA --}}
         @forelse($baptis as $b)
-            <tr class="hover:bg-slate-50 transition group">
+            <tr class="hover:bg-slate-50/60">
                 <x-td>
-                    <span class="font-mono font-bold text-blue-600 bg-blue-50 px-2 py-1 rounded text-xs">
-                        {{ $b->no_akta_baptis }}
-                    </span>
-                    <div class="text-[10px] text-slate-400 mt-1">
-                        Tgl: {{ \Carbon\Carbon::parse($b->tanggal_baptis)->isoFormat('D MMM Y') }}
-                    </div>
+                    <a href="{{ route('admin.anggota-jemaat.show', $b->anggota_jemaat_id) }}" class="font-medium text-slate-900 hover:text-brand-700">{{ $b->anggotaJemaat->nama_lengkap ?? 'Data terhapus' }}</a>
+                    <p class="text-xs text-slate-500">{{ $b->anggotaJemaat->jemaat->nama_jemaat ?? '-' }}</p>
                 </x-td>
                 <x-td>
-                    <a href="{{ route('admin.anggota-jemaat.show', $b->anggota_jemaat_id) }}" class="text-sm font-bold text-slate-800 hover:text-blue-600 hover:underline uppercase">
-                        {{ $b->anggotaJemaat->nama_lengkap ?? 'Data Terhapus' }}
-                    </a>
-                    <div class="text-xs text-slate-500">
-                        {{ $b->anggotaJemaat->jemaat->nama_jemaat ?? '-' }}
-                    </div>
+                    <p>{{ $b->tanggal_baptis?->translatedFormat('d M Y') }}</p>
+                    @if($b->no_akta_baptis)
+                        <p class="text-xs font-mono text-slate-500">{{ $b->no_akta_baptis }}</p>
+                    @else
+                        <span class="badge-emas mt-1">Data lama · tanpa akta</span>
+                    @endif
                 </x-td>
                 <x-td>
-                    <div class="text-xs text-slate-700 font-medium">{{ $b->pendeta_pelayan }}</div>
-                    <div class="text-[10px] text-slate-500 italic">{{ $b->tempat_baptis }}</div>
+                    <p>{{ $b->tempat_baptis ?: '-' }}</p>
+                    <p class="text-xs text-slate-500">{{ $b->pendeta_pelayan ?: '' }}</p>
                 </x-td>
-                <x-td class="text-center">
-                    <div class="flex justify-center gap-2">
-                        {{-- Tombol Cetak --}}
-                        <a href="{{ route('admin.sakramen.baptis.cetak', $b->id) }}" target="_blank" class="text-slate-400 hover:text-blue-600 transition" title="Cetak Surat Baptis">
-                            <i class="fas fa-print"></i>
-                        </a>
-                        {{-- Tombol Edit (Opsional jika ada) --}}
-                        @if(Route::has('admin.sakramen.baptis.edit'))
-                        <a href="{{ route('admin.sakramen.baptis.edit', $b->id) }}" class="text-slate-400 hover:text-yellow-600 transition">
-                            <i class="fas fa-edit"></i>
-                        </a>
-                        @endif
-                    </div>
+                <x-td class="text-right whitespace-nowrap">
+                    <a href="{{ route('admin.sakramen.baptis.cetak', $b->id) }}" target="_blank" class="btn-icon" title="{{ $b->tanpa_akta ? 'Cetak surat keterangan' : 'Cetak surat baptis' }}"><i data-lucide="printer" class="w-4 h-4"></i></a>
+                    <a href="{{ route('admin.sakramen.baptis.edit', $b->id) }}" class="btn-icon" title="{{ $b->tanpa_akta ? 'Lengkapi' : 'Ubah' }}"><i data-lucide="pencil" class="w-4 h-4"></i></a>
+                    <form action="{{ route('admin.sakramen.baptis.destroy', $b->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus catatan baptisan ini?')">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="btn-icon hover:!text-rose-600" title="Hapus"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                    </form>
                 </x-td>
             </tr>
         @empty
-            <tr>
-                <td colspan="4" class="px-6 py-12 text-center text-slate-400 italic">
-                    Belum ada data baptisan yang tercatat.
-                </td>
-            </tr>
+            <tr><td colspan="4" class="empty">Belum ada catatan baptisan.</td></tr>
         @endforelse
-
     </x-admin-index>
 @endsection

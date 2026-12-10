@@ -15,20 +15,20 @@
 
             {{-- Deskripsi --}}
             <div>
-                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Deskripsi Singkat</label>
-                <textarea name="description" rows="3" class="w-full border-slate-300 rounded text-sm focus:ring-slate-500 focus:border-slate-500 placeholder-slate-400">{{ old('description') }}</textarea>
+                <label class="label">Deskripsi Singkat</label>
+                <textarea name="description" rows="3" class="input w-full">{{ old('description') }}</textarea>
             </div>
 
             {{-- List Poin --}}
             <div>
-                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">Daftar Poin (List Items)</label>
-                <textarea name="list_items" rows="4" class="w-full border-slate-300 rounded text-sm focus:ring-slate-500 focus:border-slate-500 placeholder-slate-400" 
+                <label class="label">Daftar Poin (List Items)</label>
+                <textarea name="list_items" rows="4" class="input w-full" 
                     placeholder="• Bantuan Bencana&#10;• Pelayanan Kesehatan&#10;• Beasiswa Pendidikan">{{ old('list_items') }}</textarea>
-                <p class="mt-1 text-[10px] text-slate-400">Tekan <strong>Enter</strong> untuk membuat baris baru. Gunakan simbol • untuk mempercantik.</p>
+                <p class="mt-1 text-xs text-slate-400">Tekan <strong>Enter</strong> untuk membuat baris baru. Gunakan simbol • untuk mempercantik.</p>
             </div>
 
             {{-- Grid untuk Opsi --}}
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-slate-50 p-4 rounded border border-slate-100">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 bg-slate-50 p-4 rounded-lg border border-slate-100">
                 
                 {{-- Ikon --}}
                 <x-form-select label="Ikon" name="icon">

@@ -79,12 +79,13 @@
             <tr>
                 <th width="5%">No.</th>
                 <th>Klasifikasi Kategorial</th>
-                <th width="15%">Rentang Usia</th>
+                <th width="15%">Syarat</th>
                 <th width="12%">Laki-laki</th>
                 <th width="12%">Perempuan</th>
                 <th width="12%">Telah Sidi</th>
                 <th width="12%">Belum Sidi</th>
-                <th width="15%">Total Jiwa</th>
+                <th width="12%">Jiwa Dihitung</th>
+                <th width="10%">Tamu / Kel. Pendeta</th>
             </tr>
         </thead>
         <tbody>
@@ -98,12 +99,13 @@
             <tr>
                 <td>{{ $index + 1 }}</td>
                 <td class="text-left font-bold">{{ strtoupper($row['nama']) }}</td>
-                <td>{{ $row['range'] }} Thn</td>
+                <td>{{ $row['range'] }}</td>
                 <td class="text-right">{{ number_format($row['laki'], 0, ',', '.') }}</td>
                 <td class="text-right">{{ number_format($row['perempuan'], 0, ',', '.') }}</td>
                 <td class="text-right">{{ number_format($row['sidi'], 0, ',', '.') }}</td>
                 <td class="text-right">{{ number_format($row['belum_sidi'], 0, ',', '.') }}</td>
                 <td class="text-right font-bold" style="background-color: #f1f5f9;">{{ number_format($row['total'], 0, ',', '.') }}</td>
+                <td class="text-right">{{ number_format($row['dilayani_lain'], 0, ',', '.') }}</td>
             </tr>
             @endforeach
         </tbody>
@@ -114,9 +116,12 @@
                 <td class="text-right font-bold bg-total">{{ number_format($totalP, 0, ',', '.') }}</td>
                 <td class="bg-total text-center" colspan="2">-</td>
                 <td class="text-right font-bold bg-total" style="font-size: 11pt;">{{ number_format($grandTotal, 0, ',', '.') }}</td>
+                <td class="text-right font-bold bg-total">{{ number_format(collect($statistik)->sum('dilayani_lain'), 0, ',', '.') }}</td>
             </tr>
         </tfoot>
     </table>
+
+    <p style="font-size:8pt;color:#555;">Catatan: jiwa dihitung hanya anggota jemaat aktif berkategori Anggota (dasar hitungan sentralisasi). Jemaat tamu dan keluarga pendeta dilayani dalam wadah tetapi tidak dihitung.</p>
 
     <div class="footer">
         <div class="signature-box">

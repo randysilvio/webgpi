@@ -8,6 +8,7 @@ use App\Models\Jemaat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use App\Support\Wilayah;
 
 class JurnalPelayananController extends Controller
 {
@@ -21,28 +22,18 @@ class JurnalPelayananController extends Controller
         $user = Auth::user();
         $query = JurnalPelayanan::with(['jemaat.klasis', 'pendeta'])->latest('tanggal_kegiatan');
 
-        // LOGIKA PENYEKATAN DATA BERJENJANG (GRANULAR ACCESS)
-        if ($user->hasRole('Pendeta')) {
-            // Pendeta HANYA bisa melihat jurnal di Jemaat tempatnya bertugas saat ini
-            if (!$user->pegawai || !$user->pegawai->jemaat_id) {
-                return redirect()->route('admin.dashboard')->with('error', 'Akun Anda belum ditugaskan pada Jemaat manapun.');
-            }
-            $query->where('jemaat_id', $user->pegawai->jemaat_id);
-        } 
-        elseif ($user->hasRole('Admin Klasis')) {
-            // Klasis hanya melihat jurnal di jemaat bawahannya
-            $query->whereHas('jemaat', function($q) use ($user) {
-                $q->where('klasis_id', $user->klasis_id);
-            });
+        // Penyekatan data berjenjang: sinode semua, klasis jemaat bawahannya, pendeta jemaat tempat bertugas.
+        if (Wilayah::level() === 'none') {
+            return redirect()->route('admin.dashboard')->with('error', 'Akun Anda belum ditugaskan pada Jemaat/Klasis manapun.');
         }
-        // Super Admin & Admin Sinode (Bidang 1/Pertimbangan) bisa melihat semuanya
+        Wilayah::scopeKolom($query, 'jemaat_id', null);
 
         // Filter Kategori
         if ($request->filled('kategori')) {
             $query->where('kategori', $request->kategori);
         }
 
-        $jurnals = $query->paginate(15);
+        $jurnals = $query->paginate(15)->withQueryString();
         return view('admin.jurnal.index', compact('jurnals'));
     }
 
@@ -63,15 +54,15 @@ class JurnalPelayananController extends Controller
     {
         $user = Auth::user();
         
-        if (!$user->pegawai || !$user->pegawai->jemaat_id) {
-            return back()->with('error', 'Akses Ditolak: Anda tidak terdaftar pada Jemaat manapun.');
+        if (!$user->hasRole('Pendeta') || !$user->pegawai || !$user->pegawai->jemaat_id) {
+            return back()->with('error', 'Akses Ditolak: hanya Pendeta yang bertugas pada sebuah Jemaat yang dapat mengisi jurnal.');
         }
 
         $validated = $request->validate([
-            'kategori' => 'required|string',
-            'tanggal_kegiatan' => 'required|date',
-            'konteks_situasi' => 'required|string',
-            'tindak_lanjut' => 'nullable|string',
+            'kategori' => 'required|string|max:100',
+            'tanggal_kegiatan' => 'required|date|before_or_equal:today',
+            'konteks_situasi' => 'required|string|max:10000',
+            'tindak_lanjut' => 'nullable|string|max:5000',
         ]);
 
         try {
@@ -93,6 +84,8 @@ class JurnalPelayananController extends Controller
 
     public function show(JurnalPelayanan $jurnal)
     {
+        Wilayah::pastikanJemaat($jurnal->jemaat_id);
+
         return view('admin.jurnal.show', compact('jurnal'));
     }
 }

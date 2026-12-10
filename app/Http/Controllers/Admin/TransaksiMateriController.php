@@ -32,7 +32,9 @@ class TransaksiMateriController extends Controller
             return view('admin.bursa.transaksi.pusat_verifikasi', compact('transaksis', 'pendingCount'));
         }
 
-        return redirect()->route('admin.dashboard');
+        return redirect()->route('admin.dashboard')->with('error', $user->hasRole('Pendeta')
+            ? 'Akun pendeta Anda belum ditautkan ke data pegawai. Hubungi Bidang 3 agar riwayat permohonan dapat ditampilkan.'
+            : 'Halaman ini untuk pendeta dan Bidang 1.');
     }
 
     public function store(Request $request)

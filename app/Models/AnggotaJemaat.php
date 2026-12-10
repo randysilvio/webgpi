@@ -17,6 +17,14 @@ class AnggotaJemaat extends Model
      * Daftar kolom yang bisa diisi secara massal (Mass Assignment).
      * Update: Ditambahkan field analisis Renstra (Kondisi Rumah, Ekonomi, Digital).
      */
+    /**
+     * Kategori keanggotaan. Hanya "Anggota" berstatus Aktif yang DIHITUNG dalam statistik resmi
+     * jemaat (dasar kewajiban sentralisasi). Jemaat tamu dan keluarga pendeta tercatat dan
+     * dilayani, tetapi tidak dihitung.
+     */
+    public const KATEGORI = ['Anggota', 'Jemaat Tamu', 'Keluarga Pendeta'];
+    public const KATEGORI_DIHITUNG = 'Anggota';
+
     protected $fillable = [
         // Identitas & Kontak
         'nama_lengkap', 'nik', 'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin',
@@ -28,6 +36,7 @@ class AnggotaJemaat extends Model
         'sektor_pelayanan', 'unit_pelayanan',
         'tanggal_baptis', 'tempat_baptis', 'tanggal_sidi', 'tempat_sidi',
         'tanggal_masuk_jemaat', 'status_keanggotaan', 'asal_gereja_sebelumnya',
+        'kategori_keanggotaan', 'pegawai_id', 'keterangan_kategori',
         'nomor_atestasi', 'jabatan_pelayan_khusus', 'wadah_kategorial', 'keterlibatan_lain',
         
         // Keluarga
@@ -50,6 +59,12 @@ class AnggotaJemaat extends Model
     ];
 
     // --- RELASI KE WILAYAH ---
+    /** Surat atestasi yang memuat anggota ini (terbaru lebih dulu). */
+    public function atestasi()
+    {
+        return $this->belongsToMany(Atestasi::class, 'atestasi_anggota', 'anggota_jemaat_id', 'atestasi_id')->latest('atestasi.id');
+    }
+
     public function jemaat()
     {
         return $this->belongsTo(Jemaat::class, 'jemaat_id');
@@ -126,18 +141,56 @@ class AnggotaJemaat extends Model
         return $this->hasOne(AnggotaJemaat::class, 'id', 'id')->whereRaw('1 = 0');
     }
 
+    protected static function booted(): void
+    {
+        // Jejak perubahan kategori (pengecualian dari hitungan diawasi sinode).
+        static::saving(function (AnggotaJemaat $anggota) {
+            $anggota->kategori_keanggotaan = $anggota->kategori_keanggotaan ?: self::KATEGORI_DIHITUNG;
+            if ($anggota->kategori_keanggotaan !== 'Keluarga Pendeta') {
+                $anggota->pegawai_id = null;
+            }
+            if ($anggota->kategori_keanggotaan === self::KATEGORI_DIHITUNG) {
+                $anggota->keterangan_kategori = null;
+            }
+            if ($anggota->isDirty('kategori_keanggotaan') && ($anggota->exists || $anggota->kategori_keanggotaan !== self::KATEGORI_DIHITUNG)) {
+                $anggota->kategori_diubah_oleh = \Illuminate\Support\Facades\Auth::id();
+                $anggota->kategori_diubah_pada = now();
+            }
+        });
+
+        // Tanggal baptis/sidi dari formulir atau impor dijadikan catatan sakramen (lihat SakramenSinkron).
+        static::saved(fn (AnggotaJemaat $anggota) => \App\Support\SakramenSinkron::dariAnggota($anggota));
+    }
+
     // --- RELASI SAKRAMEN ---
     public function dataBaptis()
     {
-        return $this->hasOne(SakramenBaptis::class, 'anggota_id');
+        return $this->hasOne(SakramenBaptis::class, 'anggota_jemaat_id');
     }
 
     public function dataSidi()
     {
-        return $this->hasOne(SakramenSidi::class, 'anggota_id');
+        return $this->hasOne(SakramenSidi::class, 'anggota_jemaat_id');
     }
 
     // --- SCOPES ---
+    /** Anggota yang masuk hitungan resmi jemaat: status Aktif dan kategori "Anggota". */
+    public function scopeDihitung(Builder $query): void
+    {
+        $query->where('status_keanggotaan', 'Aktif')->where('kategori_keanggotaan', self::KATEGORI_DIHITUNG);
+    }
+
+    /** Pendeta yang keluarganya diwakili anggota ini (kategori Keluarga Pendeta). */
+    public function pendeta()
+    {
+        return $this->belongsTo(Pegawai::class, 'pegawai_id');
+    }
+
+    public function getDihitungAttribute(): bool
+    {
+        return $this->status_keanggotaan === 'Aktif' && ($this->kategori_keanggotaan ?? self::KATEGORI_DIHITUNG) === self::KATEGORI_DIHITUNG;
+    }
+
     public function scopeAktif(Builder $query): void
     {
         $query->where('status_keanggotaan', 'Aktif');

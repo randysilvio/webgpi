@@ -17,10 +17,10 @@
         
         {{-- 2. KOLOM KIRI: FORM INPUT (Card Style) --}}
         <div class="lg:col-span-1">
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden sticky top-20">
+            <div class="bg-white rounded-2xl shadow-halus border border-slate-200/80 overflow-hidden sticky top-20">
                 <div class="bg-slate-50 px-6 py-4 border-b border-slate-100">
-                    <h3 class="text-xs font-black text-slate-500 uppercase tracking-widest flex items-center">
-                        <i class="fas fa-plus-circle text-blue-600 mr-2"></i> Buat Iklan / Banner Baru
+                    <h3 class="text-xs font-semibold text-slate-500 flex items-center">
+                        <i data-lucide="plus" class="text-brand-700"></i> Buat Iklan / Banner Baru
                     </h3>
                 </div>
                 
@@ -30,22 +30,22 @@
                         
                         {{-- Judul --}}
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Judul / Nama Event <span class="text-red-500">*</span></label>
-                            <input type="text" name="judul" class="w-full border-slate-300 rounded text-sm focus:ring-slate-500 focus:border-slate-500 placeholder-slate-400 shadow-sm" placeholder="Contoh: Ucapan Selamat Natal 2026" required>
+                            <label class="label">Judul / Nama Event <span class="text-red-500">*</span></label>
+                            <input type="text" name="judul" class="input w-full" placeholder="Contoh: Ucapan Selamat Natal 2026" required>
                         </div>
 
                         {{-- Upload Gambar --}}
                         <div>
-                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Gambar Banner / Poster <span class="text-red-500">*</span></label>
+                            <label class="label">Gambar Banner / Poster <span class="text-red-500">*</span></label>
                             <div class="relative border-2 border-dashed border-slate-200 rounded-xl p-4 flex flex-col items-center justify-center text-center hover:bg-slate-50 transition cursor-pointer group">
                                 <input type="file" name="gambar" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="previewImage(event)" required>
                                 
                                 <div id="upload-placeholder" class="space-y-2 py-4">
-                                    <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto group-hover:scale-110 transition group-hover:text-blue-500 group-hover:bg-blue-50">
-                                        <i class="fas fa-cloud-upload-alt text-xl"></i>
+                                    <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto group-hover:scale-110 transition group-hover:text-brand-600 group-hover:bg-brand-50">
+                                        <i data-lucide="upload" class="text-xl"></i>
                                     </div>
-                                    <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wide">Klik atau seret gambar ke sini</p>
-                                    <p class="text-[9px] text-slate-400 italic">Maksimal ukuran file 2MB</p>
+                                    <p class="text-xs font-bold text-slate-400 tracking-wide">Klik atau seret gambar ke sini</p>
+                                    <p class="text-xs text-slate-400 italic">Maksimal ukuran file 2MB</p>
                                 </div>
                                 <img id="img-preview" class="hidden w-full rounded-lg shadow-sm mt-2 object-cover max-h-48 border border-slate-100">
                             </div>
@@ -54,17 +54,17 @@
                         {{-- Tanggal --}}
                         <div class="grid grid-cols-2 gap-4">
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Tayang Mulai</label>
-                                <input type="date" name="mulai_tanggal" class="w-full border-slate-300 rounded text-sm focus:ring-slate-500 focus:border-slate-500 text-slate-600 shadow-sm" value="{{ date('Y-m-d') }}" required>
+                                <label class="label">Tayang Mulai</label>
+                                <input type="date" name="mulai_tanggal" class="input w-full" value="{{ date('Y-m-d') }}" required>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Berakhir Pada</label>
-                                <input type="date" name="selesai_tanggal" class="w-full border-slate-300 rounded text-sm focus:ring-slate-500 focus:border-slate-500 text-slate-600 shadow-sm" required>
+                                <label class="label">Berakhir Pada</label>
+                                <input type="date" name="selesai_tanggal" class="input w-full" required>
                             </div>
                         </div>
 
-                        <button type="submit" class="w-full bg-slate-800 hover:bg-slate-900 text-white py-3 rounded-lg text-xs font-bold uppercase tracking-widest shadow-lg transition transform hover:-translate-y-0.5 flex items-center justify-center">
-                            <i class="fas fa-save mr-2"></i> Tayangkan Popup
+                        <button type="submit" class="w-full bg-brand-800 hover:bg-brand-900 text-white py-3 rounded-lg text-xs font-bold shadow-lg transition transform hover:-translate-y-0.5 flex items-center justify-center">
+                            <i data-lucide="save"></i> Tayangkan Popup
                         </button>
                     </form>
                 </div>
@@ -73,11 +73,11 @@
 
         {{-- 3. KOLOM KANAN: TABEL LIST --}}
         <div class="lg:col-span-2">
-            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="bg-white rounded-2xl shadow-halus border border-slate-200/80 overflow-hidden">
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-slate-50 border-b border-slate-100 text-[10px] uppercase font-bold text-slate-500 tracking-widest">
+                            <tr class="bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-500">
                                 <th class="px-6 py-4">Visual Preview</th>
                                 <th class="px-6 py-4">Informasi Penayangan</th>
                                 <th class="px-6 py-4 text-center">Status</th>
@@ -96,9 +96,9 @@
 
                                 {{-- Kolom Info --}}
                                 <td class="px-6 py-4 align-middle">
-                                    <p class="text-sm font-bold text-slate-800 group-hover:text-blue-600 transition">{{ $popup->judul }}</p>
-                                    <div class="flex items-center mt-1.5 text-[11px] text-slate-500 font-medium">
-                                        <i class="far fa-calendar-alt mr-2 text-slate-400"></i>
+                                    <p class="text-sm font-bold text-slate-800 group-hover:text-brand-700 transition">{{ $popup->judul }}</p>
+                                    <div class="flex items-center mt-1.5 text-xs text-slate-500 font-medium">
+                                        
                                         {{ date('d M', strtotime($popup->mulai_tanggal)) }} — {{ date('d M Y', strtotime($popup->selesai_tanggal)) }}
                                     </div>
                                 </td>
@@ -106,16 +106,16 @@
                                 {{-- Kolom Status --}}
                                 <td class="px-6 py-4 align-middle text-center">
                                     @if($popup->is_active && now()->between($popup->mulai_tanggal, $popup->selesai_tanggal))
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-green-100 text-green-700 border border-green-200">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 border border-green-200">
                                             <span class="w-1.5 h-1.5 bg-green-500 rounded-full mr-1.5 animate-pulse"></span>
                                             Running
                                         </span>
                                     @elseif(!$popup->is_active)
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-slate-100 text-slate-500 border border-slate-200">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
                                             Disabled
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-orange-50 text-orange-600 border border-orange-100">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-600 border border-orange-100">
                                             Expired
                                         </span>
                                     @endif
@@ -128,7 +128,7 @@
                                         <form action="{{ route('admin.popup.toggle', $popup->id) }}" method="POST">
                                             @csrf @method('PATCH')
                                             <button type="submit" class="p-2 rounded-lg transition shadow-sm border border-transparent {{ $popup->is_active ? 'bg-green-50 text-green-600 hover:bg-green-600 hover:text-white' : 'bg-slate-100 text-slate-400 hover:bg-slate-600 hover:text-white' }}" title="Aktif/Non-aktifkan">
-                                                <i class="fas fa-power-off text-sm"></i>
+                                                <i data-lucide="power" class="text-sm"></i>
                                             </button>
                                         </form>
 
@@ -136,7 +136,7 @@
                                         <form action="{{ route('admin.popup.destroy', $popup->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus popup ini secara permanen?')">
                                             @csrf @method('DELETE')
                                             <button type="submit" class="p-2 bg-red-50 text-red-500 rounded-lg hover:bg-red-600 hover:text-white transition shadow-sm border border-transparent" title="Hapus Permanen">
-                                                <i class="fas fa-trash-alt text-sm"></i>
+                                                <i data-lucide="trash-2" class="text-sm"></i>
                                             </button>
                                         </form>
                                     </div>
@@ -147,9 +147,9 @@
                                 <td colspan="4" class="px-6 py-20 text-center">
                                     <div class="flex flex-col items-center justify-center">
                                         <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4 border border-slate-100">
-                                            <i class="fas fa-images text-2xl text-slate-300"></i>
+                                            <i data-lucide="images" class="text-2xl text-slate-300"></i>
                                         </div>
-                                        <p class="text-slate-500 text-sm font-bold uppercase tracking-widest">Belum Ada Popup Iklan</p>
+                                        <p class="text-slate-500 text-sm font-bold">Belum Ada Popup Iklan</p>
                                         <p class="text-slate-400 text-xs mt-1">Gunakan panel di sebelah kiri untuk membuat pengumuman visual baru.</p>
                                     </div>
                                 </td>

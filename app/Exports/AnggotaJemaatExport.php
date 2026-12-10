@@ -35,7 +35,7 @@ class AnggotaJemaatExport implements FromCollection, WithHeadings, WithMapping, 
     public function collection() // Jika pakai FromCollection
     // public function query() // Jika pakai FromQuery
     {
-        $query = AnggotaJemaat::query()->with(['jemaat', 'jemaat.klasis'])->orderBy('jemaat_id')->orderBy('nomor_kk')->orderBy('tanggal_lahir'); // Urutkan
+        $query = AnggotaJemaat::query()->with(['jemaat', 'jemaat.klasis', 'pendeta:id,nama_lengkap'])->orderBy('jemaat_id')->orderBy('nomor_kk')->orderBy('tanggal_lahir'); // Urutkan
         $user = Auth::user();
 
         // --- Apply Scoping based on User Role ---
@@ -121,6 +121,8 @@ class AnggotaJemaatExport implements FromCollection, WithHeadings, WithMapping, 
             'Status Keanggotaan (Aktif/Tidak Aktif/Pindah/Meninggal)', // Wajib
             'Asal Gereja Sebelumnya',
             'Nomor Atestasi',
+            'Kategori Keanggotaan',
+            'Keterangan Kategori',
             'Jabatan Pelayan Khusus',
             'Wadah Kategorial',
             'Keterlibatan Lain',
@@ -171,6 +173,8 @@ class AnggotaJemaatExport implements FromCollection, WithHeadings, WithMapping, 
             $anggota->status_keanggotaan,
             $anggota->asal_gereja_sebelumnya,
             $anggota->nomor_atestasi,
+            $anggota->kategori_keanggotaan ?? 'Anggota',
+            $anggota->kategori_keanggotaan === 'Keluarga Pendeta' ? optional($anggota->pendeta)->nama_lengkap : $anggota->keterangan_kategori,
             $anggota->jabatan_pelayan_khusus,
             $anggota->wadah_kategorial,
             $anggota->keterlibatan_lain,

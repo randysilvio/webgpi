@@ -6,22 +6,28 @@
 <div class="max-w-6xl mx-auto space-y-6">
     
     {{-- Panel Kontrol --}}
-    <div class="bg-white p-4 rounded border border-gray-300 shadow-sm print:hidden flex justify-between items-center">
+    <div class="bg-white p-4 rounded-2xl border border-slate-200/80 shadow-halus print:hidden flex justify-between items-center">
         <form method="GET" class="flex items-center space-x-3">
-            <label class="text-[10px] font-bold text-gray-500 uppercase tracking-widest">Tahun Buku Cetak:</label>
-            <select name="tahun" onchange="this.form.submit()" class="border-gray-300 rounded text-xs focus:ring-gray-800 focus:border-gray-800 font-bold text-gray-800 uppercase">
-                @for($i = date('Y')-1; $i <= date('Y')+1; $i++)
+@if($pilihanBuku = \App\Support\BukuKas::pilihan())
+                <select name="klasis_id" onchange="this.form.submit()" class="input w-48">
+                    @foreach($pilihanBuku as $id => $nama)
+                        <option value="{{ $id }}" @selected((string) request('klasis_id') === (string) $id)>{{ $nama }}</option>
+                    @endforeach
+                </select>
+            @endif
+            <select name="tahun" onchange="this.form.submit()" class="input font-bold">
+                @for($i = date('Y')+1; $i >= date('Y')-5; $i--)
                     <option value="{{ $i }}" {{ $tahun == $i ? 'selected' : '' }}>T.A. {{ $i }}</option>
                 @endfor
             </select>
         </form>
-        <button onclick="window.print()" class="bg-gray-800 text-white px-6 py-2 rounded text-[10px] font-bold uppercase tracking-widest hover:bg-gray-900 transition flex items-center shadow-sm">
-            <i class="fas fa-print mr-2"></i> Cetak LRA
+        <button onclick="window.print()" class="bg-brand-800 text-white px-6 py-2 rounded-lg text-xs font-bold hover:bg-brand-900 transition flex items-center shadow-sm">
+            <i data-lucide="printer"></i> Cetak LRA
         </button>
     </div>
 
     {{-- Kertas Laporan Cetak (Strict Formatting) --}}
-    <div class="bg-white p-12 md:p-16 border border-gray-200 rounded report-document print:shadow-none print:border-none print:p-0">
+    <div class="bg-white p-12 md:p-16 border border-slate-200 rounded-lg report-document print:shadow-none print:border-none print:p-0">
         
         {{-- KOP SURAT FORMAL --}}
         <div class="flex items-center border-b-[3px] border-black pb-4 mb-1">
@@ -29,15 +35,15 @@
                 @if ($setting->logo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($setting->logo_path))
                     <img src="{{ \Illuminate\Support\Facades\Storage::url($setting->logo_path) }}" class="h-20 w-auto object-contain mx-auto">
                 @else
-                    <div class="text-[9px] font-bold border border-black p-2">LOGO</div>
+                    <div class="text-xs font-bold border border-black p-2">LOGO</div>
                 @endif
             </div>
             <div class="flex-grow text-center pr-12">
-                <h1 class="text-2xl font-serif font-black uppercase tracking-tight leading-tight text-black">Gereja Protestan Indonesia Di Papua</h1>
-                <h2 class="text-lg font-serif font-bold uppercase mb-1 tracking-widest text-black">
-                    @if(Auth::user()->hasRole(['Super Admin', 'Admin Sinode'])) MAJELIS PEKERJA SINODE @else {{ Auth::user()->klasisTugas->nama_klasis ?? (Auth::user()->jemaatTugas->nama_jemaat ?? 'INSTANSI PUSAT') }} @endif
+                <h1 class="text-2xl font-serif font-semibold tracking-tight leading-tight text-black">Gereja Protestan Indonesia Di Papua</h1>
+                <h2 class="text-lg font-serif font-bold mb-1 text-black">
+                    {{ $namaBuku === 'Kantor Sinode' ? 'MAJELIS PEKERJA SINODE' : 'MAJELIS PEKERJA '.strtoupper($namaBuku) }}
                 </h2>
-                <div class="text-[10px] leading-tight font-medium text-black uppercase">
+                <div class="text-xs leading-tight font-medium text-black">
                     {{ $setting->contact_address ?? 'Alamat Belum Diatur' }} <br>
                     Telp: {{ $setting->contact_phone ?? '-' }} | Email: {{ $setting->contact_email ?? '-' }}
                 </div>
@@ -47,21 +53,21 @@
 
         {{-- JUDUL LAPORAN --}}
         <div class="text-center mb-10 text-black">
-            <h3 class="text-lg font-serif font-black uppercase underline underline-offset-4">Laporan Realisasi Anggaran (LRA)</h3>
+            <h3 class="text-lg font-serif font-semibold underline underline-offset-4">Laporan Realisasi Anggaran (LRA)</h3>
             <p class="text-sm font-serif mt-1 font-bold">TAHUN BUKU {{ $tahun }}</p>
         </div>
 
         @foreach(['Pendapatan', 'Belanja'] as $jenis)
         <div class="mb-10">
-            <h4 class="text-[11px] font-black mb-2 uppercase tracking-widest text-black">I. KELOMPOK {{ strtoupper($jenis) }}</h4>
-            <table class="w-full text-[11px] font-serif border-collapse border border-black text-black">
-                <thead class="bg-gray-100">
+            <h4 class="text-xs font-semibold mb-2 text-black">I. KELOMPOK {{ strtoupper($jenis) }}</h4>
+            <table class="w-full text-xs font-serif border-collapse border border-black text-black">
+                <thead class="bg-slate-100">
                     <tr>
-                        <th class="border border-black py-2 px-2 text-center w-20 uppercase">Kode</th>
-                        <th class="border border-black py-2 px-2 text-left uppercase">Uraian Mata Anggaran</th>
-                        <th class="border border-black py-2 px-2 text-right w-32 uppercase">Anggaran (Rp)</th>
-                        <th class="border border-black py-2 px-2 text-right w-32 uppercase">Realisasi (Rp)</th>
-                        <th class="border border-black py-2 px-2 text-center w-20 uppercase">Cap. (%)</th>
+                        <th class="border border-black py-2 px-2 text-center w-20">Kode</th>
+                        <th class="border border-black py-2 px-2 text-left">Uraian Mata Anggaran</th>
+                        <th class="border border-black py-2 px-2 text-right w-32">Anggaran (Rp)</th>
+                        <th class="border border-black py-2 px-2 text-right w-32">Realisasi (Rp)</th>
+                        <th class="border border-black py-2 px-2 text-center w-20">Cap. (%)</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -74,20 +80,20 @@
                         @endphp
                         <tr>
                             <td class="border border-black py-1.5 px-2 text-center">{{ $item->mataAnggaran->kode }}</td>
-                            <td class="border border-black py-1.5 px-2 font-bold">{{ strtoupper($item->mataAnggaran->nama_mata_anggaran) }}</td>
+                            <td class="border border-black py-1.5 px-2 font-bold">{{ strtoupper($item->mataAnggaran->nama_mata_anggaran) }}@if($item->di_luar_anggaran ?? false) <span class="font-normal italic text-slate-500">(di luar anggaran)</span>@endif</td>
                             <td class="border border-black py-1.5 px-2 text-right">{{ number_format($item->jumlah_target, 0, ',', '.') }}</td>
                             <td class="border border-black py-1.5 px-2 text-right">{{ number_format($item->jumlah_realisasi, 0, ',', '.') }}</td>
                             <td class="border border-black py-1.5 px-2 text-center font-bold">
-                                {{ round($persen, 1) }}
+                                {{ ($item->di_luar_anggaran ?? false) ? '-' : round($persen, 1) }}
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="py-4 text-center italic border border-black text-gray-500 text-[10px]">Data anggaran belum disahkan.</td></tr>
+                        <tr><td colspan="5" class="py-4 text-center italic border border-black text-slate-500 text-xs">Belum ada anggaran maupun transaksi.</td></tr>
                     @endforelse
                 </tbody>
-                <tfoot class="bg-gray-100 font-black">
+                <tfoot class="bg-slate-100 font-semibold">
                     <tr>
-                        <td colspan="2" class="border border-black py-2 px-2 text-right uppercase text-[10px] tracking-widest">Total Akumulasi {{ $jenis }}</td>
+                        <td colspan="2" class="border border-black py-2 px-2 text-right text-xs">Total Akumulasi {{ $jenis }}</td>
                         <td class="border border-black py-2 px-2 text-right">Rp {{ number_format($sumTarget, 0, ',', '.') }}</td>
                         <td class="border border-black py-2 px-2 text-right">Rp {{ number_format($sumReal, 0, ',', '.') }}</td>
                         <td class="border border-black py-2 px-2 text-center">
@@ -105,28 +111,28 @@
                 <div class="text-center space-y-24">
                     <div>
                         <p class="mb-1 font-bold">Menyetujui/Mengesahkan,</p>
-                        <p class="font-black uppercase tracking-tight">
+                        <p class="font-semibold tracking-tight">
                             @if(Auth::user()->hasRole(['Super Admin', 'Admin Sinode'])) Ketua Sinode GPI Papua @elseif(Auth::user()->hasRole('Admin Klasis')) Ketua Klasis @else Ketua Majelis Jemaat @endif
                         </p>
                     </div>
                     <div>
-                        <p class="border-t border-black inline-block px-12 pt-1 font-black uppercase tracking-widest">(.........................................)</p>
+                        <p class="border-t border-black inline-block px-12 pt-1 font-semibold">(.........................................)</p>
                     </div>
                 </div>
 
                 <div class="text-center space-y-24">
                     <div>
                         <p class="mb-1 italic">Diterbitkan pada, {{ now()->isoFormat('D MMMM Y') }}</p>
-                        <p class="font-black uppercase tracking-tight">Bendahara / Otorisator Keuangan</p>
+                        <p class="font-semibold tracking-tight">Bendahara / Otorisator Keuangan</p>
                     </div>
                     <div>
-                        <p class="border-t border-black inline-block px-12 pt-1 font-black uppercase tracking-widest">(.........................................)</p>
+                        <p class="border-t border-black inline-block px-12 pt-1 font-semibold">(.........................................)</p>
                     </div>
                 </div>
             </div>
         </div>
         
-        <div class="mt-12 text-[8px] italic text-gray-500 print:block hidden border-t border-gray-300 pt-2 text-right">
+        <div class="mt-12 text-[8px] italic text-slate-500 print:block hidden border-t border-slate-300 pt-2 text-right">
             Sistem Informasi Manajemen Terpadu (SIM-GPI) | {{ now()->format('d/m/Y H:i:s') }}
         </div>
     </div>

@@ -8,6 +8,8 @@ use App\Models\Jemaat;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Support\Periode;
+use App\Support\Wilayah;
 
 class KeuanganJemaatController extends Controller
 {
@@ -19,14 +21,19 @@ class KeuanganJemaatController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $bulan = $request->bulan ?? date('m');
-        $tahun = $request->tahun ?? date('Y');
-        $kategori = $request->kategori_kas ?? 'Kas Induk Jemaat';
-        
-        $jemaatId = $user->jemaat_id; 
-        
-        if ($user->hasAnyRole(['Super Admin', 'Admin Sinode', 'Admin Bidang 3', 'Admin Bidang 2', 'Admin Klasis'])) {
-            $jemaatId = $request->jemaat_id;
+        $bulan = max(1, min(12, (int) ($request->bulan ?: date('m'))));
+        $tahun = max(2000, min(2100, (int) ($request->tahun ?: date('Y'))));
+        $kategori = mb_substr((string) ($request->kategori_kas ?: 'Kas Induk Jemaat'), 0, 100);
+
+        // Admin Jemaat / Pendeta selalu melihat jemaatnya sendiri; tingkat sinode/klasis
+        // boleh memilih jemaat, tetapi hanya yang berada dalam wilayahnya.
+        if (Wilayah::level() === 'jemaat') {
+            $jemaatId = Wilayah::jemaatId();
+        } else {
+            $jemaatId = $request->filled('jemaat_id') ? (int) $request->jemaat_id : null;
+            if ($jemaatId && ! Wilayah::bolehJemaat($jemaatId)) {
+                abort(403, Wilayah::PESAN_TOLAK);
+            }
         }
 
         $transaksiBulanIni = collect();
@@ -61,10 +68,8 @@ class KeuanganJemaatController extends Controller
         }
 
         $jemaatList = collect();
-        if ($user->hasAnyRole(['Super Admin', 'Admin Sinode', 'Admin Bidang 2'])) {
-             $jemaatList = Jemaat::orderBy('nama_jemaat')->get();
-        } elseif ($user->hasRole('Admin Klasis')) {
-             $jemaatList = Jemaat::where('klasis_id', $user->klasis_id)->orderBy('nama_jemaat')->get();
+        if (in_array(Wilayah::level(), ['sinode', 'klasis'], true)) {
+            $jemaatList = Wilayah::scopeKolom(Jemaat::query(), 'id', 'klasis_id')->orderBy('nama_jemaat')->get(['id', 'nama_jemaat']);
         }
 
         // TANGANI REQUEST CETAK
@@ -76,51 +81,73 @@ class KeuanganJemaatController extends Controller
             return view('admin.keuangan_jemaat.print', compact('transaksiBulanIni', 'saldoAwal', 'saldoAkhir', 'bulan', 'tahun', 'kategori', 'jemaatAktif', 'setting'));
         }
 
-        return view('admin.keuangan_jemaat.index', compact('transaksiBulanIni', 'saldoAwal', 'saldoAkhir', 'bulan', 'tahun', 'kategori', 'jemaatList', 'jemaatId'));
+        $bendahara = $user->hasRole('Admin Jemaat') && $jemaatId && (int) $jemaatId === Wilayah::jemaatId();
+        $kodeBuku = $jemaatId ? Periode::bukuJemaat($jemaatId) : null;
+
+        return view('admin.keuangan_jemaat.index', compact('transaksiBulanIni', 'saldoAwal', 'saldoAkhir', 'bulan', 'tahun', 'kategori', 'jemaatList', 'jemaatId', 'bendahara', 'kodeBuku'));
     }
 
     public function store(Request $request)
     {
-        if (!Auth::user()->hasRole('Admin Jemaat')) {
-            abort(403, 'Hanya Admin Jemaat yang dapat mencatat kas jemaat.');
-        }
+        $this->pastikanBendahara();
+        $data = $this->validasi($request);
 
-        $request->validate([
-            'kategori_kas' => 'required|string',
-            'tanggal' => 'required|date',
-            'uraian' => 'required|string',
-            'kode_ayat' => 'nullable|string',
-            'jenis_transaksi' => 'required|in:Pemasukan,Pengeluaran',
-            'nominal' => 'required|numeric|min:1',
-        ]);
-
-        TransaksiJemaat::create([
-            'jemaat_id' => Auth::user()->jemaat_id,
-            'kategori_kas' => $request->kategori_kas,
-            'tanggal' => $request->tanggal,
-            'uraian' => $request->uraian,
-            'kode_ayat' => $request->kode_ayat,
-            'jenis_transaksi' => $request->jenis_transaksi,
-            'nominal' => $request->nominal,
+        TransaksiJemaat::create($data + [
+            'jemaat_id' => Wilayah::jemaatId(),
             'created_by' => Auth::id(),
         ]);
 
-        return back()->with('success', 'Transaksi keuangan berhasil dicatat!');
+        return back()->with('success', 'Transaksi keuangan berhasil dicatat.');
     }
-    
+
+    /** Koreksi transaksi kas jemaat (selama periodenya belum ditutup). */
+    public function update(Request $request, $id)
+    {
+        $this->pastikanBendahara();
+        $trx = $this->ambilMilik($id);
+        $data = $this->validasi($request);
+
+        $trx->update($data);
+
+        return redirect()->route('admin.keuangan-jemaat.index', [
+            'bulan' => $trx->tanggal->month, 'tahun' => $trx->tanggal->year, 'kategori_kas' => $trx->kategori_kas,
+        ])->with('success', 'Transaksi diperbarui. Saldo berjalan disesuaikan.');
+    }
+
     public function destroy($id)
     {
-        if (!Auth::user()->hasRole('Admin Jemaat')) {
-            abort(403, 'Hanya Admin Jemaat yang dapat membatalkan transaksi.');
-        }
+        $this->pastikanBendahara();
+        $this->ambilMilik($id)->delete();
 
+        return back()->with('success', 'Catatan transaksi telah dihapus.');
+    }
+
+    private function validasi(Request $request): array
+    {
+        return $request->validate([
+            'kategori_kas' => 'required|string|max:100',
+            'tanggal' => 'required|date|before_or_equal:today',
+            'uraian' => 'required|string|max:255',
+            'kode_ayat' => 'nullable|string|max:50',
+            'jenis_transaksi' => 'required|in:Pemasukan,Pengeluaran',
+            'nominal' => 'required|numeric|min:1|max:999999999999',
+        ]);
+    }
+
+    private function pastikanBendahara(): void
+    {
+        if (! Auth::user()->hasRole('Admin Jemaat') || ! Wilayah::jemaatId()) {
+            abort(403, 'Kas jemaat hanya dapat dicatat oleh Admin Jemaat yang terhubung ke jemaatnya.');
+        }
+    }
+
+    private function ambilMilik($id): TransaksiJemaat
+    {
         $trx = TransaksiJemaat::findOrFail($id);
-        
-        if($trx->jemaat_id != Auth::user()->jemaat_id) {
-            abort(403, 'Anda tidak berhak menghapus data Jemaat lain.');
+        if ((int) $trx->jemaat_id !== Wilayah::jemaatId()) {
+            abort(403, 'Anda tidak berhak mengubah kas jemaat lain.');
         }
 
-        $trx->delete();
-        return back()->with('success', 'Catatan transaksi telah dihapus permanen.');
+        return $trx;
     }
 }

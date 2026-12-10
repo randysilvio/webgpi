@@ -35,6 +35,18 @@ class WadahKategorialPengurus extends Model
         'is_active' => 'boolean',
     ];
 
+    /** Jabatan "Ketua" / "Ketua Umum" (bukan wakil ketua / ketua seksi). */
+    public static function jabatanKetua(?string $jabatan): bool
+    {
+        return (bool) preg_match('/^\s*ketua(\s+umum)?\s*$/i', (string) $jabatan);
+    }
+
+    /** Masih aktif tetapi periode SK sudah berakhir. */
+    public function getKedaluwarsaAttribute(): bool
+    {
+        return $this->is_active && $this->periode_selesai && $this->periode_selesai->lt(today());
+    }
+
     /**
      * Scope untuk mengambil hanya pengurus yang aktif.
      */

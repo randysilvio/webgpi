@@ -15,11 +15,11 @@ class RiwayatPendidikanController extends Controller
             'pegawai_id' => 'required|exists:pegawai,id',
             'jenjang' => 'required|string',
             'nama_institusi' => 'required|string',
-            'tahun_lulus' => 'required|integer',
+            'tahun_lulus' => 'required|integer|min:1950|max:'.(date('Y')+1),
             'file_ijazah' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
         ]);
 
-        $data = $request->all();
+        $data = $request->only((new RiwayatPendidikan)->getFillable());
 
         if ($request->hasFile('file_ijazah')) {
             $data['file_ijazah'] = $request->file('file_ijazah')->store('dokumen_pegawai/ijazah', 'public');
@@ -35,11 +35,11 @@ class RiwayatPendidikanController extends Controller
         $request->validate([
             'jenjang' => 'required|string',
             'nama_institusi' => 'required|string',
-            'tahun_lulus' => 'required|integer',
+            'tahun_lulus' => 'required|integer|min:1950|max:'.(date('Y')+1),
             'file_ijazah' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',
         ]);
 
-        $data = $request->except('file_ijazah');
+        $data = $request->except(['file_ijazah', 'pegawai_id']);
 
         if ($request->hasFile('file_ijazah')) {
             // Hapus file lama jika ada

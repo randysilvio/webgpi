@@ -54,7 +54,7 @@
     <div class="text-center mb-6">
         <h3 class="text-lg font-black uppercase underline underline-offset-4 tracking-widest">Laporan Buku Kas Umum</h3>
         <p class="text-sm font-bold uppercase mt-1">Kategori Kas: {{ $kategori }}</p>
-        <p class="text-xs font-bold uppercase mt-1">Bulan: {{ DateTime::createFromFormat('!m', $bulan)->format('F') }} {{ $tahun }}</p>
+        <p class="text-xs font-bold uppercase mt-1">Bulan: {{ \Carbon\Carbon::create(null, (int) $bulan, 1)->translatedFormat('F') }} {{ $tahun }}</p>
     </div>
 
     <table>
@@ -71,7 +71,7 @@
         </thead>
         <tbody>
             <tr>
-                <td colspan="6" class="text-right font-bold uppercase text-[10px] tracking-widest">Saldo Pindahan Per Akhir {{ DateTime::createFromFormat('!m', ($bulan == 1 ? 12 : $bulan - 1))->format('F') }} {{ $bulan == 1 ? $tahun - 1 : $tahun }}</td>
+                <td colspan="6" class="text-right font-bold uppercase text-[10px] tracking-widest">Saldo Pindahan Per Akhir {{ \Carbon\Carbon::create(null, ($bulan == 1 ? 12 : $bulan - 1), 1)->translatedFormat('F') }} {{ $bulan == 1 ? $tahun - 1 : $tahun }}</td>
                 <td class="text-right font-black">{{ number_format($saldoAwal, 0, ',', '.') }}</td>
             </tr>
 
@@ -101,7 +101,7 @@
                 <td class="bg-gray-100"></td>
             </tr>
             <tr>
-                <td colspan="6" class="text-right font-black uppercase tracking-widest border-t-2 border-black">Posisi Saldo Kas Akhir Per {{ date('t', strtotime("$tahun-$bulan-01")) }} {{ DateTime::createFromFormat('!m', $bulan)->format('F') }} {{ $tahun }}</td>
+                <td colspan="6" class="text-right font-black uppercase tracking-widest border-t-2 border-black">Posisi Saldo Kas Akhir Per {{ date('t', strtotime("$tahun-$bulan-01")) }} {{ \Carbon\Carbon::create(null, (int) $bulan, 1)->translatedFormat('F') }} {{ $tahun }}</td>
                 <td class="text-right font-black border-t-2 border-black">{{ number_format($saldoAkhir, 0, ',', '.') }}</td>
             </tr>
         </tfoot>

@@ -6,21 +6,21 @@
 <div class="max-w-6xl mx-auto space-y-6" x-data="{ activeTab: 'profil' }">
 
     {{-- KOP HEADER --}}
-    <div class="bg-white border border-gray-300 rounded shadow-sm p-6 flex flex-col md:flex-row items-center md:items-start gap-6 border-l-8 border-l-gray-800">
-        <div class="h-28 w-28 rounded bg-gray-100 border border-gray-300 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-halus p-6 flex flex-col md:flex-row items-center md:items-start gap-6 border-l-8">
+        <div class="h-28 w-28 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
             @if(isset($anggotaJemaat->foto_profil) && $anggotaJemaat->foto_profil)
                 <img src="{{ Storage::url($anggotaJemaat->foto_profil) }}" class="h-full w-full object-cover">
             @else
-                <span class="text-4xl text-gray-400 font-black uppercase">{{ substr($anggotaJemaat->nama_lengkap, 0, 1) }}</span>
+                <span class="text-4xl text-slate-400 font-semibold">{{ substr($anggotaJemaat->nama_lengkap, 0, 1) }}</span>
             @endif
         </div>
         
         <div class="flex-1 text-center md:text-left">
-            <h1 class="text-2xl font-black text-gray-900 uppercase tracking-widest leading-tight mb-1">{{ $anggotaJemaat->nama_lengkap }}</h1>
-            <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs font-bold text-gray-600 uppercase tracking-widest mb-3">
-                <span class="bg-gray-100 text-gray-800 px-2 py-0.5 rounded border border-gray-300 font-mono">No. Induk: {{ $anggotaJemaat->nomor_buku_induk ?? '-' }}</span>
-                <span><i class="fas fa-church text-gray-400 mx-1"></i> {{ $anggotaJemaat->jemaat->nama_jemaat ?? 'Tanpa Jemaat' }}</span>
-                <span class="text-gray-300">|</span>
+            <h1 class="text-2xl font-semibold text-slate-900 leading-tight mb-1">{{ $anggotaJemaat->nama_lengkap }}</h1>
+            <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs font-bold text-slate-600 mb-3">
+                <span class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded-lg border border-slate-300 font-mono">No. Induk: {{ $anggotaJemaat->nomor_buku_induk ?? '-' }}</span>
+                <span>{{ $anggotaJemaat->jemaat->nama_jemaat ?? 'Tanpa Jemaat' }}</span>
+                <span class="text-slate-300">|</span>
                 <span>Sektor: {{ $anggotaJemaat->sektor_pelayanan ?? '-' }}</span>
             </div>
             
@@ -33,46 +33,58 @@
                         default => 'bg-red-100 border border-red-300 text-red-800'
                     };
                 @endphp
-                <span class="px-3 py-1 rounded text-[10px] font-black uppercase tracking-widest {{ $statusClass }}">
+                <span class="px-3 py-1 rounded-lg text-xs font-semibold {{ $statusClass }}">
                     Status: {{ $anggotaJemaat->status_keanggotaan }}
                 </span>
-                <span class="px-3 py-1 bg-blue-50 border border-blue-200 text-blue-800 rounded text-[10px] font-black uppercase tracking-widest">
+                <span class="px-3 py-1 bg-brand-50 border border-brand-200 text-brand-800 rounded-lg text-xs font-semibold">
                     NIK: {{ $anggotaJemaat->nik ?? '-' }}
                 </span>
-                <span class="px-3 py-1 bg-gray-50 border border-gray-200 text-gray-700 rounded text-[10px] font-black uppercase tracking-widest">
-                    <i class="fas fa-venus-mars mr-1 text-gray-400"></i> {{ $anggotaJemaat->jenis_kelamin }}
+                <span class="px-3 py-1 bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold">
+                    {{ $anggotaJemaat->jenis_kelamin }}
                 </span>
+                @if(($anggotaJemaat->kategori_keanggotaan ?? 'Anggota') !== 'Anggota')
+                    <span class="badge-emas" title="Tercatat dan dilayani, tidak dihitung dalam jumlah jiwa jemaat">
+                        {{ $anggotaJemaat->kategori_keanggotaan }}{{ $anggotaJemaat->kategori_keanggotaan === 'Keluarga Pendeta' && $anggotaJemaat->pendeta ? ' · '.$anggotaJemaat->pendeta->nama_lengkap : '' }}{{ $anggotaJemaat->kategori_keanggotaan === 'Jemaat Tamu' && $anggotaJemaat->keterangan_kategori ? ' · '.$anggotaJemaat->keterangan_kategori : '' }}
+                    </span>
+                @endif
             </div>
         </div>
         
         <div class="flex flex-col gap-2 shrink-0 w-full md:w-auto mt-4 md:mt-0">
-            <a href="{{ route('admin.anggota-jemaat.index') }}" class="text-center px-4 py-2 bg-white border border-gray-300 text-gray-700 text-[10px] font-bold uppercase tracking-widest rounded hover:bg-gray-100 transition shadow-sm">
-                <i class="fas fa-arrow-left mr-1"></i> Indeks Buku
+            <a href="{{ route('admin.anggota-jemaat.index') }}" class="text-center px-4 py-2 bg-white border border-slate-200/80 text-slate-700 text-xs font-bold rounded-2xl hover:bg-slate-100 transition shadow-halus">
+                <i data-lucide="arrow-left"></i> Indeks Buku
             </a>
+            @php $atestasiTerbuka = $anggotaJemaat->atestasi()->where('status', 'diajukan')->first(); @endphp
+            @if(\App\Support\Akses::bolehUbah('anggota') && auth()->user()->can('edit anggota jemaat') && ! $atestasiTerbuka && in_array($anggotaJemaat->status_keanggotaan, ['Aktif', 'Tidak Aktif'], true))
+                <a href="{{ route('admin.atestasi.create', ['anggota' => $anggotaJemaat->id]) }}" class="btn-light justify-center"><i data-lucide="arrow-right-left"></i> Atestasi</a>
+            @endif
+            @if($atestasiTerbuka)
+                <a href="{{ route('admin.atestasi.show', $atestasiTerbuka->id) }}" class="badge-peringatan justify-center py-1.5">Atestasi menunggu jemaat tujuan</a>
+            @endif
             @can('edit anggota jemaat')
-            <a href="{{ route('admin.anggota-jemaat.edit', $anggotaJemaat->id) }}" class="text-center px-4 py-2 bg-gray-800 text-white text-[10px] font-bold uppercase tracking-widest rounded hover:bg-gray-900 transition shadow-sm">
-                <i class="fas fa-edit mr-1"></i> Modifikasi
+            <a href="{{ route('admin.anggota-jemaat.edit', $anggotaJemaat->id) }}" class="text-center px-4 py-2 bg-brand-800 text-white text-xs font-bold rounded-lg hover:bg-brand-900 transition shadow-sm">
+                <i data-lucide="pencil"></i> Modifikasi
             </a>
             @endcan
-            <a href="{{ route('admin.anggota-jemaat.cetak-kk', $anggotaJemaat->id) }}" target="_blank" class="text-center px-4 py-2 bg-white border border-gray-300 text-green-700 text-[10px] font-bold uppercase tracking-widest rounded hover:bg-green-50 transition shadow-sm">
-                <i class="fas fa-print mr-1"></i> Cetak KK
+            <a href="{{ route('admin.anggota-jemaat.cetak-kk', $anggotaJemaat->id) }}" target="_blank" class="text-center px-4 py-2 bg-white border border-slate-200/80 text-green-700 text-xs font-bold rounded-2xl hover:bg-green-50 transition shadow-halus">
+                <i data-lucide="printer"></i> Cetak KK
             </a>
         </div>
     </div>
 
     {{-- MENU TAB FORMAL --}}
-    <div class="bg-white rounded border border-gray-300 shadow-sm overflow-hidden">
-        <div class="flex border-b border-gray-200 bg-gray-50 overflow-x-auto">
-            <button @click="activeTab = 'profil'" :class="{'border-b-2 border-blue-800 text-blue-800 bg-white': activeTab === 'profil', 'text-gray-600 hover:text-gray-900': activeTab !== 'profil'}" class="px-6 py-4 text-xs font-bold uppercase tracking-widest focus:outline-none transition whitespace-nowrap">
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-halus overflow-hidden">
+        <div class="flex border-b border-slate-200 bg-slate-50 overflow-x-auto">
+            <button @click="activeTab = 'profil'" :class="{'border-b border-slate-200 text-brand-800 bg-white': activeTab === 'profil', 'text-slate-600 hover:text-slate-900': activeTab !== 'profil'}" class="px-6 py-4 text-xs font-bold focus:outline-none transition whitespace-nowrap">
                 1. Biodata Sipil
             </button>
-            <button @click="activeTab = 'gerejawi'" :class="{'border-b-2 border-blue-800 text-blue-800 bg-white': activeTab === 'gerejawi', 'text-gray-600 hover:text-gray-900': activeTab !== 'gerejawi'}" class="px-6 py-4 text-xs font-bold uppercase tracking-widest focus:outline-none transition whitespace-nowrap">
+            <button @click="activeTab = 'gerejawi'" :class="{'border-b border-slate-200 text-brand-800 bg-white': activeTab === 'gerejawi', 'text-slate-600 hover:text-slate-900': activeTab !== 'gerejawi'}" class="px-6 py-4 text-xs font-bold focus:outline-none transition whitespace-nowrap">
                 2. Arsip Sakramen
             </button>
-            <button @click="activeTab = 'renstra'" :class="{'border-b-2 border-blue-800 text-blue-800 bg-white': activeTab === 'renstra', 'text-gray-600 hover:text-gray-900': activeTab !== 'renstra'}" class="px-6 py-4 text-xs font-bold uppercase tracking-widest focus:outline-none transition whitespace-nowrap">
+            <button @click="activeTab = 'renstra'" :class="{'border-b border-slate-200 text-brand-800 bg-white': activeTab === 'renstra', 'text-slate-600 hover:text-slate-900': activeTab !== 'renstra'}" class="px-6 py-4 text-xs font-bold focus:outline-none transition whitespace-nowrap">
                 3. Analisis Renstra
             </button>
-            <button @click="activeTab = 'keluarga'" :class="{'border-b-2 border-blue-800 text-blue-800 bg-white': activeTab === 'keluarga', 'text-gray-600 hover:text-gray-900': activeTab !== 'keluarga'}" class="px-6 py-4 text-xs font-bold uppercase tracking-widest focus:outline-none transition whitespace-nowrap">
+            <button @click="activeTab = 'keluarga'" :class="{'border-b border-slate-200 text-brand-800 bg-white': activeTab === 'keluarga', 'text-slate-600 hover:text-slate-900': activeTab !== 'keluarga'}" class="px-6 py-4 text-xs font-bold focus:outline-none transition whitespace-nowrap">
                 4. Pohon Silsilah (KK)
             </button>
         </div>
@@ -83,23 +95,23 @@
             <div x-show="activeTab === 'profil'" x-cloak>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                     <div>
-                        <h4 class="text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100 pb-2 mb-4">Informasi Pribadi</h4>
-                        <table class="w-full text-sm text-gray-700">
-                            <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase">Tempat Kelahiran</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->tempat_lahir ?? '-' }}</td></tr>
-                            <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase">Tanggal Kelahiran</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->tanggal_lahir ? \Carbon\Carbon::parse($anggotaJemaat->tanggal_lahir)->isoFormat('D MMMM Y') : '-' }} <span class="text-[10px] text-gray-400 normal-case">({{ $anggotaJemaat->tanggal_lahir ? \Carbon\Carbon::parse($anggotaJemaat->tanggal_lahir)->age . ' Tahun' : '' }})</span></td></tr>
-                            <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase">Golongan Darah</td><td class="py-2.5 font-bold text-red-600">{{ $anggotaJemaat->golongan_darah ?? '-' }}</td></tr>
-                            <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase">Status Disabilitas</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->disabilitas ?? 'Tidak Ada' }}</td></tr>
+                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Informasi Pribadi</h4>
+                        <table class="w-full text-sm text-slate-700">
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Tempat Kelahiran</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->tempat_lahir ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Tanggal Kelahiran</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->tanggal_lahir ? \Carbon\Carbon::parse($anggotaJemaat->tanggal_lahir)->isoFormat('D MMMM Y') : '-' }} <span class="text-xs text-slate-400 normal-case">({{ $anggotaJemaat->tanggal_lahir ? \Carbon\Carbon::parse($anggotaJemaat->tanggal_lahir)->age . ' Tahun' : '' }})</span></td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Golongan Darah</td><td class="py-2.5 font-bold text-red-600">{{ $anggotaJemaat->golongan_darah ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Status Disabilitas</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->disabilitas ?? 'Tidak Ada' }}</td></tr>
                             
                             {{-- FIX: TAMBAHAN PENDIDIKAN TERAKHIR --}}
-                            <tr><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase">Pendidikan Terakhir</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->pendidikan_terakhir ?? '-' }}</td></tr>
+                            <tr><td class="py-2.5 font-bold w-1/3 text-xs">Pendidikan Terakhir</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->pendidikan_terakhir ?? '-' }}</td></tr>
 
                         </table>
                     </div>
                     <div>
-                        <h4 class="text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100 pb-2 mb-4">Kontak & Domisili</h4>
-                        <table class="w-full text-sm text-gray-700">
-                            <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase">Nomor HP/Telepon</td><td class="py-2.5 font-mono text-xs font-bold text-gray-900">{{ $anggotaJemaat->telepon ?? '-' }}</td></tr>
-                            <tr><td class="py-2.5 font-bold w-1/3 text-[10px] uppercase align-top">Alamat Tinggal</td><td class="py-2.5 bg-gray-50 p-3 rounded border border-gray-200 text-xs leading-relaxed">{{ $anggotaJemaat->alamat_lengkap ?? '-' }}</td></tr>
+                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Kontak & Domisili</h4>
+                        <table class="w-full text-sm text-slate-700">
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Nomor HP/Telepon</td><td class="py-2.5 font-mono text-xs font-bold text-slate-900">{{ $anggotaJemaat->telepon ?? '-' }}</td></tr>
+                            <tr><td class="py-2.5 font-bold w-1/3 text-xs align-top">Alamat Tinggal</td><td class="py-2.5 bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs leading-relaxed">{{ $anggotaJemaat->alamat_lengkap ?? '-' }}</td></tr>
                         </table>
                     </div>
                 </div>
@@ -107,34 +119,72 @@
 
             {{-- TAB 2: ARSIP SAKRAMEN --}}
             <div x-show="activeTab === 'gerejawi'" x-cloak>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                    {{-- Baptis --}}
-                    <div class="bg-white border border-gray-300 rounded p-5 text-center">
-                        <div class="w-12 h-12 bg-blue-50 border border-blue-200 rounded-full flex items-center justify-center mx-auto mb-4 text-blue-700 text-xl"><i class="fas fa-water"></i></div>
-                        <h5 class="text-[11px] font-black text-gray-800 uppercase tracking-widest mb-1">Sakramen Baptisan</h5>
-                        @if($anggotaJemaat->tanggal_baptis)
-                            <p class="text-xs font-bold text-blue-800 uppercase bg-blue-50 inline-block px-2 py-1 rounded mt-2">{{ \Carbon\Carbon::parse($anggotaJemaat->tanggal_baptis)->isoFormat('D MMM Y') }}</p>
-                            <p class="text-[9px] text-gray-500 mt-2 uppercase">Lokasi: {{ $anggotaJemaat->tempat_baptis ?? '-' }}</p>
-                        @else
-                            <p class="text-[10px] text-gray-400 italic mt-3 font-bold uppercase tracking-widest">Arsip Kosong</p>
+                @php
+                    $bolehSakramen = \App\Support\Akses::boleh('sakramen');
+                    $ubahSakramen = \App\Support\Akses::bolehUbah('sakramen');
+                    $nikah = $anggotaJemaat->dataPernikahan;
+                    $kartu = [
+                        ['Baptisan', 'baptis', $anggotaJemaat->dataBaptis, 'tanggal_baptis', 'tempat_baptis'],
+                        ['Sidi', 'sidi', $anggotaJemaat->dataSidi, 'tanggal_sidi', 'tempat_sidi'],
+                    ];
+                @endphp
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    @foreach($kartu as [$judul, $kunci, $catatan, $kolTanggal, $kolTempat])
+                        <div class="card card-body">
+                            <div class="flex items-start justify-between gap-2">
+                                <p class="text-sm font-semibold text-slate-900">{{ $judul }}</p>
+                                @if($catatan?->data_lama)<span class="badge-emas">Data lama</span>@endif
+                            </div>
+                            @if($catatan)
+                                <p class="mt-3 text-lg font-semibold text-slate-900">{{ $catatan->{$kolTanggal}?->translatedFormat('d F Y') }}</p>
+                                <p class="text-sm text-slate-500">{{ $catatan->{$kolTempat} ?: 'Tempat belum dicatat' }}</p>
+                                @if($catatan->{'no_akta_'.$kunci})<p class="mt-1 text-xs font-mono text-slate-400">{{ $catatan->{'no_akta_'.$kunci} }}</p>@endif
+                                @if($bolehSakramen)
+                                    <div class="mt-4 flex flex-wrap gap-2">
+                                        <a href="{{ route('admin.sakramen.'.$kunci.'.cetak', $catatan->id) }}" target="_blank" class="btn-light btn-sm"><i data-lucide="printer"></i> {{ $catatan->tanpa_akta ? 'Surat keterangan' : 'Cetak surat' }}</a>
+                                        @if($catatan->tanpa_akta && $ubahSakramen)
+                                            <a href="{{ route('admin.sakramen.'.$kunci.'.edit', $catatan->id) }}" class="btn-ghost btn-sm">Lengkapi</a>
+                                        @endif
+                                    </div>
+                                @endif
+                            @else
+                                <p class="mt-3 text-sm text-slate-400">Belum tercatat</p>
+                                @if($ubahSakramen)
+                                    @if($kunci === 'sidi' && ! $anggotaJemaat->dataBaptis)
+                                        <p class="mt-4 text-xs text-slate-500">Catat baptisan terlebih dahulu, atau <a href="{{ route('admin.sakramen.sidi.create', ['anggota' => $anggotaJemaat->id, 'lama' => 1]) }}" class="text-brand-700 hover:underline">catat sebagai data lama</a>.</p>
+                                    @else
+                                        <div class="mt-4 flex flex-wrap gap-2">
+                                            <a href="{{ route('admin.sakramen.'.$kunci.'.create', ['anggota' => $anggotaJemaat->id]) }}" class="btn-primary btn-sm"><i data-lucide="plus"></i> Catat {{ strtolower($judul) }}</a>
+                                            <a href="{{ route('admin.sakramen.'.$kunci.'.create', ['anggota' => $anggotaJemaat->id, 'lama' => 1]) }}" class="btn-ghost btn-sm">Data lama</a>
+                                        </div>
+                                    @endif
+                                @endif
+                            @endif
+                        </div>
+                    @endforeach
+
+                    <div class="card card-body">
+                        <div class="flex items-start justify-between gap-2">
+                            <p class="text-sm font-semibold text-slate-900">Pernikahan</p>
+                            @if($nikah?->data_lama)<span class="badge-emas">Data lama</span>@endif
+                        </div>
+                        <p class="mt-3 text-lg font-semibold text-slate-900">{{ $anggotaJemaat->status_pernikahan ?: '-' }}</p>
+                        @if($nikah)
+                            <p class="text-sm text-slate-500">{{ $nikah->tanggal_nikah?->translatedFormat('d F Y') }}{{ $nikah->tempat_nikah ? ' · '.$nikah->tempat_nikah : '' }}</p>
+                            @if($bolehSakramen)
+                                <div class="mt-4 flex flex-wrap gap-2">
+                                    <a href="{{ route('admin.sakramen.nikah.cetak', $nikah->id) }}" target="_blank" class="btn-light btn-sm"><i data-lucide="printer"></i> {{ $nikah->tanpa_akta ? 'Surat keterangan' : 'Cetak surat' }}</a>
+                                    @if($nikah->tanpa_akta && $ubahSakramen)
+                                        <a href="{{ route('admin.sakramen.nikah.edit', $nikah->id) }}" class="btn-ghost btn-sm">Lengkapi</a>
+                                    @endif
+                                </div>
+                            @endif
+                        @elseif($ubahSakramen && $anggotaJemaat->status_pernikahan === 'Menikah')
+                            <p class="text-sm text-slate-500">Belum ada catatan nikah.</p>
+                            <a href="{{ route('admin.sakramen.nikah.create', ['anggota' => $anggotaJemaat->id, 'lama' => 1]) }}" class="btn-light btn-sm mt-4">Catat data lama</a>
+                        @elseif($ubahSakramen && in_array($anggotaJemaat->status_pernikahan, ['Belum Menikah', 'Cerai Mati', 'Cerai Hidup', null, ''], true))
+                            <a href="{{ route('admin.sakramen.nikah.create', ['anggota' => $anggotaJemaat->id]) }}" class="btn-light btn-sm mt-4"><i data-lucide="plus"></i> Catat pernikahan</a>
                         @endif
-                    </div>
-                    {{-- Sidi --}}
-                    <div class="bg-white border border-gray-300 rounded p-5 text-center">
-                        <div class="w-12 h-12 bg-green-50 border border-green-200 rounded-full flex items-center justify-center mx-auto mb-4 text-green-700 text-xl"><i class="fas fa-praying-hands"></i></div>
-                        <h5 class="text-[11px] font-black text-gray-800 uppercase tracking-widest mb-1">Peneguhan Sidi</h5>
-                        @if($anggotaJemaat->tanggal_sidi)
-                            <p class="text-xs font-bold text-green-800 uppercase bg-green-50 inline-block px-2 py-1 rounded mt-2">{{ \Carbon\Carbon::parse($anggotaJemaat->tanggal_sidi)->isoFormat('D MMM Y') }}</p>
-                            <p class="text-[9px] text-gray-500 mt-2 uppercase">Lokasi: {{ $anggotaJemaat->tempat_sidi ?? '-' }}</p>
-                        @else
-                            <p class="text-[10px] text-gray-400 italic mt-3 font-bold uppercase tracking-widest">Arsip Kosong</p>
-                        @endif
-                    </div>
-                    {{-- Nikah --}}
-                    <div class="bg-white border border-gray-300 rounded p-5 text-center">
-                        <div class="w-12 h-12 bg-purple-50 border border-purple-200 rounded-full flex items-center justify-center mx-auto mb-4 text-purple-700 text-xl"><i class="fas fa-ring"></i></div>
-                        <h5 class="text-[11px] font-black text-gray-800 uppercase tracking-widest mb-1">Status Pernikahan</h5>
-                        <p class="text-xs font-bold text-purple-800 uppercase bg-purple-50 inline-block px-2 py-1 rounded mt-2">{{ $anggotaJemaat->status_pernikahan ?? '-' }}</p>
                     </div>
                 </div>
             </div>
@@ -143,23 +193,23 @@
             <div x-show="activeTab === 'renstra'" x-cloak>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                     <div>
-                        <h4 class="text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100 pb-2 mb-4">Indikator Kesejahteraan Domestik</h4>
-                        <table class="w-full text-sm text-gray-700">
-                            <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/2 text-[10px] uppercase">Profesi Utama</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->pekerjaan_utama ?? '-' }}</td></tr>
-                            <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/2 text-[10px] uppercase">Legalitas Hak Tinggal</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->status_kepemilikan_rumah ?? '-' }}</td></tr>
-                            <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/2 text-[10px] uppercase">Kondisi Bangunan</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->kondisi_rumah ?? '-' }}</td></tr>
-                            <tr><td class="py-2.5 font-bold w-1/2 text-[10px] uppercase">Estimasi Pengeluaran</td><td class="py-2.5 font-bold text-gray-900">{{ $anggotaJemaat->rentang_pengeluaran ?? '-' }}</td></tr>
+                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Indikator Kesejahteraan Domestik</h4>
+                        <table class="w-full text-sm text-slate-700">
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/2 text-xs">Profesi Utama</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->pekerjaan_utama ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/2 text-xs">Legalitas Hak Tinggal</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->status_kepemilikan_rumah ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/2 text-xs">Kondisi Bangunan</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->kondisi_rumah ?? '-' }}</td></tr>
+                            <tr><td class="py-2.5 font-bold w-1/2 text-xs">Estimasi Pengeluaran</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->rentang_pengeluaran ?? '-' }}</td></tr>
                         </table>
                     </div>
                     <div>
-                        <h4 class="text-[10px] font-black text-gray-400 uppercase tracking-widest border-b border-gray-100 pb-2 mb-4">Indeks Kapabilitas Digital & Ekonomi</h4>
-                        <table class="w-full text-sm text-gray-700 mb-6">
-                            <tr class="border-b border-gray-50"><td class="py-2.5 font-bold w-1/2 text-[10px] uppercase">Kepemilikan Smartphone</td><td class="py-2.5 font-bold {{ $anggotaJemaat->punya_smartphone ? 'text-green-700' : 'text-red-700' }}">{{ $anggotaJemaat->punya_smartphone ? 'TERSEDIA' : 'TIDAK TERSEDIA' }}</td></tr>
-                            <tr><td class="py-2.5 font-bold w-1/2 text-[10px] uppercase">Akses Jaringan Internet</td><td class="py-2.5 font-bold {{ $anggotaJemaat->akses_internet ? 'text-green-700' : 'text-red-700' }}">{{ $anggotaJemaat->akses_internet ? 'MEMADAI' : 'BLANK SPOT' }}</td></tr>
+                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Indeks Kapabilitas Digital & Ekonomi</h4>
+                        <table class="w-full text-sm text-slate-700 mb-6">
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/2 text-xs">Kepemilikan Smartphone</td><td class="py-2.5 font-bold {{ $anggotaJemaat->punya_smartphone ? 'text-green-700' : 'text-red-700' }}">{{ $anggotaJemaat->punya_smartphone ? 'TERSEDIA' : 'TIDAK TERSEDIA' }}</td></tr>
+                            <tr><td class="py-2.5 font-bold w-1/2 text-xs">Akses Jaringan Internet</td><td class="py-2.5 font-bold {{ $anggotaJemaat->akses_internet ? 'text-green-700' : 'text-red-700' }}">{{ $anggotaJemaat->akses_internet ? 'MEMADAI' : 'BLANK SPOT' }}</td></tr>
                         </table>
                         <div>
-                            <span class="block text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Aset Ekonomi Produktif</span>
-                            <div class="bg-gray-50 border border-gray-200 p-3 rounded text-xs font-bold text-gray-800 uppercase tracking-wide leading-relaxed">
+                            <span class="block text-xs font-bold text-slate-400 mb-2">Aset Ekonomi Produktif</span>
+                            <div class="bg-slate-50 border border-slate-200 p-3 rounded-lg text-xs font-bold text-slate-800 tracking-wide leading-relaxed">
                                 {{ $anggotaJemaat->aset_ekonomi ?? 'TIDAK ADA DATA POTENSI' }}
                             </div>
                         </div>
@@ -169,63 +219,63 @@
 
             {{-- TAB 4: SILSILAH KK --}}
             <div x-show="activeTab === 'keluarga'" x-cloak>
-                <div class="flex flex-col items-center mb-10 bg-gray-50 border border-gray-200 rounded p-6">
-                    <h4 class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-6 border-b border-gray-300 pb-2 w-full text-center">Tautan Data Biologis Induk</h4>
+                <div class="flex flex-col items-center mb-10 bg-slate-50 border border-slate-200 rounded-lg p-6">
+                    <h4 class="text-xs font-semibold text-slate-400 mb-6 border-b border-slate-300 pb-2 w-full text-center">Tautan Data Biologis Induk</h4>
                     <div class="flex gap-4 md:gap-10 w-full max-w-lg justify-center">
                         {{-- Ayah --}}
-                        <div class="flex-1 text-center p-4 rounded bg-white border border-gray-300 shadow-sm">
-                            <p class="text-[9px] uppercase text-gray-500 font-bold tracking-widest mb-2"><i class="fas fa-male mr-1"></i> Ayah</p>
+                        <div class="flex-1 text-center p-4 rounded-2xl bg-white border border-slate-200/80 shadow-halus">
+                            <p class="text-xs text-slate-500 font-bold mb-2">Ayah</p>
                             @if($anggotaJemaat->ayah_id)
-                                <a href="{{ route('admin.anggota-jemaat.show', $anggotaJemaat->ayah_id) }}" class="text-xs font-black text-blue-800 uppercase hover:underline">{{ $anggotaJemaat->ayah->nama_lengkap }}</a>
+                                <a href="{{ route('admin.anggota-jemaat.show', $anggotaJemaat->ayah_id) }}" class="text-xs font-semibold text-brand-800 hover:underline">{{ $anggotaJemaat->ayah->nama_lengkap }}</a>
                             @else
-                                <span class="text-xs font-bold text-gray-600 uppercase">{{ $anggotaJemaat->nama_ayah ?: 'TIDAK ADA DATA' }}</span>
+                                <span class="text-xs font-bold text-slate-600">{{ $anggotaJemaat->nama_ayah ?: 'TIDAK ADA DATA' }}</span>
                             @endif
                         </div>
                         {{-- Ibu --}}
-                        <div class="flex-1 text-center p-4 rounded bg-white border border-gray-300 shadow-sm">
-                            <p class="text-[9px] uppercase text-gray-500 font-bold tracking-widest mb-2"><i class="fas fa-female mr-1"></i> Ibu</p>
+                        <div class="flex-1 text-center p-4 rounded-2xl bg-white border border-slate-200/80 shadow-halus">
+                            <p class="text-xs text-slate-500 font-bold mb-2">Ibu</p>
                             @if($anggotaJemaat->ibu_id)
-                                <a href="{{ route('admin.anggota-jemaat.show', $anggotaJemaat->ibu_id) }}" class="text-xs font-black text-pink-800 uppercase hover:underline">{{ $anggotaJemaat->ibu->nama_lengkap }}</a>
+                                <a href="{{ route('admin.anggota-jemaat.show', $anggotaJemaat->ibu_id) }}" class="text-xs font-semibold text-pink-800 hover:underline">{{ $anggotaJemaat->ibu->nama_lengkap }}</a>
                             @else
-                                <span class="text-xs font-bold text-gray-600 uppercase">{{ $anggotaJemaat->nama_ibu ?: 'TIDAK ADA DATA' }}</span>
+                                <span class="text-xs font-bold text-slate-600">{{ $anggotaJemaat->nama_ibu ?: 'TIDAK ADA DATA' }}</span>
                             @endif
                         </div>
                     </div>
                 </div>
 
-                <div class="border-t-4 border-gray-800 pt-6">
+                <div class="border-slate-800 pt-6">
                     <div class="flex justify-between items-center mb-4">
-                        <h4 class="text-[11px] font-black text-gray-800 uppercase tracking-widest"><i class="fas fa-users mr-2 text-gray-400"></i> Register Kartu Keluarga</h4>
+                        <h4 class="text-xs font-semibold text-slate-800">Register Kartu Keluarga</h4>
                         @if($anggotaJemaat->nomor_kk)
-                            <span class="text-[10px] font-mono font-bold bg-gray-100 border border-gray-300 px-3 py-1 rounded shadow-sm">NO. KK: {{ $anggotaJemaat->nomor_kk }}</span>
+                            <span class="text-xs font-mono font-bold bg-slate-100 border border-slate-300 px-3 py-1 rounded-lg shadow-sm">NO. KK: {{ $anggotaJemaat->nomor_kk }}</span>
                         @endif
                     </div>
 
-                    <div class="overflow-x-auto border border-gray-300 rounded shadow-sm">
+                    <div class="overflow-x-auto border border-slate-300 rounded-lg shadow-sm">
                         <table class="w-full text-left border-collapse">
                             <thead>
-                                <tr class="bg-gray-100 border-b-2 border-gray-800 text-[10px] text-gray-700 uppercase tracking-wider font-bold">
+                                <tr class="bg-slate-100 border-b border-slate-200 text-xs text-slate-700 font-bold">
                                     <th class="px-5 py-3">Nama Anggota Keluarga</th>
                                     <th class="px-5 py-3 text-center">Kedudukan (Status)</th>
                                     <th class="px-5 py-3 text-center">Usia</th>
                                 </tr>
                             </thead>
-                            <tbody class="text-sm divide-y divide-gray-200">
+                            <tbody class="text-sm divide-y divide-slate-200">
                                 @forelse($anggotaKeluargaLain as $keluarga)
-                                <tr class="hover:bg-gray-50 transition {{ $keluarga->id == $anggotaJemaat->id ? 'bg-blue-50 border-l-4 border-l-blue-800' : '' }}">
-                                    <td class="px-5 py-4 font-bold text-xs uppercase">
-                                        <a href="{{ route('admin.anggota-jemaat.show', $keluarga->id) }}" class="hover:text-blue-800 text-gray-900 transition">{{ $keluarga->nama_lengkap }}</a>
-                                        @if($keluarga->id == $anggotaJemaat->id) <span class="text-[8px] ml-2 bg-blue-800 text-white px-1.5 py-0.5 rounded uppercase tracking-widest font-medium">Buku Ini</span> @endif
+                                <tr class="hover:bg-slate-50 transition {{ $keluarga->id == $anggotaJemaat->id ? 'bg-brand-50 ' : '' }}">
+                                    <td class="px-5 py-4 font-bold text-xs">
+                                        <a href="{{ route('admin.anggota-jemaat.show', $keluarga->id) }}" class="hover:text-brand-800 text-slate-900 transition">{{ $keluarga->nama_lengkap }}</a>
+                                        @if($keluarga->id == $anggotaJemaat->id) <span class="text-[8px] ml-2 bg-brand-800 text-white px-1.5 py-0.5 rounded-lg font-medium">Buku Ini</span> @endif
                                     </td>
                                     <td class="px-5 py-4 text-center">
-                                        <span class="text-[9px] font-bold uppercase tracking-widest text-gray-600 bg-gray-100 border border-gray-300 px-2 py-0.5 rounded">{{ $keluarga->status_dalam_keluarga }}</span>
+                                        <span class="text-xs font-bold text-slate-600 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-lg">{{ $keluarga->status_dalam_keluarga }}</span>
                                     </td>
-                                    <td class="px-5 py-4 text-center font-mono font-bold text-gray-700 text-xs">
+                                    <td class="px-5 py-4 text-center font-mono font-bold text-slate-700 text-xs">
                                         {{ $keluarga->tanggal_lahir ? \Carbon\Carbon::parse($keluarga->tanggal_lahir)->age . ' THN' : '-' }}
                                     </td>
                                 </tr>
                                 @empty
-                                <tr><td colspan="3" class="px-5 py-8 text-center text-[10px] text-gray-400 font-bold uppercase tracking-widest italic">Belum ada tautan anggota keluarga lain.</td></tr>
+                                <tr><td colspan="3" class="px-5 py-8 text-center text-xs text-slate-400 font-bold italic">Belum ada tautan anggota keluarga lain.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>

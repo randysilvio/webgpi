@@ -1,44 +1,53 @@
+@php
+    $setting = $setting ?? \App\Models\Setting::first();
+    $namaSitus = $setting->site_name ?? 'Sinode GPI Papua';
+    $logo = ($setting->logo_path ?? null) && Storage::disk('public')->exists($setting->logo_path) ? Storage::url($setting->logo_path) : null;
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-    <head>
-        <meta charset="utf-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1">
-        <meta name="csrf-token" content="{{ csrf_token() }}">
-
-        {{-- Ambil nama situs dari config atau fallback --}}
-        <title>{{ config('app.name', 'Sinode GPI Papua') }} - Login</title>
-
-        <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet" />
-
-        {{-- Pastikan @vite memuat CSS yang benar --}}
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-        {{-- Tambahkan style untuk background jika perlu --}}
-        <style>
-            body {
-                /* Contoh background gradient */
-                /* background: linear-gradient(to bottom right, #eff6ff, #e0e7ff); */
-            }
-        </style>
-    </head>
-    <body class="font-sans text-gray-900 antialiased">
-        {{-- Container utama --}}
-        <div class="min-h-screen flex flex-col sm:justify-center items-center pt-6 sm:pt-0 bg-gray-100 dark:bg-gray-900"> {{-- Sesuaikan background jika perlu --}}
-
-            {{-- == BAGIAN YANG DIUBAH == --}}
-            {{-- Tampilkan slot 'logo' yang diisi dari login.blade.php --}}
-            @if (isset($logo))
-                <div>
-                    {{ $logo }} {{-- Ini akan merender konten <x-slot name="logo"> dari login.blade.php --}}
-                </div>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="theme-color" content="#14306e">
+    <title>Masuk · {{ $namaSitus }}</title>
+    @if($logo)<link rel="icon" href="{{ $logo }}">@endif
+    @include('layouts.partials.tema')
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900&display=swap" rel="stylesheet">
+</head>
+<body class="min-h-screen bg-white font-sans text-slate-700 antialiased">
+    <div class="min-h-screen grid lg:grid-cols-2">
+        {{-- Panel identitas --}}
+        <aside class="relative hidden lg:flex flex-col justify-between overflow-hidden p-12 text-white" style="background: #14306e">
+            @if($background)
+                <img src="{{ $background }}" alt="" class="absolute inset-0 h-full w-full object-cover">
+                <div class="absolute inset-0" style="background: linear-gradient(0deg, rgba(8,20,52,.92), rgba(8,20,52,.35))"></div>
+            @else
+                <div class="absolute inset-0" style="background: radial-gradient(110% 80% at 90% 0%, #23479a 0%, #14306e 50%, #0b1838 100%)"></div>
+                <div class="absolute inset-x-0 bottom-0 h-1" style="background: #c8102e"></div>
             @endif
-            {{-- == AKHIR BAGIAN YANG DIUBAH == --}}
-
-            {{-- Card container untuk form --}}
-            <div class="w-full sm:max-w-md mt-6 px-6 py-4 bg-white dark:bg-gray-800 shadow-md overflow-hidden sm:rounded-lg">
-                {{ $slot }} {{-- Ini akan merender konten utama dari login.blade.php (formnya) --}}
+            <a href="{{ route('home') }}" class="relative flex items-center gap-3">
+                @if($logo)<img src="{{ $logo }}" alt="" class="h-10 w-10 rounded-full bg-white object-contain">@endif
+                <span class="font-semibold">{{ $namaSitus }}</span>
+            </a>
+            <div class="relative max-w-md">
+                <p class="text-[44px] font-black leading-[1.05] tracking-[-0.02em]" style="font-family: Archivo, sans-serif; font-stretch: 88%">Sistem informasi manajemen gereja</p>
+                <p class="mt-4 text-white/70 leading-relaxed">Pendataan jemaat, sakramen, perbendaharaan, kepegawaian, dan administrasi persuratan dalam satu tempat.</p>
             </div>
-        </div>
-    </body>
+            <p class="relative text-xs text-white/50">&copy; {{ date('Y') }} {{ $namaSitus }}</p>
+        </aside>
+
+        {{-- Formulir --}}
+        <main class="flex items-center justify-center px-6 py-12">
+            <div class="w-full max-w-sm">
+                <a href="{{ route('home') }}" class="lg:hidden mb-10 flex items-center gap-3">
+                    @if($logo)<img src="{{ $logo }}" alt="" class="h-10 w-10 rounded-full object-contain">@endif
+                    <span class="font-semibold text-slate-900">{{ $namaSitus }}</span>
+                </a>
+                {{ $slot }}
+            </div>
+        </main>
+    </div>
+    @include('layouts.partials.ikon')
+</body>
 </html>

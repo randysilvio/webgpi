@@ -17,13 +17,18 @@ class ContactController extends Controller
      */
     public function store(Request $request)
     {
+        // Honeypot: bot biasanya mengisi kolom tersembunyi ini. Pura-pura berhasil agar bot tidak mencoba lagi.
+        if ($request->filled('website')) {
+            return redirect(route('home') . '#kontak')->with('success', 'Pesan Anda berhasil terkirim! Terima kasih.');
+        }
+
         // Validasi input
         $validator = Validator::make($request->all(), [
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'phone' => 'nullable|string|max:20',
             'subject' => 'required|string|max:255',
-            'message' => 'required|string',
+            'message' => 'required|string|max:5000',
         ]);
 
         if ($validator->fails()) {

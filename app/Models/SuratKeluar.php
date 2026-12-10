@@ -25,6 +25,7 @@ class SuratKeluar extends Model
         'tanggal_surat',
         'tujuan_surat',
         'perihal',
+        'sifat_surat',
         'ringkasan',
         'file_path',
         'klasis_id',

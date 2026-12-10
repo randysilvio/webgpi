@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Akses;
+use App\Support\Wilayah;
 use App\Http\Controllers\Controller;
 use App\Models\Jemaat;
 use App\Models\Klasis;
@@ -21,8 +23,10 @@ class JemaatController extends Controller
     public function __construct()
     {
         $this->middleware(['auth']);
-        $this->middleware('role:Super Admin|Admin Bidang 3|Admin Klasis|Admin Jemaat')->only(['index', 'show', 'cetakPdf']);
-        $this->middleware('role:Super Admin|Admin Bidang 3')->only(['destroy']);
+        $this->middleware(Akses::role('jemaat_lihat'))->only(['index', 'show', 'cetakPdf']);
+        $this->middleware(Akses::role('jemaat_tambah'))->only(['create', 'store']);
+        $this->middleware(Akses::role('jemaat_ubah'))->only(['edit', 'update']);
+        $this->middleware(Akses::role('jemaat_hapus'))->only(['destroy']);
     }
 
     public function index(Request $request)
@@ -32,28 +36,10 @@ class JemaatController extends Controller
         
         $user = Auth::user();
 
-        if ($user->hasRole('Admin Klasis')) {
-            $klasisId = $user->klasis_id;
-            if ($klasisId) {
-                $query->where('klasis_id', $klasisId);
-            } else {
-                $query->whereRaw('1 = 0');
-            }
-        } elseif ($user->hasRole('Admin Jemaat')) {
-            $jemaatId = $user->jemaat_id;
-             if ($jemaatId) {
-                 $query->where('id', $jemaatId);
-             } else {
-                 $query->whereRaw('1 = 0');
-             }
-        }
+        Wilayah::scopeKolom($query, 'id', 'klasis_id');
 
         if ($request->filled('klasis_id')) {
-            $klasisFilterId = $request->klasis_id;
-            if ($user->hasRole('Admin Klasis') && $user->klasis_id != $klasisFilterId) {
-            } else {
-                 $query->where('klasis_id', $klasisFilterId);
-            }
+            $query->where('klasis_id', $request->klasis_id);
         }
 
         // 2. HITUNG STATISTIK (Saat query masih murni, belum disuntik withCount)
@@ -66,12 +52,8 @@ class JemaatController extends Controller
         ')->first();
 
         // Cari Grand Total Jiwa Real (Fallback ke manual jika 0)
-        $totalJiwaQuery = \App\Models\AnggotaJemaat::query();
-        if ($user->hasRole('Admin Klasis') && $user->klasis_id) {
-            $totalJiwaQuery->whereHas('jemaat', fn($q) => $q->where('klasis_id', $user->klasis_id));
-        } elseif ($user->hasRole('Admin Jemaat') && $user->jemaat_id) {
-            $totalJiwaQuery->where('jemaat_id', $user->jemaat_id);
-        }
+        $totalJiwaQuery = \App\Models\AnggotaJemaat::query()->dihitung();
+        Wilayah::scopeKolom($totalJiwaQuery, 'jemaat_id', null);
         if ($request->filled('klasis_id')) {
             $totalJiwaQuery->whereHas('jemaat', fn($q) => $q->where('klasis_id', $request->klasis_id));
         }
@@ -86,9 +68,9 @@ class JemaatController extends Controller
 
         // 3. SETELAH STATS SELESAI, BARU TAMBAHKAN WITHCOUNT UNTUK TABEL
         $query->withCount([
-            'anggotaJemaat as real_jiwa',
+            'anggotaJemaat as real_jiwa' => fn ($q) => $q->dihitung(),
             'anggotaJemaat as real_kk' => function($q) {
-                $q->where('status_dalam_keluarga', 'Kepala Keluarga');
+                $q->dihitung()->where('status_dalam_keluarga', 'Kepala Keluarga');
             }
         ]);
 
@@ -103,12 +85,9 @@ class JemaatController extends Controller
         // 4. Lakukan Pagination
         $jemaatData = $query->latest()->paginate(15)->appends($request->query());
 
-        $klasisFilterOptions = collect();
-        if ($user->hasAnyRole(['Super Admin', 'Admin Bidang 3'])) {
-            $klasisFilterOptions = Klasis::orderBy('nama_klasis')->pluck('nama_klasis', 'id');
-        } elseif ($user->hasRole('Admin Klasis') && $user->klasis_id) {
-            $klasisFilterOptions = Klasis::where('id', $user->klasis_id)->pluck('nama_klasis', 'id');
-        }
+        $klasisFilterOptions = in_array(Wilayah::level(), ['sinode', 'klasis'], true)
+            ? Wilayah::daftarKlasis()->pluck('nama_klasis', 'id')
+            : collect();
 
         return view('admin.jemaat.index', compact('jemaatData', 'klasisFilterOptions', 'request', 'stats'));
     }
@@ -118,12 +97,11 @@ class JemaatController extends Controller
         $klasisOptionsQuery = Klasis::orderBy('nama_klasis');
         $user = Auth::user();
 
-        if ($user->hasRole('Admin Klasis')) {
-             if ($user->klasis_id) {
-                $klasisOptionsQuery->where('id', $user->klasis_id);
-             } else {
-                  return redirect()->route('admin.dashboard')->with('error', 'Akun Anda tidak terhubung ke Klasis manapun.');
-             }
+        if (! Wilayah::isSinode()) {
+            if (Wilayah::level() !== 'klasis') {
+                return redirect()->route('admin.dashboard')->with('error', 'Akun Anda tidak terhubung ke Klasis manapun.');
+            }
+            $klasisOptionsQuery->whereKey(Wilayah::klasisId());
         }
 
         $klasisOptions = $klasisOptionsQuery->pluck('nama_klasis', 'id');
@@ -148,9 +126,8 @@ class JemaatController extends Controller
             $validatedData['kode_jemaat'] = 'J-' . date('Y') . '-' . strtoupper(\Illuminate\Support\Str::random(4));
         }
 
-        $user = Auth::user();
-        if ($user->hasRole('Admin Klasis') && $user->klasis_id != $validatedData['klasis_id']) {
-            return back()->with('error', 'Anda tidak diizinkan menambah Jemaat untuk Klasis lain.');
+        if (! Wilayah::bolehKlasis($validatedData['klasis_id'])) {
+            return back()->withInput()->with('error', 'Anda tidak diizinkan menambah Jemaat untuk Klasis lain.');
         }
 
         if ($request->hasFile('foto_gereja_path')) {
@@ -164,41 +141,42 @@ class JemaatController extends Controller
 
     public function show(Jemaat $jemaat)
     {
-        $user = Auth::user();
-        if ($user->hasRole('Admin Klasis') && $jemaat->klasis_id != $user->klasis_id) abort(403);
-        if ($user->hasRole('Admin Jemaat') && $jemaat->id != $user->jemaat_id) abort(403);
+        Wilayah::pastikanJemaat($jemaat->id);
 
         $jemaat->load(['klasis', 'anggotaJemaat', 'pendetaDitempatkan']); 
 
-        $realJiwaLaki = $jemaat->anggotaJemaat()->where('jenis_kelamin', 'Laki-laki')->count();
-        $realJiwaPerempuan = $jemaat->anggotaJemaat()->where('jenis_kelamin', 'Perempuan')->count();
-        $realTotalJiwa = $realJiwaLaki + $realJiwaPerempuan;
-        $realTotalKk = $jemaat->anggotaJemaat()->where('status_dalam_keluarga', 'Kepala Keluarga')->count();
+        // Hitungan resmi: hanya anggota Aktif berkategori "Anggota" (lihat App\Support\Hitungan).
+        $hitungan = \App\Support\Hitungan::jemaat($jemaat->id);
+        $realJiwaLaki = $hitungan->laki;
+        $realJiwaPerempuan = $hitungan->perempuan;
+        $realTotalJiwa = $hitungan->jiwa;
+        $realTotalKk = $hitungan->kk;
 
         $jemaat->real_total_jiwa = $realTotalJiwa > 0 ? $realTotalJiwa : ($jemaat->jumlah_total_jiwa ?? 0);
         $jemaat->real_total_kk = $realTotalKk > 0 ? $realTotalKk : ($jemaat->jumlah_kk ?? 0);
 
-        return view('admin.jemaat.show', compact('jemaat', 'realJiwaLaki', 'realJiwaPerempuan'));
+        return view('admin.jemaat.show', compact('jemaat', 'realJiwaLaki', 'realJiwaPerempuan', 'hitungan'));
     }
 
     public function edit(Jemaat $jemaat)
     {
-        $user = Auth::user();
-        if ($user->hasRole('Admin Klasis') && $jemaat->klasis_id != $user->klasis_id) abort(403);
-        
-        $klasisOptions = Klasis::orderBy('nama_klasis')->pluck('nama_klasis', 'id');
-        
-        if ($user->hasRole('Admin Klasis')) {
-             $klasisOptions = Klasis::where('id', $user->klasis_id)->pluck('nama_klasis', 'id');
-        }
+        Wilayah::pastikanJemaat($jemaat->id);
+
+        // Hanya tingkat sinode yang dapat memindahkan jemaat ke klasis lain.
+        $klasisOptions = Wilayah::isSinode()
+            ? Klasis::orderBy('nama_klasis')->pluck('nama_klasis', 'id')
+            : Klasis::whereKey($jemaat->klasis_id)->pluck('nama_klasis', 'id');
 
         return view('admin.jemaat.edit', compact('jemaat', 'klasisOptions'));
     }
 
     public function update(Request $request, Jemaat $jemaat)
     {
-        $user = Auth::user();
-        if ($user->hasRole('Admin Klasis') && $jemaat->klasis_id != $user->klasis_id) abort(403);
+        Wilayah::pastikanJemaat($jemaat->id);
+        if (! Wilayah::isSinode()) {
+            // Klasis & kode jemaat dikunci untuk pengguna klasis/jemaat.
+            $request->merge(['klasis_id' => $jemaat->klasis_id, 'kode_jemaat' => $jemaat->kode_jemaat]);
+        }
 
         $validatedData = $request->validate([
             'nama_jemaat' => 'required|string|max:255',
@@ -226,8 +204,9 @@ class JemaatController extends Controller
 
     public function destroy(Jemaat $jemaat)
     {
-         $user = Auth::user();
-         if (!$user->hasAnyRole(['Super Admin', 'Admin Bidang 3'])) abort(403);
+         if ($jemaat->anggotaJemaat()->exists()) {
+             return back()->with('error', 'Jemaat ini masih memiliki data anggota. Pindahkan/hapus anggotanya terlebih dahulu.');
+         }
 
          if ($jemaat->foto_gereja_path && Storage::disk('public')->exists($jemaat->foto_gereja_path)) {
              Storage::disk('public')->delete($jemaat->foto_gereja_path);
@@ -247,9 +226,8 @@ class JemaatController extends Controller
         $request->validate(['import_file' => 'required|file|mimes:xlsx,xls,csv']);
 
         try {
-            $user = Auth::user();
-            $klasisId = $user->hasRole('Admin Klasis') ? $user->klasis_id : null;
-            
+            $klasisId = Wilayah::level() === 'klasis' ? Wilayah::klasisId() : null;
+
             $import = new JemaatImport($klasisId); 
             Excel::import($import, $request->file('import_file'));
 
@@ -262,32 +240,32 @@ class JemaatController extends Controller
             return redirect()->route('admin.jemaat.index')->with('success', 'Data Jemaat berhasil diimpor & Kode baru telah dibuat.');
 
         } catch (ValidationException $e) {
-             return back()->with('error', 'Format file tidak sesuai: ' . $e->getMessage());
+             return back()->with('error', 'Format file tidak sesuai. Periksa kolom pada templat impor.');
         } catch (\Exception $e) {
-             return back()->with('error', 'Terjadi kesalahan sistem: ' . $e->getMessage());
+             \Illuminate\Support\Facades\Log::error('Impor jemaat gagal: ' . $e->getMessage());
+             return back()->with('error', 'Impor gagal diproses. Periksa kembali isi berkas.');
         }
     }
     
     public function export(Request $request)
     {
-        $user = Auth::user();
-        $klasisId = $user->hasRole('Admin Klasis') ? $user->klasis_id : null;
+        $klasisId = Wilayah::level() === 'klasis' ? Wilayah::klasisId() : null;
         return Excel::download(new JemaatExport($klasisId), 'data_jemaat_' . date('Ymd_His') . '.xlsx');
     }
 
     // FITUR CETAK PROFIL JEMAAT
     public function cetakPdf(Jemaat $jemaat)
     {
-        $user = Auth::user();
-        if ($user->hasRole('Admin Klasis') && $jemaat->klasis_id != $user->klasis_id) abort(403);
-        if ($user->hasRole('Admin Jemaat') && $jemaat->id != $user->jemaat_id) abort(403);
+        Wilayah::pastikanJemaat($jemaat->id);
 
-        $jemaat->load(['klasis', 'pendetaDitempatkan']); 
+        $jemaat->load(['klasis', 'pendetaDitempatkan']);
 
-        $realJiwaLaki = $jemaat->anggotaJemaat()->where('jenis_kelamin', 'Laki-laki')->count();
-        $realJiwaPerempuan = $jemaat->anggotaJemaat()->where('jenis_kelamin', 'Perempuan')->count();
-        $realTotalJiwa = $realJiwaLaki + $realJiwaPerempuan;
-        $realTotalKk = $jemaat->anggotaJemaat()->where('status_dalam_keluarga', 'Kepala Keluarga')->count();
+        // Hitungan resmi: hanya anggota Aktif berkategori "Anggota" (lihat App\Support\Hitungan).
+        $hitungan = \App\Support\Hitungan::jemaat($jemaat->id);
+        $realJiwaLaki = $hitungan->laki;
+        $realJiwaPerempuan = $hitungan->perempuan;
+        $realTotalJiwa = $hitungan->jiwa;
+        $realTotalKk = $hitungan->kk;
 
         $jemaat->real_total_jiwa = $realTotalJiwa > 0 ? $realTotalJiwa : ($jemaat->jumlah_total_jiwa ?? 0);
         $jemaat->real_total_kk = $realTotalKk > 0 ? $realTotalKk : ($jemaat->jumlah_kk ?? 0);

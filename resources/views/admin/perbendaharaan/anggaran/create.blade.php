@@ -1,99 +1,85 @@
 @extends('layouts.app')
 
-@section('title', 'Penyusunan RAPB')
+@section('title', 'Susun Rencana Anggaran')
 
 @section('content')
-<div class="mb-6 flex items-center justify-between border-b-2 border-gray-800 pb-4">
-    <div>
-        <h2 class="text-xl font-black text-gray-900 uppercase tracking-widest">Formulir Penyusunan RAPB</h2>
-        <p class="text-xs text-gray-600 mt-1">Rencana Anggaran Pendapatan dan Belanja Jemaat / Sinode.</p>
+<div class="max-w-4xl mx-auto">
+    <div class="flex items-center gap-3 mb-5">
+        <a href="{{ route('admin.perbendaharaan.anggaran.index', ['tahun' => $tahun]) }}" class="w-9 h-9 flex items-center justify-center rounded-full bg-white border border-slate-300 text-slate-500 hover:bg-slate-50" title="Kembali"><i data-lucide="arrow-left" class="text-sm"></i></a>
+        <div>
+            <h2 class="page-title">Rencana Anggaran {{ \App\Support\BukuKas::nama($buku) }}</h2>
+            <p class="page-sub">Isi target per pos. Kosongkan atau isi 0 bila pos tidak dianggarkan.</p>
+        </div>
     </div>
-    <a href="{{ route('admin.perbendaharaan.anggaran.index') }}" class="text-gray-500 hover:text-blue-800 font-bold text-xs uppercase transition flex items-center">
-        <i class="fas fa-arrow-left mr-2"></i> Kembali ke Indeks
-    </a>
+
+    <form method="GET" class="card card-body mb-4 flex items-center gap-3">
+        <label class="text-sm font-medium text-slate-700">Tahun anggaran</label>
+        <select name="tahun" onchange="this.form.submit()" class="input w-32">
+            @for($i = now()->year + 1; $i >= now()->year - 2; $i--)
+                <option value="{{ $i }}" @selected($tahun == $i)>{{ $i }}</option>
+            @endfor
+        </select>
+        <span class="text-xs text-slate-500">Angka yang sudah tersimpan untuk tahun ini otomatis tampil.</span>
+    </form>
+
+    <form action="{{ route('admin.perbendaharaan.anggaran.store') }}" method="POST" x-data="apb()" @input="hitung()">
+        @csrf
+        <input type="hidden" name="tahun_anggaran" value="{{ $tahun }}">
+
+        @php $no = 0; @endphp
+        @foreach(['Pendapatan' => 'bg-emerald-500', 'Belanja' => 'bg-rose-500'] as $jenis => $ikon)
+            <div class="card overflow-hidden mb-4">
+                <div class="px-5 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                    <h3 class="font-semibold text-slate-800 flex items-center gap-2"><span class="w-2 h-2 rounded-full {{ $ikon }}"></span>{{ $jenis }}</h3>
+                    <span class="text-sm font-mono font-semibold" x-text="rupiah(total['{{ $jenis }}'])"></span>
+                </div>
+                <div class="divide-y divide-slate-100">
+                    @forelse($mataAnggarans->where('jenis', $jenis) as $ma)
+                        <label class="flex flex-col sm:flex-row sm:items-center gap-2 px-5 py-3 hover:bg-slate-50">
+                            <span class="flex-1">
+                                <span class="font-mono text-xs text-slate-500 mr-2">{{ $ma->kode }}</span>
+                                <span class="text-sm text-slate-800">{{ $ma->nama_mata_anggaran }}</span>
+                            </span>
+                            <input type="hidden" name="anggaran[{{ $no }}][mata_anggaran_id]" value="{{ $ma->id }}">
+                            <span class="relative sm:w-56">
+                                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">Rp</span>
+                                <input type="number" min="0" step="1000" inputmode="numeric" data-jenis="{{ $jenis }}"
+                                       name="anggaran[{{ $no }}][jumlah_target]"
+                                       value="{{ old("anggaran.$no.jumlah_target", isset($targets[$ma->id]) ? (int) $targets[$ma->id] : '') }}"
+                                       placeholder="0" class="input pl-9 text-right font-mono">
+                            </span>
+                        </label>
+                        @php $no++; @endphp
+                    @empty
+                        <p class="px-5 py-4 text-sm text-slate-500">Belum ada kode akun {{ strtolower($jenis) }}. Tambahkan di menu Kode Akun.</p>
+                    @endforelse
+                </div>
+            </div>
+        @endforeach
+
+        <div class="card card-body flex flex-col sm:flex-row items-center justify-between gap-3 sticky bottom-4">
+            <div class="text-sm">
+                Proyeksi saldo: <span class="font-mono font-bold" :class="total.Pendapatan - total.Belanja < 0 ? 'text-red-600' : 'text-emerald-700'" x-text="rupiah(total.Pendapatan - total.Belanja)"></span>
+            </div>
+            <button type="submit" class="btn-primary"><i data-lucide="save"></i> Simpan rencana {{ $tahun }}</button>
+        </div>
+    </form>
 </div>
 
-<form action="{{ route('admin.perbendaharaan.anggaran.store') }}" method="POST">
-    @csrf
-    <div class="space-y-6 max-w-5xl mx-auto">
-        
-        {{-- HEADER: TAHUN ANGGARAN --}}
-        <div class="bg-gray-50 border border-gray-300 p-5 rounded shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-            <div class="w-full md:w-1/3">
-                <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Tahun Anggaran Berjalan</label>
-                <select name="tahun_anggaran" class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 bg-white font-bold">
-                    <option value="{{ date('Y') }}">{{ date('Y') }}</option>
-                    <option value="{{ date('Y')+1 }}" selected>{{ date('Y')+1 }}</option>
-                </select>
-            </div>
-            <div class="w-full md:w-2/3 bg-blue-50 border border-blue-200 p-3 rounded">
-                <p class="text-[10px] text-blue-800 font-bold uppercase tracking-widest mb-1"><i class="fas fa-info-circle mr-1"></i> Petunjuk Pengisian</p>
-                <p class="text-[10px] text-blue-700 leading-relaxed">Silakan tetapkan nominal target untuk setiap pos mata anggaran yang tersedia di bawah ini. Biarkan kosong atau isi dengan "0" apabila pos tersebut tidak dianggarkan pada tahun yang dipilih.</p>
-            </div>
-        </div>
-
-        {{-- BAGIAN 1: PENDAPATAN --}}
-        <div class="bg-white border border-gray-300 rounded shadow-sm overflow-hidden">
-            <div class="bg-gray-100 px-5 py-3 border-b border-gray-300 flex items-center">
-                <i class="fas fa-hand-holding-usd text-gray-700 mr-3 text-lg"></i>
-                <h3 class="text-sm font-black text-gray-800 uppercase tracking-widest">I. Kelompok Pendapatan (Pemasukan)</h3>
-            </div>
-            <div class="p-5 space-y-3">
-                @foreach($mataAnggarans->where('jenis', 'Pendapatan') as $index => $ma)
-                    <div class="flex flex-col md:flex-row items-center gap-4 p-3 bg-gray-50 border border-gray-200 rounded hover:bg-gray-100 transition">
-                        <div class="flex-grow w-full md:w-auto">
-                            <div class="flex items-center gap-3">
-                                <span class="text-[10px] font-mono font-bold bg-white border border-gray-300 text-gray-600 px-2 py-1 rounded">{{ $ma->kode }}</span>
-                                <span class="text-xs font-bold text-gray-800 uppercase">{{ $ma->nama_mata_anggaran }}</span>
-                            </div>
-                        </div>
-                        <div class="w-full md:w-64 flex-shrink-0">
-                            <input type="hidden" name="anggaran[{{ $index }}][mata_anggaran_id]" value="{{ $ma->id }}">
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 text-[10px] font-bold">Rp</span>
-                                <input type="number" name="anggaran[{{ $index }}][jumlah_target]" placeholder="0" 
-                                    class="w-full pl-9 pr-3 py-2 border border-gray-300 rounded text-sm font-mono font-bold text-right focus:ring-blue-800 focus:border-blue-800">
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-
-        {{-- BAGIAN 2: BELANJA --}}
-        <div class="bg-white border border-gray-300 rounded shadow-sm overflow-hidden">
-            <div class="bg-gray-100 px-5 py-3 border-b border-gray-300 flex items-center">
-                <i class="fas fa-shopping-cart text-gray-700 mr-3 text-lg"></i>
-                <h3 class="text-sm font-black text-gray-800 uppercase tracking-widest">II. Kelompok Belanja (Pengeluaran)</h3>
-            </div>
-            <div class="p-5 space-y-3">
-                @foreach($mataAnggarans->where('jenis', 'Belanja') as $index => $ma)
-                    <div class="flex flex-col md:flex-row items-center gap-4 p-3 bg-gray-50 border border-gray-200 rounded hover:bg-gray-100 transition">
-                        <div class="flex-grow w-full md:w-auto">
-                            <div class="flex items-center gap-3">
-                                <span class="text-[10px] font-mono font-bold bg-white border border-gray-300 text-gray-600 px-2 py-1 rounded">{{ $ma->kode }}</span>
-                                <span class="text-xs font-bold text-gray-800 uppercase">{{ $ma->nama_mata_anggaran }}</span>
-                            </div>
-                        </div>
-                        <div class="w-full md:w-64 flex-shrink-0">
-                            <input type="hidden" name="anggaran[{{ $index + 1000 }}][mata_anggaran_id]" value="{{ $ma->id }}">
-                            <div class="relative">
-                                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-500 text-[10px] font-bold">Rp</span>
-                                <input type="number" name="anggaran[{{ $index + 1000 }}][jumlah_target]" placeholder="0" 
-                                    class="w-full pl-9 pr-3 py-2 border border-gray-300 rounded text-sm font-mono font-bold text-right focus:ring-blue-800 focus:border-blue-800">
-                            </div>
-                        </div>
-                    </div>
-                @endforeach
-            </div>
-        </div>
-
-        <div class="flex justify-end pt-4 pb-10">
-            <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white px-8 py-3 rounded text-xs font-bold uppercase tracking-widest shadow-sm transition flex items-center">
-                <i class="fas fa-save mr-2"></i> Tetapkan RAPB
-            </button>
-        </div>
-
-    </div>
-</form>
+@push('scripts')
+<script>
+    function apb() {
+        return {
+            total: { Pendapatan: 0, Belanja: 0 },
+            init() { this.hitung(); },
+            hitung() {
+                const t = { Pendapatan: 0, Belanja: 0 };
+                this.$root.querySelectorAll('input[data-jenis]').forEach(i => t[i.dataset.jenis] += Number(i.value || 0));
+                this.total = t;
+            },
+            rupiah(n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); },
+        };
+    }
+</script>
+@endpush
 @endsection

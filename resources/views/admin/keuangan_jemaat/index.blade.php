@@ -1,93 +1,151 @@
 @extends('layouts.app')
 @section('title', 'Buku Kas Jemaat')
 @section('content')
+@php($rp = fn ($n) => number_format($n, 0, ',', '.'))
+@php($terkunciSampai = $kodeBuku ? \App\Support\Periode::sampai($kodeBuku) : null)
+@php($tanggalMin = $terkunciSampai?->copy()->addDay()->toDateString())
+@php($masuk = $transaksiBulanIni->where('jenis_transaksi', 'Pemasukan')->sum('nominal'))
+@php($keluar = $transaksiBulanIni->where('jenis_transaksi', 'Pengeluaran')->sum('nominal'))
 <div class="space-y-6">
 
-    {{-- KONTROL & FILTER --}}
-    <div class="bg-white p-5 rounded border border-gray-300 shadow-sm flex flex-col md:flex-row justify-between items-center gap-4 border-l-4 border-l-green-700">
+    <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-            <h2 class="text-lg font-black text-gray-900 uppercase tracking-widest">Buku Kas Jemaat</h2>
-            <p class="text-xs text-gray-600 mt-1">Catatan Transaksi Keuangan Harian</p>
+            <h1 class="text-xl font-semibold text-slate-900">Buku Kas Jemaat</h1>
+            <p class="text-sm text-slate-500 mt-1">{{ $kategori }} · {{ \Carbon\Carbon::create($tahun, $bulan, 1)->translatedFormat('F Y') }}</p>
         </div>
-        
-        <form method="GET" class="flex gap-2 w-full md:w-auto">
-            @if(Auth::user()->hasAnyRole(['Super Admin', 'Admin Sinode', 'Admin Klasis']))
-            <select name="jemaat_id" class="border-gray-300 rounded text-xs font-bold shadow-sm" onchange="this.form.submit()">
-                <option value="">- Pilih Jemaat -</option>
-                @foreach($jemaatList as $j) <option value="{{ $j->id }}" {{ $jemaatId == $j->id ? 'selected' : '' }}>{{ $j->nama_jemaat }}</option> @endforeach
-            </select>
+        <form method="GET" class="flex flex-wrap items-end gap-2">
+            @if($jemaatList->isNotEmpty())
+                <div class="w-full sm:w-56">
+                    <label class="label">Jemaat</label>
+                    <select name="jemaat_id" class="input" onchange="this.form.submit()">
+                        <option value="">Pilih jemaat</option>
+                        @foreach($jemaatList as $j)<option value="{{ $j->id }}" @selected($jemaatId == $j->id)>{{ $j->nama_jemaat }}</option>@endforeach
+                    </select>
+                </div>
             @endif
-            <select name="bulan" class="border-gray-300 rounded text-xs font-bold shadow-sm" onchange="this.form.submit()">
-                @foreach(range(1, 12) as $m) <option value="{{ str_pad($m, 2, '0', STR_PAD_LEFT) }}" {{ $bulan == $m ? 'selected' : '' }}>Bulan {{ $m }}</option> @endforeach
-            </select>
-            <input type="number" name="tahun" value="{{ $tahun }}" class="w-20 border-gray-300 rounded text-xs font-bold shadow-sm" onchange="this.form.submit()">
-            
-            {{-- TOMBOL CETAK LANGSUNG DI INDEX --}}
-            <button type="submit" name="print" value="1" formtarget="_blank" class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded text-[10px] font-bold uppercase transition flex items-center shadow-sm" {{ !$jemaatId ? 'disabled' : '' }}>
-                <i class="fas fa-print mr-2"></i> Cetak Laporan
-            </button>
+            <div class="w-36">
+                <label class="label">Bulan</label>
+                <select name="bulan" class="input" onchange="this.form.submit()">
+                    @foreach(range(1, 12) as $m)<option value="{{ $m }}" @selected($bulan == $m)>{{ \Carbon\Carbon::create(null, $m, 1)->translatedFormat('F') }}</option>@endforeach
+                </select>
+            </div>
+            <div class="w-24">
+                <label class="label">Tahun</label>
+                <input type="number" name="tahun" value="{{ $tahun }}" min="2000" max="2100" class="input" onchange="this.form.submit()">
+            </div>
+            <input type="hidden" name="kategori_kas" value="{{ $kategori }}">
+            <button type="submit" name="print" value="1" formtarget="_blank" class="btn-light" @disabled(! $jemaatId)><i data-lucide="printer"></i> Cetak laporan</button>
         </form>
     </div>
 
-    {{-- FORM TAMBAH TRANSAKSI (Hanya Untuk Jemaat) --}}
-    @if(Auth::user()->hasRole('Admin Jemaat'))
-    <form action="{{ route('admin.keuangan-jemaat.store') }}" method="POST" class="bg-gray-50 p-4 rounded border border-gray-200 shadow-sm flex flex-wrap gap-3 items-end">
-        @csrf
-        <div class="flex-grow"><label class="text-[9px] font-bold uppercase text-gray-600 block mb-1">Tanggal</label><input type="date" name="tanggal" required class="w-full text-xs rounded border-gray-300"></div>
-        <div class="flex-grow"><label class="text-[9px] font-bold uppercase text-gray-600 block mb-1">Uraian / Majelis</label><input type="text" name="uraian" required class="w-full text-xs rounded border-gray-300" placeholder="Keterangan..."></div>
-        <div class="w-24"><label class="text-[9px] font-bold uppercase text-gray-600 block mb-1">Kode Ayat</label><input type="text" name="kode_ayat" class="w-full text-xs rounded border-gray-300"></div>
-        <div class="w-32"><label class="text-[9px] font-bold uppercase text-gray-600 block mb-1">Jenis</label><select name="jenis_transaksi" class="w-full text-xs rounded border-gray-300"><option value="Pemasukan">Terima (+)</option><option value="Pengeluaran">Keluar (-)</option></select></div>
-        <div class="flex-grow"><label class="text-[9px] font-bold uppercase text-gray-600 block mb-1">Nominal (Rp)</label><input type="number" name="nominal" required class="w-full text-xs rounded border-gray-300"></div>
-        <input type="hidden" name="kategori_kas" value="{{ $kategori }}">
-        <button type="submit" class="bg-gray-800 text-white px-4 py-2 rounded text-[10px] font-bold uppercase hover:bg-gray-900"><i class="fas fa-save mr-1"></i> Simpan</button>
-    </form>
-    @endif
+    @unless($jemaatId)
+        <div class="card card-body text-sm text-slate-500">Pilih jemaat untuk melihat buku kasnya.</div>
+    @else
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="stat"><p class="stat-label">Saldo awal</p><p class="stat-value text-xl">Rp {{ $rp($saldoAwal) }}</p></div>
+            <div class="stat"><p class="stat-label">Penerimaan</p><p class="stat-value text-xl text-emerald-700">Rp {{ $rp($masuk) }}</p></div>
+            <div class="stat"><p class="stat-label">Pengeluaran</p><p class="stat-value text-xl text-rose-700">Rp {{ $rp($keluar) }}</p></div>
+            <div class="stat"><p class="stat-label">Saldo akhir</p><p class="stat-value text-xl {{ $saldoAkhir < 0 ? 'text-rose-700' : '' }}">Rp {{ $rp($saldoAkhir) }}</p></div>
+        </div>
 
-    {{-- TABEL BUKU KAS (Sesuai Format Excel) --}}
-    <div class="bg-white border border-gray-300 rounded shadow-sm overflow-hidden">
-        <table class="w-full text-left text-xs border-collapse">
-            <thead>
-                <tr class="bg-gray-100 border-b-2 border-gray-800 uppercase tracking-widest text-[9px] text-gray-600">
-                    <th class="px-4 py-3 border-r border-gray-200 w-10 text-center">No</th>
-                    <th class="px-4 py-3 border-r border-gray-200 w-24">Tanggal</th>
-                    <th class="px-4 py-3 border-r border-gray-200">Uraian</th>
-                    <th class="px-4 py-3 border-r border-gray-200 w-20 text-center">Kode Ayat</th>
-                    <th class="px-4 py-3 border-r border-gray-200 w-32 text-right">Terima (Rp)</th>
-                    <th class="px-4 py-3 border-r border-gray-200 w-32 text-right">Keluar (Rp)</th>
-                    <th class="px-4 py-3 w-32 text-right text-gray-900">Saldo (Rp)</th>
-                    @if(Auth::user()->hasRole('Admin Jemaat')) <th class="px-2 py-3 text-center">Aksi</th> @endif
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-gray-200 font-mono">
-                {{-- Baris Saldo Awal --}}
-                <tr class="bg-blue-50/50">
-                    <td colspan="6" class="px-4 py-3 font-bold text-right text-blue-900 uppercase text-[10px]">Saldo Bulan Sebelumnya</td>
-                    <td class="px-4 py-3 font-black text-right text-blue-900">{{ number_format($saldoAwal, 0, ',', '.') }}</td>
-                    @if(Auth::user()->hasRole('Admin Jemaat')) <td></td> @endif
-                </tr>
+        @include('admin.perbendaharaan._periode', ['kodeBuku' => $kodeBuku, 'jenis' => 'jemaat', 'bolehTutup' => $bendahara])
 
-                {{-- Loop Transaksi --}}
-                @foreach($transaksiBulanIni as $index => $trx)
-                <tr class="hover:bg-gray-50">
-                    <td class="px-4 py-3 text-center border-r border-gray-200 text-[10px] text-gray-500">{{ $index + 1 }}</td>
-                    <td class="px-4 py-3 border-r border-gray-200">{{ $trx->tanggal->format('d/m/Y') }}</td>
-                    <td class="px-4 py-3 border-r border-gray-200 font-sans text-sm">{{ $trx->uraian }}</td>
-                    <td class="px-4 py-3 border-r border-gray-200 text-center text-gray-500">{{ $trx->kode_ayat ?? '-' }}</td>
-                    <td class="px-4 py-3 border-r border-gray-200 text-right text-green-700">{{ $trx->jenis_transaksi == 'Pemasukan' ? number_format($trx->nominal, 0, ',', '.') : '-' }}</td>
-                    <td class="px-4 py-3 border-r border-gray-200 text-right text-red-600">{{ $trx->jenis_transaksi == 'Pengeluaran' ? number_format($trx->nominal, 0, ',', '.') : '-' }}</td>
-                    <td class="px-4 py-3 text-right font-bold text-gray-900">{{ number_format($trx->saldo_berjalan, 0, ',', '.') }}</td>
-                    
-                    @if(Auth::user()->hasRole('Admin Jemaat'))
-                    <td class="px-2 py-3 text-center">
-                        <form action="{{ route('admin.keuangan-jemaat.destroy', $trx->id) }}" method="POST" onsubmit="return confirm('Hapus transaksi ini?')">
-                            @csrf @method('DELETE') <button class="text-red-500 hover:text-red-700"><i class="fas fa-trash text-[10px]"></i></button>
-                        </form>
-                    </td>
-                    @endif
-                </tr>
-                @endforeach
-            </tbody>
-        </table>
-    </div>
+        @if($bendahara)
+            @php($ubahId = old('edit_id'))
+            <form method="POST" class="card card-body"
+                  x-data="{
+                      id: @js($ubahId ? (int) $ubahId : null),
+                      dasar: @js(url('admin/keuangan-jemaat')),
+                      f: {
+                          tanggal: @js(old('tanggal', date('Y-m-d'))), uraian: @js(old('uraian', '')), kode_ayat: @js(old('kode_ayat', '')),
+                          jenis_transaksi: @js(old('jenis_transaksi', 'Pemasukan')), nominal: @js(old('nominal', ''))
+                      },
+                      ubah(t) { this.id = t.id; this.f = { ...t }; delete this.f.id; this.$el.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
+                      batal() { this.id = null; this.f = { tanggal: @js(date('Y-m-d')), uraian: '', kode_ayat: '', jenis_transaksi: 'Pemasukan', nominal: '' }; }
+                  }"
+                  :action="id ? dasar + '/' + id : @js(route('admin.keuangan-jemaat.store'))"
+                  @ubah-kas.window="ubah($event.detail)">
+                @csrf
+                <input type="hidden" name="_method" value="PUT" :disabled="!id">
+                <input type="hidden" name="edit_id" :value="id ?? ''">
+                <input type="hidden" name="kategori_kas" value="{{ $kategori }}">
+                <p class="text-sm font-semibold text-slate-900 mb-4" x-text="id ? 'Koreksi transaksi' : 'Catat transaksi'">Catat transaksi</p>
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[10rem_1fr_7rem_9rem_11rem_auto] lg:items-end">
+                    <div><label class="label">Tanggal</label><input type="date" name="tanggal" x-model="f.tanggal" max="{{ date('Y-m-d') }}" @if($tanggalMin) min="{{ $tanggalMin }}" @endif required class="input"></div>
+                    <div><label class="label">Uraian</label><input type="text" name="uraian" x-model="f.uraian" required maxlength="255" class="input" placeholder="Mis. Persembahan ibadah Minggu"></div>
+                    <div><label class="label">Kode ayat</label><input type="text" name="kode_ayat" x-model="f.kode_ayat" maxlength="50" class="input"></div>
+                    <div><label class="label">Jenis</label>
+                        <select name="jenis_transaksi" x-model="f.jenis_transaksi" class="input"><option value="Pemasukan">Penerimaan</option><option value="Pengeluaran">Pengeluaran</option></select>
+                    </div>
+                    <div><label class="label">Nominal (Rp)</label><input type="number" name="nominal" x-model="f.nominal" min="1" required class="input"></div>
+                    <div class="flex gap-2">
+                        <button type="submit" class="btn-primary"><i data-lucide="save"></i> <span x-text="id ? 'Simpan koreksi' : 'Simpan'">Simpan</span></button>
+                        <button type="button" class="btn-ghost" x-show="id" x-cloak @click="batal()">Batal</button>
+                    </div>
+                </div>
+                @if($terkunciSampai)
+                    <p class="mt-3 text-xs text-slate-500">Tanggal transaksi harus setelah {{ $terkunciSampai->translatedFormat('d F Y') }} (periode sebelumnya sudah ditutup).</p>
+                @endif
+            </form>
+        @endif
+
+        <div class="card overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead class="bg-slate-50 text-left text-xs text-slate-500">
+                        <tr>
+                            <th class="px-4 py-3 w-12 text-center">No</th>
+                            <th class="px-4 py-3 w-28">Tanggal</th>
+                            <th class="px-4 py-3">Uraian</th>
+                            <th class="px-4 py-3 w-24 text-center">Kode ayat</th>
+                            <th class="px-4 py-3 w-36 text-right">Penerimaan</th>
+                            <th class="px-4 py-3 w-36 text-right">Pengeluaran</th>
+                            <th class="px-4 py-3 w-36 text-right">Saldo</th>
+                            @if($bendahara)<th class="px-4 py-3 w-24 text-center">Aksi</th>@endif
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 tabular-nums">
+                        <tr class="bg-slate-50/60">
+                            <td colspan="6" class="px-4 py-3 text-right text-xs font-medium text-slate-600">Saldo bulan sebelumnya</td>
+                            <td class="px-4 py-3 text-right font-semibold text-slate-900">{{ $rp($saldoAwal) }}</td>
+                            @if($bendahara)<td></td>@endif
+                        </tr>
+                        @forelse($transaksiBulanIni as $index => $trx)
+                            @php($kunci = $terkunciSampai && $trx->tanggal->lte($terkunciSampai))
+                            <tr class="hover:bg-slate-50">
+                                <td class="px-4 py-3 text-center text-xs text-slate-400">{{ $index + 1 }}</td>
+                                <td class="px-4 py-3 text-slate-600">{{ $trx->tanggal->format('d/m/Y') }}</td>
+                                <td class="px-4 py-3 text-slate-900">{{ $trx->uraian }}</td>
+                                <td class="px-4 py-3 text-center text-slate-500">{{ $trx->kode_ayat ?: '-' }}</td>
+                                <td class="px-4 py-3 text-right text-emerald-700">{{ $trx->jenis_transaksi == 'Pemasukan' ? $rp($trx->nominal) : '' }}</td>
+                                <td class="px-4 py-3 text-right text-rose-700">{{ $trx->jenis_transaksi == 'Pengeluaran' ? $rp($trx->nominal) : '' }}</td>
+                                <td class="px-4 py-3 text-right font-semibold text-slate-900">{{ $rp($trx->saldo_berjalan) }}</td>
+                                @if($bendahara)
+                                    <td class="px-4 py-3">
+                                        @if($kunci)
+                                            <span class="flex justify-center text-slate-400" title="Periode sudah ditutup"><i data-lucide="lock"></i></span>
+                                        @else
+                                            <div class="flex justify-center gap-1">
+                                                <button type="button" class="btn-ghost btn-sm" title="Koreksi"
+                                                        @click="$dispatch('ubah-kas', @js(['id' => $trx->id, 'tanggal' => $trx->tanggal->toDateString(), 'uraian' => $trx->uraian, 'kode_ayat' => $trx->kode_ayat ?? '', 'jenis_transaksi' => $trx->jenis_transaksi, 'nominal' => (float) $trx->nominal]))">
+                                                    <i data-lucide="pencil"></i>
+                                                </button>
+                                                <form action="{{ route('admin.keuangan-jemaat.destroy', $trx->id) }}" method="POST" onsubmit="return confirm('Hapus transaksi ini? Saldo akan dihitung ulang.')">
+                                                    @csrf @method('DELETE')
+                                                    <button class="btn-ghost btn-sm text-rose-600" title="Hapus"><i data-lucide="trash-2"></i></button>
+                                                </form>
+                                            </div>
+                                        @endif
+                                    </td>
+                                @endif
+                            </tr>
+                        @empty
+                            <tr><td colspan="{{ $bendahara ? 8 : 7 }}" class="px-4 py-10 text-center text-slate-400">Belum ada transaksi pada bulan ini.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endunless
 </div>
 @endsection

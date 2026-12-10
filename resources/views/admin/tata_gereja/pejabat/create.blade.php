@@ -14,10 +14,10 @@
             
             {{-- PILIH ANGGOTA --}}
             <div class="md:col-span-2">
-                <label class="block text-xs font-bold uppercase text-slate-500 mb-1">
+                <label class="label">
                     Nama Warga Jemaat <span class="text-red-500">*</span>
                 </label>
-                <select name="anggota_jemaat_id" required class="w-full border-slate-300 rounded text-sm select2">
+                <select name="anggota_jemaat_id" required class="input w-full select2">
                     <option value="">-- Cari Nama Anggota --</option>
                     @foreach($anggotas as $a)
                         <option value="{{ $a->id }}" {{ old('anggota_jemaat_id') == $a->id ? 'selected' : '' }}>

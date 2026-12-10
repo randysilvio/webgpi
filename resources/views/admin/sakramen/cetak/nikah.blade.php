@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Akta Nikah - {{ $data->no_akta_nikah }}</title>
+    <title>{{ $data->tanpa_akta ? 'Surat Keterangan Nikah' : 'Akta Nikah '.$data->no_akta_nikah }}</title>
     <style>
         @page { margin: 0; size: A4 portrait; }
         body { font-family: 'Times New Roman', Times, serif; color: #000; margin: 0; padding: 0; line-height: 1.3; }
@@ -94,8 +94,13 @@
     </table>
 
     <div class="judul-container">
-        <span class="judul-surat">Akta Pemberkatan Nikah</span>
-        <div class="nomor-surat">Nomor: {{ $data->no_akta_nikah }}</div>
+        @if($data->tanpa_akta)
+            <span class="judul-surat">Surat Keterangan Nikah</span>
+            <div class="nomor-surat">Berdasarkan Buku Induk Anggota Jemaat</div>
+        @else
+            <span class="judul-surat">Akta Pemberkatan Nikah</span>
+            <div class="nomor-surat">Nomor: {{ $data->no_akta_nikah }}</div>
+        @endif
     </div>
 
     <div class="ayat-box">
@@ -104,9 +109,14 @@
 
     <div class="content">
         <p class="preambule">
-            Pada hari ini, <strong>{{ \Carbon\Carbon::parse($data->tanggal_nikah)->isoFormat('dddd, D MMMM Y') }}</strong>, 
-            bertempat di dalam Persekutuan Ibadah Jemaat <strong>{{ $data->tempat_nikah }}</strong>, 
-            telah dilaksanakan Peneguhan dan Pemberkatan Nikah Kudus antara:
+            @if($data->tanpa_akta)
+                Majelis Jemaat menerangkan bahwa, berdasarkan data keanggotaan jemaat, pada <strong>{{ \Carbon\Carbon::parse($data->tanggal_nikah)->isoFormat('D MMMM Y') }}</strong>@if($data->tempat_nikah) di <strong>{{ $data->tempat_nikah }}</strong>@endif
+                telah diteguhkan dan diberkati pernikahan antara:
+            @else
+                Pada hari ini, <strong>{{ \Carbon\Carbon::parse($data->tanggal_nikah)->isoFormat('dddd, D MMMM Y') }}</strong>,
+                bertempat di dalam Persekutuan Ibadah Jemaat <strong>{{ $data->tempat_nikah }}</strong>,
+                telah dilaksanakan Peneguhan dan Pemberkatan Nikah Kudus antara:
+            @endif
         </p>
 
         <div class="mempelai-container">
@@ -115,7 +125,7 @@
                 <div class="mempelai-label">Mempelai Pria</div>
                 <div class="mempelai-nama">{{ $data->suami->nama_lengkap }}</div>
                 <table class="info-table">
-                    <tr><td class="label">Tempat/Tgl Lahir</td><td>: {{ $data->suami->tempat_lahir }}, {{ $data->suami->tanggal_lahir ? $data->suami->tanggal_lahir->isoFormat('D MMMM Y') : '-' }}</td></tr>
+                    <tr><td class="label">Tempat/Tgl Lahir</td><td>: {{ $data->suami->tempat_lahir }}, {{ $data->suami->tanggal_lahir ? \Carbon\Carbon::parse($data->suami->tanggal_lahir)->isoFormat('D MMMM Y') : '-' }}</td></tr>
                     <tr><td class="label">Asal Jemaat</td><td>: {{ $data->suami->jemaat->nama_jemaat ?? '-' }}</td></tr>
                 </table>
             </div>
@@ -127,26 +137,34 @@
                 <div class="mempelai-label">Mempelai Wanita</div>
                 <div class="mempelai-nama">{{ $data->istri->nama_lengkap }}</div>
                 <table class="info-table">
-                    <tr><td class="label">Tempat/Tgl Lahir</td><td>: {{ $data->istri->tempat_lahir }}, {{ $data->istri->tanggal_lahir ? $data->istri->tanggal_lahir->isoFormat('D MMMM Y') : '-' }}</td></tr>
+                    <tr><td class="label">Tempat/Tgl Lahir</td><td>: {{ $data->istri->tempat_lahir }}, {{ $data->istri->tanggal_lahir ? \Carbon\Carbon::parse($data->istri->tanggal_lahir)->isoFormat('D MMMM Y') : '-' }}</td></tr>
                     <tr><td class="label">Asal Jemaat</td><td>: {{ $data->istri->jemaat->nama_jemaat ?? '-' }}</td></tr>
                 </table>
             </div>
         </div>
 
+        @if($data->pendeta_pelayan)
         <p class="preambule">
             Pemberkatan dilayani oleh Hamba-Nya: <br>
             <strong style="font-size: 12pt; text-transform: uppercase;">{{ $data->pendeta_pelayan }}</strong>
         </p>
+        @endif
     </div>
 
     <div class="footer">
         <div class="ttd-box">
             <div class="ttd-date">
                 Ditetapkan di: {{ $data->suami->jemaat->kota ?? 'Papua' }}<br>
-                Pada Tanggal: {{ \Carbon\Carbon::parse($data->tanggal_nikah)->isoFormat('D MMMM Y') }}
+                Pada Tanggal: {{ $data->tanpa_akta ? now()->translatedFormat('d F Y') : \Carbon\Carbon::parse($data->tanggal_nikah)->isoFormat('D MMMM Y') }}
             </div>
+            @if($data->tanpa_akta)
+                <div class="ttd-role">Ketua Majelis Jemaat,</div>
+                <span class="ttd-name">( ........................................ )</span>
+                <span class="ttd-jabatan">{{ $data->suami->jemaat->nama_jemaat ?? '' }}</span>
+            @else
             <div class="ttd-role">Pelayan Firman / Pendeta Jemaat,</div>
             <span class="ttd-name">{{ $data->pendeta_pelayan }}</span>
+            @endif
         </div>
     </div>
 </div>

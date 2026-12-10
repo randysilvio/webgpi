@@ -23,5 +23,11 @@ class AppServiceProvider extends ServiceProvider
     {
         // Mendaftarkan Observer agar realisasi anggaran terupdate otomatis saat ada transaksi
         WadahKategorialTransaksi::observe(WadahTransaksiObserver::class);
+
+        // Nama hari/bulan berbahasa Indonesia pada surat & laporan (isoFormat / translatedFormat).
+        \Carbon\Carbon::setLocale(config('app.locale'));
+
+        // Paginasi memakai tampilan Tailwind yang ringkas.
+        \Illuminate\Pagination\Paginator::useTailwind();
     }
 }

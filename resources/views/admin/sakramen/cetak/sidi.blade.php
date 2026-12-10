@@ -83,8 +83,13 @@
     </table>
 
     <div class="judul-container">
-        <span class="judul-surat">Surat Peneguhan Sidi</span>
-        <div class="nomor-surat">No. Register: {{ $data->no_akta_sidi }}</div>
+        @if($data->tanpa_akta)
+            <span class="judul-surat">Surat Keterangan Sidi</span>
+            <div class="nomor-surat">Berdasarkan Buku Induk Anggota Jemaat</div>
+        @else
+            <span class="judul-surat">Surat Peneguhan Sidi</span>
+            <div class="nomor-surat">No. Register: {{ $data->no_akta_sidi }}</div>
+        @endif
     </div>
 
     <div class="ayat-box">
@@ -93,24 +98,27 @@
 
     <div class="content">
         <p class="preambule">
-            Telah meneguhkan pengakuan imannya kepada Yesus Kristus sebagai Tuhan dan Juruselamat serta diterima sebagai <strong>Anggota Sidi</strong>:
+            @if($data->tanpa_akta)
+                Majelis Jemaat {{ $data->anggotaJemaat->jemaat->nama_jemaat ?? '' }} menerangkan bahwa, berdasarkan data keanggotaan jemaat, yang tersebut di bawah ini
+            @endif
+            telah meneguhkan pengakuan imannya kepada Yesus Kristus sebagai Tuhan dan Juruselamat serta diterima sebagai <strong>Anggota Sidi</strong>:
         </p>
 
         <table class="info-table">
             <tr><td class="label">Nama Lengkap</td><td class="sep">:</td><td class="data" style="font-size: 15pt;">{{ $data->anggotaJemaat->nama_lengkap }}</td></tr>
-            <tr><td class="label">Tempat, Tanggal Lahir</td><td class="sep">:</td><td class="data">{{ $data->anggotaJemaat->tempat_lahir }}, {{ $data->anggotaJemaat->tanggal_lahir ? $data->anggotaJemaat->tanggal_lahir->isoFormat('D MMMM Y') : '-' }}</td></tr>
+            <tr><td class="label">Tempat, Tanggal Lahir</td><td class="sep">:</td><td class="data">{{ $data->anggotaJemaat->tempat_lahir }}, {{ $data->anggotaJemaat->tanggal_lahir ? \Carbon\Carbon::parse($data->anggotaJemaat->tanggal_lahir)->isoFormat('D MMMM Y') : '-' }}</td></tr>
             <tr><td class="label">Alamat Domisili</td><td class="sep">:</td><td class="data">{{ $data->anggotaJemaat->alamat_lengkap ?? '-' }}</td></tr>
         </table>
 
         <br>
         <p class="preambule" style="text-align: left; margin-bottom: 10px;">
-            Peneguhan Sidi dilaksanakan dalam Ibadah Jemaat pada:
+            {{ $data->tanpa_akta ? 'Peneguhan sidi tersebut diterima pada:' : 'Peneguhan Sidi dilaksanakan dalam Ibadah Jemaat pada:' }}
         </p>
 
         <table class="info-table">
             <tr><td class="label">Hari, Tanggal</td><td class="sep">:</td><td class="data-small"><strong>{{ \Carbon\Carbon::parse($data->tanggal_sidi)->isoFormat('dddd, D MMMM Y') }}</strong></td></tr>
-            <tr><td class="label">Bertempat di</td><td class="sep">:</td><td class="data-small">{{ $data->tempat_sidi }}</td></tr>
-            <tr><td class="label">Dilayani Oleh</td><td class="sep">:</td><td class="data-small">{{ $data->pendeta_pelayan }}</td></tr>
+            @if($data->tempat_sidi)<tr><td class="label">Bertempat di</td><td class="sep">:</td><td class="data-small">{{ $data->tempat_sidi }}</td></tr>@endif
+            @if($data->pendeta_pelayan)<tr><td class="label">Dilayani Oleh</td><td class="sep">:</td><td class="data-small">{{ $data->pendeta_pelayan }}</td></tr>@endif
         </table>
     </div>
 
@@ -122,11 +130,17 @@
         <div class="ttd-box">
             <div class="ttd-date">
                 Ditetapkan di: {{ $data->anggotaJemaat->jemaat->kota ?? 'Papua' }}<br>
-                Pada Tanggal: {{ date('d F Y') }}
+                Pada Tanggal: {{ now()->translatedFormat('d F Y') }}
             </div>
+            @if($data->tanpa_akta)
+                <div class="ttd-role">Ketua Majelis Jemaat,</div>
+                <span class="ttd-name">( ........................................ )</span>
+                <span class="ttd-jabatan">{{ $data->anggotaJemaat->jemaat->nama_jemaat ?? '' }}</span>
+            @else
             <div class="ttd-role">Pelayan Firman / Ketua Majelis,</div>
             <span class="ttd-name">{{ $data->pendeta_pelayan }}</span>
             <span class="ttd-jabatan">Pendeta Jemaat</span>
+            @endif
         </div>
         <div style="clear:both"></div>
     </div>

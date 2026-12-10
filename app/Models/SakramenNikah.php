@@ -11,13 +11,30 @@ class SakramenNikah extends Model
 
     protected $table = 'sakramen_nikah';
 
+    protected $casts = [
+        'tanggal_nikah' => 'date',
+    ];
+
+    /** Data lama hasil pendataan awal (bukan dilayani lewat sistem). */
+    public function getDataLamaAttribute(): bool
+    {
+        return $this->sumber === 'historis';
+    }
+
+    /** Tanpa nomor akta, dokumen yang dicetak berupa Surat Keterangan. */
+    public function getTanpaAktaAttribute(): bool
+    {
+        return blank($this->no_akta_nikah);
+    }
+
     protected $fillable = [
         'suami_id',
         'istri_id',
         'no_akta_nikah',
         'tanggal_nikah',
         'tempat_nikah',
-        'pendeta_pelayan'
+        'pendeta_pelayan',
+        'sumber',
     ];
 
     public function suami()

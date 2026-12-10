@@ -1,517 +1,233 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full bg-gray-50">
+<html lang="id" class="h-full bg-slate-50">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    
-    {{-- PWA META TAGS --}}
-    <meta name="theme-color" content="#0f172a">
+
+    {{-- PWA --}}
+    <meta name="theme-color" content="#1b2f51">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="{{ asset('manifest.json') }}">
     <link rel="apple-touch-icon" href="{{ asset('gpi_logo.png') }}">
-    
-    <title>@yield('title', 'Admin Dashboard') - {{ config('app.name', 'Sinode GPI Papua') }}</title>
-    
-    {{-- Favicon --}}
+
     @php
         $appSetting = \App\Models\Setting::first();
-        $faviconUrl = ($appSetting && $appSetting->logo_path) ? \Illuminate\Support\Facades\Storage::url($appSetting->logo_path) : asset('gpi_logo.png');
+        $logoUrl = ($appSetting && $appSetting->logo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($appSetting->logo_path))
+            ? \Illuminate\Support\Facades\Storage::url($appSetting->logo_path) : null;
+        $menu = \App\Support\Menu::untukPengguna($appSetting);
+        $user = Auth::user();
+        $bolehCariAnggota = \App\Support\Akses::boleh('anggota');
+        $judulHalaman = trim($__env->yieldContent('header-title')) ?: trim($__env->yieldContent('title', 'Beranda'));
+        $inisial = \Illuminate\Support\Str::of($user->name)->explode(' ')->filter()->take(2)->map(fn ($s) => mb_strtoupper(mb_substr($s, 0, 1)))->implode('');
     @endphp
-    <link rel="icon" href="{{ $faviconUrl }}" type="image/png">
-    
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script> 
-        tailwind.config = { 
-            theme: { 
-                extend: { 
-                    fontFamily: { sans: ['Inter', 'sans-serif'] },
-                    colors: { brand: { 50: '#f0f9ff', 600: '#0284c7', 800: '#075985', 900: '#0c4a6e' } }
-                } 
-            } 
-        } 
-    </script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    
-    <style>
-        ::-webkit-scrollbar { width: 5px; height: 5px; }
-        ::-webkit-scrollbar-track { background: #1f2937; }
-        ::-webkit-scrollbar-thumb { background: #4b5563; border-radius: 2px; }
-        .submenu { max-height: 0; overflow: hidden; transition: max-height 0.4s ease-in-out, opacity 0.4s ease-in-out; opacity: 0; }
-        .submenu.open { max-height: 1000px; opacity: 1; }
-        .rotate-icon { transition: transform 0.3s ease; }
-        .menu-btn.active .rotate-icon { transform: rotate(180deg); }
-        .sidebar-link.active { background-color: rgba(255,255,255,0.08); border-left: 3px solid #38bdf8; color: white; }
-        .menu-btn.active { color: white; background-color: #1e293b; }
-        .sub-link:hover { color: #e0f2fe; transform: translateX(4px); transition: transform 0.2s; }
-        .sub-link.active-page { color: #38bdf8; font-weight: 600; }
-        input, select, textarea { border-width: 1px !important; }
-    </style>
-    @stack('styles')
-</head>
-<body class="h-full flex flex-col antialiased text-slate-800 bg-slate-50 font-sans">
 
-    {{-- PITA PERINGATAN MODE MENYAMAR --}}
+    <title>@yield('title', 'Beranda') · {{ $appSetting->site_name ?? 'SIM GPI Papua' }}</title>
+    <link rel="icon" href="{{ $logoUrl ?? asset('gpi_logo.png') }}" type="image/png">
+
+    @include('layouts.partials.tema')
+    @stack('styles')
+    @if(isset($modeBaca) && ($modeBacaAwalan ?? null))
+        <style>
+            /* Mode baca: tombol tambah, ubah, hapus, dan impor milik modul ini disembunyikan (server tetap menolaknya). */
+            main a[href^="{{ url($modeBacaAwalan) }}/create"], main a[href^="{{ url($modeBacaAwalan) }}"][href$="/edit"], main a[href^="{{ url($modeBacaAwalan) }}"][href*="import"],
+            main form[method="POST"][action^="{{ url($modeBacaAwalan) }}"] { display: none !important; }
+        </style>
+    @endif
+</head>
+<body class="h-full antialiased text-slate-700 font-sans " x-data="{ menuTerbuka: false }">
+
     @if(session()->has('impersonate_by'))
-        <div class="bg-red-600 text-white px-4 py-2 text-center text-sm font-bold shadow-md z-[9999] relative flex flex-col sm:flex-row justify-center items-center gap-3 w-full">
-            <span><i class="fas fa-user-secret mr-2 animate-pulse"></i> MODE PENYAMARAN: Anda beroperasi secara virtual sebagai {{ Auth::user()->name }}.</span>
-            <a href="{{ route('admin.users.stop_impersonate') }}" class="bg-white text-red-700 px-4 py-1 rounded-full text-xs hover:bg-red-50 transition shadow-sm uppercase tracking-wider">
-                Hentikan Penyamaran
-            </a>
+        <div class="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-center text-sm relative z-[60] flex flex-col sm:flex-row justify-center items-center gap-3">
+            <span>Anda sedang masuk sebagai <b>{{ $user->name }}</b>.</span>
+            <a href="{{ route('admin.users.stop_impersonate') }}" class="font-semibold underline underline-offset-2 hover:text-amber-700">Kembali ke akun saya</a>
         </div>
     @endif
 
-    <div class="flex-1 flex h-full overflow-hidden relative">
-        {{-- SIDEBAR --}}
-        <aside class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-400 flex flex-col transition-transform duration-300 ease-in-out md:translate-x-0 -translate-x-full shadow-2xl" id="sidebar">
-            
-            <div class="h-16 flex items-center px-5 border-b border-slate-800 bg-slate-950">
-                 <div class="flex items-center gap-3">
-                     @if($appSetting && $appSetting->logo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($appSetting->logo_path))
-                        <img src="{{ \Illuminate\Support\Facades\Storage::url($appSetting->logo_path) }}" alt="Logo App" class="w-9 h-9 object-contain drop-shadow-sm">
-                     @else
-                        <div class="w-9 h-9 bg-brand-600 rounded flex items-center justify-center text-white font-black text-xs shadow-md">GPI</div>
-                     @endif
-                     <div class="flex flex-col overflow-hidden">
-                        <span class="text-white text-sm font-bold tracking-tight uppercase leading-none truncate block w-40">
-                            {{ $appSetting->site_name ?? 'SIM-GPI' }}
+    {{-- Latar gelap saat menu dibuka di HP --}}
+    <div x-show="menuTerbuka" x-cloak x-transition.opacity @click="menuTerbuka = false" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-40 lg:hidden"></div>
+
+    {{-- SIDEBAR --}}
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-[17rem] bg-white border-r border-slate-200/80 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0"
+           :class="{ '-translate-x-full': !menuTerbuka }">
+        <a href="{{ route('admin.dashboard') }}" class="h-16 flex items-center gap-3 px-5 shrink-0">
+            @if($logoUrl)
+                <img src="{{ $logoUrl }}" alt="Logo" class="w-9 h-9 object-contain">
+            @else
+                <span class="w-9 h-9 rounded-xl bg-brand-800 text-white grid place-items-center text-[11px] font-bold tracking-wide">GPI</span>
+            @endif
+            <span class="min-w-0 leading-tight">
+                <span class="block text-[15px] font-bold text-slate-900 truncate">{{ $appSetting->site_name ?? 'SIM GPI Papua' }}</span>
+                <span class="block text-xs text-slate-400 truncate">{{ $appSetting->site_tagline ?? 'Sinode GPI di Papua' }}</span>
+            </span>
+        </a>
+
+        <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-3 pb-6 text-[14px]">
+            @foreach($menu as $grup)
+                @if($grup['judul'])
+                    <div class="px-3 pt-5 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 uppercase">{{ $grup['judul'] }}</div>
+                @endif
+                @foreach($grup['item'] as $item)
+                    @php
+                        $aktif = \App\Support\Menu::aktif($item['aktif']);
+                        $jumlah = isset($item['lencana']) ? \App\Support\Menu::lencana($item['lencana']) : 0;
+                    @endphp
+                    <a href="{{ route($item['route']) }}"
+                       class="group relative flex items-center gap-3 px-3 py-[7px] rounded-lg mb-px transition-colors {{ $aktif ? 'bg-brand-50 text-brand-800 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
+                        @if($aktif)<span class="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-emas-500"></span>@endif
+                        <i data-lucide="{{ $item['ikon'] }}" class="w-[18px] h-[18px] shrink-0 {{ $aktif ? 'text-brand-700' : 'text-slate-400 group-hover:text-slate-600' }}"></i>
+                        <span class="truncate">{{ $item['label'] }}</span>
+                        @if($jumlah > 0)
+                            <span class="ml-auto rounded-full bg-emas-100 text-emas-700 text-[11px] font-semibold min-w-[1.4rem] h-5 px-1.5 grid place-items-center">{{ $jumlah > 99 ? '99+' : $jumlah }}</span>
+                        @endif
+                    </a>
+                @endforeach
+            @endforeach
+        </nav>
+    </aside>
+
+    {{-- KONTEN --}}
+    <div class="lg:pl-[17rem] min-h-full flex flex-col">
+        <header class="h-16 flex items-center gap-3 px-4 sm:px-6 lg:px-8 bg-slate-50/80 backdrop-blur-md border-b border-slate-200/70 sticky top-0 z-30">
+            <button class="lg:hidden -ml-1 p-2 rounded-lg text-slate-500 hover:bg-white" @click="menuTerbuka = true" aria-label="Buka menu">
+                <i data-lucide="menu" class="w-5 h-5"></i>
+            </button>
+            <h1 class="text-[15px] font-semibold text-slate-900 truncate">{{ $judulHalaman }}</h1>
+
+            <div class="ml-auto flex items-center gap-2">
+                @if($bolehCariAnggota)
+                    <form action="{{ route('admin.anggota-jemaat.index') }}" method="GET" class="hidden md:block w-72">
+                        <label class="relative block">
+                            <i data-lucide="search" class="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                            <input type="search" name="search" value="{{ request()->routeIs('admin.anggota-jemaat.index') ? request('search') : '' }}"
+                                   placeholder="Cari anggota, NIK, atau No. KK"
+                                   class="w-full h-9 pl-9 pr-3 rounded-lg border-slate-200 bg-white text-sm placeholder:text-slate-400 focus:border-brand-500 focus:ring-brand-500/20 focus:ring-4">
+                        </label>
+                    </form>
+                @endif
+
+                <div class="relative" x-data="{ buka: false }" @click.outside="buka = false" @keydown.escape.window="buka = false">
+                    <button @click="buka = !buka" class="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full hover:bg-white transition" aria-label="Menu akun">
+                        <span class="w-8 h-8 rounded-full bg-brand-800 text-white grid place-items-center text-xs font-semibold">{{ $inisial }}</span>
+                        <span class="hidden sm:block text-left leading-tight max-w-[10rem]">
+                            <span class="block text-[13px] font-semibold text-slate-800 truncate">{{ $user->name }}</span>
+                            <span class="block text-[11px] text-slate-400 truncate">{{ $user->roles->pluck('name')->first() ?? 'Pengguna' }}</span>
                         </span>
-                        <span class="text-[9px] text-slate-500 font-bold uppercase tracking-widest mt-1 truncate">
-                            {{ $appSetting->site_tagline ?? 'SINODE GPI PAPUA' }}
-                        </span>
-                     </div>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 hidden sm:block"></i>
+                    </button>
+                    <div x-show="buka" x-cloak x-transition.origin.top.right
+                         class="absolute right-0 mt-2 w-60 rounded-xl bg-white border border-slate-200 shadow-lg shadow-slate-900/5 p-1.5 z-50">
+                        <div class="px-3 py-2 border-b border-slate-100 mb-1">
+                            <p class="text-sm font-semibold text-slate-800 truncate">{{ $user->name }}</p>
+                            <p class="text-xs text-slate-400 truncate">{{ $user->email }}</p>
+                        </div>
+                        <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-50">
+                            <i data-lucide="user-round" class="w-4 h-4 text-slate-400"></i> Profil & kata sandi
+                        </a>
+                        <a href="{{ url('/') }}" target="_blank" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-50">
+                            <i data-lucide="globe" class="w-4 h-4 text-slate-400"></i> Lihat situs publik
+                        </a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-rose-600 hover:bg-rose-50">
+                                <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
+        </header>
 
-            <nav id="sidebar-nav" class="flex-1 px-3 py-6 space-y-1 overflow-y-auto text-sm">
-                
-                <a href="{{ route('admin.dashboard') }}" class="sidebar-link flex items-center px-3 py-2.5 rounded hover:bg-slate-800 hover:text-white transition-colors mb-4 @if(Request::routeIs('admin.dashboard')) active @endif">
-                    <i class="fas fa-chart-line w-5 text-center mr-3"></i>
-                    <span class="font-medium">Dashboard Utama</span>
-                </a>
+        <main class="flex-1 w-full max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+            <div id="offline-indicator" class="hidden mb-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                Koneksi internet terputus. Data yang disimpan akan dikirim saat sinyal kembali.
+            </div>
 
-                {{-- PORTAL PELAYANAN (JURNAL & LITURGI) --}}
-                @hasanyrole('Super Admin|Admin Bidang 1|Pendeta|Admin Klasis')
-                <div class="px-3 mb-2 mt-4 text-[10px] font-bold uppercase text-slate-600 tracking-wider">Portal Pelayanan</div>
-                
-                <div class="menu-group">
-                    <button onclick="toggleMenu('portal-pelayanan')" id="btn-portal-pelayanan" class="menu-btn w-full flex items-center justify-between px-3 py-2 rounded hover:bg-slate-800 hover:text-white transition-colors">
-                        <div class="flex items-center"><i class="fas fa-cross w-5 text-center mr-3"></i><span class="truncate">Pastoral & Liturgi</span></div>
-                        <i class="fas fa-chevron-down text-[10px] rotate-icon"></i>
-                    </button>
-                    <div class="submenu pl-10 space-y-1 mt-1" id="submenu-portal-pelayanan">
-                        
-                        @hasanyrole('Super Admin|Admin Bidang 1|Pendeta|Admin Klasis')
-                        <a href="{{ route('admin.jurnal.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.jurnal.*')) active-page @endif">Jurnal Pastoral</a>
-                        @endhasanyrole
-
-                        @hasanyrole('Super Admin|Admin Bidang 1')
-                        <a href="{{ route('admin.bursa.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.bursa.*') && !Request::routeIs('admin.bursa.transaksi.*')) active-page @endif">Katalog Tata Ibadah</a>
-                        <a href="{{ route('admin.bursa.transaksi.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.bursa.transaksi.*')) active-page @endif">Otorisasi Unduhan</a>
-                        @endhasanyrole
-                        
-                        @role('Pendeta')
-                        <a href="{{ route('admin.bursa.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.bursa.index')) active-page @endif">Katalog Tata Ibadah</a>
-                        <a href="{{ route('admin.bursa.transaksi.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.bursa.transaksi.*')) active-page @endif">Riwayat Otorisasi</a>
-                        @endrole
-
-                    </div>
+            <div id="universal-offline-badge" class="hidden mb-4 rounded-xl border border-amber-200 bg-amber-50 p-4 items-center justify-between gap-3">
+                <div>
+                    <div class="font-semibold text-amber-900 text-sm" id="universal-offline-text">Menunggu sinyal</div>
+                    <p class="text-xs text-amber-800">Ada <b id="universal-offline-count">0</b> data tersimpan di perangkat ini dan akan diunggah otomatis.</p>
                 </div>
-                @endhasanyrole
+                <button onclick="syncAllOfflineData()" class="btn-primary btn-sm">Kirim sekarang</button>
+            </div>
 
-                {{-- BIDANG 1: PELAYANAN & PENDIDIKAN --}}
-                @if(!$appSetting || $appSetting->hasModuleAccess('bidang1_sakramen') || $appSetting->hasModuleAccess('bidang1_tata'))
-                <div class="px-3 mb-2 mt-4 text-[10px] font-bold uppercase text-slate-600 tracking-wider truncate">Bidang 1: Pelayanan & Pendidikan</div>
-                
-                    @if(!$appSetting || $appSetting->hasModuleAccess('bidang1_sakramen'))
-                    <div class="menu-group">
-                        <button onclick="toggleMenu('sakramen')" id="btn-sakramen" class="menu-btn w-full flex items-center justify-between px-3 py-2 rounded hover:bg-slate-800 hover:text-white transition-colors">
-                            <div class="flex items-center"><i class="fas fa-hand-holding-water w-5 text-center mr-3"></i><span class="truncate">Pelayanan Sakramen</span></div>
-                            <i class="fas fa-chevron-down text-[10px] rotate-icon"></i>
-                        </button>
-                        <div class="submenu pl-10 space-y-1 mt-1" id="submenu-sakramen">
-                            <a href="{{ route('admin.sakramen.baptis.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.sakramen.baptis.*')) active-page @endif">Daftar Baptisan</a>
-                            <a href="{{ route('admin.sakramen.sidi.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.sakramen.sidi.*')) active-page @endif">Daftar Sidi</a>
-                            <a href="{{ route('admin.sakramen.nikah.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.sakramen.nikah.*')) active-page @endif">Daftar Pernikahan</a>
-                        </div>
+            @if ($errors->any())
+                <div class="alert alert-danger" x-data="{ tampil: true }" x-show="tampil">
+                    <i data-lucide="circle-alert" class="w-5 h-5 shrink-0"></i>
+                    <div class="flex-1">
+                        <p class="font-semibold">Periksa kembali isian berikut</p>
+                        <ul class="mt-1 list-disc list-inside space-y-0.5">
+                            @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
+                        </ul>
                     </div>
-                    @endif
-
-                    @if(!$appSetting || $appSetting->hasModuleAccess('bidang1_tata'))
-                    <div class="menu-group">
-                        <button onclick="toggleMenu('tata')" id="btn-tata" class="menu-btn w-full flex items-center justify-between px-3 py-2 rounded hover:bg-slate-800 hover:text-white transition-colors">
-                            <div class="flex items-center"><i class="fas fa-gavel w-5 text-center mr-3"></i><span class="truncate">Tata Gereja</span></div>
-                            <i class="fas fa-chevron-down text-[10px] rotate-icon"></i>
-                        </button>
-                        <div class="submenu pl-10 space-y-1 mt-1" id="submenu-tata">
-                            <a href="{{ route('admin.tata-gereja.pejabat.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.tata-gereja.pejabat.*')) active-page @endif">Pejabat Gerejawi</a>
-                            <a href="{{ route('admin.tata-gereja.sidang.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.tata-gereja.sidang.*')) active-page @endif">Risalah Persidangan</a>
-                        </div>
-                    </div>
-                    @endif
-                @endif
-
-                {{-- BIDANG 2: KEUANGAN & PEMBANGUNAN --}}
-                @if(!$appSetting || $appSetting->hasModuleAccess('bidang2_keuangan') || Auth::user()->hasRole('Admin Jemaat'))
-                <div class="px-3 mb-2 mt-4 text-[10px] font-bold uppercase text-slate-600 tracking-wider truncate">Bidang 2: Keuangan & Pembangunan</div>
-                
-                <div class="menu-group">
-                    <button onclick="toggleMenu('keuangan')" id="btn-keuangan" class="menu-btn w-full flex items-center justify-between px-3 py-2 rounded hover:bg-slate-800 hover:text-white transition-colors">
-                        <div class="flex items-center"><i class="fas fa-wallet w-5 text-center mr-3"></i><span class="truncate">Perbendaharaan</span></div>
-                        <i class="fas fa-chevron-down text-[10px] rotate-icon"></i>
-                    </button>
-                    <div class="submenu pl-10 space-y-1 mt-1" id="submenu-keuangan">
-                        @hasanyrole('Super Admin|Admin Sinode|Admin Bidang 2|Admin Klasis')
-                        <a href="{{ route('admin.perbendaharaan.transaksi.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.perbendaharaan.transaksi.*')) active-page @endif">Buku Kas Sinode/Klasis</a>
-                        @endhasanyrole
-
-                        {{-- BUKU KAS JEMAAT --}}
-                        @hasanyrole('Super Admin|Admin Sinode|Admin Bidang 2|Admin Klasis|Admin Jemaat')
-                        <a href="{{ route('admin.keuangan-jemaat.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.keuangan-jemaat.*')) active-page @endif">Buku Kas Jemaat</a>
-                        @endhasanyrole
-
-                        @hasanyrole('Super Admin|Admin Sinode|Admin Bidang 2|Admin Klasis')
-                        <a href="{{ route('admin.perbendaharaan.anggaran.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.perbendaharaan.anggaran.*')) active-page @endif">Rencana APB</a>
-                        @endhasanyrole
-                        
-                        <a href="{{ route('admin.perbendaharaan.aset.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.perbendaharaan.aset.*')) active-page @endif">Inventaris & Aset</a>
-                        
-                        @hasanyrole('Super Admin|Admin Sinode|Admin Bidang 2')
-                        <a href="{{ route('admin.perbendaharaan.mata-anggaran.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.perbendaharaan.mata-anggaran.*')) active-page @endif">Kode Akun (COA)</a>
-                        @endhasanyrole
-                    </div>
+                    <button @click="tampil = false" class="opacity-50 hover:opacity-100" aria-label="Tutup"><i data-lucide="x" class="w-4 h-4"></i></button>
                 </div>
-                @endif
+            @endif
 
-                {{-- BIDANG 3: ORGANISASI --}}
-                @if(!$appSetting || $appSetting->hasModuleAccess('bidang3_hris'))
-                <div class="px-3 mb-2 mt-4 text-[10px] font-bold uppercase text-slate-600 tracking-wider truncate">Bidang 3: Organisasi</div>
-                
-                <div class="menu-group">
-                    <button onclick="toggleMenu('hris')" id="btn-hris" class="menu-btn w-full flex items-center justify-between px-3 py-2 rounded hover:bg-slate-800 hover:text-white transition-colors">
-                        <div class="flex items-center"><i class="fas fa-id-card w-5 text-center mr-3"></i><span class="truncate">Kepegawaian</span></div>
-                        <i class="fas fa-chevron-down text-[10px] rotate-icon"></i>
-                    </button>
-                    <div class="submenu pl-10 space-y-1 mt-1" id="submenu-hris">
-                        <a href="{{ route('admin.kepegawaian.pegawai.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.kepegawaian.pegawai.*')) active-page @endif">Buku Induk Pegawai</a>
-                        <a href="{{ route('admin.mutasi.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.mutasi.*')) active-page @endif">Mutasi & Riwayat SK</a>
-                    </div>
+            @isset($modeBaca)
+                <div class="alert alert-info">
+                    <i data-lucide="eye" class="w-5 h-5 shrink-0"></i>
+                    <span>Mode baca. Anda dapat melihat data modul ini untuk pengawasan; perubahan dilakukan oleh {{ $modeBaca }}.</span>
                 </div>
-                @endif
-
-                {{-- BIDANG 4: KOMINFO --}}
-                <div class="px-3 mb-2 mt-4 text-[10px] font-bold uppercase text-slate-600 tracking-wider truncate">Bidang 4: KOMINFO</div>
-                
-                <div class="menu-group">
-                    <button onclick="toggleMenu('web')" id="btn-web" class="menu-btn w-full flex items-center justify-between px-3 py-2 rounded hover:bg-slate-800 hover:text-white transition-colors">
-                        <div class="flex items-center"><i class="fas fa-globe w-5 text-center mr-3"></i><span class="truncate">Portal Publikasi</span></div>
-                        <i class="fas fa-chevron-down text-[10px] rotate-icon"></i>
-                    </button>
-                    <div class="submenu pl-10 space-y-1 mt-1" id="submenu-web">
-                        
-                        {{-- PENGAMANAN: Pengumuman hanya untuk Super Admin & Bidang 4 --}}
-                        @hasanyrole('Super Admin|Admin Bidang 4')
-                            <a href="{{ route('admin.popup.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.popup.*')) active-page @endif">Pengumuman (Banner)</a>
-                        @endhasanyrole
-                        
-                        {{-- BERITA: TERBUKA TANPA SYARAT UNTUK SEMUA ROLE --}}
-                        <a href="{{ route('admin.posts.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.posts.*')) active-page @endif">Dokumen Publikasi</a>
-                        
-                        {{-- PENGAMANAN: Pesan Masuk hanya untuk Super Admin & Bidang 4 --}}
-                        @hasanyrole('Super Admin|Admin Bidang 4')
-                            <a href="{{ route('admin.messages') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.messages*')) active-page @endif">Pesan Masuk</a>
-                        @endhasanyrole
-
-                    </div>
-                </div>
-
-                {{-- E-OFFICE --}}
-                @if(!$appSetting || $appSetting->hasModuleAccess('bidang4_eoffice'))
-                <div class="menu-group">
-                    <button onclick="toggleMenu('eoffice')" id="btn-eoffice" class="menu-btn w-full flex items-center justify-between px-3 py-2 rounded hover:bg-slate-800 hover:text-white transition-colors">
-                        <div class="flex items-center"><i class="fas fa-envelope-open-text w-5 text-center mr-3"></i><span class="truncate">Tata Persuratan</span></div>
-                        <i class="fas fa-chevron-down text-[10px] rotate-icon"></i>
-                    </button>
-                    <div class="submenu pl-10 space-y-1 mt-1" id="submenu-eoffice">
-                        <a href="{{ route('admin.e-office.surat-masuk.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.e-office.surat-masuk.*')) active-page @endif">Agenda Surat Masuk</a>
-                        <a href="{{ route('admin.e-office.surat-keluar.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.e-office.surat-keluar.*')) active-page @endif">Agenda Surat Keluar</a>
-                    </div>
-                </div>
-                @endif
-
-                {{-- STRUKTUR WILAYAH --}}
-                @if(!$appSetting || $appSetting->hasModuleAccess('wilayah_master') || $appSetting->hasModuleAccess('wilayah_wadah'))
-                <div class="px-3 mb-2 mt-4 text-[10px] font-bold uppercase text-slate-600 tracking-wider truncate">Struktur & Wilayah</div>
-                
-                    @if(!$appSetting || $appSetting->hasModuleAccess('wilayah_master'))
-                    <div class="menu-group">
-                        <button onclick="toggleMenu('master-wilayah')" id="btn-master-wilayah" class="menu-btn w-full flex items-center justify-between px-3 py-2 rounded hover:bg-slate-800 hover:text-white transition-colors">
-                            <div class="flex items-center"><i class="fas fa-database w-5 text-center mr-3"></i><span class="truncate">Pangkalan Data</span></div>
-                            <i class="fas fa-chevron-down text-[10px] rotate-icon"></i>
-                        </button>
-                        <div class="submenu pl-10 space-y-1 mt-1" id="submenu-master-wilayah">
-                            <a href="{{ route('admin.klasis.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.klasis.*')) active-page @endif">Data Klasis</a>
-                            <a href="{{ route('admin.jemaat.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.jemaat.*')) active-page @endif">Data Jemaat</a>
-                            <a href="{{ route('admin.anggota-jemaat.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.anggota-jemaat.*')) active-page @endif">Daftar Induk Jemaat</a>
-                        </div>
-                    </div>
-                    @endif
-
-                    @if(!$appSetting || $appSetting->hasModuleAccess('wilayah_wadah'))
-                    <div class="menu-group">
-                        <button onclick="toggleMenu('wadah-wilayah')" id="btn-wadah-wilayah" class="menu-btn w-full flex items-center justify-between px-3 py-2 rounded hover:bg-slate-800 hover:text-white transition-colors">
-                            <div class="flex items-center"><i class="fas fa-users w-5 text-center mr-3"></i><span class="truncate">Pelayanan Kategorial</span></div>
-                            <i class="fas fa-chevron-down text-[10px] rotate-icon"></i>
-                        </button>
-                        <div class="submenu pl-10 space-y-1 mt-1" id="submenu-wadah-wilayah">
-                            <a href="{{ route('admin.wadah.pengurus.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.wadah.pengurus.*')) active-page @endif">Badan Pengurus</a>
-                            <a href="{{ route('admin.wadah.program.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.wadah.program.*')) active-page @endif">Program Pelayanan</a>
-                            <a href="{{ route('admin.wadah.anggaran.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.wadah.anggaran.*') || Request::routeIs('admin.wadah.transaksi.*')) active-page @endif">APB Kategorial</a>
-                        </div>
-                    </div>
-                    @endif
-                @endif
-
-                {{-- PELAPORAN & ANALISIS --}}
-                @if(!$appSetting || $appSetting->hasModuleAccess('laporan_terpadu'))
-                <div class="px-3 mb-2 mt-4 text-[10px] font-bold uppercase text-slate-600 tracking-wider truncate">Evaluasi Laporan</div>
-                
-                <div class="menu-group">
-                    <button onclick="toggleMenu('pusat-laporan')" id="btn-pusat-laporan" class="menu-btn w-full flex items-center justify-between px-3 py-2 rounded hover:bg-slate-800 hover:text-white transition-colors">
-                        <div class="flex items-center"><i class="fas fa-chart-bar w-5 text-center mr-3"></i><span class="truncate">Pusat Pelaporan</span></div>
-                        <i class="fas fa-chevron-down text-[10px] rotate-icon"></i>
-                    </button>
-                    
-                    <div class="submenu pl-10 space-y-1 mt-1" id="submenu-pusat-laporan">
-                        <div class="py-1 text-[9px] text-slate-500 uppercase mt-1 font-extrabold tracking-wider border-b border-slate-700 pb-1 w-5/6">Rencana Strategis (RENSTRA)</div>
-                        <a href="{{ route('admin.laporan.renstra.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.laporan.renstra.*')) active-page @endif">Laporan Renstra</a>
-                        <a href="{{ route('admin.wadah.statistik.index') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.wadah.statistik.*')) active-page @endif">Statistik Kategorial</a>
-
-                        @hasanyrole('Super Admin|Admin Sinode|Admin Bidang 2|Admin Klasis')
-                        <div class="py-1 text-[9px] text-slate-500 uppercase mt-3 font-bold tracking-wider border-b border-slate-700 pb-1 w-5/6">Daya & Dana</div>
-                        <a href="{{ route('admin.perbendaharaan.laporan.gabungan') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.perbendaharaan.laporan.gabungan')) active-page @endif">Laporan Perbendaharaan</a>
-                        <a href="{{ route('admin.perbendaharaan.laporan.realisasi') }}" class="sub-link block py-1.5 truncate @if(Request::routeIs('admin.perbendaharaan.laporan.realisasi')) active-page @endif">Realisasi APB</a>
-                        @endhasanyrole
-                    </div>
-                </div>
-                @endif
-
-                {{-- MENU KONFIGURASI SISTEM --}}
-                @hasanyrole('Super Admin|Admin Bidang 4')
-                <div class="px-3 mb-2 mt-4 text-[10px] font-bold uppercase text-slate-600 tracking-wider truncate">Konfigurasi</div>
-                <a href="{{ route('admin.settings') }}" class="sidebar-link flex items-center px-3 py-2 rounded hover:bg-slate-800 hover:text-white transition-colors @if(Request::routeIs('admin.settings')) active @endif">
-                    <i class="fas fa-cog w-5 text-center mr-3"></i>
-                    <span class="truncate">Pengaturan Sistem</span>
-                </a>
-                @endhasanyrole
-
-                {{-- USER MANAGEMENT --}}
-                @role('Super Admin')
-                <div class="px-3 mb-2 mt-4 text-[10px] font-bold uppercase text-slate-600 tracking-wider truncate">Otoritas Akses</div>
-                <a href="{{ route('admin.users.index') }}" class="sidebar-link flex items-center px-3 py-2 rounded hover:bg-slate-800 hover:text-white transition-colors @if(Request::routeIs('admin.users.*')) active @endif">
-                    <i class="fas fa-users-cog w-5 text-center mr-3"></i>
-                    <span class="truncate">Manajemen Pengguna</span>
-                </a>
-                @endrole
-
-                {{-- LOGOUT --}}
-                <div class="mt-8 pt-6 border-t border-slate-800">
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="w-full flex items-center px-3 py-2 text-red-400 hover:text-white hover:bg-red-900/30 rounded transition-colors font-bold">
-                            <i class="fas fa-power-off w-5 text-center mr-3"></i>
-                            <span class="truncate">Akhiri Sesi (Log Out)</span>
-                        </button>
-                    </form>
-                </div>
-            </nav>
-        </aside>
-
-        {{-- MAIN CONTENT AREA --}}
-        <div class="flex-1 flex flex-col md:pl-64 min-w-0 overflow-y-auto">
-            <header class="bg-white h-16 flex items-center justify-between px-6 border-b border-slate-200 sticky top-0 z-40 shadow-sm">
-                <div class="flex items-center">
-                    <button class="md:hidden text-slate-500 hover:text-brand-600 mr-4" id="hamburger-btn">
-                         <i class="fas fa-bars text-xl"></i>
-                    </button>
-                    <h1 class="text-sm font-bold text-slate-800 uppercase tracking-widest truncate">@yield('header-title', 'Pusat Kendali Administrasi')</h1>
-                </div>
-                
-                <div class="flex items-center gap-4">
-                     @auth
-                     <div class="text-right hidden sm:block">
-                         <div class="text-sm font-bold text-slate-800 uppercase tracking-wide truncate">{{ Auth::user()->name }}</div>
-                         <div class="text-[10px] text-slate-500 font-bold uppercase tracking-wider truncate">
-                            {{ Auth::user()->roles->pluck('name')->first() }}
-                         </div>
-                     </div>
-                     @endauth
-                     <div class="w-10 h-10 rounded-full bg-slate-100 flex items-center justify-center text-slate-400 border border-slate-200">
-                        <i class="fas fa-user-circle text-2xl"></i>
-                    </div>
-                </div>
-            </header>
-
-            <main class="flex-1 p-6 lg:p-8">
-                
-                {{-- STATUS INDIKATOR OFFLINE DASAR --}}
-                <div id="offline-indicator" class="hidden mb-6 bg-red-600 text-white p-3 rounded shadow-md flex items-center justify-center animate-pulse">
-                    <i class="fas fa-wifi-slash mr-2"></i>
-                    <span class="font-bold text-xs uppercase tracking-wider">Koneksi Terputus. Beberapa fitur dinonaktifkan sementara.</span>
-                </div>
-
-                {{-- INDIKATOR ANTREAN UNIVERSAL OFFLINE --}}
-                <div id="universal-offline-badge" class="hidden mb-6 bg-orange-100 border border-orange-300 p-4 rounded shadow-sm items-center justify-between">
-                    <div class="flex items-center">
-                        <i class="fas fa-satellite-dish text-orange-600 text-2xl mr-3 animate-pulse"></i>
-                        <div>
-                            <h4 class="font-bold text-orange-900 text-xs uppercase tracking-widest" id="universal-offline-text">Sistem Menunggu Sinyal</h4>
-                            <p class="text-[10px] text-orange-700 mt-1">Terdapat <b id="universal-offline-count">0</b> antrean aksi yang disimpan di perangkat ini dan akan diunggah otomatis saat internet stabil.</p>
-                        </div>
-                    </div>
-                    <button onclick="syncAllOfflineData()" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded text-[10px] font-bold uppercase tracking-widest shadow transition">
-                        Paksa Sinkronisasi
-                    </button>
-                </div>
-
-                {{-- BLOK BARU: MENAMPILKAN PESAN ERROR VALIDASI (MENCEGAH SILENT ERROR) --}}
-                @if ($errors->any())
-                     <div class="mb-6 bg-red-50 border-l-4 border-red-600 p-4 rounded shadow-sm flex items-start justify-between"> 
-                        <div class="flex items-start">
-                            <i class="fas fa-exclamation-circle text-red-600 mr-3 text-lg mt-0.5"></i>
-                            <div>
-                                <p class="font-bold text-sm text-red-800 uppercase tracking-wide">Peringatan: Terdapat Kesalahan Input</p>
-                                <ul class="text-xs text-red-700 mt-1 list-disc list-inside">
-                                    @foreach ($errors->all() as $error)
-                                        <li>{{ $error }}</li>
-                                    @endforeach
-                                </ul>
-                            </div>
-                        </div>
-                        <button onclick="this.parentElement.remove()" class="text-red-400 hover:text-red-600"><i class="fas fa-times text-sm"></i></button>
+            @endisset
+            @foreach (['success' => ['alert-success', 'circle-check'], 'error' => ['alert-danger', 'circle-alert'], 'warning' => ['alert-warning', 'info']] as $kunci => [$kelas, $ikon])
+                @if (session($kunci))
+                    <div class="alert {{ $kelas }}" x-data="{ tampil: true }" x-show="tampil">
+                        <i data-lucide="{{ $ikon }}" class="w-5 h-5 shrink-0"></i>
+                        <div class="flex-1">{!! nl2br(e(session($kunci))) !!}</div>
+                        <button @click="tampil = false" class="opacity-50 hover:opacity-100" aria-label="Tutup"><i data-lucide="x" class="w-4 h-4"></i></button>
                     </div>
                 @endif
+            @endforeach
 
-                @if (session('success'))
-                     <div class="mb-6 bg-white border-l-4 border-emerald-600 p-4 rounded shadow-sm flex items-center justify-between"> 
-                        <div class="flex items-center">
-                            <i class="fas fa-check-circle text-emerald-600 mr-3 text-lg"></i>
-                            <div><p class="font-bold text-sm text-slate-800 uppercase tracking-wide">Tindakan Berhasil</p><p class="text-xs text-slate-500">{{ session('success') }}</p></div>
-                        </div>
-                        <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-sm"></i></button>
-                    </div>
-                @endif
-                @if (session('error'))
-                     <div class="mb-6 bg-white border-l-4 border-red-600 p-4 rounded shadow-sm flex items-center justify-between"> 
-                        <div class="flex items-center">
-                            <i class="fas fa-exclamation-triangle text-red-600 mr-3 text-lg animate-pulse"></i>
-                            <div><p class="font-bold text-sm text-slate-800 uppercase tracking-wide">Peringatan Sistem</p><p class="text-xs text-slate-500">{{ session('error') }}</p></div>
-                        </div>
-                        <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-sm"></i></button>
-                    </div>
-                @endif
-                @if (session('warning'))
-                     <div class="mb-6 bg-white border-l-4 border-yellow-500 p-4 rounded shadow-sm flex items-center justify-between"> 
-                        <div class="flex items-center">
-                            <i class="fas fa-info-circle text-yellow-500 mr-3 text-lg"></i>
-                            <div><p class="font-bold text-sm text-slate-800 uppercase tracking-wide">Informasi Perhatian</p><p class="text-xs text-slate-500">{{ session('warning') }}</p></div>
-                        </div>
-                        <button onclick="this.parentElement.remove()" class="text-slate-400 hover:text-slate-600"><i class="fas fa-times text-sm"></i></button>
-                    </div>
-                @endif
-                
-                @yield('content')
-            </main>
+            @yield('content')
+            @isset($slot)
+                @isset($header)<div class="page-head"><div>{{ $header }}</div></div>@endisset
+                {{ $slot }}
+            @endisset
+        </main>
 
-            <footer class="bg-white border-t border-slate-200 py-4 px-8 flex justify-between items-center text-slate-500">
-                 <span class="text-[10px] font-bold uppercase tracking-widest">&copy; {{ date('Y') }} Sinode Gereja Protestan Indonesia di Papua</span>
-                 <span class="text-[9px] uppercase tracking-widest">Sistem Informasi Manajemen Terpadu (SIM-GPI)</span>
-            </footer>
-        </div>
+        <footer class="px-4 sm:px-6 lg:px-8 py-4 text-xs text-slate-400 flex flex-col sm:flex-row justify-between gap-1 no-print">
+            <span>&copy; {{ date('Y') }} Sinode Gereja Protestan Indonesia di Papua</span>
+            <span>Sistem Informasi Manajemen</span>
+        </footer>
     </div>
 
-    {{-- REGISTRASI SERVICE WORKER & NAVIGATION SCRIPTS --}}
     <script>
         if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('/sw.js')
-                    .then((registration) => {
-                        console.log('ServiceWorker terdaftar dengan sukses.');
-                    })
-                    .catch((error) => {
-                        console.log('Pendaftaran ServiceWorker gagal:', error);
-                    });
-            });
+            window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
         }
-
+        function updateOnlineStatus() {
+            document.getElementById('offline-indicator').classList.toggle('hidden', navigator.onLine);
+        }
         window.addEventListener('online', updateOnlineStatus);
         window.addEventListener('offline', updateOnlineStatus);
-
-        function updateOnlineStatus() {
-            const indicator = document.getElementById('offline-indicator');
-            if (navigator.onLine) {
-                indicator.classList.add('hidden');
-            } else {
-                indicator.classList.remove('hidden');
-            }
-        }
         updateOnlineStatus();
 
-        function toggleMenu(id) {
-            const submenu = document.getElementById(`submenu-${id}`);
-            const btn = document.getElementById(`btn-${id}`);
-            const isOpened = submenu.classList.contains('open');
+        // Simpan posisi gulir sidebar agar menu aktif tetap terlihat setelah pindah halaman.
+        (function () {
+            const nav = document.getElementById('sidebar-nav');
+            const pos = localStorage.getItem('sidebar-scroll-pos');
+            if (nav && pos) nav.scrollTop = parseInt(pos, 10);
+            window.addEventListener('beforeunload', () => nav && localStorage.setItem('sidebar-scroll-pos', nav.scrollTop));
+        })();
 
-            if (isOpened) {
-                submenu.classList.remove('open');
-                btn.classList.remove('active');
-                localStorage.setItem(`menu-${id}`, 'closed');
-            } else {
-                submenu.classList.add('open');
-                btn.classList.add('active');
-                localStorage.setItem(`menu-${id}`, 'open');
-            }
-        }
-        
-        document.addEventListener("DOMContentLoaded", function() {
-            const menuIds = ['portal-pelayanan', 'sakramen', 'tata', 'keuangan', 'hris', 'web', 'eoffice', 'master-wilayah', 'wadah-wilayah', 'pusat-laporan'];
-            menuIds.forEach(id => {
-                const state = localStorage.getItem(`menu-${id}`);
-                const submenu = document.getElementById(`submenu-${id}`);
-                const btn = document.getElementById(`btn-${id}`);
-                const hasActivePage = submenu ? submenu.querySelector('.active-page') : null;
+        // Tombol yang terkunci dibuka lagi bila halaman dikembalikan dari cache (tombol Back).
+        window.addEventListener('pageshow', () => document.querySelectorAll('button[type=submit][disabled]').forEach(b => { b.disabled = false; b.classList.remove('opacity-60'); }));
 
-                if ((state === 'open' || hasActivePage) && submenu) {
-                    submenu.classList.add('open');
-                    if(btn) btn.classList.add('active');
-                }
-            });
-
-            const sidebarNav = document.getElementById('sidebar-nav');
-            if (sidebarNav) {
-                const scrollPos = localStorage.getItem('sidebar-scroll-pos');
-                if (scrollPos) {
-                    setTimeout(() => { sidebarNav.scrollTop = parseInt(scrollPos, 10); }, 100);
-                }
-                window.addEventListener('beforeunload', function() {
-                    localStorage.setItem('sidebar-scroll-pos', sidebarNav.scrollTop);
-                });
-            }
+        // Cegah klik ganda pada tombol simpan (data dobel saat sinyal lambat).
+        document.addEventListener('submit', function (e) {
+            const form = e.target;
+            if (form.dataset.noLock !== undefined || e.defaultPrevented) return;
+            setTimeout(() => {
+                if (e.defaultPrevented) return;
+                form.querySelectorAll('button[type=submit]').forEach(b => { b.disabled = true; b.classList.add('opacity-60'); });
+            }, 0);
         });
-
-        const sidebar = document.getElementById('sidebar');
-        const hamburgerBtn = document.getElementById('hamburger-btn');
-        if (hamburgerBtn) {
-            hamburgerBtn.addEventListener('click', () => {
-                sidebar.classList.toggle('-translate-x-full');
-            });
-        }
     </script>
-
-    {{-- SCRIPT MANAJEMEN OFFLINE UNIVERSAL --}}
     <script src="{{ asset('js/offlineManager.js') }}"></script>
-    
     @stack('scripts')
+    @include('layouts.partials.ikon')
 </body>
 </html>

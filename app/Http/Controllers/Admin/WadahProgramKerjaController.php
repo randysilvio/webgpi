@@ -10,6 +10,8 @@ use App\Models\Jemaat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Support\Wilayah;
+use Illuminate\Validation\ValidationException;
 
 class WadahProgramKerjaController extends Controller
 {
@@ -20,17 +22,8 @@ class WadahProgramKerjaController extends Controller
         // 1. Query Dasar
         $query = WadahKategorialProgramKerja::with(['jenisWadah', 'klasis', 'jemaat', 'parentProgram']);
 
-        // 2. Logic Scoping Data (RBAC)
-        if ($user->hasRole('Admin Klasis') && $user->klasis_id) {
-            $query->where(function($q) use ($user) {
-                $q->where('klasis_id', $user->klasis_id)
-                  ->orWhereHas('jemaat', function($j) use ($user) {
-                      $j->where('klasis_id', $user->klasis_id);
-                  });
-            });
-        } elseif ($user->hasRole('Admin Jemaat') && $user->jemaat_id) {
-            $query->where('jemaat_id', $user->jemaat_id);
-        }
+        // 2. Batasi wilayah
+        Wilayah::scopeKolom($query);
 
         // 3. Filter Pencarian
         if ($request->filled('search')) {
@@ -48,15 +41,15 @@ class WadahProgramKerjaController extends Controller
 
         // 4. Hitung Statistik Sederhana
         $statsQuery = clone $query;
-        $stats = $statsQuery->selectRaw('
+        $stats = $statsQuery->reorder()->selectRaw('
             count(*) as total_program,
             sum(target_anggaran) as total_rab,
             sum(case when status_pelaksanaan = 1 then 1 else 0 end) as total_berjalan,
             sum(case when status_pelaksanaan = 2 then 1 else 0 end) as total_selesai
         ')->first();
 
-        $programs = $query->latest()->paginate(15);
-        $jenisWadahs = JenisWadahKategorial::orderBy('nama_wadah')->get();
+        $programs = $query->latest()->paginate(15)->withQueryString();
+        $jenisWadahs = JenisWadahKategorial::orderBy('urutan')->orderBy('nama_wadah')->get();
         $years = WadahKategorialProgramKerja::select('tahun_program')->distinct()->orderBy('tahun_program', 'desc')->pluck('tahun_program');
         if($years->isEmpty()) $years = collect([date('Y')]);
 
@@ -65,41 +58,32 @@ class WadahProgramKerjaController extends Controller
 
     public function create()
     {
-        $jenisWadahs = JenisWadahKategorial::orderBy('nama_wadah')->get();
-        $klasisList = Klasis::orderBy('nama_klasis')->get();
-        $jemaatList = Jemaat::orderBy('nama_jemaat')->get();
+        $jenisWadahs = JenisWadahKategorial::orderBy('urutan')->orderBy('nama_wadah')->get();
+        $klasisList = Wilayah::daftarKlasis();
+        $jemaatList = Wilayah::daftarJemaat();
 
         return view('admin.wadah.program.create', compact('jenisWadahs', 'klasisList', 'jemaatList'));
     }
 
     public function store(Request $request)
     {
-        $request->validate([
-            'tahun_program' => 'required|integer',
-            'jenis_wadah_id' => 'required|exists:jenis_wadah_kategorial,id', 
+        $data = $request->validate([
+            'tahun_program' => 'required|integer|min:2000|max:2100',
+            'jenis_wadah_id' => 'required|exists:jenis_wadah_kategorial,id',
             'tingkat' => 'required|in:sinode,klasis,jemaat',
+            'klasis_id' => 'nullable|exists:klasis,id',
+            'jemaat_id' => 'nullable|exists:jemaat,id',
             'nama_program' => 'required|string|max:255',
             'parent_program_id' => 'nullable|exists:wadah_kategorial_program_kerja,id',
             'target_anggaran' => 'nullable|numeric|min:0',
+            'deskripsi' => 'nullable|string',
+            'tujuan' => 'nullable|string',
+            'penanggung_jawab' => 'nullable|string|max:255',
         ]);
 
-        $data = $request->all();
-
-        // Pembersihan Data Otomatis (Sanitasi Tingkat)
-        if ($data['tingkat'] == 'sinode') {
-            $data['klasis_id'] = null;
-            $data['jemaat_id'] = null;
-            $data['parent_program_id'] = null; // Sinode adalah puncak, tidak punya induk
-        } elseif ($data['tingkat'] == 'klasis') {
-            $data['jemaat_id'] = null;
-        }
-
-        // Set default status jika belum ada
-        if (!isset($data['status_pelaksanaan'])) {
-            $data['status_pelaksanaan'] = 0; // Rencana
-        }
-
-        // PENYELESAIAN ERROR: Ubah Null menjadi 0 agar MySQL menerimanya
+        $data = Wilayah::rapikanTingkat($data);
+        $data['parent_program_id'] = $this->cekInduk($data['parent_program_id'] ?? null, $data);
+        $data['status_pelaksanaan'] = 0; // Rencana
         $data['target_anggaran'] = $data['target_anggaran'] ?? 0;
 
         WadahKategorialProgramKerja::create($data);
@@ -109,7 +93,8 @@ class WadahProgramKerjaController extends Controller
 
     public function edit(WadahKategorialProgramKerja $program)
     {
-        $jenisWadahs = JenisWadahKategorial::orderBy('nama_wadah')->get();
+        Wilayah::pastikanRekaman($program);
+        $jenisWadahs = JenisWadahKategorial::orderBy('urutan')->orderBy('nama_wadah')->get();
         
         // Ambil potensi parent berdasarkan tingkat saat ini
         $potentialParents = collect();
@@ -131,10 +116,12 @@ class WadahProgramKerjaController extends Controller
 
     public function update(Request $request, WadahKategorialProgramKerja $program)
     {
+        Wilayah::pastikanRekaman($program);
+
         $request->validate([
             'nama_program' => 'required|string|max:255',
-            'tahun_program' => 'required|integer',
-            'status_pelaksanaan' => 'required|integer',
+            'tahun_program' => 'required|integer|min:2000|max:2100',
+            'status_pelaksanaan' => 'required|integer|in:0,1,2,3,4',
             'target_anggaran' => 'nullable|numeric|min:0',
             'parent_program_id' => 'nullable|exists:wadah_kategorial_program_kerja,id',
         ]);
@@ -147,10 +134,12 @@ class WadahProgramKerjaController extends Controller
         // PENYELESAIAN ERROR: Ubah Null menjadi 0 saat diperbarui
         $data['target_anggaran'] = $data['target_anggaran'] ?? 0;
 
-        // Proteksi Logika: Sinode tidak boleh dipaksa punya parent
-        if ($program->tingkat == 'sinode') {
-            $data['parent_program_id'] = null;
-        }
+        $data['parent_program_id'] = $this->cekInduk($data['parent_program_id'] ?? null, [
+            'tingkat' => $program->tingkat,
+            'klasis_id' => $program->klasis_id,
+            'jenis_wadah_id' => $program->jenis_wadah_id,
+            'tahun_program' => $data['tahun_program'],
+        ]);
 
         try {
             $program->update($data);
@@ -163,6 +152,12 @@ class WadahProgramKerjaController extends Controller
 
     public function destroy(WadahKategorialProgramKerja $program)
     {
+        Wilayah::pastikanRekaman($program);
+
+        if (WadahKategorialProgramKerja::where('parent_program_id', $program->id)->exists()) {
+            return back()->with('error', 'Program ini menjadi induk program klasis/jemaat. Lepaskan program turunannya terlebih dahulu.');
+        }
+
         try {
             $program->delete();
             return redirect()->route('admin.wadah.program.index')
@@ -196,5 +191,31 @@ class WadahProgramKerjaController extends Controller
         $programs = $query->select('id', 'nama_program', 'tingkat')->get();
 
         return response()->json($programs);
+    }
+
+    /**
+     * Induk program harus satu jenjang di atas: klasis -> program sinode,
+     * jemaat -> program klasis yang sama; wadah & tahun harus sama.
+     */
+    private function cekInduk($parentId, array $p): ?int
+    {
+        if (! $parentId || $p['tingkat'] === 'sinode') {
+            return null;
+        }
+
+        $induk = WadahKategorialProgramKerja::find($parentId);
+        $cocok = $induk
+            && (int) $induk->jenis_wadah_id === (int) $p['jenis_wadah_id']
+            && (int) $induk->tahun_program === (int) $p['tahun_program']
+            && (
+                ($p['tingkat'] === 'klasis' && $induk->tingkat === 'sinode')
+                || ($p['tingkat'] === 'jemaat' && $induk->tingkat === 'klasis' && (int) $induk->klasis_id === (int) $p['klasis_id'])
+            );
+
+        if (! $cocok) {
+            throw ValidationException::withMessages(['parent_program_id' => 'Program induk harus satu jenjang di atas, dengan wadah dan tahun yang sama.']);
+        }
+
+        return (int) $induk->id;
     }
 }

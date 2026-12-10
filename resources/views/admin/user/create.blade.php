@@ -5,11 +5,11 @@
 @section('content')
     <div class="mb-6 flex items-center justify-between">
         <div>
-            <h2 class="text-xl font-black text-gray-900 uppercase tracking-widest">Registrasi Kredensial Pengguna</h2>
-            <p class="text-xs text-gray-600 mt-1">Sistem penerbitan hak akses dan autentikasi pengguna baru.</p>
+            <h2 class="text-xl font-semibold text-slate-900">Registrasi Kredensial Pengguna</h2>
+            <p class="text-xs text-slate-600 mt-1">Sistem penerbitan hak akses dan autentikasi pengguna baru.</p>
         </div>
-        <a href="{{ route('admin.users.index') }}" class="text-gray-500 hover:text-blue-800 font-bold text-xs uppercase transition flex items-center">
-            <i class="fas fa-arrow-left mr-2"></i> Kembali ke Indeks
+        <a href="{{ route('admin.users.index') }}" class="text-slate-500 hover:text-brand-800 font-bold text-xs transition flex items-center">
+            <i data-lucide="arrow-left"></i> Kembali ke Indeks
         </a>
     </div>
 
@@ -18,64 +18,64 @@
         <div class="space-y-6">
 
             {{-- PANEL INFORMASI AKUN & PASSWORD --}}
-            <div class="bg-white border border-gray-200 p-5 rounded shadow-sm">
-                <h4 class="font-bold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-200 pb-2 mb-4"><i class="fas fa-user-shield mr-2 text-blue-800"></i> Informasi Kredensial Akun</h4>
+            <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
+                <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">Informasi Kredensial Akun</h4>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Nama Lengkap Pemegang Akun <span class="text-red-600">*</span></label>
+                        <label class="label">Nama Lengkap Pemegang Akun <span class="text-red-600">*</span></label>
                         <input type="text" name="name" value="{{ old('name') }}" required 
-                            class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-gray-50">
+                            class="input w-full bg-slate-50">
                         @error('name') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Alamat Surel (Email Login) <span class="text-red-600">*</span></label>
+                        <label class="label">Alamat Surel (Email Login) <span class="text-red-600">*</span></label>
                         <input type="email" name="email" value="{{ old('email') }}" required 
-                            class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-gray-50">
+                            class="input w-full bg-slate-50">
                         @error('email') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Kata Sandi Akses <span class="text-red-600">*</span></label>
+                        <label class="label">Kata Sandi Akses <span class="text-red-600">*</span></label>
                         <input type="password" name="password" required 
-                            class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm">
+                            class="input w-full">
                         @error('password') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-gray-700 uppercase mb-2">Konfirmasi Kata Sandi <span class="text-red-600">*</span></label>
+                        <label class="label">Konfirmasi Kata Sandi <span class="text-red-600">*</span></label>
                         <input type="password" name="password_confirmation" required 
-                            class="w-full border border-gray-300 rounded text-sm focus:ring-blue-800 focus:border-blue-800 shadow-sm">
+                            class="input w-full">
                     </div>
                 </div>
             </div>
 
             {{-- PANEL OTORISASI & ROLE --}}
-            <div class="bg-white border border-gray-200 p-5 rounded shadow-sm">
-                <h4 class="font-bold text-gray-800 text-sm uppercase tracking-wide border-b border-gray-200 pb-2 mb-4"><i class="fas fa-sitemap mr-2 text-blue-800"></i> Penetapan Otoritas (Role) & Penugasan</h4>
+            <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
+                <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">Penetapan Otoritas (Role) & Penugasan</h4>
                 
                 <div id="roles-container" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
                     @foreach($roles as $role)
-                        <label class="flex items-center p-3 border border-gray-200 rounded cursor-pointer hover:bg-blue-50 hover:border-blue-300 transition">
+                        <label class="flex items-center p-3 border border-slate-200 rounded-lg cursor-pointer hover:bg-brand-50 hover:border-brand-300 transition">
                             <input type="checkbox" name="roles[]" value="{{ $role->name }}" data-role="{{ $role->name }}"
-                                   class="role-checkbox rounded border-gray-300 text-blue-800 focus:ring-blue-800 shadow-sm mr-3 cursor-pointer"
+                                   class="role-checkbox rounded-lg border-slate-300 text-brand-800 focus:ring-brand-800 shadow-sm mr-3 cursor-pointer"
                                    {{ (is_array(old('roles')) && in_array($role->name, old('roles'))) ? 'checked' : '' }}>
-                            <span class="text-[11px] font-bold text-gray-700 uppercase">{{ $role->name }}</span>
+                            <span class="text-xs font-bold text-slate-700">{{ $role->name }}</span>
                         </label>
                     @endforeach
                     @error('roles') <p class="text-red-600 text-xs col-span-full">{{ $message }}</p> @enderror
                 </div>
 
                 {{-- Konteks Dinamis Wilayah Kerja --}}
-                <div id="context-section" class="hidden bg-gray-50 p-4 rounded border border-gray-200 space-y-4">
-                    <h4 class="text-xs font-bold text-gray-700 uppercase mb-2 border-b border-gray-200 pb-2">Detail Integrasi Wilayah & Pangkalan Data</h4>
+                <div id="context-section" class="hidden bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-4">
+                    <h4 class="text-xs font-bold text-slate-700 mb-2 border-b border-slate-200 pb-2">Detail Integrasi Wilayah & Pangkalan Data</h4>
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {{-- Pegawai --}}
                         <div id="pegawai-select-div" class="hidden">
-                            <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Tautkan ke Buku Induk Kepegawaian</label>
-                            <select name="pegawai_id" class="w-full border border-gray-300 rounded text-xs focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white">
+                            <label class="label">Tautkan ke Buku Induk Kepegawaian</label>
+                            <select name="pegawai_id" class="input w-full">
                                 <option value="">-- Tanpa Tautan Pegawai --</option>
                                 @foreach($pegawais as $pegawai)
                                     <option value="{{ $pegawai->id }}" {{ old('pegawai_id') == $pegawai->id ? 'selected' : '' }}>
@@ -87,8 +87,8 @@
 
                         {{-- Wadah --}}
                         <div id="wadah-select-div" class="hidden">
-                            <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Tautkan ke Wadah Kategorial</label>
-                            <select name="jenis_wadah_id" class="w-full border border-gray-300 rounded text-xs focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white">
+                            <label class="label">Tautkan ke Wadah Kategorial</label>
+                            <select name="jenis_wadah_id" class="input w-full">
                                 <option value="">-- Tanpa Tautan Wadah --</option>
                                 @foreach($jenisWadahs as $wadah)
                                     <option value="{{ $wadah->id }}" {{ old('jenis_wadah_id') == $wadah->id ? 'selected' : '' }}>
@@ -100,8 +100,8 @@
 
                         {{-- Klasis --}}
                         <div id="klasis-select-div" class="hidden">
-                            <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Otoritas Wilayah Klasis</label>
-                            <select id="klasis_id" name="klasis_id" class="w-full border border-gray-300 rounded text-xs focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white">
+                            <label class="label">Otoritas Wilayah Klasis</label>
+                            <select id="klasis_id" name="klasis_id" class="input w-full">
                                 <option value="">-- Seluruh Wilayah Sinode --</option>
                                 @foreach($klasisList as $klasis)
                                     <option value="{{ $klasis->id }}" {{ old('klasis_id') == $klasis->id ? 'selected' : '' }}>
@@ -113,8 +113,8 @@
 
                         {{-- Jemaat --}}
                         <div id="jemaat-select-div" class="hidden">
-                            <label class="block text-[10px] font-bold text-gray-600 uppercase mb-1">Otoritas Wilayah Jemaat</label>
-                            <select id="jemaat_id" name="jemaat_id" class="w-full border border-gray-300 rounded text-xs focus:ring-blue-800 focus:border-blue-800 shadow-sm bg-white">
+                            <label class="label">Otoritas Wilayah Jemaat</label>
+                            <select id="jemaat_id" name="jemaat_id" class="input w-full">
                                 <option value="">-- Pilihan Jemaat Berdasarkan Klasis --</option>
                                 @foreach($jemaatList as $jemaat)
                                     <option value="{{ $jemaat->id }}" {{ old('jemaat_id') == $jemaat->id ? 'selected' : '' }}>
@@ -128,8 +128,8 @@
             </div>
 
             <div class="flex justify-end pt-2">
-                <button type="submit" class="bg-gray-800 hover:bg-gray-900 text-white px-8 py-3 rounded text-xs font-bold uppercase tracking-widest shadow-sm transition flex items-center">
-                    <i class="fas fa-save mr-2"></i> Daftarkan Pengguna
+                <button type="submit" class="bg-brand-800 hover:bg-brand-900 text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition flex items-center">
+                    <i data-lucide="save"></i> Daftarkan Pengguna
                 </button>
             </div>
         </div>

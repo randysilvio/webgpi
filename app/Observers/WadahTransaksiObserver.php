@@ -16,8 +16,7 @@ class WadahTransaksiObserver
         $anggaran = $transaksi->anggaran;
         
         if ($anggaran) {
-            $anggaran->jumlah_realisasi += $transaksi->jumlah;
-            $anggaran->save();
+            $anggaran->increment('jumlah_realisasi', $transaksi->jumlah);
         }
     }
 
@@ -27,31 +26,20 @@ class WadahTransaksiObserver
      */
     public function updated(WadahKategorialTransaksi $transaksi): void
     {
-        // Cek apakah nominal berubah
-        if ($transaksi->isDirty('jumlah')) {
-            $anggaran = $transaksi->anggaran;
-            
-            if ($anggaran) {
-                $selisih = $transaksi->jumlah - $transaksi->getOriginal('jumlah');
-                $anggaran->jumlah_realisasi += $selisih;
-                $anggaran->save();
-            }
-        }
-        
-        // Jika anggaran_id berubah (transaksi dipindah pos), kurangi dari pos lama, tambah ke pos baru
+        // Pos dipindah: keluarkan nilai lama dari pos lama, masukkan nilai baru ke pos baru.
         if ($transaksi->isDirty('anggaran_id')) {
-            $oldAnggaran = WadahKategorialAnggaran::find($transaksi->getOriginal('anggaran_id'));
-            $newAnggaran = WadahKategorialAnggaran::find($transaksi->anggaran_id);
-
-            if ($oldAnggaran) {
-                $oldAnggaran->jumlah_realisasi -= $transaksi->getOriginal('jumlah');
-                $oldAnggaran->save();
+            if ($lama = WadahKategorialAnggaran::find($transaksi->getOriginal('anggaran_id'))) {
+                $lama->decrement('jumlah_realisasi', $transaksi->getOriginal('jumlah'));
+            }
+            if ($baru = WadahKategorialAnggaran::find($transaksi->anggaran_id)) {
+                $baru->increment('jumlah_realisasi', $transaksi->jumlah);
             }
 
-            if ($newAnggaran) {
-                $newAnggaran->jumlah_realisasi += $transaksi->jumlah;
-                $newAnggaran->save();
-            }
+            return;
+        }
+
+        if ($transaksi->isDirty('jumlah') && ($anggaran = $transaksi->anggaran)) {
+            $anggaran->increment('jumlah_realisasi', $transaksi->jumlah - $transaksi->getOriginal('jumlah'));
         }
     }
 
@@ -64,8 +52,7 @@ class WadahTransaksiObserver
         $anggaran = $transaksi->anggaran;
         
         if ($anggaran) {
-            $anggaran->jumlah_realisasi -= $transaksi->jumlah;
-            $anggaran->save();
+            $anggaran->decrement('jumlah_realisasi', $transaksi->jumlah);
         }
     }
 }
