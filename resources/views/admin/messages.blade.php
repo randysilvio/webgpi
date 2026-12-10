@@ -21,12 +21,6 @@
         </div>
     </div>
 
-    {{-- Flash Message --}}
-    @if (session('success'))
-        <div class="bg-green-50 text-green-700 px-4 py-3 rounded-lg border border-green-200 flex items-center text-sm shadow-sm">
-            <i data-lucide="circle-check"></i> {{ session('success') }}
-        </div>
-    @endif
 
     {{-- Tabel Pesan --}}
     <div class="bg-white rounded-2xl shadow-halus border border-slate-200/80 overflow-hidden">
