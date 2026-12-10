@@ -98,6 +98,10 @@ class SakramenBaptisController extends Controller
         if ($anggota && $anggota->tanggal_lahir && Carbon::parse($anggota->tanggal_lahir)->gt($data['tanggal_baptis'])) {
             return back()->withInput()->withErrors(['tanggal_baptis' => 'Tanggal baptis tidak boleh sebelum tanggal lahir.']);
         }
+        // Sidi adalah peneguhan baptisan: baptis tidak boleh digeser melewati tanggal sidi.
+        if ($anggota && $anggota->tanggal_sidi && Carbon::parse($data['tanggal_baptis'])->gt(Carbon::parse($anggota->tanggal_sidi))) {
+            return back()->withInput()->withErrors(['tanggal_baptis' => 'Tanggal baptis tidak boleh setelah tanggal sidi ('.Carbon::parse($anggota->tanggal_sidi)->format('d/m/Y').').']);
+        }
 
         DB::transaction(function () use ($baptis, $data, $anggota) {
             $baptis->update($data);

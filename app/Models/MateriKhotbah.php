@@ -20,6 +20,17 @@ class MateriKhotbah extends Model
         'author_id'
     ];
 
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
+    public const KATEGORI = [
+        'Materi Khotbah'        => 'Materi Khotbah Mingguan',
+        'Tata Ibadah & Liturgi' => 'Tata Ibadah & Liturgi',
+        'Surat Gembala'         => 'Surat Gembala',
+        'Materi Katekisasi'     => 'Materi Katekisasi / Bina',
+    ];
+
     public function author()
     {
         return $this->belongsTo(User::class, 'author_id');

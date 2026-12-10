@@ -66,6 +66,84 @@ class Pegawai extends Model
         'tanggal_tahbisan' => 'date',
     ];
 
+    /** Semua status aktif yang sah => label tampilan. Satu sumber untuk form, validasi, dan mutasi. */
+    public const STATUS_AKTIF = [
+        'Aktif'         => 'Aktif',
+        'Tugas Belajar' => 'Tugas Belajar',
+        'Cuti'          => 'Cuti di Luar Tanggungan',
+        'Emeritus'      => 'Emeritus (Pendeta purnabakti)',
+        'Pensiun'       => 'Pensiun (Pegawai non-pendeta)',
+        'Diberhentikan' => 'Diberhentikan',
+        'Keluar'        => 'Mengundurkan Diri / Keluar',
+        'Meninggal'     => 'Meninggal Dunia',
+    ];
+
+    /** Status yang berarti sudah tidak bertugas: akses login dicabut. */
+    public const STATUS_NONAKTIF = ['Emeritus', 'Pensiun', 'Diberhentikan', 'Keluar', 'Meninggal'];
+
+    public const JENIS_PEGAWAI = [
+        'Pendeta'        => 'Pelayan Firman (Pendeta)',
+        'Pengajar'       => 'Guru Agama / Pengajar',
+        'Pegawai Kantor' => 'Pegawai Kantor Sinode',
+        'Staff Khusus'   => 'Staff Khusus / Honorer',
+    ];
+
+    public const STATUS_KEPEGAWAIAN = [
+        'Organik' => 'Organik / Tetap',
+        'Kontrak' => 'Kontrak / Honorer',
+        'Titipan' => 'Titipan (Instansi Lain)',
+    ];
+
+    /** Usia pensiun menurut jenis pegawai (diatur di config/kepegawaian.php). */
+    public static function usiaPensiun(string $jenis): int
+    {
+        $aturan = config('kepegawaian.usia_pensiun', []);
+        return (int) ($aturan[$jenis] ?? $aturan['default'] ?? 60);
+    }
+
+    public static function hitungTanggalPensiun($tanggalLahir, string $jenis): \Carbon\Carbon
+    {
+        return \Carbon\Carbon::parse($tanggalLahir)->addYears(self::usiaPensiun($jenis));
+    }
+
+    /** Status purnabakti yang tepat: Emeritus untuk pendeta, Pensiun untuk lainnya. */
+    public function statusPurnabakti(): string
+    {
+        return $this->jenis_pegawai === 'Pendeta' ? 'Emeritus' : 'Pensiun';
+    }
+
+    public function sudahNonaktif(): bool
+    {
+        return in_array($this->status_aktif, self::STATUS_NONAKTIF, true);
+    }
+
+    /**
+     * Selaraskan peran dasar akun login dengan status & jenis pegawai.
+     * Nonaktif: semua peran dicabut. Aktif kembali: peran dasar (Pendeta/Pegawai) dipulihkan.
+     * Peran admin lain tidak disentuh selama pegawai masih aktif.
+     */
+    public function sinkronAksesLogin(?string $jenisLama = null): void
+    {
+        $user = $this->user;
+        if (! $user) {
+            return;
+        }
+
+        if ($this->sudahNonaktif()) {
+            $user->syncRoles([]);
+            return;
+        }
+
+        $peranDasar = $this->jenis_pegawai === 'Pendeta' ? 'Pendeta' : 'Pegawai';
+        $peranLain = $peranDasar === 'Pendeta' ? 'Pegawai' : 'Pendeta';
+        if ($jenisLama !== null && $jenisLama !== $this->jenis_pegawai) {
+            $user->removeRole($peranLain);
+        }
+        if (! $user->hasRole($peranDasar)) {
+            $user->assignRole($peranDasar);
+        }
+    }
+
     // --- SCOPES (Filter Cepat) ---
     
     public function scopePendeta($query) {

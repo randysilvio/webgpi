@@ -90,6 +90,13 @@
                     <span class="{{ $statusColor }} px-2 py-1 rounded-full text-xs font-semibold">
                         {{ $p->status_aktif }}
                     </span>
+                    @if($p->status_aktif === 'Aktif')
+                        @if($p->anggotaJemaat && $p->anggotaJemaat->status_keanggotaan !== 'Aktif')
+                            <span class="block text-xs text-red-700 font-semibold mt-1" title="Perbarui status jabatan">Anggota {{ strtolower($p->anggotaJemaat->status_keanggotaan) }}</span>
+                        @elseif((int) $p->periode_selesai < now()->year)
+                            <span class="block text-xs text-amber-700 font-semibold mt-1" title="Perbarui status menjadi Demisioner">Periode berakhir</span>
+                        @endif
+                    @endif
                 </x-td>
                 <x-td class="text-center">
                     <div class="flex justify-center gap-2">

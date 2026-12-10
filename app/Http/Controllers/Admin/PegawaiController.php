@@ -23,9 +23,6 @@ use Illuminate\Validation\ValidationException;
 
 class PegawaiController extends Controller
 {
-    /** Usia pensiun (dipakai untuk estimasi tanggal pensiun). */
-    private const USIA_PENSIUN = 60;
-
     public function index(Request $request)
     {
         $user = Auth::user();
@@ -73,8 +70,6 @@ class PegawaiController extends Controller
                     'klasis_id' => $data['klasis_id'] ?? null,
                     'jemaat_id' => $data['jemaat_id'] ?? null,
                 ]);
-                $user->assignRole($data['jenis_pegawai'] === 'Pendeta' ? 'Pendeta' : 'Pegawai');
-
                 if ($request->hasFile('foto_diri')) {
                     $data['foto_diri'] = $request->file('foto_diri')->store('foto_pegawai', 'public');
                 }
@@ -83,10 +78,12 @@ class PegawaiController extends Controller
                     'user_id' => $user->id,
                     'email' => $email,
                     'status_aktif' => $data['status_aktif'] ?? 'Aktif',
-                    'tanggal_pensiun' => \Carbon\Carbon::parse($data['tanggal_lahir'])->addYears(self::USIA_PENSIUN),
+                    'tanggal_pensiun' => Pegawai::hitungTanggalPensiun($data['tanggal_lahir'], $data['jenis_pegawai']),
                 ]));
 
                 $user->update(['pegawai_id' => $pegawai->id]);
+                $pegawai->setRelation('user', $user);
+                $pegawai->sinkronAksesLogin();
 
                 return $pegawai;
             });
@@ -104,10 +101,17 @@ class PegawaiController extends Controller
     public function show(Pegawai $pegawai)
     {
         Wilayah::pastikanRekaman($pegawai);
-        $pegawai->load(['keluarga', 'pendidikan', 'riwayatSk', 'mutasiHistory', 'klasis', 'jemaat']);
+        $pegawai->load([
+            'keluarga', 'pendidikan', 'riwayatSk', 'klasis', 'jemaat',
+            'mutasiHistory.asalKlasis', 'mutasiHistory.asalJemaat', 'mutasiHistory.tujuanKlasis', 'mutasiHistory.tujuanJemaat',
+        ]);
         $bisaKelola = Akses::boleh('pegawai_kelola');
+        $keluargaJemaat = \App\Models\AnggotaJemaat::with('jemaat')
+            ->where('pegawai_id', $pegawai->id)
+            ->where('kategori_keanggotaan', 'Keluarga Pendeta')
+            ->orderBy('nama_lengkap')->get();
 
-        return view('admin.pegawai.show', compact('pegawai', 'bisaKelola'));
+        return view('admin.pegawai.show', compact('pegawai', 'bisaKelola', 'keluargaJemaat'));
     }
 
     public function edit(Pegawai $pegawai)
@@ -134,7 +138,12 @@ class PegawaiController extends Controller
             $data['tempat_tahbisan'] = null;
         }
 
-        $data['tanggal_pensiun'] = \Carbon\Carbon::parse($data['tanggal_lahir'])->addYears(self::USIA_PENSIUN);
+        $data['tanggal_pensiun'] = Pegawai::hitungTanggalPensiun($data['tanggal_lahir'], $data['jenis_pegawai']);
+
+        // Email dikosongkan di form = pertahankan email lama (akun login tetap memakainya).
+        if (empty($data['email'])) {
+            unset($data['email']);
+        }
         $jenisLama = $pegawai->jenis_pegawai;
 
         DB::transaction(function () use ($pegawai, $data, $jenisLama) {
@@ -147,23 +156,10 @@ class PegawaiController extends Controller
                     'jemaat_id' => $data['jemaat_id'] ?? null,
                     'email' => $data['email'] ?? null,
                 ], fn ($v, $k) => $k !== 'email' || $v, ARRAY_FILTER_USE_BOTH));
-
-                // Sesuaikan peran dasar bila jenis pegawai berubah (peran admin lain tidak disentuh).
-                if ($jenisLama !== $data['jenis_pegawai']) {
-                    if ($data['jenis_pegawai'] === 'Pendeta') {
-                        $user->removeRole('Pegawai');
-                        $user->assignRole('Pendeta');
-                    } elseif ($jenisLama === 'Pendeta') {
-                        $user->removeRole('Pendeta');
-                        $user->assignRole('Pegawai');
-                    }
-                }
-
-                // Pegawai yang tidak aktif lagi tidak boleh masuk sistem.
-                if (in_array($data['status_aktif'] ?? 'Aktif', ['Pensiun', 'Diberhentikan', 'Meninggal', 'Keluar'], true)) {
-                    $user->syncRoles([]);
-                }
             }
+
+            // Peran dasar mengikuti jenis pegawai; status nonaktif mencabut akses, aktif kembali memulihkannya.
+            $pegawai->sinkronAksesLogin($jenisLama);
         });
 
         return redirect()->route('admin.kepegawaian.pegawai.show', $pegawai->id)->with('success', 'Data diperbarui dengan sukses.');
@@ -180,7 +176,7 @@ class PegawaiController extends Controller
 
         if ($pegawai->user) $pegawai->user->delete();
         $pegawai->delete();
-        return redirect()->route('admin.kepegawaian.pegawai.index')->with('success', 'Data dihapus.');
+        return redirect()->route('admin.kepegawaian.pegawai.index')->with('success', 'Data pegawai diarsipkan dan akun login-nya dihapus.');
     }
 
     public function print($id)
@@ -250,13 +246,24 @@ class PegawaiController extends Controller
             'nama_lengkap' => 'required|string|max:255',
             'gelar_depan' => 'nullable|string|max:50',
             'gelar_belakang' => 'nullable|string|max:100',
-            'nipg' => ['required', 'string', 'max:30', Rule::unique('pegawai', 'nipg')->ignore($pegawai?->id)],
-            'jenis_pegawai' => 'required|string|max:50',
-            'status_kepegawaian' => 'required|string|max:50',
-            'status_aktif' => 'nullable|in:Aktif,Tugas Belajar,Cuti,Emeritus,Pensiun,Diberhentikan,Meninggal,Keluar',
+            'nipg' => ['required', 'string', 'max:20', Rule::unique('pegawai', 'nipg')->ignore($pegawai?->id)],
+            // Nilai lama di luar daftar (data hasil migrasi) tetap diterima agar rekaman bisa disunting.
+            'jenis_pegawai' => ['required', Rule::in(array_filter([...array_keys(Pegawai::JENIS_PEGAWAI), $pegawai?->jenis_pegawai]))],
+            'status_kepegawaian' => ['required', Rule::in(array_filter([...array_keys(Pegawai::STATUS_KEPEGAWAIAN), $pegawai?->status_kepegawaian]))],
+            'status_aktif' => ['nullable', Rule::in(array_keys(Pegawai::STATUS_AKTIF))],
             'tempat_lahir' => 'nullable|string|max:100',
             'tanggal_lahir' => 'required|date|before:today',
-            'jenis_kelamin' => 'nullable|in:L,P',
+            'jenis_kelamin' => 'required|in:L,P',
+            'golongan_terakhir' => 'nullable|string|max:50',
+            'jabatan_terakhir' => 'nullable|string|max:255',
+            'tmt_pegawai' => 'nullable|date|after:tanggal_lahir',
+            'npwp' => 'nullable|string|max:30',
+            'no_bpjs_kesehatan' => 'nullable|string|max:30',
+            'no_bpjs_ketenagakerjaan' => 'nullable|string|max:30',
+            'nomor_sk_kependetaan' => 'nullable|string|max:255',
+            'pendidikan_teologi_terakhir' => 'nullable|string|max:255',
+            'institusi_pendidikan_teologi' => 'nullable|string|max:255',
+            'catatan_khusus' => 'nullable|string|max:2000',
             'status_pernikahan' => 'nullable|string|max:50',
             'golongan_darah' => 'nullable|string|max:5',
             'nik_ktp' => 'nullable|digits:16',
@@ -277,6 +284,8 @@ class PegawaiController extends Controller
 
         $data = $request->validate($rules, [
             'nik_ktp.digits' => 'NIK KTP harus 16 digit angka.',
+            'nipg.unique' => 'NIPG sudah terdaftar, termasuk pada arsip pegawai yang pernah dihapus.',
+            'nipg.max' => 'NIPG maksimal 20 karakter.',
         ]);
         unset($data['foto_diri']);
 

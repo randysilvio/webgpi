@@ -25,12 +25,42 @@ class MutasiPendeta extends Model
         
         'tanggal_efektif',
         'keterangan',
+        'status_aktif_sebelum', // untuk memulihkan status bila mutasi dibatalkan
     ];
 
     protected $casts = [
         'tanggal_sk' => 'date',
         'tanggal_efektif' => 'date',
     ];
+
+    /** Jenis mutasi yang mengakhiri masa tugas (tanpa tujuan penempatan). */
+    public const JENIS_KELUAR_LAYANAN = ['Emeritus', 'Pensiun', 'Keluar', 'Meninggal'];
+
+    public function keluarLayanan(): bool
+    {
+        return in_array(ucfirst(strtolower((string) $this->jenis_mutasi)), self::JENIS_KELUAR_LAYANAN, true);
+    }
+
+    public function penempatanAsal(): string
+    {
+        return self::teksPenempatan($this->asalJemaat?->nama_jemaat, $this->asalKlasis?->nama_klasis);
+    }
+
+    public function penempatanTujuan(): string
+    {
+        if ($this->keluarLayanan()) {
+            return 'Selesai bertugas ('.$this->jenis_mutasi.')';
+        }
+        return self::teksPenempatan($this->tujuanJemaat?->nama_jemaat, $this->tujuanKlasis?->nama_klasis);
+    }
+
+    private static function teksPenempatan(?string $jemaat, ?string $klasis): string
+    {
+        if ($jemaat) {
+            return $jemaat.($klasis ? ' (Klasis '.$klasis.')' : '');
+        }
+        return $klasis ? 'Klasis '.$klasis : 'Kantor Sinode (Pusat)';
+    }
 
     /**
      * Relasi ke Pegawai (Pendeta) yang dimutasi.

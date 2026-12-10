@@ -34,11 +34,19 @@
                             {{ $materi->harga_dokumen == 0 ? 'DOKUMEN BEBAS BIAYA (GRATIS)' : 'BIAYA: Rp ' . number_format($materi->harga_dokumen, 0, ',', '.') }}
                         </p>
 
-                        @if($materi->harga_dokumen == 0)
+                        @php $status = $statusPengajuan[$materi->id] ?? null; @endphp
+                        @if($materi->harga_dokumen == 0 || $status === 'Lunas')
                             <a href="{{ route('admin.bursa.download', $materi) }}" class="block w-full text-center bg-brand-800 hover:bg-brand-900 text-white py-2 rounded-lg text-xs font-bold tracking-wide transition">
                                 <i data-lucide="download"></i> Unduh Dokumen
                             </a>
+                        @elseif($status === 'Menunggu Verifikasi')
+                            <p class="w-full text-center bg-yellow-50 border border-yellow-200 text-yellow-800 py-2 rounded-lg text-xs font-bold">
+                                <i data-lucide="hourglass"></i> Menunggu verifikasi Bidang 1
+                            </p>
                         @else
+                            @if($status === 'Ditolak')
+                                <p class="text-xs text-red-700 font-bold mb-2 text-center">Pengajuan sebelumnya ditolak. Lihat catatan di Permohonan Unduhan, lalu ajukan ulang.</p>
+                            @endif
                             <form action="{{ route('admin.bursa.transaksi.store') }}" method="POST" enctype="multipart/form-data" class="space-y-2">
                                 @csrf
                                 <input type="hidden" name="materi_khotbah_id" value="{{ $materi->id }}">

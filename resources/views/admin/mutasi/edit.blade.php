@@ -34,30 +34,31 @@
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
                     <div>
                         <label class="label">Nomor SK</label>
-                        <input type="text" name="nomor_sk" value="{{ old('nomor_sk', $mutasi->nomor_sk) }}" class="input w-full font-medium">
+                        <input type="text" name="nomor_sk" value="{{ old('nomor_sk', $mutasi->nomor_sk) }}" required class="input w-full font-medium">
                     </div>
                     <div>
                         <label class="label">Tanggal SK</label>
-                        <input type="date" name="tanggal_sk" value="{{ old('tanggal_sk', $mutasi->tanggal_sk) }}" class="input w-full">
+                        <input type="date" name="tanggal_sk" value="{{ old('tanggal_sk', $mutasi->tanggal_sk?->format('Y-m-d')) }}" required class="input w-full">
                     </div>
                     <div>
                         <label class="label">Tanggal Efektif</label>
-                        <input type="date" name="tanggal_efektif" value="{{ old('tanggal_efektif', $mutasi->tanggal_efektif) }}" class="input w-full">
+                        <input type="date" name="tanggal_efektif" value="{{ old('tanggal_efektif', $mutasi->tanggal_efektif?->format('Y-m-d')) }}" class="input w-full">
                     </div>
                 </div>
 
                 <hr class="border-slate-100">
 
-                {{-- Data Tujuan (Hanya Teks untuk keamanan, jika ingin pindah lokasi buat mutasi baru) --}}
+                {{-- Penempatan tidak dapat diubah di sini: batalkan mutasi terakhir lalu catat ulang bila keliru. --}}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div>
-                        <label class="label">Nama Instansi Asal</label>
-                        <input type="text" name="asal_instansi" value="{{ old('asal_instansi', $mutasi->asal_instansi) }}" class="input w-full bg-slate-50">
+                        <label class="label">Penempatan Asal</label>
+                        <p class="input w-full bg-slate-50">{{ $mutasi->penempatanAsal() }}</p>
                     </div>
                     <div>
-                        <label class="label">Nama Instansi Tujuan</label>
-                        <input type="text" name="tujuan_instansi" value="{{ old('tujuan_instansi', $mutasi->tujuan_instansi) }}" class="input w-full bg-slate-50">
+                        <label class="label">Penempatan Tujuan</label>
+                        <p class="input w-full bg-slate-50">{{ $mutasi->penempatanTujuan() }}</p>
                     </div>
+                    <p class="md:col-span-2 text-xs text-slate-500">Penempatan tidak dapat diubah di sini. Bila keliru, batalkan mutasi terakhir lalu catat ulang.</p>
                     <div class="md:col-span-2">
                         <label class="label">Keterangan</label>
                         <textarea name="keterangan" rows="3" class="input w-full">{{ old('keterangan', $mutasi->keterangan) }}</textarea>

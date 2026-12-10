@@ -90,7 +90,7 @@
                                     </span>
                                     <span class="text-slate-900 font-bold text-xs flex items-center">
                                         <i data-lucide="arrow-right" class="text-brand-800"></i> 
-                                        Tujuan: {{ $mutasi->tujuanJemaat->nama_jemaat ?? $mutasi->tujuanKlasis->nama_klasis ?? 'Pusat Sinode / Dinonaktifkan' }}
+                                        Tujuan: {{ $mutasi->keluarLayanan() ? $mutasi->penempatanTujuan() : ($mutasi->tujuanJemaat->nama_jemaat ?? $mutasi->tujuanKlasis->nama_klasis ?? 'Pusat Sinode') }}
                                     </span>
                                 </div>
                             </td>

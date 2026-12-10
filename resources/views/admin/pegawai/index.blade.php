@@ -140,7 +140,8 @@
                                 @php
                                     $statusConfig = match($p->status_aktif) {
                                         'Aktif' => 'bg-green-100 text-green-800 border-green-300',
-                                        'Pensiun' => 'bg-yellow-100 text-yellow-800 border-yellow-300',
+                                        'Pensiun', 'Emeritus' => 'bg-yellow-100 text-yellow-800 border-yellow-300',
+                                        'Tugas Belajar', 'Cuti' => 'bg-sky-100 text-sky-800 border-sky-300',
                                         'Meninggal' => 'bg-gray-200 text-gray-600 border-gray-400',
                                         default => 'bg-red-100 text-red-800 border-red-300',
                                     };
@@ -157,7 +158,7 @@
                                     <a href="{{ route('admin.kepegawaian.pegawai.edit', $p->id) }}" class="text-slate-400 hover:text-yellow-600 transition" title="Modifikasi"><i data-lucide="pencil" class="text-sm"></i></a>
                                     
                                     {{-- TOMBOL HAPUS DITAMBAHKAN DI SINI --}}
-                                    <form action="{{ route('admin.kepegawaian.pegawai.destroy', $p->id) }}" method="POST" class="inline" onsubmit="return confirm('Peringatan: Pemusnahan data ini akan menghapus permanen arsip personel beserta akun loginnya (jika ada). Lanjutkan?');">
+                                    <form action="{{ route('admin.kepegawaian.pegawai.destroy', $p->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus pegawai ini? Data personel dipindahkan ke arsip (riwayat SK, pendidikan, dan mutasi tetap tersimpan), akun login-nya dihapus permanen, dan NIPG-nya tidak dapat dipakai untuk pegawai baru. Lanjutkan?');">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="text-slate-400 hover:text-red-700 transition" title="Hapus Arsip Personel">

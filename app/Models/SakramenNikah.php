@@ -13,6 +13,7 @@ class SakramenNikah extends Model
 
     protected $casts = [
         'tanggal_nikah' => 'date',
+        'keadaan_sebelum' => 'array',
     ];
 
     /** Data lama hasil pendataan awal (bukan dilayani lewat sistem). */
@@ -35,6 +36,7 @@ class SakramenNikah extends Model
         'tempat_nikah',
         'pendeta_pelayan',
         'sumber',
+        'keadaan_sebelum', // status & susunan keluarga mempelai sebelum pemberkatan (untuk pembatalan)
     ];
 
     public function suami()
