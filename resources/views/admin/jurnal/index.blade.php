@@ -29,10 +29,10 @@
             <form method="GET" action="{{ route('admin.jurnal.index') }}" class="flex gap-2">
                 <select name="kategori" class="input" onchange="this.form.submit()">
                     <option value="">-- Semua Kategori Pelayanan --</option>
-                    <option value="Diakonia & Sosial" {{ request('kategori') == 'Diakonia & Sosial' ? 'selected' : '' }}>Diakonia & Sosial</option>
-                    <option value="Resolusi Konflik" {{ request('kategori') == 'Resolusi Konflik' ? 'selected' : '' }}>Resolusi Konflik</option>
-                    <option value="Pembangunan Fisik" {{ request('kategori') == 'Pembangunan Fisik' ? 'selected' : '' }}>Pembangunan Fisik</option>
-                    <option value="Pembinaan Teologi" {{ request('kategori') == 'Pembinaan Teologi' ? 'selected' : '' }}>Pembinaan Teologi</option>
+                    @foreach(\App\Models\JurnalPelayanan::KATEGORI as $nilai => $teks)
+                        <option value="{{ $nilai }}" @selected(request('kategori') === $nilai)>{{ $teks }}</option>
+                    @endforeach
+                    <option value="penggembalaan" @selected(request('kategori') === 'penggembalaan')>Penggembalaan (semua)</option>
                 </select>
             </form>
         </div>
@@ -60,14 +60,24 @@
                             </td>
                             <td class="px-6 py-4">
                                 <span class="inline-block px-3 py-1 text-xs font-bold bg-slate-200 text-slate-700 border border-slate-300">{{ $jurnal->kategori }}</span>
+                                @if($jurnal->rahasia)<span class="badge-bahaya ml-1">Rahasia</span>@endif
                             </td>
-                            <td class="px-6 py-4 text-xs text-slate-600 leading-relaxed line-clamp-2">
-                                {{ Str::limit($jurnal->konteks_situasi, 80) }}
+                            <td class="px-6 py-4 text-xs text-slate-600 leading-relaxed">
+                                @if($jurnal->bolehDibaca())
+                                    @if($jurnal->anggota)<div class="font-semibold text-slate-800 mb-0.5">{{ $jurnal->anggota->nama_lengkap }}</div>@endif
+                                    {{ Str::limit($jurnal->konteks_situasi, 80) }}
+                                @else
+                                    <span class="italic text-slate-400">Isi catatan rahasia hanya untuk pendeta jemaat ini.</span>
+                                @endif
                             </td>
                             <td class="px-6 py-4 text-center">
+                                @if($jurnal->bolehDibaca())
                                 <a href="{{ route('admin.jurnal.show', $jurnal->id) }}" class="inline-block bg-white border border-slate-200/80 text-slate-600 hover:text-brand-800 hover:bg-slate-100 px-3 py-1.5 rounded-2xl text-xs font-bold transition shadow-halus">
                                     Buka Berkas
                                 </a>
+                                @else
+                                    <span class="text-xs text-slate-400">–</span>
+                                @endif
                             </td>
                         </tr>
                     @empty

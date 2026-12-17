@@ -22,7 +22,7 @@
             <div class="border-b border-slate-200 pb-6 mb-6 text-center">
                 <h1 class="text-xl font-semibold text-slate-900">Jurnal Pelayanan Pastoral</h1>
                 <h2 class="text-sm font-bold text-slate-700 mt-1">Gereja Protestan Indonesia di Papua (GPI Papua)</h2>
-                <p class="text-xs text-slate-500 mt-2 font-mono">ID Register: JRNL-{{ str_pad($jurnal->id, 5, '0', STR_PAD_LEFT) }} | Klasifikasi: Terbatas</p>
+                <p class="text-xs text-slate-500 mt-2 font-mono">ID Register: JRNL-{{ str_pad($jurnal->id, 5, '0', STR_PAD_LEFT) }} | Klasifikasi: {{ $jurnal->rahasia ? 'RAHASIA (PK 1 Pasal 3 ayat 3b)' : 'Terbatas' }}</p>
             </div>
 
             {{-- Metadata --}}
@@ -43,6 +43,12 @@
                     <span class="block text-xs font-bold text-slate-500 mb-1">Penulis (Author)</span>
                     <span class="text-sm font-bold text-slate-900">{{ $jurnal->pendeta->nama_lengkap ?? '-' }}</span>
                 </div>
+                @if($jurnal->anggota)
+                    <div class="col-span-2">
+                        <span class="block text-xs font-bold text-slate-500 mb-1">Anggota yang digembalakan</span>
+                        <span class="text-sm font-bold text-slate-900">{{ $jurnal->anggota->nama_lengkap }}</span>
+                    </div>
+                @endif
             </div>
 
             {{-- Isi Jurnal --}}

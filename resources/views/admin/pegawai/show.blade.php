@@ -27,6 +27,9 @@
                 @else
                     <span class="px-3 py-1 bg-red-100 border border-red-300 text-red-800 rounded-lg text-xs font-bold">{{ $pegawai->status_aktif }}</span>
                 @endif
+                @if(\App\Support\Akses::boleh('disiplin') && \App\Support\Wilayah::level() !== 'jemaat' && ($disiplinAktif = \App\Models\DisiplinGereja::untukPegawai($pegawai->id)))
+                    <a href="{{ route('admin.disiplin.show', $disiplinAktif) }}" class="badge-bahaya" title="PK 1 Pasal 6 ayat 2d">Disiplin: {{ $disiplinAktif->label }} s.d. {{ $disiplinAktif->selesai->translatedFormat('d M Y') }}</a>
+                @endif
             </div>
 
             <div class="mt-4 flex flex-wrap justify-center md:justify-start gap-4 text-xs font-bold text-slate-600">
@@ -48,6 +51,21 @@
             </a>
         </div>
     </div>
+
+    {{-- SIRKULASI (Peraturan Pokok No. 4 Pasal 7, 10, 11) --}}
+    @php $sirk = \App\Support\Sirkulasi::analisa($pegawai); $usulanTerbuka = \App\Support\Sirkulasi::siap() ? $pegawai->usulanMutasi()->terbuka()->first() : null; @endphp
+    @if(! $pegawai->sudahNonaktif())
+        <div class="card card-body mb-6 flex flex-wrap items-center gap-x-8 gap-y-3 text-sm">
+            <div><div class="text-xs text-slate-500">Di penempatan sekarang sejak</div><div class="font-semibold">{{ $sirk->sejak?->format('d/m/Y') ?? '-' }} · {{ \App\Support\Sirkulasi::masa($sirk->bulan) }}</div></div>
+            <div><div class="text-xs text-slate-500">Usia · batas pensiun</div><div class="font-semibold">{{ $sirk->usia ?? '-' }} th · {{ $sirk->tanggal_pensiun?->format('d/m/Y') ?? '-' }}</div></div>
+            <div class="flex-1 min-w-[14rem]"><span class="badge {{ \App\Support\Sirkulasi::badge($sirk->warna) }}">{{ $sirk->label }}</span> <span class="text-xs text-slate-500">{{ $sirk->saran }}</span></div>
+            @if($usulanTerbuka)
+                <span class="text-xs text-amber-700">Usulan mutasi ke {{ $usulanTerbuka->tujuanTeks() }} menunggu keputusan MPS.</span>
+            @elseif($sirk->boleh_mutasi && \App\Support\Sirkulasi::siap() && \App\Support\Akses::boleh('mutasi_usul') && $sirk->kode !== 'non_organik')
+                <a href="{{ route('admin.kepegawaian.usulan.create', $pegawai->id) }}" class="btn-sm {{ $sirk->reguler ? 'btn-primary' : 'btn-light' }}"><i data-lucide="send"></i> Usulkan mutasi</a>
+            @endif
+        </div>
+    @endif
 
     {{-- MENU TAB FORMAL --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-halus overflow-hidden mb-10">
@@ -264,7 +282,8 @@
                     <div class="relative group">
                         <div class="absolute -left-[33px] top-1 h-4 w-4 rounded-full bg-yellow-600 border-4 border-white"></div>
                         <div class="mb-1 text-xs font-bold text-slate-400">TMT: {{ ($mutasi->tanggal_efektif ?? $mutasi->tanggal_sk)?->format('d M Y') ?? '-' }}</div>
-                        <h3 class="text-sm font-semibold text-slate-800">{{ $mutasi->jenis_mutasi }} — Ke: {{ $mutasi->penempatanTujuan() }}</h3>
+                        <h3 class="text-sm font-semibold text-slate-800">{{ $mutasi->labelJenis() }} — Ke: {{ $mutasi->penempatanTujuan() }}</h3>
+                        @if($mutasi->alasan_khusus)<p class="text-xs text-slate-500">Alasan: {{ $mutasi->alasan_khusus }}</p>@endif
                         <p class="text-xs font-mono text-slate-500 mt-1">No SK: {{ $mutasi->nomor_sk }}</p>
 
                         <div class="mt-3 text-xs bg-yellow-50 p-4 rounded-lg border border-yellow-200 flex flex-col md:flex-row gap-6">

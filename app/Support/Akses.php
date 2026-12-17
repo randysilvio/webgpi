@@ -36,16 +36,29 @@ class Akses
         'struktur'          => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 2', 'Admin Bidang 3', 'Admin Bidang 4', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
         'jurnal'            => ['Super Admin', 'Admin Bidang 1', 'Admin Klasis', 'Pendeta'],
         'bursa'             => ['Super Admin', 'Admin Bidang 1', 'Pendeta'],
+        // Disiplin gereja (PK 1): Pendeta = Ketua Majelis Jemaat, Admin Klasis = MPK, sinode = MPS.
+        // Admin Jemaat tidak membuka modul ini demi kerahasiaan penggembalaan.
+        // Pemilihan Penatua & Diaken (PK 5): Majelis Jemaat menjalankan, MPK mengesahkan DPT, sinode memantau.
+        'pemilihan'         => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
+        // Laporan triwulan & visitasi (PP 1 Pasal 8; PP Klasis): jemaat -> MPK -> MPS.
+        'triwulan'          => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
+        'visitasi'          => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
+        'disiplin'          => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 3', 'Admin Klasis', 'Pendeta'],
 
         // Keuangan
         'keuangan_induk'    => ['Super Admin', 'Admin Sinode', 'Admin Bidang 2', 'Admin Klasis'],
         'keuangan_jemaat'   => ['Super Admin', 'Admin Sinode', 'Admin Bidang 2', 'Admin Klasis', 'Admin Jemaat'],
         'mata_anggaran'     => ['Super Admin', 'Admin Sinode', 'Admin Bidang 2'],
+        'keuangan_pantau'   => ['Super Admin', 'Admin Sinode', 'Admin Bidang 2', 'Admin Klasis'],
+        // Pemeriksaan BPP (PK 3): diminta pimpinan, dicatat kantor yang meminta.
+        'bpp'               => ['Super Admin', 'Admin Sinode', 'Admin Bidang 2', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
         'aset'              => ['Super Admin', 'Admin Sinode', 'Admin Bidang 2', 'Admin Klasis', 'Admin Jemaat'],
 
         // Organisasi
         'pegawai_lihat'     => ['Super Admin', 'Admin Sinode', 'Admin Bidang 3', 'Admin Klasis', 'Admin Jemaat'],
         'pegawai_kelola'    => ['Super Admin', 'Admin Bidang 3'],
+        // Usulan mutasi: MPK mengusulkan (PP No. 2), MPS/Bidang 3 menetapkan (PP No. 3, pegawai_kelola).
+        'mutasi_usul'       => ['Super Admin', 'Admin Bidang 3', 'Admin Klasis'],
         'klasis_kelola'     => ['Super Admin', 'Admin Bidang 3'],
         'klasis_lihat'      => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 2', 'Admin Bidang 3', 'Admin Bidang 4', 'Admin Klasis'],
         'jemaat_lihat'      => self::SEMUA_ADMIN,
@@ -73,6 +86,7 @@ class Akses
         'buku_sidang'     => ['Super Admin', 'Admin Klasis'],
         'struktur'        => ['Super Admin', 'Admin Bidang 3', 'Admin Klasis', 'Admin Jemaat'],
         'jurnal'          => ['Pendeta'],
+        'pemilihan'       => ['Super Admin', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
         'wadah'           => ['Super Admin', 'Admin Bidang 1', 'Admin Klasis', 'Admin Jemaat'],
         'keuangan_induk'  => ['Super Admin', 'Admin Bidang 2', 'Admin Klasis'],
         'keuangan_jemaat' => ['Admin Jemaat'],
@@ -89,6 +103,7 @@ class Akses
         'buku_sidang'     => 'sekretariat klasis',
         'struktur'        => 'Bidang 3 (sinode) serta kantor klasis/jemaat',
         'jurnal'          => 'pendeta yang bersangkutan',
+        'pemilihan'       => 'Majelis Jemaat (pengesahan DPT oleh MPK)',
         'wadah'           => 'Bidang 1 serta kantor klasis/jemaat',
         'keuangan_induk'  => 'Bidang 2 dan bendahara klasis',
         'keuangan_jemaat' => 'Admin Jemaat',

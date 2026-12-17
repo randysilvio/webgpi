@@ -62,6 +62,10 @@ class PejabatGerejawiController extends Controller
             return back()->withInput()->withErrors(['anggota_jemaat_id' => $anggota->nama_lengkap.' belum tercatat sidi. Pejabat gerejawi harus anggota sidi.']);
         }
 
+        if ($data['status_aktif'] === 'Aktif' && in_array($anggota->id, \App\Models\DisiplinGereja::anggotaTerbatas([$anggota->id]), true)) {
+            return back()->withInput()->withErrors(['anggota_jemaat_id' => $anggota->nama_lengkap.' sedang menjalani disiplin gereja yang membatasi hak dipilih/menjabat (PK 1 Pasal 4 ayat 1c–e).']);
+        }
+
         if ($data['status_aktif'] === 'Aktif' && $this->sudahMenjabat($anggota->id, $data['jabatan'])) {
             return back()->withInput()->withErrors(['jabatan' => $anggota->nama_lengkap.' masih tercatat aktif sebagai '.$data['jabatan'].'. Ubah status jabatan lama menjadi Demisioner terlebih dahulu.']);
         }

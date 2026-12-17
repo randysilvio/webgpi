@@ -168,7 +168,7 @@
 
     {{-- KOP SURAT RESMI --}}
     <x-kop-surat :kop="\App\Support\Kop::untuk($anggota->jemaat)" ukuran="kecil" />
-    @php($ttd = \App\Support\Kop::ttd($anggota->jemaat))
+    @php $ttd = \App\Support\Kop::ttd($anggota->jemaat); @endphp
 
     {{-- JUDUL DOKUMEN --}}
     <div class="judul-dokumen">

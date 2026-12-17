@@ -107,6 +107,10 @@ class AnggotaJemaatController extends Controller
             \App\Support\Pengingat::terapkan($query, $perlu);
         }
 
+        if ($request->filled('sektor')) {
+            $query->where('sektor_pelayanan', $request->sektor);
+        }
+
         if ($request->filled('nomor_kk_filter')) {
             $query->where('nomor_kk', 'like', '%' . $request->nomor_kk_filter . '%');
         }

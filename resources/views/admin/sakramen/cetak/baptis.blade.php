@@ -153,7 +153,7 @@
 
     {{-- KOP SURAT --}}
     <x-kop-surat :kop="\App\Support\Kop::untuk($data->anggotaJemaat->jemaat ?? null)" />
-    @php($ttdJemaat = \App\Support\Kop::ttd($data->anggotaJemaat->jemaat ?? null))
+    @php $ttdJemaat = \App\Support\Kop::ttd($data->anggotaJemaat->jemaat ?? null); @endphp
 
     {{-- JUDUL --}}
     <div class="judul-container">

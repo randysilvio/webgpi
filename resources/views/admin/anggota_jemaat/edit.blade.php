@@ -159,11 +159,16 @@
 
                 <div>
                     <label class="label">Sektor Wilayah Pelayanan</label>
-                    <input type="text" name="sektor_pelayanan" value="{{ old('sektor_pelayanan', $anggotaJemaat->sektor_pelayanan) }}" class="input w-full">
+                    @php
+                        $baku = \App\Models\SektorUnit::pilihan($anggotaJemaat->jemaat_id);
+                    @endphp
+                    <input type="text" name="sektor_pelayanan" list="daftar-sektor" value="{{ old('sektor_pelayanan', $anggotaJemaat->sektor_pelayanan) }}" class="input w-full">
+                    <datalist id="daftar-sektor">@foreach($baku['sektor'] as $n)<option value="{{ $n }}">@endforeach</datalist>
                 </div>
                 <div>
                     <label class="label">Unit Pembinaan Khusus</label>
-                    <input type="text" name="unit_pelayanan" value="{{ old('unit_pelayanan', $anggotaJemaat->unit_pelayanan) }}" class="input w-full">
+                    <input type="text" name="unit_pelayanan" list="daftar-unit" value="{{ old('unit_pelayanan', $anggotaJemaat->unit_pelayanan) }}" class="input w-full">
+                    <datalist id="daftar-unit">@foreach($baku['unit'] as $n)<option value="{{ $n }}">@endforeach</datalist>
                 </div>
 
                 <div class="lg:col-span-3 border-t border-slate-200 pt-4 mt-2">

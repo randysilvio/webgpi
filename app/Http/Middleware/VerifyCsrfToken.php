@@ -12,6 +12,7 @@ class VerifyCsrfToken extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        //
+        // Sasaran "Bagikan" Android: dikirim peramban tanpa token; hanya menyimpan foto sementara untuk pengguna yang sudah masuk.
+        'admin/posts/bagikan',
     ];
 }

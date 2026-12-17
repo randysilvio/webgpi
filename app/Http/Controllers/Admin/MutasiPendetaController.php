@@ -7,6 +7,8 @@ use App\Models\MutasiPendeta;
 use App\Models\Pegawai;
 use App\Models\Klasis;
 use App\Models\Jemaat;
+use App\Models\UsulanMutasi;
+use App\Support\Sirkulasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -66,21 +68,23 @@ class MutasiPendetaController extends Controller
     /**
      * Form penambahan mutasi baru untuk spesifik Pegawai
      */
-    public function create(Pegawai $pegawai)
+    public function create(Request $request, Pegawai $pegawai)
     {
-        $klasisOptions = Klasis::orderBy('nama_klasis')->pluck('nama_klasis', 'id');
-        $jemaatOptions = Jemaat::orderBy('nama_jemaat')->pluck('nama_jemaat', 'id');
-        
-        $asalKlasisId = $pegawai->klasis_id;
-        $asalJemaatId = $pegawai->jemaat_id;
+        // Menetapkan usulan MPK: isian diambil dari usulan (sedikit klik).
+        $usulan = null;
+        if ($request->filled('usulan') && Sirkulasi::siap()) {
+            $usulan = UsulanMutasi::where('pegawai_id', $pegawai->id)->terbuka()->find($request->integer('usulan'));
+        }
 
-        return view('admin.mutasi.create', compact(
-            'pegawai',
-            'klasisOptions',
-            'jemaatOptions',
-            'asalKlasisId',
-            'asalJemaatId'
-        ));
+        return view('admin.mutasi.create', [
+            'pegawai' => $pegawai->load(['klasis', 'jemaat']),
+            'a' => Sirkulasi::analisa($pegawai),
+            'usulan' => $usulan,
+            'klasisList' => Klasis::orderBy('nama_klasis')->get(['id', 'nama_klasis']),
+            'jemaatList' => Jemaat::orderBy('nama_jemaat')->get(['id', 'nama_jemaat', 'klasis_id']),
+            'kosong' => Sirkulasi::jemaatTanpaPendeta()->pluck('id')->all(),
+            'siap' => Sirkulasi::siap(),
+        ]);
     }
 
     /**
@@ -98,6 +102,8 @@ class MutasiPendetaController extends Controller
             'tujuan_jemaat_id' => 'nullable|exists:jemaat,id',
             'tanggal_efektif' => 'nullable|date',
             'keterangan' => 'nullable|string',
+            'alasan_khusus' => ['nullable', \Illuminate\Validation\Rule::in(config('kepegawaian.alasan_mutasi_khusus'))],
+            'usulan_mutasi_id' => 'nullable|integer',
         ]);
         
         if ($pegawai->sudahNonaktif()) {
@@ -113,35 +119,52 @@ class MutasiPendetaController extends Controller
         $validatedData['asal_jemaat_id'] = $pegawai->jemaat_id;
 
         $jenis = ucfirst(strtolower($validatedData['jenis_mutasi']));
+        if (in_array($validatedData['jenis_mutasi'], ['Penempatan Awal', 'Rutin'], true)) {
+            $jenis = $validatedData['jenis_mutasi'] === 'Rutin' ? 'Reguler' : 'Penempatan Awal';
+            $validatedData['jenis_mutasi'] = $jenis;
+        }
         $keluarLayanan = in_array($jenis, MutasiPendeta::JENIS_KELUAR_LAYANAN, true);
         if (in_array($jenis, ['Emeritus', 'Pensiun'], true)) {
             // Emeritus khusus pendeta, Pensiun untuk pegawai lain.
             $validatedData['jenis_mutasi'] = $jenis = $pegawai->statusPurnabakti();
         }
 
+        // Usulan MPK yang ditetapkan lewat SK ini.
+        $usulan = null;
+        if (! empty($validatedData['usulan_mutasi_id']) && Sirkulasi::siap()) {
+            $usulan = UsulanMutasi::where('pegawai_id', $pegawai->id)->terbuka()->find($validatedData['usulan_mutasi_id']);
+            if (! $usulan) {
+                return back()->withInput()->with('error', 'Usulan mutasi tidak ditemukan atau sudah diputuskan.');
+            }
+        }
+        unset($validatedData['usulan_mutasi_id']);
+
         if (! $keluarLayanan) {
-            // Klasis tujuan diturunkan dari jemaat tujuan agar tidak pernah bertentangan.
-            if (! empty($validatedData['tujuan_jemaat_id'])) {
-                $klasisJemaat = \App\Support\Wilayah::klasisDariJemaat((int) $validatedData['tujuan_jemaat_id']);
-                if (! empty($validatedData['tujuan_klasis_id']) && (int) $validatedData['tujuan_klasis_id'] !== $klasisJemaat) {
-                    return back()->withInput()->withErrors(['tujuan_jemaat_id' => 'Jemaat tujuan tidak berada di Klasis tujuan yang dipilih.']);
-                }
-                $validatedData['tujuan_klasis_id'] = $klasisJemaat;
+            if ($jenis === 'Khusus' && empty($validatedData['alasan_khusus']) && Sirkulasi::siap()) {
+                return back()->withInput()->withErrors(['alasan_khusus' => 'Mutasi khusus wajib menyebut alasannya (Penjelasan Pasal 10 ayat 4).']);
             }
-            if (empty($validatedData['tujuan_klasis_id']) && empty($validatedData['tujuan_jemaat_id']) && $pegawai->jenis_pegawai === 'Pendeta') {
-                return back()->withInput()->withErrors(['tujuan_jemaat_id' => 'Tentukan Klasis/Jemaat tujuan penempatan.']);
-            }
-            if ((int) $validatedData['tujuan_jemaat_id'] === (int) $pegawai->jemaat_id && (int) $validatedData['tujuan_klasis_id'] === (int) $pegawai->klasis_id) {
-                return back()->withInput()->withErrors(['tujuan_jemaat_id' => 'Tujuan mutasi sama dengan penempatan saat ini.']);
+            // Aturan Pasal 10–11 (masa tugas 2–4 tahun, persiapan pensiun) dan tujuan yang sah.
+            $tmt = \Carbon\Carbon::parse($validatedData['tanggal_efektif']);
+            $galat = SirkulasiController::periksaAturan($pegawai, Sirkulasi::analisa($pegawai, $tmt->copy()->startOfDay()), $jenis, $validatedData, $tmt);
+            if ($galat) {
+                return back()->withInput()->withErrors(isset($galat['jenis']) ? ['jenis_mutasi' => $galat['jenis']] : $galat);
             }
         } else {
             $validatedData['tujuan_klasis_id'] = null;
             $validatedData['tujuan_jemaat_id'] = null;
         }
 
+        if ($jenis !== 'Khusus' || ! Sirkulasi::siap()) {
+            unset($validatedData['alasan_khusus']);
+        }
+        if ($usulan) {
+            $validatedData['usulan_mutasi_id'] = $usulan->id;
+        }
+
         DB::beginTransaction();
         try {
             $mutasi = MutasiPendeta::create($validatedData);
+            $usulan?->update(['status' => 'Ditetapkan', 'mutasi_id' => $mutasi->id, 'diputuskan_oleh' => Auth::id(), 'diputuskan_pada' => now()]);
 
             $tujuanKlasisId = $mutasi->tujuan_klasis_id;
             $tujuanJemaatId = $mutasi->tujuan_jemaat_id;
@@ -282,6 +305,11 @@ class MutasiPendetaController extends Controller
                             $catatan = ' '.$jumlah.' anggota keluarga pendeta dikembalikan ke jemaat asal.';
                         }
                     }
+                }
+                // Usulan MPK yang ditetapkan lewat SK ini kembali menunggu keputusan.
+                if ($mutasi->usulan_mutasi_id && Sirkulasi::siap()) {
+                    UsulanMutasi::whereKey($mutasi->usulan_mutasi_id)->update(['status' => 'Diusulkan', 'mutasi_id' => null, 'diputuskan_oleh' => null, 'diputuskan_pada' => null]);
+                    $catatan .= ' Usulan MPK terkait kembali berstatus menunggu keputusan.';
                 }
                 $mutasi->delete();
                 return $catatan;

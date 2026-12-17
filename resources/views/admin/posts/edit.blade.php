@@ -1,142 +1,104 @@
 @extends('layouts.app')
 
-@section('title', 'Verifikasi & Edit Publikasi')
+@section('title', 'Ubah Berita')
 
 @section('content')
-    <x-admin-form 
-        title="Formulir Pembaruan Dokumen Publikasi" 
-        action="{{ route('admin.posts.update', $post) }}" 
-        method="PUT"
-        back-route="{{ route('admin.posts.index') }}"
-        has-file="true"
-    >
-        <div class="space-y-6">
+@php
+    $terjadwal = $post->status === 'published' && $post->published_at && $post->published_at->isFuture();
+    $tayang = $post->status === 'published' && ! $terjadwal;
+@endphp
+<div class="max-w-4xl mx-auto" x-data="{ kembalikan: false }">
+    <div class="flex flex-wrap items-center gap-3 mb-5">
+        <a href="{{ route('admin.posts.index') }}" class="btn-icon" title="Kembali"><i data-lucide="arrow-left"></i></a>
+        <h2 class="page-title">Ubah Berita</h2>
+        @include('admin.posts._status', ['post' => $post])
+        @if($tayang)
+            <a href="{{ route('posts.public.show', $post->slug) }}" target="_blank" class="btn-light btn-sm ml-auto"><i data-lucide="external-link" class="w-4 h-4"></i> Lihat di situs</a>
+        @endif
+    </div>
 
-            {{-- ======================================================== --}}
-            {{-- PANEL STATUS & OTORISASI (FORMAL)                        --}}
-            {{-- ======================================================== --}}
-            @if($post->status == 'pending')
-                <div class="border-yellow-500 bg-yellow-50 p-4 shadow-sm">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div>
-                            <h4 class="font-bold text-yellow-800 text-sm tracking-wide">Status Dokumen: Menunggu Verifikasi</h4>
-                            <p class="text-xs text-yellow-700 mt-1">Draf ini diajukan oleh <b>{{ $post->author->name ?? 'Admin Sistem' }}</b> dan membutuhkan verifikasi sebelum diterbitkan ke portal publik.</p>
-                        </div>
-                        @hasanyrole('Super Admin|Admin Bidang 4')
-                        <div class="flex flex-wrap gap-2">
-                            <button type="submit" name="action_type" value="publish" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold tracking-wide shadow-sm transition flex items-center">
-                                <i data-lucide="check"></i> Verifikasi & Terbitkan
-                            </button>
-                            <button type="submit" name="action_type" value="draft" class="bg-white border border-slate-200/80 hover:bg-slate-100 text-slate-700 px-4 py-2 rounded-2xl text-xs font-bold tracking-wide shadow-halus transition flex items-center">
-                                <i data-lucide="x" class="text-red-600"></i> Tolak Dokumen
-                            </button>
-                        </div>
-                        @endhasanyrole
-                    </div>
-                </div>
-            @elseif($post->status == 'published')
-                <div class="border-green-600 bg-green-50 p-4 shadow-sm">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div>
-                            <h4 class="font-bold text-green-800 text-sm tracking-wide">Status Dokumen: Terpublikasi</h4>
-                            <p class="text-xs text-green-700 mt-1">Dokumen ini telah sah ditayangkan pada portal publik sejak {{ $post->published_at ? $post->published_at->format('d M Y, H:i') : '-' }} WIT.</p>
-                        </div>
-                        @hasanyrole('Super Admin|Admin Bidang 4')
-                        <button type="submit" name="action_type" value="draft" class="bg-white border border-slate-200/80 hover:bg-slate-100 text-slate-700 px-4 py-2 rounded-2xl text-xs font-bold tracking-wide shadow-halus transition flex items-center">
-                            <i data-lucide="ban" class="text-red-600"></i> Batalkan Publikasi
-                        </button>
-                        @endhasanyrole
-                    </div>
-                </div>
-            @else
-                <div class="border-slate-400 bg-slate-100 p-4 shadow-sm">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div>
-                            <h4 class="font-bold text-slate-700 text-sm tracking-wide">Status Dokumen: Draf Konseptual</h4>
-                            <p class="text-xs text-slate-600 mt-1">Dokumen ini bersifat draf internal dan belum diajukan untuk proses verifikasi publikasi.</p>
-                        </div>
-                        @hasanyrole('Super Admin|Admin Bidang 4')
-                        <button type="submit" name="action_type" value="publish" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold tracking-wide shadow-sm transition flex items-center">
-                            <i data-lucide="upload"></i> Terbitkan Dokumen
-                        </button>
-                        @endhasanyrole
-                    </div>
-                </div>
-            @endif
-            {{-- ======================================================== --}}
+    @if($post->status === 'draft' && $post->rejection_note)
+        <div class="alert alert-warning">
+            <i data-lucide="message-square-warning" class="w-5 h-5 shrink-0"></i>
+            <div><b>Catatan redaksi:</b> {{ $post->rejection_note }}<br><span class="text-xs">Perbaiki lalu tekan "Kirim ke redaksi".</span></div>
+        </div>
+    @elseif($post->status === 'pending' && $redaksi)
+        <div class="alert alert-info">
+            <i data-lucide="inbox" class="w-5 h-5 shrink-0"></i>
+            <div>Dikirim oleh <b>{{ $post->author->name ?? 'pengguna' }}</b>. Periksa isinya, lalu terbitkan atau kembalikan dengan catatan.</div>
+        </div>
+    @elseif($post->status === 'published' && ! $redaksi)
+        <div class="alert alert-info">
+            <i data-lucide="info" class="w-5 h-5 shrink-0"></i>
+            <div>Berita ini sudah tayang. Perubahan akan diperiksa redaksi dulu, dan berita tidak tampil sampai diterbitkan lagi.</div>
+        </div>
+    @endif
 
-            {{-- Input Judul --}}
-            <div class="mt-6">
-                <label class="label">Judul Publikasi <span class="text-red-600">*</span></label>
-                <input type="text" name="title" value="{{ old('title', $post->title) }}" required 
-                    class="input w-full"
-                    placeholder="Masukkan judul publikasi...">
-                @error('title') <span class="text-xs text-red-600 mt-1">{{ $message }}</span> @enderror
+    <form action="{{ route('admin.posts.update', $post) }}" method="POST" enctype="multipart/form-data">
+        @csrf @method('PUT')
+        <div class="card overflow-hidden">
+            <div class="p-5 sm:p-6 space-y-5">
+                <div>
+                    <label class="label" for="judul">Judul <span class="text-red-600">*</span></label>
+                    <input type="text" id="judul" name="title" value="{{ old('title', $post->title) }}" required maxlength="255" class="input w-full text-base">
+                    @error('title') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+
+                @if($post->image_path)
+                    <div class="flex items-start gap-4">
+                        <img src="{{ Storage::url($post->image_path) }}" alt="" class="w-48 aspect-video object-cover rounded-lg border border-slate-200">
+                        <div class="text-sm">
+                            <p class="font-medium text-slate-700">Gambar saat ini</p>
+                            <p class="hint">Pilih foto baru di bawah untuk menggantinya.</p>
+                            <label class="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-red-600 cursor-pointer">
+                                <input type="checkbox" name="remove_image" value="1" class="rounded border-slate-300 text-red-600"> Hapus gambar
+                            </label>
+                        </div>
+                    </div>
+                @endif
+
+                @include('admin.posts._foto-berita')
+
+                <div>
+                    <label class="label" for="isi">Isi berita <span class="text-red-600">*</span></label>
+                    <textarea id="isi" name="content" rows="12" required class="input w-full leading-relaxed">{{ old('content', $post->content) }}</textarea>
+                    @error('content') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+
+                @if($redaksi && $post->status === 'pending')
+                    <div x-show="kembalikan" x-cloak>
+                        <label class="label">Catatan untuk penulis</label>
+                        <textarea name="catatan_redaksi" rows="2" class="input w-full" placeholder="mis. Mohon lengkapi tanggal dan tempat kegiatan." :disabled="! kembalikan"></textarea>
+                    </div>
+                @endif
             </div>
 
-            {{-- Input Konten --}}
-            <div class="mt-6">
-                <label class="label">Uraian Konten <span class="text-red-600">*</span></label>
-                <textarea name="content" rows="12" required 
-                    class="input w-full leading-relaxed">{{ old('content', $post->content) }}</textarea>
-                @error('content') <span class="text-xs text-red-600 mt-1">{{ $message }}</span> @enderror
-            </div>
+            <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">
+                <a href="{{ route('admin.posts.index') }}" class="btn-ghost mr-auto">Batal</a>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-                
-                {{-- Kelola Gambar --}}
-                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
-                    <label class="label border-b border-slate-200 pb-2">Pembaruan Gambar Lampiran</label>
-                    <input type="file" name="image" accept="image/*" onchange="previewImage(event, 'preview-edit')"
-                           class="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200 transition cursor-pointer border border-slate-200 p-1">
-                    
-                    @if($post->image_path)
-                        <div class="mt-4 p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                            <p class="text-xs text-slate-500 font-bold mb-2">Lampiran Saat Ini:</p>
-                            <img src="{{ Storage::url($post->image_path) }}" id="preview-edit" class="h-32 w-full object-cover border border-slate-300">
-                            <div class="flex items-center mt-3 gap-2">
-                                <input type="checkbox" id="remove_image" name="remove_image" value="1" class="h-4 w-4 rounded-lg border-slate-300 text-red-600 focus:ring-red-600 cursor-pointer">
-                                <label for="remove_image" class="text-xs font-bold text-red-600 cursor-pointer">Hapus Lampiran Ini</label>
-                            </div>
-                        </div>
-                    @else
-                        <img id="preview-edit" src="#" class="mt-4 h-32 hidden border border-slate-300 object-cover w-full">
+                @if($redaksi)
+                    @if($post->status === 'pending')
+                        <button type="button" x-show="! kembalikan" @click="kembalikan = true" class="btn-light">Kembalikan ke penulis</button>
+                        <button type="submit" x-show="kembalikan" x-cloak name="action_type" value="draft" class="btn-danger">Kirim catatan &amp; kembalikan</button>
+                    @elseif($post->status === 'published')
+                        <button type="submit" name="action_type" value="draft" class="btn-light" onclick="return confirm('Turunkan berita ini dari situs?')">Turunkan dari situs</button>
                     @endif
-                </div>
-
-                {{-- Panel Informasi Administratif --}}
-                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
-                    <label class="label border-b border-slate-200 pb-2">Informasi Otorisasi Sistem</label>
-                    
-                    <div class="text-sm text-slate-700 leading-relaxed">
-                        @hasanyrole('Super Admin|Admin Bidang 4')
-                            <p class="mb-3">Berdasarkan hak akses struktural Anda, Anda memiliki kewenangan penuh untuk melakukan verifikasi, modifikasi, dan publikasi langsung atas dokumen ini.</p>
-                            <p>Status tayang dapat diubah melalui panel otorisasi di bagian atas formulir ini.</p>
-                        @else
-                            <p class="mb-3 font-bold text-yellow-700">Perhatian:</p>
-                            <p>Perubahan yang disimpan hanya akan memperbarui dokumen draf Anda. Sesuai prosedur administrasi, publikasi ke portal utama memerlukan peninjauan dan verifikasi dari Admin Bidang 4 Sinode.</p>
-                        @endhasanyrole
-                    </div>
-                </div>
-
+                    <button type="submit" class="btn-light">Simpan</button>
+                    @if($post->status !== 'published')
+                        <button type="submit" name="action_type" value="publish" class="btn-primary"><i data-lucide="send"></i> Terbitkan</button>
+                    @endif
+                @else
+                    @if($post->status === 'draft')
+                        <button type="submit" class="btn-light">Simpan draf</button>
+                        <button type="submit" name="action_type" value="pending" class="btn-primary"><i data-lucide="send"></i> Kirim ke redaksi</button>
+                    @elseif($post->status === 'published')
+                        <button type="submit" class="btn-primary"><i data-lucide="send"></i> Kirim perubahan ke redaksi</button>
+                    @else
+                        <button type="submit" class="btn-primary"><i data-lucide="check"></i> Simpan</button>
+                    @endif
+                @endif
             </div>
         </div>
-    </x-admin-form>
-
-    @push('scripts')
-    <script>
-        function previewImage(event, id) {
-            const input = event.target;
-            const preview = document.getElementById(id);
-            if (input.files && input.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    preview.src = e.target.result;
-                    if(preview.classList.contains('hidden')) preview.classList.remove('hidden');
-                }
-                reader.readAsDataURL(input.files[0]);
-            }
-        }
-    </script>
-    @endpush
+    </form>
+</div>
 @endsection

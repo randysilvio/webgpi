@@ -22,6 +22,9 @@
                 <span>{{ $anggotaJemaat->jemaat->nama_jemaat ?? 'Tanpa Jemaat' }}</span>
                 <span class="text-slate-300">|</span>
                 <span>Sektor: {{ $anggotaJemaat->sektor_pelayanan ?? '-' }}</span>
+                @if(\App\Support\Akses::boleh('disiplin') && ($disiplinAktif = \App\Models\DisiplinGereja::untukAnggota($anggotaJemaat->id)))
+                    <a href="{{ route('admin.disiplin.show', $disiplinAktif) }}" class="badge-bahaya">Disiplin gereja s.d. {{ $disiplinAktif->selesai->translatedFormat('d M Y') }}</a>
+                @endif
             </div>
             
             <div class="flex flex-wrap justify-center md:justify-start gap-3">

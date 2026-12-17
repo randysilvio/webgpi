@@ -72,7 +72,7 @@
     </div>
 
     @foreach(\App\Models\StrukturOrganisasi::BADAN[$lingkup] as $kodeBadan => $namaBadan)
-        @php($daftar = $perBadan->get($kodeBadan, collect()))
+        @php $daftar = $perBadan->get($kodeBadan, collect()); @endphp
         @continue($daftar->isEmpty() && $kodeBadan !== array_key_first(\App\Models\StrukturOrganisasi::BADAN[$lingkup]) && ! $bolehUbah)
         <div class="card" x-data="{ tambah: false }">
             <div class="card-head">

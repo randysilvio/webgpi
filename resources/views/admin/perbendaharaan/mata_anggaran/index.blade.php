@@ -1,137 +1,101 @@
 @extends('layouts.app')
 
-@section('title', 'Daftar Mata Anggaran (COA)')
+@section('title', 'Kode Akun')
 
 @section('content')
-<div class="space-y-6">
-
-    {{-- HEADER & TOOLS --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-halus flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-            <h2 class="text-lg font-semibold text-slate-900">Mata Anggaran (COA)</h2>
-            <p class="text-xs text-slate-600 mt-1">Daftar Kode Akun Standar untuk klasifikasi Pendapatan dan Belanja.</p>
-        </div>
-        <div class="flex gap-2">
-            <a href="{{ route('admin.perbendaharaan.mata-anggaran.create') }}" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold tracking-wide shadow-sm transition flex items-center justify-center">
-                <i data-lucide="plus"></i> Registrasi Akun Baru
-            </a>
-        </div>
+@php
+    $kodeAda = $mataAnggarans->pluck('kode')->flip();
+    $templatKurang = collect(config('perbendaharaan.templat', []))->reject(fn ($t) => isset($kodeAda[$t[0]]))->count();
+    $tersaring = request()->filled('search') || request()->filled('jenis');
+@endphp
+<div class="page-head">
+    <div>
+        <h2 class="page-title">Kode Akun (Mata Anggaran)</h2>
+        <p class="page-sub">Kode seragam untuk seluruh GPI Papua (PP No. 5 Pasal 1 ayat 7): Bagian → Pos → Ayat (pendapatan) / Pasal (belanja).</p>
     </div>
-
-    {{-- FILTER SEARCH --}}
-    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 shadow-sm flex flex-col md:flex-row gap-4">
-        <form action="{{ route('admin.perbendaharaan.mata-anggaran.index') }}" method="GET" class="w-full flex flex-col md:flex-row gap-4">
-            
-            <div class="relative flex-grow">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <i data-lucide="search" class="text-slate-400"></i>
-                </div>
-                <input type="text" name="search" value="{{ request('search') }}" 
-                    class="input pl-10 w-full" 
-                    placeholder="Pencarian Nomor Kode atau Uraian Mata Anggaran...">
-            </div>
-
-            <div class="w-full md:w-64 flex-shrink-0">
-                <select name="jenis" onchange="this.form.submit()" class="input w-full font-bold">
-                    <option value="">-- Semua Klasifikasi --</option>
-                    <option value="Pendapatan" {{ request('jenis') == 'Pendapatan' ? 'selected' : '' }}>Hanya Pendapatan</option>
-                    <option value="Belanja" {{ request('jenis') == 'Belanja' ? 'selected' : '' }}>Hanya Belanja</option>
-                </select>
-            </div>
-
-            <div class="flex-shrink-0">
-                <button type="submit" class="w-full bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 px-6 py-2.5 rounded-lg text-xs font-bold transition">
-                    Cari Akun
-                </button>
-            </div>
-        </form>
-    </div>
-
-    {{-- TABEL DATA --}}
-    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-halus overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-                <thead>
-                    <tr class="bg-slate-100 border-b border-slate-200 text-xs text-slate-700 font-bold">
-                        <th class="px-6 py-3 w-32">Kode Registrasi</th>
-                        <th class="px-6 py-3">Uraian Mata Anggaran</th>
-                        <th class="px-6 py-3 text-center w-32">Klasifikasi</th>
-                        <th class="px-6 py-3 w-40">Kategori Kelompok</th>
-                        <th class="px-6 py-3 text-center w-24">Status</th>
-                        <th class="px-6 py-3 text-center w-24">Tindakan</th>
-                    </tr>
-                </thead>
-                <tbody class="text-sm divide-y divide-slate-200">
-                    @forelse($mataAnggarans as $ma)
-                        <tr class="hover:bg-slate-50 transition group">
-                            <td class="px-6 py-4">
-                                <span class="font-mono font-bold text-brand-800 bg-brand-50 border border-brand-200 px-2.5 py-1 rounded-lg text-xs">
-                                    {{ $ma->kode }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <div class="font-bold text-slate-900 text-xs">{{ $ma->nama_mata_anggaran }}</div>
-                                @if($ma->deskripsi)
-                                    <div class="text-xs text-slate-500 font-medium mt-1 truncate max-w-sm">{{ $ma->deskripsi }}</div>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 text-center">
-                                <span class="px-2 py-1 rounded-lg text-xs font-bold {{ $ma->jenis == 'Pendapatan' ? 'bg-green-50 border border-green-200 text-green-800' : 'bg-red-50 border border-red-200 text-red-800' }}">
-                                    {{ $ma->jenis }}
-                                </span>
-                            </td>
-                            <td class="px-6 py-4">
-                                <span class="text-xs text-slate-600 font-bold">{{ $ma->kelompok ?? '-' }}</span>
-                            </td>
-                            <td class="px-6 py-4 text-center">
-                                @if($ma->is_active)
-                                    <span class="text-xs font-bold text-green-700 bg-green-100 border border-green-300 px-2 py-0.5 rounded-lg">Aktif</span>
-                                @else
-                                    <span class="text-xs font-bold text-slate-500 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-lg">Pasif</span>
-                                @endif
-                            </td>
-                            <td class="px-6 py-4 text-center">
-                                <div class="flex justify-center gap-3">
-                                    <a href="{{ route('admin.perbendaharaan.mata-anggaran.edit', $ma->id) }}" class="text-slate-400 hover:text-yellow-600 transition" title="Modifikasi Akun">
-                                        <i data-lucide="pencil"></i>
-                                    </a>
-                                    
-                                    @hasanyrole('Super Admin')
-                                    <form action="{{ route('admin.perbendaharaan.mata-anggaran.destroy', $ma->id) }}" method="POST" class="inline" onsubmit="return confirm('Perhatian: Aksi ini akan menonaktifkan akun. Data historis pada Buku Kas tidak akan terhapus, namun akun tidak dapat digunakan untuk jurnal baru. Lanjutkan?');">
-                                        @csrf @method('DELETE')
-                                        <button type="submit" class="text-slate-400 hover:text-red-700 transition" title="Non-aktifkan Akun">
-                                            <i data-lucide="trash-2"></i>
-                                        </button>
-                                    </form>
-                                    @endhasanyrole
-                                </div>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="6" class="px-6 py-12 text-center text-slate-500 text-sm">
-                                
-                                Pangkalan data Mata Anggaran masih kosong.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        
-        @if($mataAnggarans->hasPages())
-            <div class="px-6 py-4 border-t border-slate-200 bg-slate-50">
-                {{ $mataAnggarans->withQueryString()->links() }}
-            </div>
+    <div class="flex flex-wrap gap-2">
+        @if($templatKurang > 0)
+            <form action="{{ route('admin.perbendaharaan.mata-anggaran.templat') }}" method="POST"
+                  onsubmit="return confirm('Pasang {{ $templatKurang }} kode akun baku (susunan APB Klasis)? Kode yang sudah ada dan sudah dipakai tidak diubah.')">
+                @csrf
+                <button class="btn-light"><i data-lucide="list-plus"></i> Pasang kode baku ({{ $templatKurang }})</button>
+            </form>
         @endif
-    </div>
-
-    {{-- INFO PANDUAN --}}
-    <div class="mt-4 bg-slate-50 border border-slate-300 rounded-lg p-4 flex items-start gap-3 shadow-sm">
-        <i data-lucide="info" class="text-brand-800 mt-0.5"></i>
-        <div class="text-xs text-slate-600 leading-relaxed font-bold">
-            <strong>Pedoman Penggunaan:</strong> Direktori Mata Anggaran (Chart of Accounts) merupakan fondasi utama bagi pencatatan <strong>Buku Kas Umum</strong> maupun penyusunan <strong>Rencana Anggaran Pendapatan dan Belanja (RAPB)</strong>. Pastikan kodifikasi akun telah divalidasi dan memenuhi standar akuntansi Sinode sebelum digunakan dalam transaksi.
-        </div>
+        <a href="{{ route('admin.perbendaharaan.mata-anggaran.create') }}" class="btn-primary"><i data-lucide="plus"></i> Tambah kode</a>
     </div>
 </div>
+
+<form method="GET" class="card card-body mb-4 flex flex-col md:flex-row gap-3">
+    <input type="search" name="search" value="{{ request('search') }}" class="input flex-1" placeholder="Cari kode atau nama akun">
+    <select name="jenis" onchange="this.form.submit()" class="input md:w-56">
+        <option value="">Pendapatan & belanja</option>
+        <option value="Pendapatan" @selected(request('jenis') == 'Pendapatan')>Pendapatan saja</option>
+        <option value="Belanja" @selected(request('jenis') == 'Belanja')>Belanja saja</option>
+    </select>
+    <button class="btn-light"><i data-lucide="search"></i> Cari</button>
+</form>
+
+<div class="card overflow-hidden">
+    <div class="table-wrap">
+        <table class="table-base">
+            <thead>
+                <tr>
+                    <th class="w-40">Kode</th>
+                    <th>Nama</th>
+                    <th class="w-28">Tingkat</th>
+                    <th class="w-48">Sifat</th>
+                    <th class="w-20 text-center">Status</th>
+                    <th class="w-24"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse($mataAnggarans as $ma)
+                    @php
+                        $isJudul = isset($judul[$ma->kode]);
+                        $dalam = count(explode('.', $ma->kode)) - 2;
+                        $tingkat = $isJudul ? (count(explode('.', $ma->kode)) <= 2 ? 'Bagian' : 'Pos') : $ma->sebutan;
+                    @endphp
+                    <tr class="{{ $isJudul ? 'bg-slate-50/70' : '' }} {{ $ma->is_active ? '' : 'opacity-60' }}">
+                        <td class="font-mono text-xs whitespace-nowrap">{{ $ma->kode }}</td>
+                        <td>
+                            <div style="padding-left: {{ $tersaring ? 0 : max(0, $dalam) * 1.1 }}rem" class="{{ $isJudul ? 'font-semibold uppercase text-xs tracking-wide text-slate-700' : 'text-slate-900' }}">
+                                {{ $ma->nama_mata_anggaran }}
+                            </div>
+                            @if($ma->deskripsi)<div class="text-xs text-slate-500 truncate max-w-md" style="padding-left: {{ $tersaring ? 0 : max(0, $dalam) * 1.1 }}rem">{{ $ma->deskripsi }}</div>@endif
+                        </td>
+                        <td>
+                            <span class="{{ $isJudul ? 'badge-netral' : ($ma->jenis === 'Pendapatan' ? 'badge-sukses' : 'badge-bahaya') }}">{{ $tingkat }}</span>
+                        </td>
+                        <td class="text-xs text-slate-600">{{ $ma->sifat ? (\App\Models\MataAnggaran::SIFAT[$ma->sifat] ?? $ma->sifat) : ($isJudul ? '' : 'Biasa') }}</td>
+                        <td class="text-center">
+                            @if($ma->is_active)<span class="badge-sukses">Aktif</span>@else<span class="badge-netral">Nonaktif</span>@endif
+                        </td>
+                        <td class="text-right whitespace-nowrap">
+                            <a href="{{ route('admin.perbendaharaan.mata-anggaran.edit', $ma->id) }}" class="btn-ghost btn-sm" title="Ubah"><i data-lucide="pencil"></i></a>
+                            @hasanyrole('Super Admin|Admin Bidang 2')
+                                <form action="{{ route('admin.perbendaharaan.mata-anggaran.destroy', $ma->id) }}" method="POST" class="inline"
+                                      onsubmit="return confirm('Hapus kode akun ini? Bila sudah dipakai di anggaran/transaksi, kode hanya dinonaktifkan.');">
+                                    @csrf @method('DELETE')
+                                    <button class="btn-ghost btn-sm text-rose-600" title="Hapus / nonaktifkan"><i data-lucide="trash-2"></i></button>
+                                </form>
+                            @endhasanyrole
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="6" class="py-12 text-center text-slate-500">
+                            Belum ada kode akun.
+                            @if($templatKurang > 0)<div class="mt-1 text-xs">Gunakan tombol <strong>Pasang kode baku</strong> untuk memasang susunan APB Klasis ({{ $jumlahTemplat }} kode) sekaligus.</div>@endif
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<p class="mt-4 text-xs text-slate-500 leading-relaxed">
+    Kode yang memiliki turunan (mis. <span class="font-mono">1.1</span> dan <span class="font-mono">1.1.1</span>) otomatis menjadi judul Bagian/Pos dan tidak muncul di formulir transaksi.
+    Sifat <em>titipan</em> dipakai untuk urusan kas & perhitungan (diterima lalu wajib disetor); sifat <em>sisa lebih tahun lalu</em> dihitung otomatis dari Buku Kas.
+</p>
 @endsection

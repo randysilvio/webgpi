@@ -7,13 +7,15 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @media print {
-            @page { size: 33cm 21.59cm; margin: 1cm; }
+            @page { size: 21.59cm 33cm; margin: 3cm 3cm 3cm 4cm; }
+            body.p-8 { padding: 0 !important; max-width: none !important; }
+            .avoid { page-break-inside: avoid; }
             body { font-family: "Times New Roman", Times, serif !important; color: black !important; background: white !important; }
             .print-btn { display: none !important; }
         }
         body { font-family: "Times New Roman", Times, serif; color: black; background: #f3f4f6; }
         table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-        th, td { border: 1px solid black; padding: 6px 8px; font-size: 11px; }
+        th, td { border: 1px solid black; padding: 4px 6px; font-size: 10.5px; }
         th { font-weight: bold; text-align: center; background-color: #f8f9fa; }
         .text-right { text-align: right; }
         .text-center { text-align: center; }
@@ -88,8 +90,31 @@
         </tfoot>
     </table>
 
+    {{-- REKAPITULASI PER KODE AYAT (materi perhitungan, PP No. 5 Pasal 4 ayat 5) --}}
+    @php
+        $rekap = $transaksiBulanIni->groupBy(fn ($t) => trim((string) $t->kode_ayat) ?: '-')->map(fn ($g, $k) => [
+            'kode' => $k,
+            'uraian' => $g->first()->uraian,
+            'masuk' => $g->where('jenis_transaksi', 'Pemasukan')->sum('nominal'),
+            'keluar' => $g->where('jenis_transaksi', 'Pengeluaran')->sum('nominal'),
+        ])->sortKeys(SORT_NATURAL);
+    @endphp
+    @if($rekap->count() > 1)
+        <div class="avoid mt-6">
+            <p class="font-bold text-xs uppercase">Rekapitulasi per kode ayat</p>
+            <table>
+                <thead><tr><th style="width: 14%;">Kode Ayat</th><th>Contoh Uraian</th><th style="width: 18%;">Terima (Rp)</th><th style="width: 18%;">Keluar (Rp)</th></tr></thead>
+                <tbody>
+                    @foreach($rekap as $r)
+                        <tr><td class="text-center">{{ $r['kode'] }}</td><td>{{ $r['uraian'] }}</td><td class="text-right">{{ $r['masuk'] ? number_format($r['masuk'], 0, ',', '.') : '-' }}</td><td class="text-right">{{ $r['keluar'] ? number_format($r['keluar'], 0, ',', '.') : '-' }}</td></tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
     {{-- AREA TANDA TANGAN --}}
-    <div class="mt-16 text-black break-inside-avoid">
+    <div class="mt-16 text-black break-inside-avoid avoid">
         <div class="grid grid-cols-2 gap-x-20 text-xs font-serif">
             <div class="text-center space-y-24">
                 <div>
@@ -106,9 +131,19 @@
                     <p class="font-black uppercase tracking-tight">Bendahara Jemaat / Pemegang Kas</p>
                 </div>
                 <div>
-                    <p class="border-t border-black inline-block px-12 pt-1 font-black uppercase tracking-widest">(.........................................)</p>
+                    <p class="border-t border-black inline-block px-12 pt-1 font-black uppercase tracking-widest">{{ \App\Support\Kop::pejabat('jemaat', 'Bendahara', null, $jemaatAktif->id)->nama ?? '(.........................................)' }}</p>
                 </div>
             </div>
+        </div>
+        {{-- PP No. 5 Pasal 5 ayat 2: laporan bendahara jemaat rangkap lima. --}}
+        <div class="mt-10 text-[11px] font-serif">
+            <p class="font-bold">Tembusan:</p>
+            <ol class="list-decimal ml-5">
+                <li>Majelis Pekerja Klasis {{ preg_replace('/^Klasis\s+/i', '', $jemaatAktif->klasis->nama_klasis ?? '') }} (2 rangkap)</li>
+                <li>Badan Pengawas Perbendaharaan lingkup Jemaat</li>
+                <li>Badan Pengawas Perbendaharaan lingkup Klasis</li>
+                <li>Arsip</li>
+            </ol>
         </div>
     </div>
     

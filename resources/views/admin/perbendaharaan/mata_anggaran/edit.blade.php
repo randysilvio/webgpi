@@ -53,6 +53,17 @@
                     </div>
                 </div>
 
+                <div class="mb-6">
+                    <label class="label">Sifat akun</label>
+                    <select name="sifat" class="input w-full">
+                        <option value="">Biasa</option>
+                        @foreach(\App\Models\MataAnggaran::SIFAT as $k => $label)
+                            <option value="{{ $k }}" @selected(old('sifat', $mataAnggaran->sifat) === $k)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <p class="text-xs text-slate-500 mt-1">Titipan: diterima untuk disetor ke Sinode/lembaga (urusan kas & perhitungan). Sisa lebih tahun lalu: realisasinya dihitung otomatis dari saldo Buku Kas.</p>
+                    @error('sifat') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                </div>
                 <div class="border-t border-slate-200 pt-4 mb-4">
                     <label class="label">Deskripsi & Catatan Penggunaan Tambahan</label>
                     <textarea name="deskripsi" rows="3" class="input w-full bg-slate-50">{{ old('deskripsi', $mataAnggaran->deskripsi) }}</textarea>

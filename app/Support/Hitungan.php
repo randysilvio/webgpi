@@ -135,9 +135,13 @@ class Hitungan
      *
      * @param  array<int>  $jemaatIds
      */
-    public static function mutasiWarga(array $jemaatIds, int $tahun): Collection
+    public static function mutasiWarga(array $jemaatIds, int $tahun, ?\Carbon\Carbon $dari = null, ?\Carbon\Carbon $sampai = null): Collection
     {
         $ids = $jemaatIds ?: [0];
+        // Tanpa rentang: satu tahun penuh. Dengan rentang (mis. triwulan): dari..sampai.
+        $periode = fn ($q, string $kolom) => $dari
+            ? $q->whereBetween($kolom, [$dari->copy()->startOfDay()->toDateTimeString(), ($sampai ?? $dari)->copy()->endOfDay()->toDateTimeString()])
+            : $q->whereYear($kolom, $tahun);
         $kosong = fn () => (object) array_fill_keys(['lahir', 'baptis', 'sidi', 'nikah', 'meninggal', 'masuk', 'keluar'], 0);
         $hasil = collect($jemaatIds)->mapWithKeys(fn ($id) => [(int) $id => $kosong()]);
         $isi = function (string $kunci, $baris) use ($hasil, $kosong) {
@@ -151,12 +155,12 @@ class Hitungan
         };
 
         $isi('lahir', AnggotaJemaat::whereIn('jemaat_id', $ids)->where('kategori_keanggotaan', 'Anggota')
-            ->whereYear('tanggal_lahir', $tahun)->groupBy('jemaat_id')->selectRaw('jemaat_id, COUNT(*) n')->pluck('n', 'jemaat_id'));
+            ->where(fn ($q) => $periode($q, 'tanggal_lahir'))->groupBy('jemaat_id')->selectRaw('jemaat_id, COUNT(*) n')->pluck('n', 'jemaat_id'));
 
         foreach (['baptis' => ['sakramen_baptis', 'tanggal_baptis'], 'sidi' => ['sakramen_sidi', 'tanggal_sidi']] as $kunci => [$tabel, $kolom]) {
             $isi($kunci, \Illuminate\Support\Facades\DB::table($tabel)
                 ->join('anggota_jemaat', 'anggota_jemaat.id', '=', $tabel.'.anggota_jemaat_id')
-                ->whereIn('anggota_jemaat.jemaat_id', $ids)->whereYear($tabel.'.'.$kolom, $tahun)
+                ->whereIn('anggota_jemaat.jemaat_id', $ids)->where(fn ($q) => $periode($q, $tabel.'.'.$kolom))
                 ->when(\Illuminate\Support\Facades\Schema::hasColumn($tabel, 'deleted_at'), fn ($q) => $q->whereNull($tabel.'.deleted_at'))
                 ->groupBy('anggota_jemaat.jemaat_id')->selectRaw('anggota_jemaat.jemaat_id, COUNT(*) n')->pluck('n', 'jemaat_id'));
         }
@@ -164,25 +168,25 @@ class Hitungan
         // Nikah dihitung di jemaat suami (istri bergabung dalam keluarga suami).
         $isi('nikah', \Illuminate\Support\Facades\DB::table('sakramen_nikah')
             ->join('anggota_jemaat', 'anggota_jemaat.id', '=', 'sakramen_nikah.suami_id')
-            ->whereIn('anggota_jemaat.jemaat_id', $ids)->whereYear('sakramen_nikah.tanggal_nikah', $tahun)
+            ->whereIn('anggota_jemaat.jemaat_id', $ids)->where(fn ($q) => $periode($q, 'sakramen_nikah.tanggal_nikah'))
             ->when(\Illuminate\Support\Facades\Schema::hasColumn('sakramen_nikah', 'deleted_at'), fn ($q) => $q->whereNull('sakramen_nikah.deleted_at'))
             ->groupBy('anggota_jemaat.jemaat_id')->selectRaw('anggota_jemaat.jemaat_id, COUNT(*) n')->pluck('n', 'jemaat_id'));
 
         if (\Illuminate\Support\Facades\Schema::hasColumn('anggota_jemaat', 'tanggal_meninggal')) {
             $isi('meninggal', AnggotaJemaat::whereIn('jemaat_id', $ids)->where('status_keanggotaan', 'Meninggal')
-                ->whereYear('tanggal_meninggal', $tahun)->groupBy('jemaat_id')->selectRaw('jemaat_id, COUNT(*) n')->pluck('n', 'jemaat_id'));
+                ->where(fn ($q) => $periode($q, 'tanggal_meninggal'))->groupBy('jemaat_id')->selectRaw('jemaat_id, COUNT(*) n')->pluck('n', 'jemaat_id'));
         }
 
         $atestasi = fn () => \Illuminate\Support\Facades\DB::table('atestasi_anggota')
             ->join('atestasi', 'atestasi.id', '=', 'atestasi_anggota.atestasi_id');
 
         $isi('masuk', $atestasi()->where('atestasi.status', 'diterima')->whereIn('atestasi.jemaat_tujuan_id', $ids)
-            ->whereYear('atestasi.diproses_pada', $tahun)
+            ->where(fn ($q) => $periode($q, 'atestasi.diproses_pada'))
             ->groupBy('atestasi.jemaat_tujuan_id')->selectRaw('atestasi.jemaat_tujuan_id AS jemaat_id, COUNT(*) n')->pluck('n', 'jemaat_id'));
 
         $isi('keluar', $atestasi()->whereIn('atestasi.jemaat_asal_id', $ids)
-            ->where(fn ($q) => $q->where(fn ($a) => $a->where('atestasi.status', 'diterima')->whereYear('atestasi.diproses_pada', $tahun))
-                ->orWhere(fn ($k) => $k->where('atestasi.jenis', 'keluar_gpi')->where('atestasi.status', 'selesai')->whereYear('atestasi.tanggal_surat', $tahun)))
+            ->where(fn ($q) => $q->where(fn ($a) => $periode($a->where('atestasi.status', 'diterima'), 'atestasi.diproses_pada'))
+                ->orWhere(fn ($k) => $k->where('atestasi.jenis', 'keluar_gpi')->where('atestasi.status', 'selesai')->where(fn ($q) => $periode($q, 'atestasi.tanggal_surat'))))
             ->groupBy('atestasi.jemaat_asal_id')->selectRaw('atestasi.jemaat_asal_id AS jemaat_id, COUNT(*) n')->pluck('n', 'jemaat_id'));
 
         return $hasil;

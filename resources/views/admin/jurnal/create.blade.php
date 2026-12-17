@@ -25,7 +25,7 @@
         back-route="{{ route('admin.jurnal.index') }}"
     >
         {{-- Kita tambahkan ID 'jurnal-form' pada tag pembungkus form melalui atribut slot atau langsung modifikasi elemen JS --}}
-        <div class="space-y-6" id="form-container">
+        <div class="space-y-6" id="form-container" x-data="{ kategori: @js($kategoriAwal ?? old('kategori', $dipilih ? 'Penggembalaan: Perkunjungan' : '')), rahasia: @js((bool) old('rahasia')) }">
             {{-- PANEL INFORMASI OTORISASI --}}
             <div class="bg-slate-50 border border-slate-200 p-4 rounded-lg shadow-sm">
                 <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-3"><i data-lucide="info" class="text-brand-800"></i> Informasi Identifikasi Dokumen</h4>
@@ -54,17 +54,48 @@
                 {{-- Input Kategori --}}
                 <div>
                     <label class="label">Kategori Pelayanan <span class="text-red-600">*</span></label>
-                    <select id="input_kategori" name="kategori" required class="input w-full">
+                    @php
+                        $kategoriAwal = old('kategori', $dipilih ? 'Penggembalaan: Perkunjungan' : '');
+                    @endphp
+                    <select id="input_kategori" name="kategori" required class="input w-full" x-model="kategori">
                         <option value="">-- Pilih Klasifikasi Kategori --</option>
-                        <option value="Diakonia & Sosial" {{ old('kategori') == 'Diakonia & Sosial' ? 'selected' : '' }}>Diakonia & Sosial</option>
-                        <option value="Resolusi Konflik" {{ old('kategori') == 'Resolusi Konflik' ? 'selected' : '' }}>Resolusi Konflik</option>
-                        <option value="Pembangunan Fisik" {{ old('kategori') == 'Pembangunan Fisik' ? 'selected' : '' }}>Pembangunan Fisik / Aset</option>
-                        <option value="Pembinaan Teologi" {{ old('kategori') == 'Pembinaan Teologi' ? 'selected' : '' }}>Pembinaan Teologi / Katekisasi</option>
-                        <option value="Evaluasi Umum" {{ old('kategori') == 'Evaluasi Umum' ? 'selected' : '' }}>Evaluasi Jemaat Umum</option>
+                        <optgroup label="Pelayanan umum">
+                            @foreach(\App\Models\JurnalPelayanan::KATEGORI as $nilai => $teks)
+                                <option value="{{ $nilai }}" @selected($kategoriAwal === $nilai)>{{ $teks }}</option>
+                            @endforeach
+                        </optgroup>
+                        @if($anggotas->isNotEmpty())
+                            <optgroup label="Penggembalaan (rahasia · PK 1 Pasal 3)">
+                                @foreach(\App\Models\JurnalPelayanan::PENGGEMBALAAN as $nilai => $teks)
+                                    <option value="{{ $nilai }}" @selected($kategoriAwal === $nilai)>{{ $teks }}</option>
+                                @endforeach
+                            </optgroup>
+                        @endif
                     </select>
                     @error('kategori') <span class="text-xs text-red-600 mt-1">{{ $message }}</span> @enderror
                 </div>
             </div>
+
+            @if($anggotas->isNotEmpty())
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                    <div>
+                        <label class="label">Anggota yang digembalakan <span class="text-red-600" x-show="kategori.startsWith('Penggembalaan')">*</span></label>
+                        <select id="input_anggota" name="anggota_jemaat_id" class="input w-full" :required="kategori.startsWith('Penggembalaan')">
+                            <option value="">— Tidak terkait anggota tertentu —</option>
+                            @foreach($anggotas as $a)
+                                <option value="{{ $a->id }}" @selected((int) old('anggota_jemaat_id', $dipilih) === $a->id)>{{ $a->nama_lengkap }}{{ $a->sektor_pelayanan ? ' · '.$a->sektor_pelayanan : '' }}</option>
+                            @endforeach
+                        </select>
+                        @error('anggota_jemaat_id') <span class="text-xs text-red-600 mt-1">{{ $message }}</span> @enderror
+                    </div>
+                    <div class="flex items-end">
+                        <label class="flex items-start gap-2 text-sm text-slate-700">
+                            <input type="checkbox" id="input_rahasia" name="rahasia" value="1" class="mt-1" :checked="kategori.startsWith('Penggembalaan') || rahasia" :disabled="kategori.startsWith('Penggembalaan')" @change="rahasia = $event.target.checked">
+                            <span>Rahasia — isi hanya dapat dibaca pendeta yang melayani jemaat ini. <span class="hint block" x-show="kategori.startsWith('Penggembalaan')">Catatan penggembalaan selalu rahasia.</span></span>
+                        </label>
+                    </div>
+                </div>
+            @endif
 
             {{-- Input Konteks Situasi --}}
             <div class="mt-6">
@@ -153,6 +184,8 @@
                         kategori: document.getElementById('input_kategori').value,
                         konteks_situasi: document.getElementById('input_konteks').value,
                         tindak_lanjut: document.getElementById('input_tindak_lanjut').value,
+                        anggota_jemaat_id: (document.getElementById('input_anggota') || {}).value || null,
+                        rahasia: (document.getElementById('input_rahasia') || {}).checked ? 1 : 0,
                         _token: document.querySelector('input[name="_token"]').value
                     };
 

@@ -59,6 +59,7 @@ use App\Http\Controllers\Admin\SakramenSidiController;
 use App\Http\Controllers\Admin\PejabatGerejawiController;
 use App\Http\Controllers\Admin\PersidanganController;
 use App\Http\Controllers\Admin\BukuSidangController;
+use App\Http\Controllers\Admin\DisiplinGerejaController;
 
 // Models
 use App\Models\Setting;
@@ -127,6 +128,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
     });
 
     Route::resource('posts', AdminPostController::class)->except(['show'])->middleware(Akses::role('berita'));
+    Route::post('posts/bagikan', [AdminPostController::class, 'bagikan'])->name('posts.bagikan')->middleware(Akses::role('berita'));
+    Route::post('posts/{post}/terbitkan', [AdminPostController::class, 'terbitkan'])->name('posts.terbitkan')->middleware(Akses::role('berita'));
 
     // ---------------- TATA PERSURATAN ----------------
     Route::prefix('e-office')->name('e-office.')->middleware(Akses::role('surat'))->group(function () {
@@ -224,6 +227,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
         Route::get('/anggota-jemaat/formulir-sensus', [AnggotaJemaatController::class, 'cetakFormulirKosong'])->name('anggota-jemaat.formulir-kosong');
         Route::get('anggota-jemaat/{id}/cetak-kk', [AnggotaJemaatController::class, 'cetakKartuKeluarga'])->whereNumber('id')->name('anggota-jemaat.cetak-kk');
         Route::resource('anggota-jemaat', AnggotaJemaatController::class);
+
+        // Sektor & Unit Pelayanan (PP 1 Pasal 22-23).
+        Route::get('sektor', [\App\Http\Controllers\Admin\SektorUnitController::class, 'index'])->name('sektor.index');
+        Route::post('sektor/jemaat/{jemaat}', [\App\Http\Controllers\Admin\SektorUnitController::class, 'store'])->name('sektor.store');
+        Route::post('sektor/jemaat/{jemaat}/sinkron', [\App\Http\Controllers\Admin\SektorUnitController::class, 'sinkron'])->name('sektor.sinkron');
+        Route::post('sektor/jemaat/{jemaat}/tempatkan', [\App\Http\Controllers\Admin\SektorUnitController::class, 'tempatkan'])->name('sektor.tempatkan');
+        Route::put('sektor/{sektor}', [\App\Http\Controllers\Admin\SektorUnitController::class, 'update'])->name('sektor.update');
+        Route::delete('sektor/{sektor}', [\App\Http\Controllers\Admin\SektorUnitController::class, 'destroy'])->name('sektor.destroy');
         Route::get('anggota-jemaat-export', [AnggotaJemaatController::class, 'export'])->name('anggota-jemaat.export');
         Route::get('anggota-jemaat-import', [AnggotaJemaatController::class, 'showImportForm'])->name('anggota-jemaat.import-form');
         Route::post('anggota-jemaat-import', [AnggotaJemaatController::class, 'import'])->name('anggota-jemaat.import');
@@ -287,6 +298,20 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
             Route::get('pegawai/{pegawai}/mutasi/create', [MutasiPendetaController::class, 'create'])->name('pegawai.mutasi.create');
         });
 
+        // Sirkulasi kepegawaian (PP No. 4 Pasal 7–11): peta masa tugas, Daftar Urut Golongan, usulan mutasi MPK → MPS.
+        Route::middleware(Akses::role('pegawai_lihat'))->group(function () {
+            Route::get('sirkulasi', [\App\Http\Controllers\Admin\SirkulasiController::class, 'index'])->name('sirkulasi');
+            Route::get('sirkulasi/cetak', [\App\Http\Controllers\Admin\SirkulasiController::class, 'cetak'])->name('sirkulasi.cetak');
+            Route::get('daftar-urut-golongan', [\App\Http\Controllers\Admin\SirkulasiController::class, 'dug'])->name('dug');
+        });
+        Route::middleware(Akses::role('mutasi_usul'))->group(function () {
+            Route::get('usulan-mutasi', [\App\Http\Controllers\Admin\SirkulasiController::class, 'usulan'])->name('usulan');
+            Route::get('pegawai/{pegawai}/usulan-mutasi', [\App\Http\Controllers\Admin\SirkulasiController::class, 'buatUsulan'])->name('usulan.create');
+            Route::post('pegawai/{pegawai}/usulan-mutasi', [\App\Http\Controllers\Admin\SirkulasiController::class, 'simpanUsulan'])->name('usulan.store');
+            Route::post('usulan-mutasi/{usulan}/batal', [\App\Http\Controllers\Admin\SirkulasiController::class, 'batalUsulan'])->name('usulan.batal');
+        });
+        Route::post('usulan-mutasi/{usulan}/tolak', [\App\Http\Controllers\Admin\SirkulasiController::class, 'tolakUsulan'])->middleware(Akses::role('pegawai_kelola'))->name('usulan.tolak');
+
         Route::middleware(Akses::role('pegawai_lihat'))->group(function () {
             Route::get('pegawai', [PegawaiController::class, 'index'])->name('pegawai.index');
             Route::get('pegawai/{pegawai}', [PegawaiController::class, 'show'])->name('pegawai.show');
@@ -312,9 +337,15 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
             Route::resource('aset', AsetController::class);
         });
 
+        Route::post('mata-anggaran/templat', [MataAnggaranController::class, 'templat'])->middleware(Akses::role('mata_anggaran'))->name('mata-anggaran.templat');
         Route::resource('mata-anggaran', MataAnggaranController::class)->except(['show'])->middleware(Akses::role('mata_anggaran'));
 
+        // Pemantauan laporan bulanan jemaat/klasis (PP No. 5 Pasal 5) — kantor sinode & klasis.
+        Route::get('laporan/pemantauan', [LaporanController::class, 'pemantauan'])->middleware(Akses::role('keuangan_pantau'))->name('laporan.pemantauan');
+
         Route::middleware(Akses::role('keuangan_induk'))->group(function () {
+            Route::post('anggaran/ajukan', [AnggaranIndukController::class, 'ajukan'])->name('anggaran.ajukan');
+            Route::post('anggaran/putuskan', [AnggaranIndukController::class, 'putuskan'])->name('anggaran.putuskan');
             Route::resource('anggaran', AnggaranIndukController::class)->only(['index', 'create', 'store', 'destroy']);
             Route::resource('transaksi', TransaksiIndukController::class)->except(['show']);
             Route::get('laporan/realisasi', [LaporanController::class, 'realisasi'])->name('laporan.realisasi');
@@ -343,6 +374,63 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
 
     // ---------------- PORTAL PELAYANAN (PENDETA) ----------------
     Route::resource('jurnal', JurnalPelayananController::class)->only(['index', 'create', 'store', 'show'])->middleware(Akses::role('jurnal'));
+
+    // Pemilihan Penatua & Diaken (PK 5).
+    Route::prefix('pemilihan')->name('pemilihan.')->middleware(Akses::role('pemilihan'))->controller(\App\Http\Controllers\Admin\PemilihanMajelisController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('{pemilihan}', 'show')->name('show');
+        Route::get('{pemilihan}/cetak/{jenis}', 'cetak')->name('cetak');
+        Route::post('{pemilihan}/langkah', 'langkah')->name('langkah');
+        Route::post('{pemilihan}/dps', 'perbaruiDps')->name('dps');
+        Route::post('{pemilihan}/pemilih/{pemilih}', 'ubahPemilih')->name('pemilih');
+        Route::post('{pemilihan}/panitia', 'panitia')->name('panitia');
+        Route::post('{pemilihan}/calon', 'tambahCalon')->name('calon');
+        Route::post('{pemilihan}/calon/{calon}', 'ubahCalon')->name('calon.ubah');
+        Route::post('{pemilihan}/suara', 'suara')->name('suara');
+    });
+
+    // Laporan triwulan pelayanan & visitasi.
+    Route::prefix('triwulan')->name('triwulan.')->middleware(Akses::role('triwulan'))->controller(\App\Http\Controllers\Admin\LaporanTriwulanController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'buat')->name('buat');
+        Route::get('{triwulan}', 'show')->name('show');
+        Route::put('{triwulan}', 'update')->name('update');
+        Route::post('{triwulan}/periksa', 'periksa')->name('periksa');
+        Route::get('{triwulan}/cetak', 'cetak')->name('cetak');
+    });
+    Route::prefix('visitasi')->name('visitasi.')->middleware(Akses::role('visitasi'))->controller(\App\Http\Controllers\Admin\VisitasiController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('{visitasi}', 'show')->name('show');
+        Route::put('{visitasi}', 'update')->name('update');
+        Route::delete('{visitasi}', 'destroy')->name('destroy');
+        Route::get('{visitasi}/cetak', 'cetak')->name('cetak');
+    });
+    // Pemeriksaan BPP (PK 3).
+    Route::prefix('bpp')->name('bpp.')->middleware(Akses::role('bpp'))->controller(\App\Http\Controllers\Admin\PemeriksaanBppController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('{bpp}', 'show')->name('show');
+        Route::put('{bpp}', 'update')->name('update');
+        Route::delete('{bpp}', 'destroy')->name('destroy');
+        Route::get('{bpp}/cetak', 'cetak')->name('cetak');
+        Route::post('{bpp}/temuan', 'temuan')->name('temuan');
+        Route::post('{bpp}/temuan/{temuan}', 'tindakLanjut')->name('tindak-lanjut');
+    });
+
+    // Penggembalaan & Disiplin Gereja (PK 1): kewenangan per tahap diatur di controller.
+    Route::prefix('disiplin')->name('disiplin.')->middleware(Akses::role('disiplin'))->group(function () {
+        Route::get('/', [DisiplinGerejaController::class, 'index'])->name('index');
+        Route::get('baru', [DisiplinGerejaController::class, 'create'])->name('create');
+        Route::post('/', [DisiplinGerejaController::class, 'store'])->name('store');
+        Route::get('{disiplin}', [DisiplinGerejaController::class, 'show'])->name('show');
+        Route::get('{disiplin}/cetak', [DisiplinGerejaController::class, 'cetak'])->name('cetak');
+        Route::post('{disiplin}/putuskan', [DisiplinGerejaController::class, 'putuskan'])->name('putuskan');
+        Route::post('{disiplin}/perpanjang', [DisiplinGerejaController::class, 'perpanjang'])->name('perpanjang');
+        Route::post('{disiplin}/pulihkan', [DisiplinGerejaController::class, 'pulihkan'])->name('pulihkan');
+        Route::delete('{disiplin}', [DisiplinGerejaController::class, 'destroy'])->name('destroy');
+    });
 
     Route::middleware(Akses::role('bursa'))->group(function () {
         Route::get('bursa/{bursa}/download', [MateriKhotbahController::class, 'download'])->name('bursa.download');

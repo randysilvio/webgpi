@@ -26,7 +26,30 @@ class MutasiPendeta extends Model
         'tanggal_efektif',
         'keterangan',
         'status_aktif_sebelum', // untuk memulihkan status bila mutasi dibatalkan
+        'alasan_khusus',        // wajib untuk mutasi khusus (Penjelasan Pasal 10 ayat 4)
+        'usulan_mutasi_id',     // usulan MPK yang ditetapkan menjadi SK ini
     ];
+
+    /**
+     * Jenis mutasi yang dapat dipilih (Pasal 10 PP No. 4). Nilai lama "Rutin" dibaca sebagai Reguler.
+     * Keluar layanan (Emeritus/Pensiun/Keluar/Meninggal) ditambahkan sesuai jenis pegawai.
+     */
+    public const JENIS = [
+        'Reguler'         => 'Mutasi Reguler (setiap 2–4 tahun kerja)',
+        'Khusus'          => 'Mutasi Khusus (sewaktu-waktu, dengan alasan)',
+        'Penempatan Awal' => 'Penempatan Awal (pegawai/calon pegawai baru)',
+        'Struktural'      => 'Mutasi Jabatan Struktural',
+    ];
+
+    public function labelJenis(): string
+    {
+        return $this->jenis_mutasi === 'Rutin' ? 'Reguler' : (string) $this->jenis_mutasi;
+    }
+
+    public function usulan()
+    {
+        return $this->belongsTo(UsulanMutasi::class, 'usulan_mutasi_id');
+    }
 
     protected $casts = [
         'tanggal_sk' => 'date',
@@ -34,7 +57,7 @@ class MutasiPendeta extends Model
     ];
 
     /** Jenis mutasi yang mengakhiri masa tugas (tanpa tujuan penempatan). */
-    public const JENIS_KELUAR_LAYANAN = ['Emeritus', 'Pensiun', 'Keluar', 'Meninggal'];
+    public const JENIS_KELUAR_LAYANAN = ['Emeritus', 'Pensiun', 'Keluar', 'Meninggal', 'Diberhentikan'];
 
     public function keluarLayanan(): bool
     {

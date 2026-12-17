@@ -17,6 +17,8 @@ class TransaksiInduk extends Model
         'mata_anggaran_id',
         'klasis_id',
         'jemaat_id',
+        'jemaat_asal_id',
+        'klasis_asal_id',
         'tanggal_transaksi',
         'nomor_bukti',
         'nominal',
@@ -95,6 +97,18 @@ class TransaksiInduk extends Model
     public function mataAnggaran()
     {
         return $this->belongsTo(MataAnggaran::class, 'mata_anggaran_id');
+    }
+
+    /** Jemaat asal penerimaan (buku klasis). */
+    public function jemaatAsal()
+    {
+        return $this->belongsTo(Jemaat::class, 'jemaat_asal_id');
+    }
+
+    /** Klasis asal penerimaan (buku sinode). */
+    public function klasisAsal()
+    {
+        return $this->belongsTo(Klasis::class, 'klasis_asal_id');
     }
 
     /**

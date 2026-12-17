@@ -88,7 +88,7 @@
 
     {{-- HEADER KOP SURAT --}}
     <div class="kop-header">
-        <img src="{{ asset('img/logo.png') }}" onerror="this.style.display='none'" class="kop-logo" alt="Logo GPI">
+        @if($logoKop = \App\Support\Kop::logo())<img src="{{ $logoKop }}" class="kop-logo" alt="Logo GPI">@endif
         <div class="kop-text">
             <h1>Gereja Protestan Indonesia di Papua</h1>
             <h2>Majelis Pekerja Sinode</h2>
@@ -127,8 +127,10 @@
         var klasisData = @json($petaKlasis);
 
         // --- 2. RENDER WILAYAH (GEOJSON) ---
-        fetch("https://raw.githubusercontent.com/ansbmn/indonesia-geojson/master/indonesia-kab.geojson")
-            .then(res => res.json())
+        // Batas kabupaten Papua & Papua Barat disimpan di situs sendiri (sumber lama di GitHub sudah tidak ada).
+        const rata = (s) => String(s || '').toUpperCase().replace(/^(KABUPATEN|KAB\.?|KOTA)\s+/, '').replace(/[^A-Z]/g, '');
+        fetch("{{ asset('peta/papua-kab.geojson') }}")
+            .then(res => { if (!res.ok) throw new Error('peta ' + res.status); return res.json(); })
             .then(data => {
                 L.geoJSON(data, {
                     filter: function(feature) {
@@ -137,11 +139,11 @@
                         return prov.includes('PAPUA'); 
                     },
                     style: function(feature) {
-                        let geoName = feature.properties.NAME_2 ? feature.properties.NAME_2.toUpperCase() : '';
+                        let geoName = rata(feature.properties.NAME_2);
                         let klasis = klasisData.find(k => {
-                            if (!k.kabupaten_kota) return false;
-                            let dbName = k.kabupaten_kota.toUpperCase().trim();
-                            return geoName.includes(dbName) || dbName.includes(geoName);
+                            if (!k.kabupaten_kota || !geoName) return false;
+                            let dbName = rata(k.kabupaten_kota);
+                            return dbName && (geoName.includes(dbName) || dbName.includes(geoName));
                         });
                         
                         return {
@@ -160,7 +162,8 @@
                         }
                     }
                 }).addTo(map);
-            });
+            })
+            .catch(() => { /* batas wilayah gagal dimuat: peta dan pin gereja tetap tampil */ });
 
         // --- 3. RENDER PIN GEREJA ---
         klasisData.forEach(function(klasis) {

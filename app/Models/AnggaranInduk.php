@@ -21,7 +21,10 @@ class AnggaranInduk extends Model
         'jumlah_realisasi',
         'status_anggaran',
         'catatan',
+        'pro_memori',
     ];
+
+    protected $casts = ['pro_memori' => 'boolean'];
 
     /**
      * Relasi ke Mata Anggaran

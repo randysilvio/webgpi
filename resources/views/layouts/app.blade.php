@@ -23,7 +23,8 @@
             : \App\Support\Menu::untukPengguna($appSetting);
         $user = Auth::user();
         $bolehCariAnggota = \App\Support\Akses::boleh('anggota');
-        $judulHalaman = trim($__env->yieldContent('header-title')) ?: trim($__env->yieldContent('title', 'Beranda'));
+        // yieldContent sudah meng-escape isi @section('…', '…'); dikembalikan dulu agar {{ }} tidak meng-escape dua kali ("&amp;amp;").
+        $judulHalaman = html_entity_decode(trim($__env->yieldContent('header-title')) ?: trim($__env->yieldContent('title', 'Beranda')), ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $inisial = \Illuminate\Support\Str::of($user->name)->explode(' ')->filter()->take(2)->map(fn ($s) => mb_strtoupper(mb_substr($s, 0, 1)))->implode('');
     @endphp
 
@@ -219,18 +220,50 @@
     @if($modeInti)
         {{-- Navigasi bawah aplikasi Android: pekerjaan pendataan selalu satu ketukan. --}}
         @php
-            $navBawah = collect(\App\Support\Aplikasi::menuInti())->whereIn('route', ['admin.aplikasi', 'admin.sensus.index', 'admin.sensus.pindai', 'admin.sensus.ktp', 'admin.anggota-jemaat.index'])->values();
-            $labelPendek = ['admin.aplikasi' => 'Beranda', 'admin.sensus.index' => 'Sensus', 'admin.sensus.pindai' => 'Pindai KK', 'admin.sensus.ktp' => 'Pindai KTP', 'admin.anggota-jemaat.index' => 'Anggota'];
+            // Beranda · Sensus · [Pindai] · Anggota · Berita. Pindai KK/KTP digabung di tombol tengah (lembar pilihan).
+            $intiBoleh = collect(\App\Support\Aplikasi::menuInti())->keyBy('route');
+            $pindai = $intiBoleh->only(['admin.sensus.pindai', 'admin.sensus.ktp'])->values();
+            $navBawah = collect([
+                ['route' => 'admin.aplikasi', 'label' => 'Beranda'],
+                ['route' => 'admin.sensus.index', 'label' => 'Sensus'],
+                ['route' => '_pindai', 'label' => 'Pindai'],
+                ['route' => 'admin.anggota-jemaat.index', 'label' => 'Anggota'],
+                ['route' => 'admin.posts.index', 'label' => 'Berita'],
+            ])->filter(fn ($n) => $n['route'] === '_pindai' ? $pindai->isNotEmpty() : $intiBoleh->has($n['route']))
+              ->map(fn ($n) => $n['route'] === '_pindai' ? $n : $n + $intiBoleh[$n['route']])->values();
         @endphp
-        <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid no-print" style="grid-template-columns: repeat({{ max(1, $navBawah->count()) }}, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom)">
-            @foreach($navBawah as $item)
-                @php $aktif = \App\Support\Menu::aktif($item['aktif']); @endphp
-                <a href="{{ route($item['route']) }}" class="flex flex-col items-center justify-center gap-0.5 h-16 text-[11px] {{ $aktif ? 'text-brand-800 font-semibold' : 'text-slate-500' }}">
-                    <i data-lucide="{{ $item['ikon'] }}" class="w-5 h-5 {{ $aktif ? 'text-brand-700' : 'text-slate-400' }}"></i>
-                    {{ $labelPendek[$item['route']] ?? $item['label'] }}
-                </a>
-            @endforeach
-        </nav>
+        <div x-data="{ lembar: false }" class="lg:hidden no-print">
+            <div x-show="lembar" x-cloak x-transition.opacity @click="lembar = false" class="fixed inset-0 z-40 bg-slate-900/40"></div>
+            <div x-show="lembar" x-cloak x-transition:enter="transition ease-out duration-200" x-transition:enter-start="translate-y-full" x-transition:enter-end="translate-y-0"
+                 class="fixed inset-x-0 bottom-0 z-50 bg-white rounded-t-3xl p-5 space-y-2" style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom))">
+                <div class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200"></div>
+                @foreach($pindai as $item)
+                    <a href="{{ route($item['route']) }}" class="flex items-center gap-4 rounded-2xl border border-slate-200 p-4 active:bg-slate-50">
+                        <span class="w-11 h-11 rounded-xl bg-brand-50 text-brand-800 grid place-items-center"><i data-lucide="{{ $item['ikon'] }}" class="w-5 h-5"></i></span>
+                        <span><span class="block font-semibold text-slate-900">{{ $item['label'] }}</span>
+                        <span class="block text-xs text-slate-500">{{ $item['route'] === 'admin.sensus.pindai' ? 'Foto Kartu Keluarga → data seisi rumah' : 'Foto KTP → perbarui atau tambah anggota' }}</span></span>
+                    </a>
+                @endforeach
+            </div>
+            <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 grid" style="grid-template-columns: repeat({{ max(1, $navBawah->count()) }}, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom)">
+                @foreach($navBawah as $item)
+                    @if($item['route'] === '_pindai')
+                        @php $aktif = request()->routeIs('admin.sensus.pindai*', 'admin.sensus.ktp*'); @endphp
+                        <button type="button" @click="{{ $pindai->count() === 1 ? "window.location='".route($pindai[0]['route'])."'" : 'lembar = true' }}" class="flex flex-col items-center justify-center h-16 text-[11px] {{ $aktif ? 'text-brand-800 font-semibold' : 'text-slate-500' }}">
+                            <span class="-mt-6 w-12 h-12 rounded-2xl bg-brand-800 text-white grid place-items-center shadow-lg ring-4 ring-white"><i data-lucide="scan-line" class="w-5 h-5"></i></span>
+                            Pindai
+                        </button>
+                    @else
+                        @php $aktif = \App\Support\Menu::aktif($item['aktif']); $angka = isset($item['lencana']) ? \App\Support\Menu::lencana($item['lencana']) : 0; @endphp
+                        <a href="{{ route($item['route']) }}" class="relative flex flex-col items-center justify-center gap-0.5 h-16 text-[11px] {{ $aktif ? 'text-brand-800 font-semibold' : 'text-slate-500' }}">
+                            <i data-lucide="{{ $item['ikon'] }}" class="w-5 h-5 {{ $aktif ? 'text-brand-700' : 'text-slate-400' }}"></i>
+                            {{ $item['label'] }}
+                            @if($angka)<span class="absolute top-2 left-1/2 ml-2 min-w-[1.1rem] h-[1.1rem] px-1 rounded-full bg-rose-600 text-white text-[10px] font-semibold grid place-items-center">{{ $angka > 99 ? '99+' : $angka }}</span>@endif
+                        </a>
+                    @endif
+                @endforeach
+            </nav>
+        </div>
     @endif
 
     <script>
