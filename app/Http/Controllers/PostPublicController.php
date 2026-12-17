@@ -10,7 +10,7 @@ class PostPublicController extends Controller
 {
     public function index()
     {
-        $setting = Setting::firstOrCreate(['id' => 1]); 
+        $setting = Setting::utama(); 
         $posts = Post::where('status', 'published') // PENGAMANAN BARU
                      ->whereNotNull('published_at')
                      ->where('published_at', '<=', now())
@@ -22,7 +22,7 @@ class PostPublicController extends Controller
 
     public function show($slug) 
     {
-        $setting = Setting::firstOrCreate(['id' => 1]); 
+        $setting = Setting::utama(); 
         $post = Post::where('slug', $slug)
                     ->where('status', 'published') // PENGAMANAN BARU
                     ->whereNotNull('published_at')

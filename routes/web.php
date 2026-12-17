@@ -125,6 +125,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
         Route::post('/popup-ads', [PopupAdController::class, 'store'])->name('popup.store');
         Route::delete('/popup-ads/{popup}', [PopupAdController::class, 'destroy'])->name('popup.destroy');
         Route::patch('/popup-ads/{popup}/toggle', [PopupAdController::class, 'toggle'])->name('popup.toggle');
+        Route::put('/popup-ads/{popup}', [PopupAdController::class, 'update'])->name('popup.update');
+        // Panel Tampilan: kop surat resmi, tema musiman situs, popup bergilir.
+        Route::get('/tampilan', [\App\Http\Controllers\Admin\TampilanController::class, 'index'])->name('tampilan');
+        Route::put('/tampilan/kop', [\App\Http\Controllers\Admin\TampilanController::class, 'simpanKop'])->name('tampilan.kop');
+        Route::put('/tampilan/tema', [\App\Http\Controllers\Admin\TampilanController::class, 'simpanTema'])->name('tampilan.tema');
+        Route::put('/tampilan/popup', [\App\Http\Controllers\Admin\TampilanController::class, 'simpanPopup'])->name('tampilan.popup');
     });
 
     Route::resource('posts', AdminPostController::class)->except(['show'])->middleware(Akses::role('berita'));
@@ -354,6 +360,18 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
     });
 
     Route::resource('keuangan-jemaat', KeuanganJemaatController::class)->only(['index', 'store', 'update', 'destroy'])->middleware(Akses::role('keuangan_jemaat'));
+
+    // APB Jemaat: disusun Majelis Jemaat, ditetapkan Raker Jemaat, disahkan MPK (PP No. 5 Pasal 2–4).
+    Route::middleware(Akses::role('keuangan_jemaat'))->prefix('anggaran-jemaat')->name('anggaran-jemaat.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\AnggaranJemaatController::class, 'index'])->name('index');
+        Route::get('susun', [\App\Http\Controllers\Admin\AnggaranJemaatController::class, 'susun'])->name('susun');
+        Route::post('susun', [\App\Http\Controllers\Admin\AnggaranJemaatController::class, 'simpan'])->name('simpan');
+        Route::post('ajukan', [\App\Http\Controllers\Admin\AnggaranJemaatController::class, 'ajukan'])->name('ajukan');
+        Route::get('cetak', [\App\Http\Controllers\Admin\AnggaranJemaatController::class, 'cetak'])->name('cetak');
+    });
+    // Pengesahan oleh MPK diletakkan di luar awalan di atas supaya tidak tersembunyi dalam "mode baca".
+    Route::post('pengesahan-apbj/{apb}', [\App\Http\Controllers\Admin\AnggaranJemaatController::class, 'putuskan'])
+        ->middleware(Akses::role('keuangan_induk'))->whereNumber('apb')->name('anggaran-jemaat.putuskan');
 
     // ---------------- MANAJEMEN PENGGUNA ----------------
     // stop-impersonate harus bisa dipanggil oleh akun yang sedang "disamar".

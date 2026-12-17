@@ -8,6 +8,9 @@
         $logo = ($setting->logo_path ?? null) && Storage::disk('public')->exists($setting->logo_path) ? Storage::url($setting->logo_path) : null;
         $diBeranda = request()->routeIs('home');
         $tautan = fn ($id) => $diBeranda ? '#'.$id : route('home').'#'.$id;
+        // Tema musiman (Panel Tampilan). Admin situs bisa melihat pratinjau: ?pratinjau_tema=natal
+        $pratinjauTema = auth()->check() && \App\Support\Akses::boleh('web') ? request('pratinjau_tema') : null;
+        $temaMusim = \App\Support\Tema::aktif(null, is_string($pratinjauTema) ? $pratinjauTema : null);
     @endphp
     <title>@yield('title', $namaSitus)</title>
     <meta name="description" content="@yield('deskripsi', $setting->site_tagline ?? 'Gereja Protestan Indonesia di Papua')">
@@ -55,6 +58,7 @@
         .publik .label { font-size: 14px; color: var(--tinta); }
         @media (prefers-reduced-motion: reduce) { .publik * { transition: none !important; animation: none !important; } }
     </style>
+    @include('layouts.partials.tema-musiman', ['tema' => $temaMusim, 'bagian' => 'gaya'])
     @stack('styles')
 </head>
 <body class="publik antialiased" x-data="{ menu: false, gulir: false }" @scroll.window="gulir = window.scrollY > 40">
@@ -66,6 +70,7 @@
     {{-- NAVIGASI --}}
     <header class="fixed inset-x-0 top-0 z-50 transition-colors duration-300"
             :class="(gulir || menu || {{ $diBeranda ? 'false' : 'true' }}) ? 'bg-white text-[color:var(--tinta)] shadow-[0_1px_0_var(--garis)]' : 'bg-transparent text-white'">
+        @include('layouts.partials.tema-musiman', ['tema' => $temaMusim, 'bagian' => 'pita'])
         <div class="wadah flex items-center justify-between h-[72px] gap-4">
             <a href="{{ route('home') }}" class="flex items-center gap-3 min-w-0">
                 @if($logo)
@@ -164,6 +169,8 @@
             perbarui();
         }
     </script>
+    @include('layouts.partials.tema-musiman', ['tema' => $temaMusim, 'bagian' => 'efek'])
+    <x-popup-slideshow :popups="\App\Support\Tema::popup('publik')" tempat="publik" />
     @stack('scripts')
 </body>
 </html>

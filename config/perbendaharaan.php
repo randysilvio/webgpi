@@ -130,4 +130,35 @@ return [
         ['2.4.1.178', 'Bulan Dana STT GPI Papua', 'titipan'],
         ['2.4.1.179', 'Subsidi Yayasan', 'titipan'],
     ],
+
+    /*
+     | Contoh pos APB Jemaat, hanya dipakai bila jemaat belum pernah menyusun APBJ.
+     | Majelis Jemaat bebas menambah, mengubah, atau menghapusnya sebelum ditetapkan Rapat Kerja Jemaat.
+     | Nama kewajiban & urusan kas mengikuti kode akun baku Sinode/Klasis supaya setoran mudah dicocokkan.
+     | Format: [jenis, kode, uraian].
+     */
+    'templat_jemaat' => [
+        ['Pendapatan', '1.1', 'Kolekta Ibadah Minggu'],
+        ['Pendapatan', '1.2', 'Kolekta Ibadah Rumah Tangga / Sektor'],
+        ['Pendapatan', '1.3', 'Kolekta Ibadah Hari Raya Gerejawi'],
+        ['Pendapatan', '1.4', 'Persembahan Syukur'],
+        ['Pendapatan', '1.5', 'Persepuluhan'],
+        ['Pendapatan', '1.6', 'Persembahan Pembangunan'],
+        ['Pendapatan', '1.7', 'Bantuan dan Sumbangan'],
+        ['Pendapatan', '1.8', 'Penerimaan Lain-lain'],
+        ['Pendapatan', '1.9', 'Bulan Dana GPI Papua (titipan)'],
+        ['Pendapatan', '1.10', 'Kolekta Ibadah HUT GPI Papua (titipan)'],
+        ['Belanja', '2.1', 'Iuran Jemaat ke Klasis/Sinode'],
+        ['Belanja', '2.2', 'Setor Dana Sentralisasi Gaji dan Pensiun'],
+        ['Belanja', '2.3', 'Biaya Pelayanan dan Ibadah'],
+        ['Belanja', '2.4', 'Biaya Pelayanan Wadah Kategorial'],
+        ['Belanja', '2.5', 'Biaya Diakonia'],
+        ['Belanja', '2.6', 'Biaya Rapat Kerja dan Persidangan Jemaat'],
+        ['Belanja', '2.7', 'Biaya Operasional Kantor Jemaat'],
+        ['Belanja', '2.8', 'Pemeliharaan Gedung dan Inventaris'],
+        ['Belanja', '2.9', 'Biaya Pembangunan'],
+        ['Belanja', '2.10', 'Biaya Tak Terduga'],
+        ['Belanja', '2.11', 'Setor Bulan Dana GPI Papua'],
+        ['Belanja', '2.12', 'Setor Kolekta Ibadah HUT GPI Papua'],
+    ],
 ];

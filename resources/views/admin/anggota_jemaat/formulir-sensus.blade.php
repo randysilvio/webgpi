@@ -42,15 +42,8 @@
 <body>
 
     @php
-        $logoBase64 = null;
-        if(isset($setting) && $setting->logo_path) {
-            $path = storage_path('app/public/' . $setting->logo_path);
-            if (file_exists($path)) {
-                $type = pathinfo($path, PATHINFO_EXTENSION);
-                $dataImg = file_get_contents($path);
-                $logoBase64 = 'data:image/' . $type . ';base64,' . base64_encode($dataImg);
-            }
-        }
+        $kop = \App\Support\Kop::wilayahPengguna();
+        $logoBase64 = $kop['logo'];
     @endphp
 
     {{-- KOP SURAT --}}
@@ -61,8 +54,12 @@
                 @else <div style="width:60px; height:60px; border:1px solid #000; text-align:center; line-height:60px; font-size:10px;">LOGO</div> @endif
             </td>
             <td class="header-text">
-                <h1>GEREJA PROTESTAN INDONESIA DI PAPUA</h1>
-                <h2>(GPI PAPUA)</h2>
+                <h1>{{ $kop['gereja'] }}</h1>
+                <div style="font-size:7.5pt; font-weight:bold; text-transform:uppercase;">{{ $kop['keanggotaan'] }}</div>
+                <h2>{{ $kop['badan'] }}</h2>
+                @if($kop['sub'])<div style="font-size:9pt; font-weight:bold; text-transform:uppercase;">{{ $kop['sub'] }}</div>@endif
+                @if($kop['alamat'])<div style="font-size:8pt;">{{ $kop['alamat'] }}</div>@endif
+                @if($kop['kontak'])<div style="font-size:8pt;">{{ $kop['kontak'] }}</div>@endif
             </td>
             <td class="header-admin">
                 <div class="admin-box">

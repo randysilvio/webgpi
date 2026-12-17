@@ -18,7 +18,7 @@ class BerandaController extends Controller
     public function __invoke()
     {
         try {
-            $setting = Setting::firstOrCreate(['id' => 1]);
+            $setting = Setting::utama();
             $posts = Post::where('status', 'published')->whereNotNull('published_at')->where('published_at', '<=', now())
                 ->latest('published_at')->take(6)->get();
             $services = Service::orderBy('order')->orderBy('created_at')->get();

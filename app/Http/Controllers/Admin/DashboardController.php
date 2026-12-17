@@ -114,17 +114,8 @@ class DashboardController extends Controller
             )->orderBy('tanggal_pensiun')->take(5)->get();
         }
 
-        // 6. Popup pengumuman untuk semua peran
+        // 6. Popup pengumuman ditampilkan bergilir di view (App\Support\Tema::popup('admin')).
         $activePopup = null;
-        try {
-            $activePopup = PopupAd::where('is_active', true)
-                ->whereDate('mulai_tanggal', '<=', now())
-                ->whereDate('selesai_tanggal', '>=', now())
-                ->latest()
-                ->first();
-        } catch (\Throwable $e) {
-            // Tabel belum dimigrasi: abaikan.
-        }
 
         $tampilPeta = in_array($level, ['sinode', 'klasis'], true);
 

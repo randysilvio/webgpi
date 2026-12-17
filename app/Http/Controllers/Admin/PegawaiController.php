@@ -183,7 +183,7 @@ class PegawaiController extends Controller
     {
         $pegawai = Pegawai::with(['klasis', 'jemaat', 'riwayatSk'])->findOrFail($id);
         Wilayah::pastikanRekaman($pegawai);
-        $setting = \App\Models\Setting::firstOrCreate(['id' => 1]);
+        $setting = \App\Models\Setting::utama();
         $pdf = Pdf::loadView('admin.pegawai.pdf_biodata', compact('pegawai', 'setting'));
         $pdf->setPaper(\App\Support\Kertas::F4, 'portrait');
         $namaFile = 'Kutipan_Buku_Induk_' . str_replace(' ', '_', $pegawai->nama_lengkap) . '.pdf';

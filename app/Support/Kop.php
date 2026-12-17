@@ -11,7 +11,12 @@ use App\Models\StrukturOrganisasi;
 /**
  * Satu sumber kop surat resmi dan pejabat penandatangan untuk semua dokumen cetak.
  *
- * Kop:     GEREJA PROTESTAN INDONESIA DI PAPUA (GPI PAPUA) + badan per lingkup + alamat kantor.
+ * Kop resmi (satu bentuk untuk semua surat dan laporan, berjenjang):
+ *     GEREJA PROTESTAN INDONESIA DI PAPUA
+ *     ANGGOTA PERSEKUTUAN GEREJA-GEREJA DI INDONESIA
+ *     MAJELIS PEKERJA SINODE | MAJELIS PEKERJA KLASIS … | MAJELIS JEMAAT … (+ KLASIS …)
+ *     alamat kantor
+ *     Email: …
  * Pejabat: diambil dari Struktur Organisasi (MPS/MPK/Majelis Jemaat). Bila belum diisi:
  *          klasis -> Ketua MPK di data klasis; jemaat -> pendeta yang ditempatkan (ketua majelis jemaat).
  */
@@ -21,54 +26,88 @@ class Kop
 
     public const SINGKATAN = 'GPI Papua';
 
-    /** Kantor Sinode GPI Papua. Dipakai bila alamat di Pengaturan web belum diisi. */
-    public const ALAMAT_SINODE = 'Jl. Imam Bonjol, Pariwari, Fakfak – Papua Barat';
+    public const KEANGGOTAAN = 'Anggota Persekutuan Gereja-Gereja di Indonesia';
+
+    /** Kantor Majelis Pekerja Sinode GPI Papua (kop resmi). */
+    public const ALAMAT_SINODE = 'Jl. Imam Bonjol, Wagom, Pariwari, Fakfak, Papua Barat';
+
+    public const EMAIL_SINODE = 'sinode@gpipapua.org';
 
     private static array $cache = [];
 
     /**
      * Data kop untuk lingkup sinode | klasis | jemaat.
+     * Klasis/jemaat memakai alamat & email kantornya sendiri; baris yang kosong tidak dicetak
+     * (tidak diisi alamat sinode agar surat klasis/jemaat tidak menyesatkan).
      *
-     * @return array{gereja:string, singkatan:string, badan:string, alamat:string, kontak:string, logo:?string}
+     * @return array{gereja:string, keanggotaan:string, singkatan:string, badan:string, sub:?string, alamat:?string, kontak:string, logo:?string}
      */
     public static function data(string $lingkup = 'sinode', ?Klasis $klasis = null, ?Jemaat $jemaat = null): array
     {
-        $setting = static::setting();
+        $isian = static::isian();
 
         if ($lingkup === 'jemaat' && $jemaat) {
             $jemaat->loadMissing('klasis');
             $badan = 'Majelis Jemaat '.preg_replace('/^Jemaat\s+/i', '', $jemaat->nama_jemaat);
             $sub = $jemaat->klasis ? 'Klasis '.preg_replace('/^Klasis\s+/i', '', $jemaat->klasis->nama_klasis) : null;
             $alamat = $jemaat->alamat_gereja ?: null;
-            $kontak = '';
+            $email = $jemaat->email_jemaat ?? null;
         } elseif ($lingkup === 'klasis' && $klasis) {
             $badan = 'Majelis Pekerja Klasis '.preg_replace('/^Klasis\s+/i', '', $klasis->nama_klasis);
             $sub = null;
             $alamat = $klasis->alamat_kantor ?: ($klasis->pusat_klasis ?? null);
-            $kontak = collect([
-                ($klasis->telepon_kantor ?? null) ? 'Telp. '.$klasis->telepon_kantor : null,
-                ($klasis->email_klasis ?? null) ? 'Email: '.$klasis->email_klasis : null,
-            ])->filter()->join(' · ');
+            $email = $klasis->email_klasis ?? null;
         } else {
-            $badan = 'Majelis Pekerja Sinode';
+            $badan = $isian['badan_sinode'];
             $sub = null;
-            $alamat = $setting?->contact_address ?: self::ALAMAT_SINODE;
-            $kontak = collect([
-                $setting?->contact_phone ? 'Telp. '.$setting->contact_phone : null,
-                $setting?->contact_email ? 'Email: '.$setting->contact_email : null,
-                $setting?->contact_website ? preg_replace('#^https?://#', '', $setting->contact_website) : null,
-            ])->filter()->join(' · ');
+            $alamat = $isian['alamat'];
+            $email = $isian['email'];
+        }
+
+        $kontak = $email ? 'Email: '.trim($email) : '';
+        if ($lingkup === 'sinode' && $isian['tambahan']) {
+            $kontak = trim($kontak.($kontak ? ' · ' : '').$isian['tambahan']);
         }
 
         return [
-            'gereja' => self::NAMA_GEREJA,
+            'gereja' => $isian['gereja'],
+            'keanggotaan' => $isian['keanggotaan'],
             'singkatan' => self::SINGKATAN,
             'badan' => $badan,
             'sub' => $sub,
-            'alamat' => $alamat ?: self::ALAMAT_SINODE,
+            'alamat' => $alamat ? trim($alamat) : null,
             'kontak' => $kontak,
             'logo' => static::logo(),
         ];
+    }
+
+    /** Isian bawaan kop resmi (dipakai bila Panel Tampilan belum diisi). */
+    public static function bawaan(): array
+    {
+        return [
+            'gereja' => self::NAMA_GEREJA,
+            'keanggotaan' => self::KEANGGOTAAN,
+            'badan_sinode' => 'Majelis Pekerja Sinode',
+            'alamat' => self::ALAMAT_SINODE,
+            'email' => self::EMAIL_SINODE,
+            'tambahan' => '',
+        ];
+    }
+
+    /** Isian kop dari Panel Tampilan, baris kosong kembali ke bawaan (kecuali baris tambahan). */
+    public static function isian(): array
+    {
+        $tersimpan = static::setting()?->kop;
+        $tersimpan = is_array($tersimpan) ? $tersimpan : [];
+        $hasil = static::bawaan();
+        foreach ($hasil as $kunci => $nilai) {
+            $isi = trim((string) ($tersimpan[$kunci] ?? ''));
+            if ($isi !== '' || $kunci === 'tambahan') {
+                $hasil[$kunci] = $isi !== '' ? $isi : $nilai;
+            }
+        }
+
+        return $hasil;
     }
 
     /** Kop untuk dokumen milik jemaat / klasis / sinode, otomatis dari data yang ada. */
@@ -187,7 +226,7 @@ class Kop
     {
         if (! array_key_exists('setting', self::$cache)) {
             try {
-                self::$cache['setting'] = Setting::first();
+                self::$cache['setting'] = Setting::query()->orderBy('id')->first();
             } catch (\Throwable $e) {
                 self::$cache['setting'] = null;
             }
