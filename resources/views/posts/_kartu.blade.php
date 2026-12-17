@@ -1,6 +1,6 @@
 {{-- Kartu berita untuk halaman publik. --}}
 <article class="group flex flex-col min-w-0">
-    <a href="{{ route('posts.public.show', $post->slug) }}" class="block aspect-[16/10] overflow-hidden rounded-xl" style="background: var(--pink)">
+    <a href="{{ route('posts.public.show', $post->slug) }}" class="block aspect-video overflow-hidden rounded-xl" style="background: var(--pink)">
         @if($post->image_path && Storage::disk('public')->exists($post->image_path))
             <img src="{{ Storage::url($post->image_path) }}" alt="{{ $post->title }}" loading="lazy" class="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]">
         @else

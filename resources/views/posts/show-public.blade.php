@@ -13,7 +13,7 @@
 
     @if ($post->image_path && Storage::disk('public')->exists($post->image_path))
         <div class="wadah max-w-4xl mt-10">
-            <img src="{{ Storage::url($post->image_path) }}" alt="{{ $post->title }}" class="w-full max-h-[520px] object-cover rounded-2xl">
+            <img src="{{ Storage::url($post->image_path) }}" alt="{{ $post->title }}" class="mx-auto block w-auto h-auto max-w-full max-h-[85vh] rounded-2xl">
         </div>
     @endif
 
