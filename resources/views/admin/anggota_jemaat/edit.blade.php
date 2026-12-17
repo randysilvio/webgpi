@@ -144,6 +144,15 @@
                         <option value="Keluar" {{ $anggotaJemaat->status_keanggotaan == 'Keluar' ? 'selected' : '' }}>Keluar (Pindah Gereja/Agama Lain)</option>
                         <option value="Meninggal" {{ $anggotaJemaat->status_keanggotaan == 'Meninggal' ? 'selected' : '' }}>Meninggal Dunia</option>
                     </select>
+                    @if(\Illuminate\Support\Facades\Schema::hasColumn('anggota_jemaat', 'tanggal_pernyataan_keluar'))
+                    <div x-show="status === 'Keluar'" x-cloak class="mt-2">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label class="label">Tanggal pernyataan tertulis</label><input type="date" name="tanggal_pernyataan_keluar" value="{{ old('tanggal_pernyataan_keluar', $anggotaJemaat->tanggal_pernyataan_keluar ? \Illuminate\Support\Carbon::parse($anggotaJemaat->tanggal_pernyataan_keluar)->toDateString() : null) }}" class="input w-full" max="{{ now()->toDateString() }}">@error('tanggal_pernyataan_keluar')<p class="field-error">{{ $message }}</p>@enderror</div>
+                            <div><label class="label">Diumumkan dalam Ibadah Minggu</label><input type="date" name="tanggal_diumumkan_keluar" value="{{ old('tanggal_diumumkan_keluar', $anggotaJemaat->tanggal_diumumkan_keluar ? \Illuminate\Support\Carbon::parse($anggotaJemaat->tanggal_diumumkan_keluar)->toDateString() : null) }}" class="input w-full" max="{{ now()->toDateString() }}">@error('tanggal_diumumkan_keluar')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">PP No. 1 Pasal 2 ayat 2b dan Pasal 3 ayat 5. Pindah ke gereja seazas dengan surat? Terbitkan Surat Atestasi lewat menu Pindah &amp; Atestasi.</p>
+                    </div>
+                    @endif
                     <div x-show="status === 'Meninggal'" x-cloak class="grid grid-cols-2 gap-2 mt-2">
                         <div><label class="label">Tanggal meninggal</label><input type="date" name="tanggal_meninggal" value="{{ old('tanggal_meninggal', $anggotaJemaat->tanggal_meninggal ? \Illuminate\Support\Carbon::parse($anggotaJemaat->tanggal_meninggal)->toDateString() : null) }}" class="input w-full" max="{{ now()->toDateString() }}">@error('tanggal_meninggal')<p class="field-error">{{ $message }}</p>@enderror</div>
                         <div><label class="label">Tempat pemakaman</label><input type="text" name="tempat_pemakaman" value="{{ old('tempat_pemakaman', $anggotaJemaat->tempat_pemakaman) }}" class="input w-full" maxlength="150"></div>

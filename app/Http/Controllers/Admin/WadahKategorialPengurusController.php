@@ -104,7 +104,7 @@ class WadahKategorialPengurusController extends Controller
                 ]);
             });
 
-            return redirect()->route('admin.wadah.pengurus.index')->with('success', 'Data Pengurus berhasil ditambahkan.');
+            return redirect()->route('admin.wadah.pengurus.index')->with('success', 'Data Pengurus berhasil ditambahkan.')->with('warning', $this->peringatanMasa($request, $tingkat));
         } catch (\Exception $e) {
             return back()->withInput()->with('error', 'Gagal menyimpan data. Silakan periksa kembali isian Anda.');
         }
@@ -159,7 +159,7 @@ class WadahKategorialPengurusController extends Controller
                 'is_active' => $request->has('is_active'),
             ]);
 
-            return redirect()->route('admin.wadah.pengurus.index')->with('success', 'Data Pengurus berhasil diperbarui.');
+            return redirect()->route('admin.wadah.pengurus.index')->with('success', 'Data Pengurus berhasil diperbarui.')->with('warning', $this->peringatanMasa($request, $tingkat));
         } catch (\Exception $e) {
             return back()->withInput()->with('error', 'Gagal memperbarui data. Silakan periksa kembali isian Anda.');
         }
@@ -198,7 +198,10 @@ class WadahKategorialPengurusController extends Controller
             }
         }
 
-        if ($request->has('is_active') && WadahKategorialPengurus::jabatanKetua($request->jabatan)) {
+        // Pengurus inti (Ketua, Wakil Ketua, Sekretaris, Wakil Sekretaris, Bendahara) masing-masing satu orang aktif,
+        // sehingga pengurus inti paling banyak 5 orang (PP No. 6 Pasal 4).
+        $inti = WadahKategorialPengurus::jabatanInti($request->jabatan);
+        if ($request->has('is_active') && $inti) {
             $bentrok = WadahKategorialPengurus::query()
                 ->where('jenis_wadah_id', $request->jenis_wadah_id)
                 ->where('tingkat', $wil['tingkat'])
@@ -207,13 +210,30 @@ class WadahKategorialPengurusController extends Controller
                 ->where('is_active', true)
                 ->when($abaikanId, fn ($q) => $q->whereKeyNot($abaikanId))
                 ->get(['id', 'jabatan'])
-                ->first(fn ($p) => WadahKategorialPengurus::jabatanKetua($p->jabatan));
+                ->first(fn ($p) => WadahKategorialPengurus::jabatanInti($p->jabatan) === $inti);
             if ($bentrok) {
                 throw \Illuminate\Validation\ValidationException::withMessages([
-                    'jabatan' => 'Unit ini sudah memiliki Ketua aktif untuk wadah tersebut. Nonaktifkan ketua lama terlebih dahulu.',
+                    'jabatan' => WadahKategorialPengurus::sebutan($wil['tingkat'])." ini sudah memiliki {$inti} aktif untuk wadah tersebut. Nonaktifkan {$inti} lama terlebih dahulu.",
                 ]);
             }
         }
+    }
+
+    /** Peringatan (tidak menolak): masa pelayanan pengurus menurut PP No. 6 Pasal 4. */
+    private function peringatanMasa(Request $request, string $tingkat): ?string
+    {
+        $masa = WadahKategorialPengurus::MASA_TAHUN[$tingkat] ?? null;
+        if (! $masa || ! $request->filled(['periode_mulai', 'periode_selesai'])) {
+            return null;
+        }
+        $mulai = \Illuminate\Support\Carbon::parse($request->periode_mulai);
+        $selesai = \Illuminate\Support\Carbon::parse($request->periode_selesai);
+        $tahun = round($mulai->floatDiffInYears($selesai), 1);
+        if (abs($tahun - $masa) > 0.25) {
+            return 'Perhatian Tata Gereja: masa pelayanan '.WadahKategorialPengurus::sebutan($tingkat).' adalah '.$masa.' tahun (PP No. 6 Pasal 4), periode yang diisi '.str_replace('.', ',', (string) $tahun).' tahun.';
+        }
+
+        return null;
     }
 
     /** Tingkat & wilayah pengurus dikunci sesuai wewenang; anggota harus berasal dari wilayah yang sama. */

@@ -2,9 +2,9 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <title>Surat Atestasi {{ $atestasi->nomor_surat }}</title>
+    <title>{{ $atestasi->jenis_surat }} {{ $atestasi->nomor_surat }}</title>
     <style>
-        @page { size: 21.59cm 33cm; margin: 18mm 20mm; }
+        @page { size: 21.59cm 33cm; margin: 3cm 3cm 3cm 4cm; }
         body { font-family: 'Times New Roman', Times, serif; color: #000; font-size: 12pt; line-height: 1.45; margin: 0; }
         .kop { width: 100%; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 18px; }
         .kop td { vertical-align: middle; }
@@ -37,7 +37,7 @@
 <x-kop-surat :kop="\App\Support\Kop::untuk($asal)" />
 
 <div class="judul">
-    <div class="nama">SURAT ATESTASI</div>
+    <div class="nama">{{ strtoupper($atestasi->jenis_surat) }}</div>
     <div class="nomor">Nomor: {{ $atestasi->nomor_surat }}</div>
 </div>
 
@@ -77,7 +77,7 @@
     @endif
     Selama menjadi anggota jemaat kami, yang bersangkutan tidak berada di bawah penggembalaan khusus.
 </p>
-<p>Kami mohon kiranya saudara-saudara ini diterima dalam persekutuan jemaat yang baru dan dilayani dalam kasih Tuhan Yesus Kristus. Demikian surat atestasi ini dibuat untuk dipergunakan sebagaimana mestinya.</p>
+<p>Kami mohon kiranya saudara-saudara ini diterima dalam persekutuan jemaat yang baru dan dilayani dalam kasih Tuhan Yesus Kristus. Demikian {{ strtolower($atestasi->jenis_surat) }} ini dibuat untuk dipergunakan sebagaimana mestinya.</p>
 
 <table class="ttd">
     <tr>
@@ -96,7 +96,7 @@
 </table>
 
 @if($atestasi->jenis === 'antar_jemaat')
-    <div class="catatan">Surat ini tercatat dalam sistem informasi GPI Papua. Jemaat tujuan menerima atestasi melalui menu Atestasi &rsaquo; Masuk.</div>
+    <div class="catatan">Surat ini tercatat dalam sistem informasi GPI Papua. Jemaat tujuan menerima kepindahan ini melalui menu Pindah &amp; Atestasi &rsaquo; Masuk.</div>
 @endif
 </body>
 </html>

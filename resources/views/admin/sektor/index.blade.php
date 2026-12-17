@@ -7,11 +7,12 @@
     $maksS = \App\Models\SektorUnit::MAKS_KK_SEKTOR;
     $maksU = \App\Models\SektorUnit::MAKS_KK_UNIT;
     $kkTanpa = $tanpaSektor->count();
+    $periksaKk = \App\Support\Hitungan::PERIKSA_BATAS_KK;
 @endphp
 <div class="page-head">
     <div>
         <h2 class="page-title">Sektor & Unit Pelayanan · {{ $jemaat->nama_jemaat }}</h2>
-        <p class="page-sub">PP No. 1 Pasal 22–23: sektor paling banyak {{ $maksS }} KK (± 3 unit), unit ± {{ $maksU }} KK, masing-masing dipimpin koordinator. Rapat sektor sekurang-kurangnya sekali setahun sebelum Persidangan/Rapat Kerja Jemaat.</p>
+        <p class="page-sub">PP No. 1 Pasal 22–23: sektor dan unit pelayanan masing-masing dipimpin koordinator.@if($periksaKk) Sektor paling banyak {{ $maksS }} KK (± 3 unit), unit ± {{ $maksU }} KK.@endif Rapat sektor sekurang-kurangnya sekali setahun sebelum Persidangan/Rapat Kerja Jemaat.</p>
     </div>
     <div class="flex gap-2">
         @if($pilihJemaat)<a href="{{ route('admin.sektor.index') }}" class="btn-light"><i data-lucide="arrow-left"></i> Semua jemaat</a>@endif
@@ -39,7 +40,7 @@
     <div class="xl:col-span-2 space-y-4">
         @forelse($sektor as $s)
             @php
-                $lewat = $s->kk > $maksS;
+                $lewat = $periksaKk && $s->kk > $maksS;
                 $rapatLama = ! $s->rapat_terakhir || $s->rapat_terakhir->year < now()->year;
             @endphp
             <div class="card" x-data="{ ubah: false }">
@@ -93,7 +94,7 @@
                                             @endif
                                         </td>
                                         <td class="text-sm">{{ $u->koordinator->nama_lengkap ?? '–' }}</td>
-                                        <td class="text-right {{ $u->kk > $maksU ? 'text-red-700 font-semibold' : '' }}">{{ $u->kk }}</td>
+                                        <td class="text-right {{ $periksaKk && $u->kk > $maksU ? 'text-red-700 font-semibold' : '' }}">{{ $u->kk }}</td>
                                         <td class="text-right">{{ $u->jiwa }}</td>
                                         <td class="text-right whitespace-nowrap">
                                             @if($bolehUbah)

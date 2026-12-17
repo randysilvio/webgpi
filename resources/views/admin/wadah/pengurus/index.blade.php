@@ -9,7 +9,7 @@
     <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-halus flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
             <h2 class="text-lg font-semibold text-slate-900">Buku Personalia Kategorial</h2>
-            <p class="text-xs text-slate-600 mt-1">Pangkalan data kepengurusan Wadah Kategorial di tingkat Sinode, Klasis, maupun Jemaat.</p>
+            <p class="text-xs text-slate-600 mt-1">Badan Pengurus wadah di jemaat (masa 3 tahun) serta Komisi Pelayanan (KOMPEL) di klasis dan sinode (masa 5 tahun); pengurus inti paling banyak 5 orang (PP No. 6 Pasal 4).</p>
         </div>
         <div class="flex gap-2">
             <a href="{{ route('admin.wadah.pengurus.create') }}" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition flex items-center justify-center">

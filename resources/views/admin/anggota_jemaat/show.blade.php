@@ -108,7 +108,7 @@
                 1. Biodata Sipil
             </button>
             <button @click="activeTab = 'gerejawi'" :class="{'border-b border-slate-200 text-brand-800 bg-white': activeTab === 'gerejawi', 'text-slate-600 hover:text-slate-900': activeTab !== 'gerejawi'}" class="px-6 py-4 text-xs font-bold focus:outline-none transition whitespace-nowrap">
-                2. Arsip Sakramen
+                2. Baptis, Sidi &amp; Nikah
             </button>
             <button @click="activeTab = 'renstra'" :class="{'border-b border-slate-200 text-brand-800 bg-white': activeTab === 'renstra', 'text-slate-600 hover:text-slate-900': activeTab !== 'renstra'}" class="px-6 py-4 text-xs font-bold focus:outline-none transition whitespace-nowrap">
                 3. Analisis Renstra

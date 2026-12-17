@@ -56,6 +56,12 @@ class Hitungan
     public const MAKS_KK_UNIT = 25;
 
     /**
+     * Peringatan batas KK per sektor/unit. Dimatikan sementara atas permintaan pengguna:
+     * di lapangan ada sektor yang berisi lebih dari 50 KK. Ubah ke true untuk menyalakan lagi.
+     */
+    public const PERIKSA_BATAS_KK = false;
+
+    /**
      * KK (rumus resmi) per sektor dan per unit pelayanan dalam satu jemaat.
      * Hasil: [ ['sektor' => 'Sektor 1', 'kk' => 40, 'lebih' => false, 'unit' => [ ['unit' => 'Unit A', 'kk' => 20, 'lebih' => false], ... ]], ... ]
      */
@@ -77,11 +83,11 @@ class Hitungan
             return [
                 'sektor' => $sektor,
                 'kk' => $kk,
-                'lebih' => $sektor !== '(Belum diisi)' && $kk > self::MAKS_KK_SEKTOR,
+                'lebih' => self::PERIKSA_BATAS_KK && $sektor !== '(Belum diisi)' && $kk > self::MAKS_KK_SEKTOR,
                 'unit' => $unit->map(fn ($u) => [
                     'unit' => $u->unit,
                     'kk' => (int) $u->kk,
-                    'lebih' => $u->unit !== '(Belum diisi)' && $u->kk > self::MAKS_KK_UNIT,
+                    'lebih' => self::PERIKSA_BATAS_KK && $u->unit !== '(Belum diisi)' && $u->kk > self::MAKS_KK_UNIT,
                 ])->sortBy('unit', SORT_NATURAL)->values()->all(),
             ];
         })->sortBy('sektor', SORT_NATURAL)->values()->all();

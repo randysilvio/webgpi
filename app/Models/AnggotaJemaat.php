@@ -23,6 +23,9 @@ class AnggotaJemaat extends Model
      * dilayani, tetapi tidak dihitung.
      */
     public const KATEGORI = ['Anggota', 'Jemaat Tamu', 'Keluarga Pendeta'];
+
+    /** Warga dari gereja lain dicatat dan didata sebagai anggota paling lama 6 bulan (PP 1 Pasal 3 ayat 6). */
+    public const BATAS_TAMU_BULAN = 6;
     public const KATEGORI_DIHITUNG = 'Anggota';
 
     protected $fillable = [
@@ -35,7 +38,7 @@ class AnggotaJemaat extends Model
         'nomor_buku_induk', 'jemaat_id', 
         'sektor_pelayanan', 'unit_pelayanan',
         'tanggal_baptis', 'tempat_baptis', 'tanggal_sidi', 'tempat_sidi',
-        'tanggal_masuk_jemaat', 'status_keanggotaan', 'asal_gereja_sebelumnya',
+        'tanggal_masuk_jemaat', 'status_keanggotaan', 'tanggal_pernyataan_keluar', 'tanggal_diumumkan_keluar', 'asal_gereja_sebelumnya',
         'kategori_keanggotaan', 'pegawai_id', 'keterangan_kategori',
         'nomor_atestasi', 'jabatan_pelayan_khusus', 'wadah_kategorial', 'keterlibatan_lain',
         'tanggal_meninggal', 'tempat_pemakaman',

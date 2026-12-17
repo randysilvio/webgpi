@@ -57,7 +57,7 @@
                         <div>
                             <label class="label">Status Kelembagaan <span class="text-red-600">*</span></label>
                             <select name="status_jemaat" required class="input w-full">
-                                <option value="Mandiri" {{ $jemaat->status_jemaat == 'Mandiri' ? 'selected' : '' }}>Gereja Mandiri</option>
+                                <option value="Mandiri" {{ $jemaat->status_jemaat == 'Mandiri' ? 'selected' : '' }}>Jemaat Mandiri</option>
                                 <option value="Bakal Jemaat" {{ $jemaat->status_jemaat == 'Bakal Jemaat' ? 'selected' : '' }}>Bakal Jemaat</option>
                                 <option value="Pos Pelayanan" {{ $jemaat->status_jemaat == 'Pos Pelayanan' ? 'selected' : '' }}>Pos Pelayanan</option>
                             </select>

@@ -28,7 +28,7 @@ class Menu
                 'item' => [
                     ['label' => 'Anggota Jemaat', 'ikon' => 'users', 'route' => 'admin.anggota-jemaat.index', 'aktif' => 'admin.anggota-jemaat.*', 'akses' => 'anggota'],
                     ['label' => 'Sensus & Pembaruan Data', 'ikon' => 'clipboard-check', 'route' => 'admin.sensus.index', 'aktif' => 'admin.sensus.*', 'akses' => 'sensus', 'lencana' => 'sensus'],
-                    ['label' => 'Atestasi', 'ikon' => 'arrow-right-left', 'route' => 'admin.atestasi.index', 'aktif' => 'admin.atestasi.*', 'akses' => 'anggota', 'lencana' => 'atestasi'],
+                    ['label' => 'Pindah & Atestasi', 'ikon' => 'arrow-right-left', 'route' => 'admin.atestasi.index', 'aktif' => 'admin.atestasi.*', 'akses' => 'anggota', 'lencana' => 'atestasi'],
                     ['label' => 'Sektor & Unit', 'ikon' => 'map-pinned', 'route' => 'admin.sektor.index', 'aktif' => 'admin.sektor.*', 'akses' => 'anggota'],
                     ['label' => 'Jemaat', 'ikon' => 'church', 'route' => 'admin.jemaat.index', 'aktif' => 'admin.jemaat.*', 'akses' => 'jemaat_lihat'],
                     ['label' => 'Klasis', 'ikon' => 'map', 'route' => 'admin.klasis.index', 'aktif' => 'admin.klasis.*', 'akses' => 'klasis_lihat'],
@@ -43,7 +43,7 @@ class Menu
                     ['label' => 'Pernikahan', 'ikon' => 'heart-handshake', 'route' => 'admin.sakramen.nikah.index', 'aktif' => 'admin.sakramen.nikah.*', 'akses' => 'sakramen'],
                     ['label' => 'Pejabat Gerejawi', 'ikon' => 'user-check', 'route' => 'admin.tata-gereja.pejabat.index', 'aktif' => 'admin.tata-gereja.pejabat.*', 'akses' => 'tata_gereja'],
                     ['label' => 'Pemilihan Majelis', 'ikon' => 'vote', 'route' => 'admin.pemilihan.index', 'aktif' => 'admin.pemilihan.*', 'akses' => 'pemilihan', 'lencana' => 'pemilihan'],
-                    ['label' => 'Risalah Sidang', 'ikon' => 'gavel', 'route' => 'admin.tata-gereja.sidang.index', 'aktif' => 'admin.tata-gereja.sidang.*', 'akses' => 'tata_gereja'],
+                    ['label' => 'Sidang & Keputusan', 'ikon' => 'gavel', 'route' => 'admin.tata-gereja.sidang.index', 'aktif' => 'admin.tata-gereja.sidang.*', 'akses' => 'tata_gereja', 'lencana' => 'sidang'],
                     ['label' => 'Buku Rakersis', 'ikon' => 'book-open-check', 'route' => 'admin.buku-sidang.index', 'aktif' => 'admin.buku-sidang.*', 'akses' => 'buku_sidang'],
                 ],
             ],
@@ -178,6 +178,7 @@ class Menu
                 'apb' => Wilayah::isSinode() && Akses::bolehUbah('keuangan_induk') && \App\Models\PengesahanApb::tersedia()
                     ? \App\Models\PengesahanApb::where('status', 'Diajukan')->count() : 0,
                 'apb_jemaat' => \App\Http\Controllers\Admin\AnggaranJemaatController::jumlahMenunggu(),
+                'sidang' => Akses::boleh('tata_gereja') ? \App\Http\Controllers\Admin\PersidanganController::jumlahMenunggu() : 0,
                 'usulan_mutasi' => Akses::boleh('pegawai_kelola') && Sirkulasi::siap() ? \App\Models\UsulanMutasi::terbuka()->count() : 0,
                 'sensus' => Akses::bolehUbah('sensus') && \App\Models\TautanKeluarga::tersedia()
                     ? Wilayah::scopeKolom(\App\Models\UsulanPerubahan::menunggu(), 'jemaat_id', null)->count() : 0,

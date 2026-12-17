@@ -161,6 +161,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
     Route::prefix('tata-gereja')->name('tata-gereja.')->middleware(Akses::role('tata_gereja'))->group(function () {
         Route::resource('pejabat', PejabatGerejawiController::class);
         Route::resource('sidang', PersidanganController::class)->only(['index', 'store', 'destroy']);
+        // Pengesahan berjenjang hasil sidang: jemaat -> MPK, klasis -> MPS.
+        Route::post('sidang/{sidang}/ajukan', [PersidanganController::class, 'ajukan'])->whereNumber('sidang')->name('sidang.ajukan');
+        Route::post('sidang/{sidang}/putuskan', [PersidanganController::class, 'putuskan'])->whereNumber('sidang')->name('sidang.putuskan');
     });
 
     // Buku hasil Rakersis / Sidang Klasis: unggah per bagian, susun jadi satu buku F4 bernomor halaman.

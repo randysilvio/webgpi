@@ -100,6 +100,11 @@ class AnggotaJemaatController extends Controller
         if ($request->filled('kategori') && in_array($request->kategori, AnggotaJemaat::KATEGORI, true)) {
             $query->where('kategori_keanggotaan', $request->kategori);
         }
+        // Jemaat tamu dari gereja lain yang sudah lebih dari 6 bulan belum didata sebagai anggota (PP 1 Pasal 3 ayat 6).
+        if ($request->boolean('tamu_lama')) {
+            $query->where('status_keanggotaan', 'Aktif')->where('kategori_keanggotaan', 'Jemaat Tamu')
+                ->whereRaw('COALESCE(tanggal_masuk_jemaat, DATE(created_at)) < ?', [now()->subMonths(AnggotaJemaat::BATAS_TAMU_BULAN)->toDateString()]);
+        }
 
         // Pengingat pelayanan dari beranda (mis. ?perlu=belum_sidi).
         $perlu = isset(\App\Support\Pengingat::JENIS[$request->perlu]) ? $request->perlu : null;
@@ -134,8 +139,9 @@ class AnggotaJemaatController extends Controller
             sum(case when status_keanggotaan = "Aktif" and kategori_keanggotaan = "Anggota" and jenis_kelamin = "Perempuan" then 1 else 0 end) as total_perempuan,
             sum(case when status_dalam_keluarga = "Kepala Keluarga" and status_keanggotaan = "Aktif" and kategori_keanggotaan = "Anggota" then 1 else 0 end) as total_kk,
             sum(case when status_keanggotaan = "Aktif" and kategori_keanggotaan = "Jemaat Tamu" then 1 else 0 end) as total_tamu,
-            sum(case when status_keanggotaan = "Aktif" and kategori_keanggotaan = "Keluarga Pendeta" then 1 else 0 end) as total_keluarga_pendeta
-        ')->first();
+            sum(case when status_keanggotaan = "Aktif" and kategori_keanggotaan = "Keluarga Pendeta" then 1 else 0 end) as total_keluarga_pendeta,
+            sum(case when status_keanggotaan = "Aktif" and kategori_keanggotaan = "Jemaat Tamu" and COALESCE(tanggal_masuk_jemaat, DATE(created_at)) < ? then 1 else 0 end) as tamu_lama
+        ', [now()->subMonths(AnggotaJemaat::BATAS_TAMU_BULAN)->toDateString()])->first();
 
         $anggotaJemaatData = $query->latest()->paginate(20)->appends($request->query());
         
@@ -348,6 +354,8 @@ class AnggotaJemaatController extends Controller
             'tanggal_meninggal' => 'nullable|date|before_or_equal:today',
             'tempat_pemakaman' => 'nullable|string|max:150',
             'status_keanggotaan' => 'required|in:Aktif,Tidak Aktif,Pindah,Keluar,Meninggal',
+            'tanggal_pernyataan_keluar' => 'nullable|date|before_or_equal:today',
+            'tanggal_diumumkan_keluar' => 'nullable|date|before_or_equal:today|after_or_equal:tanggal_pernyataan_keluar',
             'asal_gereja_sebelumnya' => 'nullable|string|max:150',
             'nomor_atestasi' => 'nullable|string|max:50',
             'kategori_keanggotaan' => 'nullable|in:Anggota,Jemaat Tamu,Keluarga Pendeta',
@@ -369,7 +377,35 @@ class AnggotaJemaatController extends Controller
             'sumber_air_minum' => 'nullable|string|max:100',
             'ayah_id' => 'nullable|exists:anggota_jemaat,id',
             'ibu_id' => 'nullable|exists:anggota_jemaat,id',
+        ], [
+            'tanggal_diumumkan_keluar.after_or_equal' => 'Pengumuman dalam Ibadah Minggu dilakukan sesudah pernyataan tertulis diterima.',
         ]);
+
+        // Keluar atas kemauan sendiri (pindah gereja/agama lain): wajib pernyataan tertulis dan diumumkan
+        // dalam Ibadah Minggu (PP 1 Pasal 2 ayat 2b, Pasal 3 ayat 5). Data lama berstatus Keluar tidak terpengaruh.
+        $kolomKeluar = \Illuminate\Support\Facades\Schema::hasColumn('anggota_jemaat', 'tanggal_pernyataan_keluar');
+        if ($kolomKeluar && $validatedData['status_keanggotaan'] === 'Keluar' && $anggotaJemaat->status_keanggotaan !== 'Keluar') {
+            $kurang = [];
+            if (empty($validatedData['tanggal_pernyataan_keluar'])) {
+                $kurang['tanggal_pernyataan_keluar'] = 'Isi tanggal surat pernyataan tertulis keluar dari keanggotaan GPI Papua.';
+            }
+            if (empty($validatedData['tanggal_diumumkan_keluar'])) {
+                $kurang['tanggal_diumumkan_keluar'] = 'Isi tanggal diumumkan dalam Ibadah Minggu. Bila pindah ke gereja lain dengan atestasi, terbitkan Surat Atestasi lewat menu Pindah & Atestasi.';
+            }
+            if ($kurang) {
+                return redirect()->back()->withInput()->withErrors($kurang);
+            }
+        }
+        if (! $kolomKeluar) {
+            unset($validatedData['tanggal_pernyataan_keluar'], $validatedData['tanggal_diumumkan_keluar']); // sebelum migrate di server
+        } elseif ($validatedData['status_keanggotaan'] !== 'Keluar') {
+            $validatedData['tanggal_pernyataan_keluar'] = null;
+            $validatedData['tanggal_diumumkan_keluar'] = null;
+        } elseif ($anggotaJemaat->status_keanggotaan === 'Keluar') {
+            // Sudah keluar sebelumnya: pertahankan catatan lama bila isian dikosongkan.
+            $validatedData['tanggal_pernyataan_keluar'] ??= $anggotaJemaat->tanggal_pernyataan_keluar;
+            $validatedData['tanggal_diumumkan_keluar'] ??= $anggotaJemaat->tanggal_diumumkan_keluar;
+        }
 
         if ((int) $validatedData['jemaat_id'] !== (int) $anggotaJemaat->jemaat_id) {
             // Perpindahan antar jemaat: tingkat jemaat tidak boleh; klasis hanya di dalam klasisnya.

@@ -10,17 +10,17 @@
     'tentang' => $tentang,
     'menimbang' => [
         'bahwa Majelis Pekerja Klasis wajib mempertanggungjawabkan pelaksanaan program dan anggaran kepada '.$buku->nama_jenis.';',
-        'bahwa laporan tersebut telah diperiksa oleh Badan Pemeriksa Perbendaharaan Klasis dan dibahas dalam sidang;',
+        'bahwa laporan tersebut telah diperiksa oleh Badan Pengawas Perbendaharaan Klasis dan dibahas dalam sidang;',
         'bahwa berdasarkan pertimbangan huruf a dan b, perlu menetapkan Ketetapan tentang '.$tentang.'.',
     ],
     'memperhatikan' => [
         'Laporan Majelis Pekerja Klasis '.$namaKlasis.' Tahun '.$buku->tahun.';',
-        'Laporan Hasil Pemeriksaan Badan Pemeriksa Perbendaharaan Klasis;',
+        'Laporan Hasil Pemeriksaan Badan Pengawas Perbendaharaan Klasis;',
         'Pemandangan umum dan pembahasan dalam Sidang Pleno '.$buku->nama_jenis.'.',
     ],
     'diktum' => [
         'Pertama' => 'Menerima Laporan Realisasi Program dan Anggaran Klasis '.e($namaKlasis).' Tahun '.$buku->tahun.' sebagaimana tercantum dalam lampiran ketetapan ini.',
-        'Kedua' => 'Menerima Laporan Hasil Pemeriksaan Badan Pemeriksa Perbendaharaan Klasis dengan catatan untuk ditindaklanjuti Majelis Pekerja Klasis.',
+        'Kedua' => 'Menerima Laporan Hasil Pemeriksaan Badan Pengawas Perbendaharaan Klasis dengan catatan untuk ditindaklanjuti Majelis Pekerja Klasis.',
         'Ketiga' => 'Ketetapan ini berlaku sejak tanggal ditetapkan.',
     ],
 ])
@@ -44,7 +44,7 @@
     @if($n === 0)<tr><td class="tengah">1</td><td><span class="isian">&nbsp;</span></td><td></td><td></td></tr>@endif
 </table>
 
-<h3>B. Koordinator Pelayanan Kategorial (KOMPEL) Klasis</h3>
+<h3>B. Komisi Pelayanan Kategorial (KOMPEL) Klasis</h3>
 <table class="grid">
     <tr><th style="width:6%">No</th><th style="width:30%">Wadah</th><th style="width:40%">Nama</th><th style="width:24%">Jabatan</th></tr>
     @php $n = 0; @endphp

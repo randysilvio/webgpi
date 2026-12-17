@@ -32,7 +32,7 @@ class KolomAnggota
         'alamat_lengkap'                => ['Alamat Lengkap', '', false],
         'telepon'                       => ['Telepon', 'Nomor HP/WA', false],
         'email'                         => ['Email', '', false],
-        'sektor_pelayanan'              => ['Sektor Pelayanan', 'mis. Sektor 1 (maks. 50 KK per sektor)', false],
+        'sektor_pelayanan'              => ['Sektor Pelayanan', 'mis. Sektor 1', false],
         'unit_pelayanan'                => ['Unit Pelayanan', 'mis. Unit 1 (maks. 25 KK per unit)', false],
         'tanggal_baptis'                => ['Tanggal Baptis', 'TTTT-BB-HH', false],
         'tempat_baptis'                 => ['Tempat Baptis', '', false],

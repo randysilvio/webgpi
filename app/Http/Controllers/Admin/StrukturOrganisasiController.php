@@ -77,6 +77,15 @@ class StrukturOrganisasiController extends Controller
             ]);
         }
 
+        // Bendahara disiapkan terpisah: pegawai yang ditunjuk dengan SK, bukan anggota majelis (PP 5).
+        $adaBendahara = StrukturOrganisasi::lingkup($lingkup, $klasis?->id, $jemaat?->id)->where('jabatan', 'Bendahara')->where('aktif', true)->exists();
+        if (! $adaBendahara) {
+            StrukturOrganisasi::create([
+                'lingkup' => $lingkup, 'klasis_id' => $klasis?->id, 'jemaat_id' => $jemaat?->id,
+                'badan' => StrukturOrganisasi::BADAN_BENDAHARA, 'jabatan' => 'Bendahara', 'urutan' => 10, 'aktif' => true,
+            ]);
+        }
+
         return back()->with('success', 'Jabatan baku '.$badan.' disiapkan. Pilih nama pejabat pada setiap baris.');
     }
 
@@ -243,6 +252,12 @@ class StrukturOrganisasiController extends Controller
             if ($usia > StrukturOrganisasi::USIA_MAKS) {
                 $catatan[] = 'usia '.$s->nama.' sekitar '.$usia.' tahun saat dipilih (Tata Gereja: maks. '.StrukturOrganisasi::USIA_MAKS.' tahun)';
             }
+        }
+        if ($s->badan === StrukturOrganisasi::BADAN_BENDAHARA) {
+            return null; // pegawai yang ditunjuk: tidak terikat masa pelayanan majelis
+        }
+        if ($s->badan !== StrukturOrganisasi::BADAN_BENDAHARA && $s->jabatan === 'Bendahara' && in_array($s->badan, ['Majelis Jemaat', 'MPK', 'MPS'], true)) {
+            $catatan[] = 'Bendahara bukan unsur '.$s->badan.' menurut Tata Gereja; catat pada bagian Bendahara (pegawai yang ditunjuk dengan SK, PP No. 5)';
         }
         if ($s->periode_mulai && $s->periode_selesai && $s->periode_selesai - $s->periode_mulai !== StrukturOrganisasi::MASA) {
             $catatan[] = 'masa pelayanan '.$s->periode.' tidak sama dengan '.StrukturOrganisasi::MASA.' tahun';

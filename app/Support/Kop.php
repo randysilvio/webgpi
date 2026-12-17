@@ -173,9 +173,12 @@ class Kop
         $hasil = null;
         if (StrukturOrganisasi::tersedia()) {
             $badan = ['sinode' => 'MPS', 'klasis' => 'MPK', 'jemaat' => 'Majelis Jemaat'][$lingkup] ?? 'MPS';
+            // Bendahara dicatat pada bagian tersendiri (PP 5); data lama di bawah majelis tetap terbaca.
+            $badanCari = $jabatan === 'Bendahara' ? [StrukturOrganisasi::BADAN_BENDAHARA, $badan] : [$badan];
             $baris = StrukturOrganisasi::with(['pegawai', 'anggota'])
                 ->lingkup($lingkup, $klasisId, $jemaatId)
-                ->where('badan', $badan)->where('aktif', true)->where('jabatan', $jabatan)
+                ->whereIn('badan', $badanCari)->where('aktif', true)->where('jabatan', $jabatan)
+                ->orderByRaw('badan = ? DESC', [StrukturOrganisasi::BADAN_BENDAHARA])
                 ->orderBy('urutan')->first();
             if ($baris && $baris->nama) {
                 $hasil = (object) ['nama' => $baris->nama, 'nipg' => $baris->nipg, 'jabatan' => $jabatan];

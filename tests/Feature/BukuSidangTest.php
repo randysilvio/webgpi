@@ -209,6 +209,10 @@ class BukuSidangTest extends TestCase
         $this->assertSame('final', $buku->status);
         $risalah = RisalahSidang::findOrFail($buku->risalah_sidang_id);
         $this->assertSame('Klasis', $risalah->tingkat_sidang);
+        // Buku yang ditetapkan langsung diajukan ke MPS untuk disahkan (PP 2 Pasal 3 ayat 11).
+        $this->assertSame('Diajukan', $risalah->status_pengesahan);
+        $this->assertSame('MPS', $risalah->pengesah);
+        $this->assertContains($risalah->jenis_sidang, ['Rapat Kerja', 'Persidangan']);
         $this->assertSame($buku->klasis_id, (int) $risalah->klasis_id);
         $this->assertSame('2026-03-05', \Illuminate\Support\Carbon::parse($risalah->tanggal_sidang)->toDateString());
         Storage::disk('public')->assertExists($risalah->file_risalah);
@@ -234,9 +238,18 @@ class BukuSidangTest extends TestCase
             'nama_lengkap' => $anggota->nama_lengkap, 'jemaat_id' => $anggota->jemaat_id,
             'jenis_kelamin' => $anggota->jenis_kelamin, 'status_dalam_keluarga' => $anggota->status_dalam_keluarga ?: 'Kepala Keluarga',
             'status_keanggotaan' => 'Keluar',
+        ])->assertSessionHasErrors(['tanggal_pernyataan_keluar', 'tanggal_diumumkan_keluar']);
+        $this->assertNotSame('Keluar', $anggota->fresh()->status_keanggotaan);
+
+        // PP 1 Pasal 2 ayat 2b & Pasal 3 ayat 5: pernyataan tertulis lalu diumumkan dalam Ibadah Minggu.
+        $this->put(route('admin.anggota-jemaat.update', $anggota->id), [
+            'nama_lengkap' => $anggota->nama_lengkap, 'jemaat_id' => $anggota->jemaat_id,
+            'jenis_kelamin' => $anggota->jenis_kelamin, 'status_dalam_keluarga' => $anggota->status_dalam_keluarga ?: 'Kepala Keluarga',
+            'status_keanggotaan' => 'Keluar', 'tanggal_pernyataan_keluar' => now()->subDays(10)->toDateString(), 'tanggal_diumumkan_keluar' => now()->subDays(3)->toDateString(),
         ])->assertSessionHasNoErrors();
 
         $this->assertSame('Keluar', $anggota->fresh()->status_keanggotaan);
+        $this->assertSame(now()->subDays(3)->toDateString(), \Illuminate\Support\Carbon::parse($anggota->fresh()->tanggal_diumumkan_keluar)->toDateString());
     }
 
     public function test_pendeta_membaca_pejabat_tanpa_mengubah(): void
@@ -268,7 +281,7 @@ class BukuSidangTest extends TestCase
         $this->assertSame(4, \App\Models\PejabatGerejawi::where('anggota_jemaat_id', $anggota->id)->count());
     }
 
-    public function test_rekap_kk_per_sektor_memberi_peringatan(): void
+    public function test_rekap_kk_per_sektor_tanpa_peringatan_selama_batas_dimatikan(): void
     {
         $admin = $this->pengguna('Super Admin');
         $contoh = AnggotaJemaat::where('jemaat_id', $this->jemaat->id)->firstOrFail();
@@ -281,9 +294,11 @@ class BukuSidangTest extends TestCase
 
         $rekap = collect(\App\Support\Hitungan::kkPerSektor($this->jemaat->id))->firstWhere('sektor', 'Sektor Uji');
         $this->assertSame(26, $rekap['kk']);
+        // Peringatan batas KK dimatikan sementara (Hitungan::PERIKSA_BATAS_KK) atas permintaan pengguna.
+        $this->assertFalse(\App\Support\Hitungan::PERIKSA_BATAS_KK);
         $this->assertFalse($rekap['lebih']);
-        $this->assertTrue($rekap['unit'][0]['lebih']);
+        $this->assertFalse($rekap['unit'][0]['lebih']);
 
-        $this->actingAs($admin)->get(route('admin.jemaat.show', $this->jemaat))->assertOk()->assertSee('perlu dimekarkan');
+        $this->actingAs($admin)->get(route('admin.jemaat.show', $this->jemaat))->assertOk()->assertDontSee('perlu dimekarkan');
     }
 }

@@ -56,6 +56,18 @@
         </div>
     </div>
 
+    @if(($stats->tamu_lama ?? 0) > 0 && ! request()->boolean('tamu_lama'))
+        <div class="alert alert-warning !mb-0 flex flex-wrap items-center justify-between gap-3">
+            <span>{{ number_format($stats->tamu_lama) }} jemaat tamu sudah lebih dari {{ \App\Models\AnggotaJemaat::BATAS_TAMU_BULAN }} bulan tercatat. Warga dari gereja lain didata sebagai anggota paling lama {{ \App\Models\AnggotaJemaat::BATAS_TAMU_BULAN }} bulan (PP No. 1 Pasal 3 ayat 6); ubah kategorinya menjadi Anggota bila sudah menetap.</span>
+            <a href="{{ route('admin.anggota-jemaat.index', ['tamu_lama' => 1]) }}" class="btn-light btn-sm">Tampilkan</a>
+        </div>
+    @elseif(request()->boolean('tamu_lama'))
+        <div class="alert alert-info !mb-0 flex items-center justify-between gap-3">
+            <span>Menampilkan: <strong>jemaat tamu lebih dari {{ \App\Models\AnggotaJemaat::BATAS_TAMU_BULAN }} bulan</strong></span>
+            <a href="{{ route('admin.anggota-jemaat.index') }}" class="btn-light btn-sm">Tampilkan semua</a>
+        </div>
+    @endif
+
     @if($perlu ?? null)
         <div class="alert alert-info !mb-0 flex items-center justify-between gap-3">
             <span><i data-lucide="{{ \App\Support\Pengingat::JENIS[$perlu][1] }}" class="w-4 h-4 inline"></i> Menampilkan: <strong>{{ \App\Support\Pengingat::JENIS[$perlu][0] }}</strong></span>
