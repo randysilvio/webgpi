@@ -13,6 +13,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\KlasisExport;
 use App\Imports\KlasisImport;
 use Maatwebsite\Excel\Validators\ValidationException;
+use App\Support\PetaWilayah;
 
 class KlasisController extends Controller
 {
@@ -53,11 +54,13 @@ class KlasisController extends Controller
     public function create()
     {
         $pendetaOptions = Pegawai::pendeta()->orderBy('nama_lengkap')->pluck('nama_lengkap', 'id');
-        return view('admin.klasis.create', compact('pendetaOptions'));
+        $petaLain = PetaWilayah::data(Klasis::orderBy('kode_klasis')->get());
+        return view('admin.klasis.create', compact('pendetaOptions', 'petaLain'));
     }
 
     public function store(Request $request)
     {
+        $this->rapikanKoordinat($request);
         // Validasi LENGKAP untuk semua kolom database termasuk Peta
         $validatedData = $request->validate([
             'nama_klasis' => 'required|string|max:255',
@@ -67,10 +70,11 @@ class KlasisController extends Controller
             'koordinat_gps' => 'nullable|string|max:100',
             
             // --- UPDATE MINOR: VALIDASI DATA PETA ---
-            'kabupaten_kota' => 'nullable|string', // Penting untuk warna
-            'latitude' => 'nullable|string',       // Penting untuk pin
-            'longitude' => 'nullable|string',      // Penting untuk pin
-            'warna_peta' => 'nullable|string',     // Penting untuk visualisasi
+            'kabupaten_kota' => 'nullable|string', // Cadangan pewarnaan bila belum diarsir
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'warna_peta' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'arsiran_peta' => 'nullable|string|max:4000000',
             // ----------------------------------------
 
             'wilayah_pelayanan' => 'nullable|string',
@@ -89,7 +93,7 @@ class KlasisController extends Controller
             $validatedData['foto_kantor_path'] = $request->file('foto_kantor_path')->store('klasis_photos', 'public');
         }
 
-        Klasis::create($validatedData);
+        Klasis::create($this->dataPeta($validatedData));
 
         return redirect()->route('admin.klasis.index')->with('success', 'Data Klasis berhasil ditambahkan.');
     }
@@ -103,11 +107,13 @@ class KlasisController extends Controller
     public function edit(Klasis $klasis)
     {
         $pendetaOptions = Pegawai::pendeta()->orderBy('nama_lengkap')->pluck('nama_lengkap', 'id');
-        return view('admin.klasis.edit', compact('klasis', 'pendetaOptions'));
+        $petaLain = PetaWilayah::data(Klasis::whereKeyNot($klasis->id)->orderBy('kode_klasis')->get());
+        return view('admin.klasis.edit', compact('klasis', 'pendetaOptions', 'petaLain'));
     }
 
     public function update(Request $request, Klasis $klasis)
     {
+        $this->rapikanKoordinat($request);
         // Validasi LENGKAP termasuk Peta
         $validatedData = $request->validate([
             'nama_klasis' => 'required|string|max:255',
@@ -118,9 +124,10 @@ class KlasisController extends Controller
             
             // --- UPDATE MINOR: VALIDASI DATA PETA ---
             'kabupaten_kota' => 'nullable|string',
-            'latitude' => 'nullable|string',
-            'longitude' => 'nullable|string',
-            'warna_peta' => 'nullable|string',
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'warna_peta' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'arsiran_peta' => 'nullable|string|max:4000000',
             // ----------------------------------------
 
             'wilayah_pelayanan' => 'nullable|string',
@@ -142,9 +149,34 @@ class KlasisController extends Controller
             $validatedData['foto_kantor_path'] = $request->file('foto_kantor_path')->store('klasis_photos', 'public');
         }
 
-        $klasis->update($validatedData);
+        $klasis->update($this->dataPeta($validatedData));
 
         return redirect()->route('admin.klasis.index')->with('success', 'Data Klasis berhasil diperbarui.');
+    }
+
+    /** Koordinat dengan koma desimal ("-2,93") diterima sebagai titik. */
+    private function rapikanKoordinat(Request $request): void
+    {
+        foreach (['latitude', 'longitude'] as $kolom) {
+            if (is_string($request->input($kolom))) {
+                $request->merge([$kolom => str_replace(',', '.', trim($request->input($kolom)))]);
+            }
+        }
+    }
+
+    /** Arsiran peta dibersihkan dulu; kolomnya hanya diisi bila migrasi sudah jalan. */
+    private function dataPeta(array $data): array
+    {
+        if (PetaWilayah::adaKolomArsiran() && array_key_exists('arsiran_peta', $data)) {
+            $data['arsiran_peta'] = PetaWilayah::bersihkan($data['arsiran_peta']);
+        } else {
+            unset($data['arsiran_peta']);
+        }
+        if (array_key_exists('warna_peta', $data) && ! $data['warna_peta']) {
+            unset($data['warna_peta']);
+        }
+
+        return $data;
     }
 
     public function destroy(Klasis $klasis)

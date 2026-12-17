@@ -138,19 +138,27 @@ class DashboardController extends Controller
 
     public function petaWidget(Request $request)
     {
-        $user = Auth::user();
-        $petaKlasis = collect();
-
-        // Peta widget bisa diakses oleh role manajemen
-        if (in_array(Wilayah::level(), ['sinode', 'klasis'], true)) {
-            $queryPeta = Klasis::whereNotNull('latitude')->whereNotNull('longitude');
-            if (Wilayah::level() === 'klasis') {
-                $queryPeta->whereKey(Wilayah::klasisId());
+        // Peta wilayah pelayanan: kantor sinode melihat semua klasis, kantor klasis melihat klasisnya.
+        // ?klasis=ID menampilkan satu klasis saja (dipakai di halaman detail klasis).
+        $klasis = collect();
+        $level = Wilayah::level();
+        if (in_array($level, ['sinode', 'klasis'], true)) {
+            $query = Klasis::withCount('jemaat')->orderBy('kode_klasis');
+            if ($level === 'klasis') {
+                $query->whereKey(Wilayah::klasisId());
             }
-            $petaKlasis = $queryPeta->get(['id', 'nama_klasis', 'kabupaten_kota', 'latitude', 'longitude', 'warna_peta']);
+            if ($request->filled('klasis')) {
+                $query->whereKey((int) $request->input('klasis'));
+            }
+            $klasis = $query->get();
         }
 
+        $bisaAtur = (bool) $request->user()?->hasAnyRole(['Super Admin', 'Admin Bidang 3']);
+        $petaKlasis = \App\Support\PetaWilayah::data($klasis, $bisaAtur);
         $isPrint = $request->has('print');
-        return view('admin.peta_widget', compact('petaKlasis', 'isPrint'));
+        $satuKlasis = $request->filled('klasis') && $klasis->count() === 1 ? $klasis->first() : null;
+        $kop = $satuKlasis ? \App\Support\Kop::untuk(null, $satuKlasis) : \App\Support\Kop::wilayahPengguna();
+
+        return view('admin.peta_widget', compact('petaKlasis', 'isPrint', 'satuKlasis', 'kop'));
     }
 }

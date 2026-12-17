@@ -22,7 +22,8 @@ class Klasis extends Model
         'kabupaten_kota', // PENTING: Untuk warna peta
         'latitude',       // PENTING: Untuk titik pin
         'longitude',      
-        'warna_peta',     
+        'warna_peta',
+        'arsiran_peta',
         // ----------------------------------
 
         'wilayah_pelayanan', 

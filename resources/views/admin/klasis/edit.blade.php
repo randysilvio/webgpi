@@ -43,15 +43,8 @@
         </div>
 
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">III. Konfigurasi Peta</h4>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <x-form-input label="Latitude" name="latitude" value="{{ $klasis->latitude }}" />
-                <x-form-input label="Longitude" name="longitude" value="{{ $klasis->longitude }}" />
-                <div>
-                    <label class="label">Warna Peta</label>
-                    <input type="color" name="warna_peta" value="{{ $klasis->warna_peta ?? '#3B82F6' }}" class="w-full h-9 p-1 border border-slate-300 rounded-lg shadow-sm">
-                </div>
-            </div>
+            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">III. Wilayah Pelayanan di Peta</h4>
+            @include('admin.klasis._peta')
             <div class="mt-4">
                 <label class="label">Foto Kantor Baru (Opsional)</label>
                 @if($klasis->foto_kantor_path)
