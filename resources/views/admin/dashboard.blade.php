@@ -47,7 +47,7 @@
                 </div>
             @endif
             <a href="{{ \App\Support\Akses::boleh('anggota') ? route('admin.anggota-jemaat.index') : '#' }}" class="stat group hover:border-brand-200 transition">
-                <p class="stat-label flex items-center justify-between">Anggota aktif <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-brand-600"></i></p>
+                <p class="stat-label flex items-center justify-between">Jiwa warga <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-brand-600"></i></p>
                 <p class="stat-value">{{ number_format($stats['anggota'], 0, ',', '.') }}</p>
             </a>
             @if(\App\Support\Akses::boleh('pegawai_lihat'))
@@ -143,6 +143,45 @@
                             </li>
                         @endforeach
                     </ul>
+                </div>
+            @endif
+
+            {{-- PENGINGAT PELAYANAN (data warga) --}}
+            @if($pengingat->isNotEmpty() || $ulangTahun->isNotEmpty() || $hutNikah->isNotEmpty())
+                <div class="card">
+                    <div class="card-head"><h3 class="card-title">Pelayanan warga</h3></div>
+                    @if($ulangTahun->isNotEmpty() || $hutNikah->isNotEmpty())
+                        <div class="px-5 pt-4 pb-2 space-y-2">
+                            <p class="text-xs font-semibold text-slate-400">7 hari ke depan</p>
+                            @foreach($ulangTahun as $a)
+                                <a href="{{ route('admin.anggota-jemaat.show', $a->id) }}" class="flex items-center gap-2 text-sm hover:text-brand-700">
+                                    <i data-lucide="cake" class="w-4 h-4 text-pink-600"></i>
+                                    <span class="flex-1 truncate">{{ $a->nama_lengkap }}</span>
+                                    <span class="text-xs text-slate-500 whitespace-nowrap">{{ $a->hari->isToday() ? 'hari ini' : $a->hari->locale('id')->isoFormat('ddd, D MMM') }} &middot; {{ $a->usia_baru }} th</span>
+                                </a>
+                            @endforeach
+                            @foreach($hutNikah as $n)
+                                <div class="flex items-center gap-2 text-sm">
+                                    <i data-lucide="heart" class="w-4 h-4 text-rose-600"></i>
+                                    <span class="flex-1 truncate">{{ $n->suami->nama_lengkap ?? '-' }} &amp; {{ $n->istri->nama_lengkap ?? '-' }}</span>
+                                    <span class="text-xs text-slate-500 whitespace-nowrap">HUT ke-{{ $n->tahun_ke }} &middot; {{ $n->tanggal_nikah->locale('id')->isoFormat('D MMM') }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                    @if($pengingat->isNotEmpty())
+                        <ul class="divide-y divide-slate-100 border-t border-slate-100 mt-2">
+                            @foreach($pengingat as $p)
+                                <li>
+                                    <a href="{{ $p['url'] }}" class="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition">
+                                        <span class="w-8 h-8 rounded-lg bg-brand-50 text-brand-700 grid place-items-center"><i data-lucide="{{ $p['ikon'] }}" class="w-4 h-4"></i></span>
+                                        <span class="flex-1 text-sm text-slate-700">{{ $p['label'] }}</span>
+                                        <span class="badge-netral">{{ number_format($p['jumlah'], 0, ',', '.') }}</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
                 </div>
             @endif
 

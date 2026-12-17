@@ -106,19 +106,23 @@ class Bidang1PerbaikanTest extends TestCase
     {
         $suami = AnggotaJemaat::where('nama_lengkap', 'Kornelius Mandowen')->firstOrFail();
         $istri = AnggotaJemaat::where('nama_lengkap', 'Agustina Ohee')->firstOrFail();
-        $sebelum = $istri->only(['status_pernikahan', 'status_dalam_keluarga', 'kode_keluarga_internal', 'nama_kepala_keluarga']);
+        $sebelum = $istri->only(['status_pernikahan', 'status_dalam_keluarga', 'kode_keluarga_internal', 'nama_kepala_keluarga', 'jemaat_id', 'nomor_kk']);
 
         $this->actingAs($this->admin)->post(route('admin.sakramen.nikah.store'), [
             'suami_id' => $suami->id, 'istri_id' => $istri->id, 'no_akta_nikah' => 'NKH-UJI-1',
             'tanggal_nikah' => '2026-05-01', 'tempat_nikah' => 'Gereja Uji', 'pendeta_pelayan' => 'Pdt. Uji',
         ])->assertSessionHasNoErrors();
         $nikah = SakramenNikah::firstOrFail();
-        $this->assertSame('Istri', $istri->fresh()->status_dalam_keluarga);
+        $istriBaru = $istri->fresh();
+        $this->assertSame('Istri', $istriBaru->status_dalam_keluarga);
+        // Istri bergabung dalam keluarga & jemaat suami.
+        $this->assertSame((int) $suami->jemaat_id, (int) $istriBaru->jemaat_id);
+        $this->assertSame($suami->fresh()->kode_keluarga_internal, $istriBaru->kode_keluarga_internal);
 
-        $adminIstri = $this->pengguna('Admin Jemaat', ['jemaat_id' => $istri->jemaat_id, 'klasis_id' => $istri->jemaat->klasis_id]);
-        $this->actingAs($adminIstri)->get(route('admin.sakramen.nikah.index'))->assertOk()->assertSee('NKH-UJI-1');
+        $adminSuami = $this->pengguna('Admin Jemaat', ['jemaat_id' => $suami->jemaat_id, 'klasis_id' => $suami->jemaat->klasis_id]);
+        $this->actingAs($adminSuami)->get(route('admin.sakramen.nikah.index'))->assertOk()->assertSee('NKH-UJI-1');
 
         $this->actingAs($this->admin)->delete(route('admin.sakramen.nikah.destroy', $nikah->id))->assertSessionHasNoErrors();
-        $this->assertSame($sebelum, $istri->fresh()->only(array_keys($sebelum)));
+        $this->assertEquals($sebelum, $istri->fresh()->only(array_keys($sebelum)));
     }
 }

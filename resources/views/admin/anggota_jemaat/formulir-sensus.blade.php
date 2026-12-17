@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <title>Formulir Sensus Jemaat</title>
     <style>
-        /* Margin dikecilkan agar muat 1 lembar A4 penuh */
-        @page { size: A4 portrait; margin: 10mm 12mm; }
+        /* Margin dikecilkan agar muat 1 lembar F4 */
+        @page { size: 21.59cm 33cm; margin: 10mm 12mm; }
         body { font-family: Arial, sans-serif; font-size: 9pt; color: #000; line-height: 1.15; }
         
         /* HEADER (Dibagi 3: Logo, Judul, Kotak Admin) */

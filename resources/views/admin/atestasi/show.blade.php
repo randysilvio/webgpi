@@ -15,6 +15,14 @@
         <div class="flex items-center gap-2">
             <span class="{{ $atestasi->status_kelas }}">{{ $atestasi->status_label }}</span>
             <a href="{{ route('admin.atestasi.cetak', $atestasi->id) }}" target="_blank" class="btn-light"><i data-lucide="printer"></i> Cetak surat</a>
+            @php
+                $pesanWa = 'Syalom. Surat atestasi '.$atestasi->nomor_surat.' dari Jemaat '.($atestasi->jemaatAsal->nama_jemaat ?? '-')
+                    .($atestasi->jemaatTujuan ? ' ke Jemaat '.$atestasi->jemaatTujuan->nama_jemaat : ' ke '.$atestasi->gereja_tujuan)
+                    .' atas nama '.$atestasi->anggota->pluck('nama_lengkap')->join(', ', ' dan ').'.'
+                    .($menunggu && $atestasi->jemaatTujuan ? ' Mohon diperiksa dan diterima melalui sistem: '.route('admin.atestasi.show', $atestasi->id) : '')
+                    .' Tuhan memberkati.';
+            @endphp
+            <a href="https://wa.me/?text={{ rawurlencode($pesanWa) }}" target="_blank" rel="noopener" class="btn-light" title="Kirim kabar lewat WhatsApp"><i data-lucide="message-circle"></i> WhatsApp</a>
         </div>
     </div>
 

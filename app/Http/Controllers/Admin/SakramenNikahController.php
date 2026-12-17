@@ -34,7 +34,8 @@ class SakramenNikahController extends Controller
     private const USIA_MINIMAL = 19;
 
     /** Kolom anggota yang diubah saat pemberkatan nikah baru (dicatat untuk pemulihan). */
-    private const KOLOM_KELUARGA = ['status_pernikahan', 'status_dalam_keluarga', 'kode_keluarga_internal', 'nama_kepala_keluarga', 'nomor_kk'];
+    private const KOLOM_KELUARGA = ['status_pernikahan', 'status_dalam_keluarga', 'kode_keluarga_internal', 'nama_kepala_keluarga', 'nomor_kk',
+        'jemaat_id', 'sektor_pelayanan', 'unit_pelayanan', 'tanggal_masuk_jemaat'];
 
     public function index(Request $request)
     {
@@ -146,8 +147,12 @@ class SakramenNikahController extends Controller
                 'istri' => $istri->only(self::KOLOM_KELUARGA),
             ];
 
-            $kodeKeluargaBaru = $data['no_kk_baru'] ?? null;
-            $kodeKeluargaBaru = $kodeKeluargaBaru ?: 'KK-'.now()->format('Ymd').'-'.strtoupper(Str::random(4));
+            // Suami yang sudah kepala keluarga (mis. duda) tetap memakai keluarga & KK-nya.
+            // Suami yang masih tercatat di KK orang tua membentuk keluarga baru: KK orang tua tidak dipakai.
+            $sudahKepala = $suami->status_dalam_keluarga === 'Kepala Keluarga';
+            $nomorKk = ($data['no_kk_baru'] ?? null) ?: ($sudahKepala ? $suami->nomor_kk : null);
+            $kodeKeluargaBaru = ($data['no_kk_baru'] ?? null)
+                ?: ($sudahKepala && $suami->kode_keluarga_internal ? $suami->kode_keluarga_internal : 'KK-'.now()->format('Ymd').'-'.strtoupper(Str::random(4)));
 
             // Suami menjadi kepala keluarga baru; istri bergabung dalam keluarga suami.
             $suami->update([
@@ -155,15 +160,24 @@ class SakramenNikahController extends Controller
                 'status_pernikahan'      => 'Menikah',
                 'kode_keluarga_internal' => $kodeKeluargaBaru,
                 'nama_kepala_keluarga'   => $suami->nama_lengkap,
+                'nomor_kk'               => $nomorKk,
             ]);
 
-            $istri->update([
+            // Istri bergabung dalam keluarga suami, termasuk jemaat & sektor/unitnya.
+            $ikutSuami = [
                 'status_dalam_keluarga'  => 'Istri',
                 'status_pernikahan'      => 'Menikah',
                 'kode_keluarga_internal' => $kodeKeluargaBaru,
                 'nama_kepala_keluarga'   => $suami->nama_lengkap,
-                'nomor_kk'               => $suami->nomor_kk ?: $istri->nomor_kk,
-            ]);
+                'nomor_kk'               => $nomorKk,
+                'sektor_pelayanan'       => $suami->sektor_pelayanan,
+                'unit_pelayanan'         => $suami->unit_pelayanan,
+            ];
+            if ((int) $istri->jemaat_id !== (int) $suami->jemaat_id) {
+                $ikutSuami['jemaat_id'] = $suami->jemaat_id;
+                $ikutSuami['tanggal_masuk_jemaat'] = $data['tanggal_nikah'];
+            }
+            $istri->update($ikutSuami);
 
             SakramenNikah::create([
                 'suami_id'        => $suami->id,
@@ -177,7 +191,10 @@ class SakramenNikahController extends Controller
             ]);
         });
 
-        return redirect()->route('admin.sakramen.nikah.index')->with('success', 'Pernikahan '.$suami->nama_lengkap.' & '.$istri->nama_lengkap.' berhasil dicatat. Status keluarga keduanya sudah diperbarui.');
+        $catatan = $istri->wasChanged('jemaat_id') ? ' '.$istri->nama_lengkap.' kini tercatat di jemaat suami.' : '';
+        $catatan .= $suami->nomor_kk ? '' : ' Nomor KK keluarga baru dapat diisi setelah KK dari Dukcapil terbit.';
+
+        return redirect()->route('admin.sakramen.nikah.index')->with('success', 'Pernikahan '.$suami->nama_lengkap.' & '.$istri->nama_lengkap.' berhasil dicatat. Status keluarga keduanya sudah diperbarui.'.$catatan);
     }
 
     public function edit($id)

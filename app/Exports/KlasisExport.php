@@ -3,67 +3,71 @@
 namespace App\Exports;
 
 use App\Models\Klasis;
-use Maatwebsite\Excel\Concerns\FromCollection;
+use App\Support\Wilayah;
+use Maatwebsite\Excel\Concerns\FromQuery;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithMapping;
-use Illuminate\Support\Facades\Auth; // Jika perlu scoping
+use Maatwebsite\Excel\Concerns\WithStyles;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class KlasisExport implements FromCollection, WithHeadings, WithMapping
+/**
+ * Ekspor data klasis. Judul kolom = templat impor, sehingga file dapat diimpor kembali.
+ * Jika $templat true, hanya judul + satu baris contoh.
+ */
+class KlasisExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSize, WithStyles
 {
-    /**
-     * @return \Illuminate\Support\Collection
-     */
-    public function collection()
+    /** kunci => judul */
+    public const KOLOM = [
+        'nama_klasis'          => 'Nama Klasis',
+        'kode_klasis'          => 'Kode Klasis',
+        'pusat_klasis'         => 'Pusat Klasis',
+        'kabupaten_kota'       => 'Kabupaten Kota',
+        'alamat_kantor'        => 'Alamat Kantor',
+        'telepon_kantor'       => 'Telepon Kantor',
+        'email_klasis'         => 'Email Klasis',
+        'website_klasis'       => 'Website Klasis',
+        'tanggal_pembentukan'  => 'Tanggal Pembentukan',
+        'nomor_sk_pembentukan' => 'Nomor SK Pembentukan',
+        'klasis_induk'         => 'Klasis Induk',
+        'wilayah_pelayanan'    => 'Wilayah Pelayanan',
+        'sejarah_singkat'      => 'Sejarah Singkat',
+        'nipg_ketua_mpk'       => 'NIPG Ketua MPK',
+        'nama_ketua_mpk'       => 'Nama Ketua MPK (info)',
+    ];
+
+    public function __construct(private bool $templat = false)
     {
-        // Nanti tambahkan scoping jika diperlukan (misal Super Admin export semua)
-        return Klasis::with('ketuaMp')->get();
     }
 
-    /**
-     * Definisikan header kolom. HARUS SESUAI DENGAN TEMPLATE IMPORT!
-     */
+    public function query()
+    {
+        $q = Klasis::with('ketuaMp')->orderBy('nama_klasis');
+        Wilayah::scopeKolom($q, null, 'id');
+        if ($this->templat) {
+            $q->whereRaw('1 = 0');
+        }
+
+        return $q;
+    }
+
     public function headings(): array
     {
-        return [
-            'ID Ketua MPK (Pendeta ID, Wajib jika ada)', // Kolom bantuan import
-            'Nama Ketua MPK (Readonly)',
-            'Nama Klasis (Wajib)',
-            'Kode Klasis (Unik, Opsional)',
-            'Pusat Klasis',
-            'Alamat Kantor',
-            'Telepon Kantor',
-            'Email Klasis (Unik, Opsional)',
-            'Website Klasis (Opsional)',
-            'Tanggal Pembentukan (YYYY-MM-DD)',
-            'Nomor SK Pembentukan',
-            'Klasis Induk (Jika Pemekaran)',
-            'Wilayah Pelayanan (Deskripsi)',
-            'Sejarah Singkat',
-            // 'Koordinat GPS', // Opsional ditambahkan jika perlu
-            // 'Foto Kantor Path', // Biasanya tidak diimport/export
-        ];
+        return array_values(self::KOLOM);
     }
 
-    /**
-     * Petakan data ke baris Excel/CSV. URUTAN HARUS SAMA DENGAN HEADINGS!
-     */
-    public function map($klasis): array
+    public function map($k): array
     {
-        return [
-            $klasis->ketua_mpk_pendeta_id, // Untuk referensi import
-            $klasis->ketuaMp->nama_lengkap ?? '', // Tampilkan nama ketua
-            $klasis->nama_klasis,
-            $klasis->kode_klasis,
-            $klasis->pusat_klasis,
-            $klasis->alamat_kantor,
-            $klasis->telepon_kantor,
-            $klasis->email_klasis,
-            $klasis->website_klasis,
-            optional($klasis->tanggal_pembentukan)->format('Y-m-d'),
-            $klasis->nomor_sk_pembentukan,
-            $klasis->klasis_induk,
-            $klasis->wilayah_pelayanan,
-            $klasis->sejarah_singkat,
-        ];
+        return array_map(fn ($kunci) => match ($kunci) {
+            'tanggal_pembentukan' => $k->tanggal_pembentukan?->format('Y-m-d'),
+            'nipg_ketua_mpk' => $k->ketuaMp->nipg ?? '',
+            'nama_ketua_mpk' => $k->ketuaMp->nama_lengkap ?? '',
+            default => $k->{$kunci},
+        }, array_keys(self::KOLOM));
+    }
+
+    public function styles(Worksheet $sheet): array
+    {
+        return [1 => ['font' => ['bold' => true]]];
     }
 }

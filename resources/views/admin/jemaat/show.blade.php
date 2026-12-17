@@ -114,6 +114,35 @@
                         </div>
                     </div>
                 </div>
+
+                {{-- Pembagian sektor & unit (PP No. 1 Pasal 22) --}}
+                @php $sektorLebih = collect($kkSektor ?? [])->filter(fn ($s) => $s['lebih'] || collect($s['unit'])->contains('lebih', true)); @endphp
+                <div class="mt-6">
+                    <h4 class="text-xs font-semibold text-slate-500 mb-2">KK per Sektor &amp; Unit Pelayanan</h4>
+                    @if($sektorLebih->isNotEmpty())
+                        <div class="mb-3 px-4 py-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700">
+                            Ada sektor di atas {{ \App\Support\Hitungan::MAKS_KK_SEKTOR }} KK atau unit di atas {{ \App\Support\Hitungan::MAKS_KK_UNIT }} KK.
+                            Menurut Tata Gereja (PP No. 1 Pasal 22) sektor/unit tersebut perlu dimekarkan.
+                        </div>
+                    @endif
+                    @forelse($kkSektor ?? [] as $s)
+                        <div class="border border-slate-200 rounded-lg mb-2 overflow-hidden">
+                            <div class="flex justify-between px-4 py-2 text-xs font-bold {{ $s['lebih'] ? 'bg-red-50 text-red-700' : 'bg-slate-50 text-slate-700' }}">
+                                <span>{{ $s['sektor'] }}</span>
+                                <span>{{ $s['kk'] }} KK @if($s['lebih']) · melebihi {{ \App\Support\Hitungan::MAKS_KK_SEKTOR }} @endif</span>
+                            </div>
+                            <div class="px-4 py-2 flex flex-wrap gap-2">
+                                @foreach($s['unit'] as $u)
+                                    <span class="px-2 py-0.5 rounded border text-xs {{ $u['lebih'] ? 'bg-red-100 border-red-300 text-red-700 font-bold' : 'bg-white border-slate-200 text-slate-600' }}">
+                                        {{ $u['unit'] }}: {{ $u['kk'] }} KK
+                                    </span>
+                                @endforeach
+                            </div>
+                        </div>
+                    @empty
+                        <p class="text-xs text-slate-400 italic">Belum ada kepala keluarga aktif yang tercatat.</p>
+                    @endforelse
+                </div>
             </div>
 
             {{-- TAB 3: SDM PELAYAN FIRMAN --}}

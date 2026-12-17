@@ -210,7 +210,7 @@
             <h2 class="judul-seksi">Ada yang ingin ditanyakan?</h2>
             <p class="teks-lead mt-5">Sampaikan pertanyaan, permohonan pelayanan, atau masukan. Sekretariat akan membalas melalui email.</p>
             <dl class="mt-10 space-y-6">
-                @foreach([['map-pin', 'Alamat', $setting->contact_address ?? null], ['phone', 'Telepon', $setting->contact_phone ?? null], ['mail', 'Email', $setting->contact_email ?? null], ['clock', 'Jam kerja', $setting->work_hours ?? null]] as [$ikon, $label, $nilai])
+                @foreach([['map-pin', 'Alamat', ($setting->contact_address ?? null) ?: \App\Support\Kop::ALAMAT_SINODE], ['phone', 'Telepon', $setting->contact_phone ?? null], ['mail', 'Email', $setting->contact_email ?? null], ['clock', 'Jam kerja', $setting->work_hours ?? null]] as [$ikon, $label, $nilai])
                     @if($nilai)
                         <div class="flex gap-4">
                             <i data-lucide="{{ $ikon }}" class="w-5 h-5 mt-0.5 shrink-0" style="color: var(--merah)"></i>

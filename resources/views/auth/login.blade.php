@@ -41,5 +41,11 @@
         <button type="submit" class="btn w-full h-11 rounded-full text-white" style="background: #c8102e">Masuk</button>
     </form>
 
-    <p class="mt-10 text-center text-sm text-slate-500"><a href="{{ route('home') }}" class="hover:text-slate-800">&larr; Kembali ke situs</a></p>
+    <p class="mt-10 text-center text-sm text-slate-500">
+        <a href="{{ route('home') }}" class="hover:text-slate-800">&larr; Kembali ke situs</a>
+        @unless(\App\Support\Aplikasi::dipakai())
+            <span class="mx-2 text-slate-300">·</span>
+            <a href="{{ route('aplikasi.unduh') }}" class="hover:text-slate-800">Unduh aplikasi Android / Windows</a>
+        @endunless
+    </p>
 </x-guest-layout>

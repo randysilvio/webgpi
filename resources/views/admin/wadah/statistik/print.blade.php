@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Dokumen Laporan Statistik Kategorial</title>
     <style>
-        @page { size: A4 portrait; margin: 15mm; }
+        @page { size: 21.59cm 33cm; margin: 15mm; }
         body { font-family: 'Helvetica', 'Arial', sans-serif; font-size: 10pt; color: #111; line-height: 1.3;}
         
         /* KOP SURAT FORMAL */
@@ -50,24 +50,7 @@
         }
     @endphp
 
-    <table class="kop-table">
-        <tr>
-            <td width="15%" align="center" class="kop-logo">
-                @if($logoBase64)
-                    <img src="{{ $logoBase64 }}" alt="Logo">
-                @else
-                    <div style="font-size:9px; border:1px solid #000; padding:10px;">LOGO INSTANSI</div>
-                @endif
-            </td>
-            <td width="85%" class="kop-text">
-                <h1 class="kop-title">Gereja Protestan Indonesia di Papua</h1>
-                <h2 class="kop-subtitle">(GPI PAPUA)</h2>
-                <div class="kop-meta">
-                    Dicetak secara elektronis pada: {{ now()->translatedFormat('d F Y, H:i') }} WIT
-                </div>
-            </td>
-        </tr>
-    </table>
+    <x-kop-surat :kop="\App\Support\Kop::wilayahPengguna()" ukuran="kecil" />
 
     <div class="report-title">
         <h3>Laporan Agregat Demografi Wadah Kategorial</h3>

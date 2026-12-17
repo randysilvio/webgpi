@@ -34,7 +34,7 @@ class LaporanController extends Controller
         ];
         $namaBuku = BukuKas::nama($buku);
 
-        return view('admin.perbendaharaan.laporan.realisasi', compact('laporan', 'tahun', 'setting', 'namaBuku'));
+        return view('admin.perbendaharaan.laporan.realisasi', compact('laporan', 'tahun', 'setting', 'namaBuku', 'buku'));
     }
 
     /** Konsolidasi keuangan induk + anggaran kategorial pada buku yang sama. */
@@ -64,12 +64,12 @@ class LaporanController extends Controller
         $namaBuku = BukuKas::nama($buku);
 
         if ($request->get('export') === 'pdf') {
-            return Pdf::loadView('admin.perbendaharaan.laporan.pdf_gabungan', compact('data', 'totals', 'tahun', 'setting', 'namaBuku'))
-                ->setPaper('a4', 'portrait')
+            return Pdf::loadView('admin.perbendaharaan.laporan.pdf_gabungan', compact('data', 'totals', 'tahun', 'setting', 'namaBuku', 'buku'))
+                ->setPaper(\App\Support\Kertas::F4, 'portrait')
                 ->stream('Laporan_Keuangan_'.str_replace(' ', '_', $namaBuku).'_'.$tahun.'.pdf');
         }
 
-        return view('admin.perbendaharaan.laporan.gabungan', compact('data', 'totals', 'tahun', 'setting', 'namaBuku'));
+        return view('admin.perbendaharaan.laporan.gabungan', compact('data', 'totals', 'tahun', 'setting', 'namaBuku', 'buku'));
     }
 
     /**

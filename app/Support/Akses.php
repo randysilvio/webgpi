@@ -28,7 +28,12 @@ class Akses
     public const MODUL = [
         // Pelayanan
         'sakramen'          => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
-        'tata_gereja'       => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Klasis', 'Admin Jemaat'],
+        // Pendeta membaca pejabat & risalah jemaatnya (Tata Gereja: pendeta ketua majelis jemaat).
+        'tata_gereja'       => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
+        // Buku hasil sidang/rapat kerja klasis: disusun sekretariat klasis, diawasi sinode, dibaca jemaat.
+        'buku_sidang'       => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 2', 'Admin Bidang 3', 'Admin Klasis', 'Admin Jemaat'],
+        // Struktur organisasi MPS/MPK/Majelis: semua kantor membaca, pemilik lingkup mengubah (dibatasi di controller).
+        'struktur'          => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 2', 'Admin Bidang 3', 'Admin Bidang 4', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
         'jurnal'            => ['Super Admin', 'Admin Bidang 1', 'Admin Klasis', 'Pendeta'],
         'bursa'             => ['Super Admin', 'Admin Bidang 1', 'Pendeta'],
 
@@ -48,6 +53,8 @@ class Akses
         'jemaat_ubah'       => ['Super Admin', 'Admin Bidang 3', 'Admin Klasis', 'Admin Jemaat'],
         'jemaat_hapus'      => ['Super Admin', 'Admin Bidang 3'],
         'anggota'           => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 3', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
+        // Sensus & verifikasi data warga: berjenjang jemaat -> klasis -> sinode.
+        'sensus'            => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 3', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
         // Wadah: Bidang 1 + kantor klasis/jemaat mengelola; Bidang 2 mengawasi kas wadah; pendeta melihat jemaatnya.
         'wadah'             => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 2', 'Admin Bidang 3', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
         'wadah_master'      => ['Super Admin', 'Admin Bidang 1'],
@@ -63,6 +70,8 @@ class Akses
     public const KELOLA = [
         'sakramen'        => ['Super Admin', 'Admin Bidang 1', 'Admin Klasis', 'Admin Jemaat'],
         'tata_gereja'     => ['Super Admin', 'Admin Bidang 1', 'Admin Klasis', 'Admin Jemaat'],
+        'buku_sidang'     => ['Super Admin', 'Admin Klasis'],
+        'struktur'        => ['Super Admin', 'Admin Bidang 3', 'Admin Klasis', 'Admin Jemaat'],
         'jurnal'          => ['Pendeta'],
         'wadah'           => ['Super Admin', 'Admin Bidang 1', 'Admin Klasis', 'Admin Jemaat'],
         'keuangan_induk'  => ['Super Admin', 'Admin Bidang 2', 'Admin Klasis'],
@@ -70,12 +79,15 @@ class Akses
         'mata_anggaran'   => ['Super Admin', 'Admin Bidang 2'],
         'aset'            => ['Super Admin', 'Admin Bidang 2', 'Admin Klasis', 'Admin Jemaat'],
         'anggota'         => ['Super Admin', 'Admin Klasis', 'Admin Jemaat'],
+        'sensus'          => ['Super Admin', 'Admin Sinode', 'Admin Klasis', 'Admin Jemaat'],
     ];
 
     /** Nama pemilik modul untuk pesan "mode baca". */
     public const PEMILIK = [
         'sakramen'        => 'Bidang 1 serta kantor klasis/jemaat',
         'tata_gereja'     => 'Bidang 1 serta kantor klasis/jemaat',
+        'buku_sidang'     => 'sekretariat klasis',
+        'struktur'        => 'Bidang 3 (sinode) serta kantor klasis/jemaat',
         'jurnal'          => 'pendeta yang bersangkutan',
         'wadah'           => 'Bidang 1 serta kantor klasis/jemaat',
         'keuangan_induk'  => 'Bidang 2 dan bendahara klasis',
@@ -83,6 +95,7 @@ class Akses
         'mata_anggaran'   => 'Bidang 2',
         'aset'            => 'Bidang 2 serta kantor klasis/jemaat',
         'anggota'         => 'kantor klasis/jemaat',
+        'sensus'          => 'kantor jemaat, klasis, dan sinode',
     ];
 
     /**

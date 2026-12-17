@@ -22,7 +22,7 @@
                 <ol class="list-decimal list-inside space-y-2 text-xs font-medium">
                     <li>Unduh <strong>Template Excel Rasmi</strong> dari tombol di bawah.</li>
                     <li>Jangan mengubah format baris pertama (Header Kolom).</li>
-                    <li>Kolom <strong class="text-red-700">Nama Jemaat</strong> dan <strong class="text-red-700">ID Klasis</strong> bersifat mandat/wajib diisi.</li>
+                    <li>Kolom <strong class="text-red-700">Nama Jemaat</strong> wajib diisi; <strong class="text-red-700">Nama Klasis</strong> wajib untuk pengguna sinode (pengguna klasis otomatis ke klasisnya). Jemaat yang namanya sudah ada di klasis yang sama akan diperbarui, bukan digandakan.</li>
                     <li>Pastikan <strong>Kode Jemaat</strong> unik (tidak menduplikasi data yang telah ada di server).</li>
                 </ol>
                 <div class="mt-4 pt-4 border-t border-brand-200 flex justify-end">

@@ -89,22 +89,7 @@
     @endphp
 
     {{-- 1. KOP SURAT --}}
-    <table class="header-table">
-        <tr>
-            <td width="15%" align="center">
-                {{-- Gunakan Base64 di src --}}
-                <img src="{{ $base64 }}" class="logo">
-            </td>
-            <td width="85%" align="center">
-                <h3 class="kop-org">Gereja Protestan Indonesia di Papua</h3>
-                {{-- UPDATE: MAJELIS PEKERJA SINODE --}}
-                <h1 class="kop-unit">{{ strtoupper($setting->site_tagline ?? 'MAJELIS PEKERJA SINODE') }}</h1>
-                <p class="kop-address">
-                    {{ $setting->site_address ?? 'Jln. Jenderal Ahmad Yani, Fakfak, Papua Barat. Kode Pos 98611' }}
-                </p>
-            </td>
-        </tr>
-    </table>
+    <x-kop-surat :kop="\App\Support\Kop::wilayahPengguna()" ukuran="kecil" />
 
     {{-- 2. JUDUL LAPORAN --}}
     <div class="report-title-box">

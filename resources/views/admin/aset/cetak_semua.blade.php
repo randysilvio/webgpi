@@ -18,26 +18,8 @@
     {{-- Kertas Laporan Cetak (Landscape) --}}
     <div class="bg-white p-12 md:p-16 border border-slate-200 rounded-lg report-document print:shadow-none print:border-none print:p-0">
         
-        {{-- KOP SURAT FORMAL --}}
-        <div class="flex items-center border-b-[3px] border-black pb-4 mb-1">
-            <div class="flex-shrink-0 mr-6 text-center" style="width: 80px;">
-                @if (isset($setting) && $setting->logo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($setting->logo_path))
-                    <img src="{{ \Illuminate\Support\Facades\Storage::url($setting->logo_path) }}" class="h-20 w-auto object-contain mx-auto">
-                @else
-                    <div class="text-xs font-bold border border-black p-2">LOGO</div>
-                @endif
-            </div>
-            <div class="flex-grow text-center pr-12">
-                <h1 class="text-2xl font-serif font-semibold tracking-tight leading-tight text-black">Gereja Protestan Indonesia Di Papua</h1>
-                <h2 class="text-lg font-serif font-bold mb-1 text-black">
-                    @if(Auth::user()->hasRole(['Super Admin', 'Admin Sinode'])) MAJELIS PEKERJA SINODE @else {{ Auth::user()->klasisTugas->nama_klasis ?? (Auth::user()->jemaatTugas->nama_jemaat ?? 'INSTANSI PUSAT') }} @endif
-                </h2>
-                <div class="text-xs leading-tight font-medium text-black">
-                    {{ $setting->contact_address ?? 'Alamat Belum Diatur' }}
-                </div>
-            </div>
-        </div>
-        <div class="border-b border-black mb-8"></div>
+        {{-- KOP SURAT RESMI --}}
+        <div class="mb-8"><x-kop-surat :kop="\App\Support\Kop::wilayahPengguna()" /></div>
 
         {{-- JUDUL LAPORAN --}}
         <div class="text-center mb-10 text-black">
@@ -108,7 +90,7 @@
 
 <style>
     @media print {
-        @page { size: A4 landscape; margin: 1.5cm; }
+        @page { size: 33cm 21.59cm; margin: 1.5cm; }
         body { background: white !important; font-family: "Times New Roman", Times, serif !important; color: black !important; }
         aside, header, footer, .print\:hidden { display: none !important; }
         main { margin: 0 !important; padding: 0 !important; width: 100% !important; }

@@ -167,14 +167,26 @@ class KlasisController extends Controller
     public function import(Request $request) {
         $request->validate(['import_file' => 'required|file|mimes:xlsx,xls,csv']);
         try {
-            Excel::import(new KlasisImport, $request->file('import_file'));
-            return redirect()->route('admin.klasis.index')->with('success', 'Data Klasis berhasil diimpor.');
+            $import = new KlasisImport();
+            Excel::import($import, $request->file('import_file'));
+            $pesan = "Impor selesai: {$import->baru} klasis baru, {$import->diperbarui} diperbarui.";
+            if ($import->dilewati) {
+                return redirect()->route('admin.klasis.index')->with('warning', $pesan.' '.implode(' ', array_slice($import->dilewati, 0, 5)));
+            }
+
+            return redirect()->route('admin.klasis.index')->with('success', $pesan);
         } catch (\Exception $e) {
-            return back()->with('error', 'Gagal import: ' . $e->getMessage());
+            \Illuminate\Support\Facades\Log::error('Impor klasis gagal: '.$e->getMessage());
+
+            return back()->with('error', 'Impor gagal diproses. Pastikan berkas memakai templat impor klasis.');
         }
     }
-    
-    public function export() {
+
+    public function export(Request $request) {
+        if ($request->query('template') === 'yes') {
+            return Excel::download(new KlasisExport(true), 'templat_impor_klasis.xlsx');
+        }
+
         return Excel::download(new KlasisExport, 'data_klasis_' . date('Ymd_His') . '.xlsx');
     }
 }

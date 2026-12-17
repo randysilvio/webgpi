@@ -15,9 +15,11 @@
     </style>
 </head>
 <body>
-    <div class="header">
+    @php($klasisBuku = ! empty($buku["klasis_id"]) ? \App\Models\Klasis::find($buku["klasis_id"]) : null)
+    @php($ttdBuku = \App\Support\Kop::ttd(null, $klasisBuku))
+    <x-kop-surat :kop="\App\Support\Kop::untuk(null, $klasisBuku)" ukuran="kecil" />
+    <div class="header" style="border-bottom:none">
         <div class="title">LAPORAN KEUANGAN KONSOLIDASI</div>
-        <div>{{ $setting->site_name ?? 'Sinode GPI Papua' }}</div>
         <div>{{ $namaBuku }} · Tahun Anggaran: {{ $tahun }}</div>
     </div>
 
@@ -62,5 +64,11 @@
     <div style="margin-top: 30px; text-align: right; font-size: 14px; font-weight: bold; border-top: 2px solid black; padding-top: 10px;">
         SALDO KAS BERSIH: Rp {{ number_format($totals['saldo_bersih'], 0, ',', '.') }}
     </div>
+    <table style="margin-top:36px; width:100%; border:none">
+        <tr>
+            <td style="border:none; text-align:center; width:50%">Mengetahui,<br>Ketua {{ $ttdBuku["badan"] }}<br><br><br><br><u><b>{{ $ttdBuku["ketua"]->nama ?? "(....................................)" }}</b></u>@if($ttdBuku["ketua"]?->nipg)<br>NIPG. {{ $ttdBuku["ketua"]->nipg }}@endif</td>
+            <td style="border:none; text-align:center; width:50%">{{ now()->locale("id")->isoFormat("D MMMM Y") }}<br>Bendahara<br><br><br><br>(....................................)</td>
+        </tr>
+    </table>
 </body>
 </html>

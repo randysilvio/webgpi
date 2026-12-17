@@ -1,0 +1,64 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+// Versi & alamat diambil dari aplikasi/versi.json (satu sumber untuk APK, EXE, dan web).
+def info = new JsonSlurper().parse(file('../../versi.json'))
+def host = new URI(info.url).host
+
+// Kunci tanda tangan TIDAK disimpan di repo: lihat aplikasi/android/kunci.properties (dibuat saat build pertama).
+def kunciProps = new Properties()
+def kunciFile = rootProject.file('kunci.properties')
+if (kunciFile.exists()) { kunciFile.withInputStream { kunciProps.load(it) } }
+
+android {
+    namespace 'org.gpipapua.sim'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId info.paket_android
+        minSdk 21
+        targetSdk 35
+        versionCode info.kode as int
+        versionName info.versi
+
+        resValue 'string', 'app_name', info.nama
+        resValue 'string', 'launcherName', info.nama
+        resValue 'string', 'hostName', host
+        // Penanda aplikasi untuk web (pemberitahuan versi baru).
+        resValue 'string', 'launchUrl', "${info.url}/login?aplikasi=android-${info.versi}"
+        resValue 'string', 'providerAuthority', "${info.paket_android}.fileprovider"
+        resValue 'string', 'assetStatements',
+            "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"${info.url}\\\"}}]"
+        manifestPlaceholders = [hostName: host]
+    }
+
+    signingConfigs {
+        rilis {
+            if (kunciProps['storeFile']) {
+                storeFile file(kunciProps['storeFile'])
+                storePassword kunciProps['storePassword']
+                keyAlias kunciProps['keyAlias']
+                keyPassword kunciProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.rilis
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}

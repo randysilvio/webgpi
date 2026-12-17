@@ -78,8 +78,10 @@
                 <a href="{{ $tautan('tentang') }}" class="tautan-nav hover:bg-black/5">Tentang</a>
                 <a href="{{ $tautan('pelayanan') }}" class="tautan-nav hover:bg-black/5">Pelayanan</a>
                 <a href="{{ $tautan('wilayah') }}" class="tautan-nav hover:bg-black/5">Wilayah</a>
+                <a href="{{ route('struktur.publik') }}" class="tautan-nav hover:bg-black/5">Struktur</a>
                 <a href="{{ route('posts.public.index') }}" class="tautan-nav hover:bg-black/5">Berita</a>
                 <a href="{{ $tautan('kontak') }}" class="tautan-nav hover:bg-black/5">Kontak</a>
+                <a href="{{ route('aplikasi.unduh') }}" class="tautan-nav hover:bg-black/5 inline-flex items-center gap-1.5"><i data-lucide="download" class="w-4 h-4"></i> Unduh Aplikasi</a>
                 <a href="{{ route('login') }}" class="tombol ml-2 !h-10" :class="(gulir || {{ $diBeranda ? 'false' : 'true' }}) ? 'tombol-isi' : 'tombol-terang'">Masuk</a>
             </nav>
 
@@ -93,8 +95,10 @@
                 <a href="{{ $tautan('tentang') }}" class="py-3">Tentang</a>
                 <a href="{{ $tautan('pelayanan') }}" class="py-3">Pelayanan</a>
                 <a href="{{ $tautan('wilayah') }}" class="py-3">Wilayah pelayanan</a>
+                <a href="{{ route('struktur.publik') }}" class="py-3">Struktur organisasi</a>
                 <a href="{{ route('posts.public.index') }}" class="py-3">Berita</a>
                 <a href="{{ $tautan('kontak') }}" class="py-3">Kontak</a>
+                <a href="{{ route('aplikasi.unduh') }}" class="py-3 inline-flex items-center gap-2"><i data-lucide="download" class="w-5 h-5"></i> Unduh Aplikasi (Android / Windows)</a>
                 <a href="{{ route('login') }}" class="tombol tombol-isi justify-center mt-3">Masuk ke sistem</a>
             </div>
         </div>
@@ -124,13 +128,15 @@
                     <li><a href="{{ $tautan('tentang') }}" class="hover:text-white">Tentang kami</a></li>
                     <li><a href="{{ $tautan('pelayanan') }}" class="hover:text-white">Pelayanan</a></li>
                     <li><a href="{{ $tautan('wilayah') }}" class="hover:text-white">Wilayah pelayanan</a></li>
+                    <li><a href="{{ route('struktur.publik') }}" class="hover:text-white">Struktur organisasi</a></li>
                     <li><a href="{{ route('posts.public.index') }}" class="hover:text-white">Berita dan kegiatan</a></li>
+                    <li><a href="{{ route('aplikasi.unduh') }}" class="hover:text-white">Unduh aplikasi SIM</a></li>
                 </ul>
             </div>
             <div class="md:col-span-4">
                 <p class="font-semibold text-white">Kantor sinode</p>
                 <ul class="mt-4 space-y-2.5 text-[15px]">
-                    @if($setting->contact_address ?? null)<li class="whitespace-pre-line">{{ $setting->contact_address }}</li>@endif
+                    <li class="whitespace-pre-line">{{ ($setting->contact_address ?? null) ?: \App\Support\Kop::ALAMAT_SINODE }}</li>
                     @if($setting->contact_phone ?? null)<li class="whitespace-nowrap">{{ $setting->contact_phone }}</li>@endif
                     @if($setting->contact_email ?? null)<li><a href="mailto:{{ $setting->contact_email }}" class="hover:text-white [overflow-wrap:anywhere]">{{ $setting->contact_email }}</a></li>@endif
                     @if($setting->work_hours ?? null)<li>{{ $setting->work_hours }}</li>@endif

@@ -30,15 +30,22 @@
                         'Aktif' => 'bg-green-100 border border-green-300 text-green-800',
                         'Meninggal' => 'bg-gray-200 border border-gray-400 text-gray-700',
                         'Pindah' => 'bg-yellow-100 border border-yellow-300 text-yellow-800',
+                        'Keluar' => 'bg-orange-100 border border-orange-300 text-orange-800',
                         default => 'bg-red-100 border border-red-300 text-red-800'
                     };
                 @endphp
                 <span class="px-3 py-1 rounded-lg text-xs font-semibold {{ $statusClass }}">
                     Status: {{ $anggotaJemaat->status_keanggotaan }}
+                    @if($anggotaJemaat->status_keanggotaan === 'Meninggal' && $anggotaJemaat->tanggal_meninggal)
+                        &middot; {{ \Illuminate\Support\Carbon::parse($anggotaJemaat->tanggal_meninggal)->locale('id')->isoFormat('D MMMM Y') }}{{ $anggotaJemaat->tempat_pemakaman ? ', dimakamkan di '.$anggotaJemaat->tempat_pemakaman : '' }}
+                    @endif
                 </span>
                 <span class="px-3 py-1 bg-brand-50 border border-brand-200 text-brand-800 rounded-lg text-xs font-semibold">
                     NIK: {{ $anggotaJemaat->nik ?? '-' }}
                 </span>
+                @foreach(\App\Support\Nik::masalah($anggotaJemaat->nik, $anggotaJemaat->tanggal_lahir, $anggotaJemaat->jenis_kelamin) as $m)
+                    <span class="badge-peringatan" title="Pemeriksaan otomatis susunan NIK">{{ $m }}</span>
+                @endforeach
                 <span class="px-3 py-1 bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold">
                     {{ $anggotaJemaat->jenis_kelamin }}
                 </span>
@@ -69,6 +76,22 @@
             <a href="{{ route('admin.anggota-jemaat.cetak-kk', $anggotaJemaat->id) }}" target="_blank" class="text-center px-4 py-2 bg-white border border-slate-200/80 text-green-700 text-xs font-bold rounded-2xl hover:bg-green-50 transition shadow-halus">
                 <i data-lucide="printer"></i> Cetak KK
             </a>
+            @if(\App\Models\TautanKeluarga::tersedia() && \App\Support\Akses::bolehUbah('sensus') && in_array($anggotaJemaat->status_keanggotaan, ['Aktif', 'Tidak Aktif'], true))
+                <form method="POST" action="{{ route('admin.sensus.tautan', $anggotaJemaat->id) }}">@csrf
+                    <button class="w-full btn-light justify-center" title="Kirim link pembaruan data keluarga lewat WhatsApp"><i data-lucide="message-circle"></i> Link pembaruan data</button>
+                </form>
+                @php $usulanMenunggu = \App\Models\UsulanPerubahan::menunggu()->where(fn ($q) => $q->where('anggota_jemaat_id', $anggotaJemaat->id)->orWhere('kepala_id', $anggotaJemaat->id))->count(); @endphp
+                @if($usulanMenunggu)
+                    <a href="{{ route('admin.sensus.antrean') }}" class="badge-peringatan justify-center py-1.5">{{ $usulanMenunggu }} usulan perubahan menunggu verifikasi</a>
+                @endif
+            @endif
+            @if(session('tautan'))
+                <div class="rounded-lg border border-green-200 bg-green-50 p-2 text-xs space-y-1 max-w-[16rem]">
+                    <p class="font-semibold text-green-800">Link siap dikirim</p>
+                    <a href="{{ session('tautan')['wa'] }}" target="_blank" rel="noopener" class="btn-primary btn-sm w-full justify-center"><i data-lucide="send"></i> Buka WhatsApp</a>
+                    <button type="button" class="btn-light btn-sm w-full justify-center" onclick="navigator.clipboard.writeText(@js(session('tautan')['pesan'])); this.innerText='Tersalin ✓'">Salin pesan</button>
+                </div>
+            @endif
         </div>
     </div>
 
@@ -83,6 +106,9 @@
             </button>
             <button @click="activeTab = 'renstra'" :class="{'border-b border-slate-200 text-brand-800 bg-white': activeTab === 'renstra', 'text-slate-600 hover:text-slate-900': activeTab !== 'renstra'}" class="px-6 py-4 text-xs font-bold focus:outline-none transition whitespace-nowrap">
                 3. Analisis Renstra
+            </button>
+            <button @click="activeTab = 'riwayat'" :class="{'border-b border-slate-200 text-brand-800 bg-white': activeTab === 'riwayat', 'text-slate-600 hover:text-slate-900': activeTab !== 'riwayat'}" class="px-6 py-4 text-xs font-bold focus:outline-none transition whitespace-nowrap order-last">
+                5. Riwayat Perubahan
             </button>
             <button @click="activeTab = 'keluarga'" :class="{'border-b border-slate-200 text-brand-800 bg-white': activeTab === 'keluarga', 'text-slate-600 hover:text-slate-900': activeTab !== 'keluarga'}" class="px-6 py-4 text-xs font-bold focus:outline-none transition whitespace-nowrap">
                 4. Pohon Silsilah (KK)
@@ -281,6 +307,28 @@
                         </table>
                     </div>
                 </div>
+            </div>
+
+            {{-- TAB 5: RIWAYAT PERUBAHAN --}}
+            <div x-show="activeTab === 'riwayat'" x-cloak>
+                @if($riwayat->isEmpty())
+                    <p class="text-sm text-slate-500">Belum ada riwayat perubahan. Riwayat dicatat sejak fitur ini aktif.</p>
+                @else
+                    <ol class="space-y-4">
+                        @foreach($riwayat as $r)
+                            <li class="border-l-2 border-slate-200 pl-4">
+                                <p class="text-xs text-slate-500">{{ $r->created_at?->locale('id')->isoFormat('D MMM Y, HH:mm') }} &middot; {{ $r->user->name ?? 'Sistem' }} &middot; <span class="font-semibold text-slate-700">{{ ucfirst($r->aksi) }}</span></p>
+                                @if($r->perubahan)
+                                    <ul class="mt-1 text-sm text-slate-700 space-y-0.5">
+                                        @foreach($r->perubahan as $kolom => $nilai)
+                                            <li><span class="text-slate-500">{{ \App\Models\RiwayatAnggota::label($kolom) }}:</span> <span class="line-through text-slate-400">{{ $nilai[0] ?? 'kosong' }}</span> &rarr; <span class="font-medium">{{ $nilai[1] ?? 'kosong' }}</span></li>
+                                        @endforeach
+                                    </ul>
+                                @endif
+                            </li>
+                        @endforeach
+                    </ol>
+                @endif
             </div>
 
         </div>

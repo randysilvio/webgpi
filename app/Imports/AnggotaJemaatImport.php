@@ -3,187 +3,138 @@
 namespace App\Imports;
 
 use App\Models\AnggotaJemaat;
-use Maatwebsite\Excel\Concerns\ToModel;
+use App\Support\KolomAnggota;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Schema;
+use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Concerns\WithValidation;
-use Illuminate\Support\Str;
-use Carbon\Carbon;
-use PhpOffice\PhpSpreadsheet\Shared\Date; 
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class AnggotaJemaatImport implements ToModel, WithHeadingRow, WithValidation
+/**
+ * Impor anggota jemaat dari templat resmi (lihat App\Support\KolomAnggota).
+ *
+ * - Hanya lembar pertama yang dibaca (lembar "Petunjuk" diabaikan).
+ * - Pencocokan data lama: NIK, lalu nomor buku induk, lalu nama + tanggal lahir, lalu nama (dalam jemaat yang sama).
+ * - Kolom kosong tidak menimpa data lama.
+ * - Baris yang gagal tidak menghentikan impor; ringkasannya dilaporkan.
+ */
+class AnggotaJemaatImport implements ToCollection, WithHeadingRow, WithMultipleSheets
 {
-    private $jemaatIdDefault;
+    public int $baru = 0;
 
-    public function __construct($jemaatId = null)
+    public int $diperbarui = 0;
+
+    /** @var array<int, string> */
+    public array $dilewati = [];
+
+    private bool $adaKolomMeninggal;
+
+    public function __construct(private int $jemaatId)
     {
-        $this->jemaatIdDefault = $jemaatId;
+        $this->adaKolomMeninggal = Schema::hasColumn('anggota_jemaat', 'tanggal_meninggal');
     }
 
-    public function model(array $row)
+    public function sheets(): array
     {
-        // 1. Tentukan ID Jemaat
-        $jemaatId = $this->jemaatIdDefault;
+        return [0 => $this];
+    }
 
-        // Jika user LUPA pilih di dropdown, baru kita coba ambil dari CSV
-        if (!$jemaatId) {
-            $jemaatId = $this->findValue($row, 'jemaat_id');
+    public function collection(Collection $baris): void
+    {
+        foreach ($baris as $i => $row) {
+            $nomorBaris = $i + 2; // baris 1 = judul kolom
+            $row = $row->toArray();
+
+            $nama = trim((string) KolomAnggota::ambil($row, 'nama_lengkap'));
+            if (str_starts_with(strtoupper($nama), 'CONTOH:')) {
+                continue; // baris contoh dari templat
+            }
+            if ($nama === '') {
+                if (array_filter($row, fn ($v) => $v !== null && $v !== '')) {
+                    $this->dilewati[] = "Baris $nomorBaris: Nama Lengkap kosong.";
+                }
+                continue;
+            }
+
+            try {
+                $anggota = $this->cari($row, $nama);
+                $baru = ! $anggota->exists;
+                $this->isi($anggota, $row, $nama);
+                $anggota->save();
+                $baru ? $this->baru++ : $this->diperbarui++;
+            } catch (\Throwable $e) {
+                $pesan = str_contains($e->getMessage(), 'Duplicate') ? 'NIK, nomor buku induk, atau email sudah dipakai anggota lain.' : 'data tidak dapat disimpan.';
+                $this->dilewati[] = "Baris $nomorBaris ($nama): $pesan";
+            }
+        }
+    }
+
+    private function cari(array $row, string $nama): AnggotaJemaat
+    {
+        $dasar = fn () => AnggotaJemaat::where('jemaat_id', $this->jemaatId);
+
+        $nik = trim((string) KolomAnggota::ambil($row, 'nik'));
+        if ($nik !== '' && ($a = AnggotaJemaat::where('nik', $nik)->where('jemaat_id', $this->jemaatId)->first())) {
+            return $a;
+        }
+        $induk = trim((string) KolomAnggota::ambil($row, 'nomor_buku_induk'));
+        if ($induk !== '' && ($a = $dasar()->where('nomor_buku_induk', $induk)->first())) {
+            return $a;
+        }
+        $lahir = KolomAnggota::tanggal(KolomAnggota::ambil($row, 'tanggal_lahir'));
+        if ($lahir && ($a = $dasar()->where('nama_lengkap', $nama)->whereDate('tanggal_lahir', $lahir)->first())) {
+            return $a;
+        }
+        if ($a = $dasar()->where('nama_lengkap', $nama)->when($lahir, fn ($q) => $q->whereNull('tanggal_lahir'))->first()) {
+            return $a;
         }
 
-        // --- CEK PENTING ---
-        if (!$jemaatId) {
-            throw new \Exception("STOP: Anda belum memilih Nama Jemaat di menu Dropdown saat Import. Mohon ulangi dan pilih Jemaatnya.");
-        }
+        return new AnggotaJemaat(['jemaat_id' => $this->jemaatId, 'nama_lengkap' => $nama]);
+    }
 
-        $namaLengkap = $this->findValue($row, 'nama_keluarga') ?? $this->findValue($row, 'nama_lengkap');
-        
-        // Skip jika baris ini tidak memiliki nama (baris kosong/rusak)
-        if (empty(trim($namaLengkap))) {
-            return null;
-        }
+    private function isi(AnggotaJemaat $a, array $row, string $nama): void
+    {
+        $a->nama_lengkap = $nama;
+        $a->jemaat_id = $this->jemaatId;
 
-        // 2. Parsing Data Tanggal
-        $tglLahir = $this->parseDate($this->findValue($row, 'tanggal_lahir'));
-        $tglBaptis = $this->parseDate($this->findValue($row, 'tanggal_baptis'));
-        $tglSidi = $this->parseDate($this->findValue($row, 'tanggal_sidi'));
-        $tglNikah = $this->parseDate($this->findValue($row, 'tanggal_nikah'));
+        foreach (array_keys(KolomAnggota::KOLOM) as $kunci) {
+            if ($kunci === 'nama_lengkap' || ($kunci === 'tanggal_meninggal' && ! $this->adaKolomMeninggal)) {
+                continue;
+            }
+            $mentah = KolomAnggota::ambil($row, $kunci);
+            if ($mentah === null || (is_string($mentah) && trim($mentah) === '')) {
+                continue; // kosong: data lama tidak ditimpa
+            }
 
-        // 3. Mapping Data Lama ke Renstra Baru
-        // a. Kondisi Rumah
-        $kondisiRumah = 'Permanen';
-        $konstruksi = strtolower($this->findValue($row, 'konstruksibangunan') ?? '');
-        if (str_contains($konstruksi, 'kayu') || str_contains($konstruksi, 'darurat') || str_contains($konstruksi, 'papan')) {
-            $kondisiRumah = 'Darurat/Kayu';
-        } elseif (str_contains($konstruksi, 'semi')) {
-            $kondisiRumah = 'Semi-Permanen';
-        }
+            if (in_array($kunci, KolomAnggota::TANGGAL, true)) {
+                $nilai = KolomAnggota::tanggal($mentah);
+            } elseif (isset(KolomAnggota::PILIHAN[$kunci])) {
+                $nilai = KolomAnggota::pilihan($kunci, $mentah);
+            } elseif (in_array($kunci, ['punya_smartphone', 'akses_internet'], true)) {
+                $nilai = KolomAnggota::yaTidak($mentah);
+            } else {
+                $nilai = is_string($mentah) ? trim($mentah) : $mentah;
+                if (in_array($kunci, ['nik', 'nomor_kk', 'telepon', 'nomor_buku_induk'], true)) {
+                    $nilai = preg_replace('/\.0$/', '', (string) $nilai); // angka panjang dari Excel
+                }
+            }
 
-        // b. Aset Ekonomi
-        $aset = [];
-        if (!empty($this->findValue($row, 'perkebunan'))) $aset[] = 'Perkebunan';
-        if (!empty($this->findValue($row, 'peternakan'))) $aset[] = 'Peternakan';
-        if (!empty($this->findValue($row, 'perikanan'))) $aset[] = 'Perikanan';
-        if (!empty($this->findValue($row, 'usaha'))) $aset[] = 'Usaha Mikro';
-        $asetString = count($aset) > 0 ? implode(', ', $aset) : null;
-
-        // 4. LOGIKA UPSERT (Cari data lama, jika tidak ada buat instansi baru)
-        // Kita menggunakan parameter NAMA LENGKAP dan JEMAAT ID sebagai identitas unik pencocokan
-        $anggota = AnggotaJemaat::firstOrNew([
-            'nama_lengkap' => trim($namaLengkap),
-            'jemaat_id'    => $jemaatId,
-        ]);
-
-        // 5. ISI / UPDATE DATA
-        // Hanya update kolom jika data dari Excel ada isinya. Jika kosong, biarkan data lama utuh.
-        
-        $nik = $this->findValue($row, 'nik');
-        if (!empty($nik)) $anggota->nik = $nik;
-
-        $nbi = $this->findValue($row, 'nomor_buku_induk') ?? $this->findValue($row, 'nij');
-        if (!empty($nbi)) $anggota->nomor_buku_induk = $nbi;
-
-        $tempatLahir = $this->findValue($row, 'tempat_lahir');
-        if (!empty($tempatLahir)) $anggota->tempat_lahir = $tempatLahir;
-
-        if ($tglLahir) $anggota->tanggal_lahir = $tglLahir;
-        
-        $jk = $this->mapGender($this->findValue($row, 'jenis_kelamin'));
-        if ($jk) $anggota->jenis_kelamin = $jk;
-
-        $golDarah = $this->findValue($row, 'golongan_darah');
-        if (!empty($golDarah)) $anggota->golongan_darah = $golDarah;
-
-        $disabilitas = $this->findValue($row, 'disabilitas');
-        if (!empty($disabilitas)) $anggota->disabilitas = $disabilitas;
-
-        $alamat = $this->findValue($row, 'alamat');
-        if (!empty($alamat)) $anggota->alamat_lengkap = $alamat;
-        elseif (!$anggota->exists) $anggota->alamat_lengkap = 'Alamat Jemaat'; // Default jika data baru
-
-        $telepon = $this->findValue($row, 'telepon') ?? $this->findValue($row, 'hp');
-        if (!empty($telepon)) $anggota->telepon = $telepon;
-
-        $pendidikan = $this->findValue($row, 'pendidikan');
-        if (!empty($pendidikan)) $anggota->pendidikan_terakhir = $pendidikan;
-
-        $pekerjaan = $this->findValue($row, 'pekerjaan');
-        if (!empty($pekerjaan)) $anggota->pekerjaan_utama = $pekerjaan;
-
-        $nomorKk = $this->findValue($row, 'nomor_kk');
-        if (!empty($nomorKk)) $anggota->nomor_kk = $nomorKk;
-
-        $statusKeluarga = $this->findValue($row, 'status_keluarga');
-        if (!empty($statusKeluarga)) $anggota->status_dalam_keluarga = $statusKeluarga;
-        elseif (!$anggota->exists) $anggota->status_dalam_keluarga = 'Anggota';
-
-        $statusNikah = ($tglNikah) ? 'Menikah' : $this->findValue($row, 'status_kawin');
-        if (!empty($statusNikah)) $anggota->status_pernikahan = $statusNikah;
-        elseif (!$anggota->exists) $anggota->status_pernikahan = 'Belum Menikah';
-
-        if ($tglBaptis) $anggota->tanggal_baptis = $tglBaptis;
-        if ($tglSidi) $anggota->tanggal_sidi = $tglSidi;
-
-        // Default Data Baru
-        if (!$anggota->exists) {
-            $anggota->status_keanggotaan = 'Aktif';
-            $anggota->kondisi_rumah = $kondisiRumah;
-        }
-
-        if ($asetString) $anggota->aset_ekonomi = $asetString;
-
-        // Kolom opsional "kategori": hanya jemaat tamu yang dapat diimpor (wajib "gereja_asal").
-        // Keluarga pendeta harus diatur dari formulir karena wajib terhubung ke data pendeta.
-        $kategori = strtolower(trim((string) $this->findValue($row, 'kategori')));
-        if ($kategori !== '' && str_contains($kategori, 'tamu')) {
-            $asal = $this->findValue($row, 'gereja_asal');
-            if (! empty($asal)) {
-                $anggota->kategori_keanggotaan = 'Jemaat Tamu';
-                $anggota->keterangan_kategori = mb_substr((string) $asal, 0, 255);
+            if ($nilai !== null) {
+                $a->{$kunci} = $nilai;
             }
         }
 
-        $smartphone = $this->findValue($row, 'smartphone');
-        if ($smartphone !== null) $anggota->punya_smartphone = (int)$smartphone > 0;
-
-        $internet = $this->findValue($row, 'internet');
-        if ($internet !== null) $anggota->akses_internet = (int)$internet == 1;
-
-        $pengeluaran = $this->findValue($row, 'pengeluaran');
-        if (!empty($pengeluaran)) $anggota->rentang_pengeluaran = $pengeluaran;
-
-        // Simpan Model (Insert jika baru, Update jika sudah ada)
-        return $anggota;
-    }
-
-    public function rules(): array
-    {
-        return []; // Bypass validasi excel agar fleksibel
-    }
-
-    private function findValue($row, $keyword)
-    {
-        // Cari kolom yang mengandung kata kunci (case-insensitive)
-        foreach ($row as $key => $value) {
-            if (str_contains(strtolower($key), $keyword)) {
-                return $value;
-            }
+        // Jemaat tamu wajib keterangan gereja asal; tanpa itu tetap dicatat sebagai Anggota.
+        if ($a->kategori_keanggotaan === 'Jemaat Tamu' && ! $a->keterangan_kategori) {
+            $a->kategori_keanggotaan = 'Anggota';
         }
-        return null;
-    }
 
-    private function mapGender($val)
-    {
-        $val = strtolower($val ?? '');
-        if ($val == 'l' || str_contains($val, 'laki')) return 'Laki-laki';
-        if ($val == 'p' || str_contains($val, 'perempuan')) return 'Perempuan';
-        return null;
-    }
-
-    private function parseDate($val)
-    {
-        if (empty($val) || $val == '0000-00-00' || $val == '0' || $val == '-') return null;
-        try {
-            if (is_numeric($val)) return Date::excelToDateTimeObject($val)->format('Y-m-d');
-            return Carbon::parse($val)->format('Y-m-d');
-        } catch (\Exception $e) { return null; }
+        if (! $a->exists) {
+            $a->status_keanggotaan ??= 'Aktif';
+            $a->kategori_keanggotaan ??= 'Anggota';
+        }
+        if ($a->status_keanggotaan !== 'Meninggal' && $this->adaKolomMeninggal) {
+            $a->tanggal_meninggal = null;
+        }
     }
 }

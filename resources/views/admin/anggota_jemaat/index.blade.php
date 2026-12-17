@@ -57,9 +57,17 @@
         </div>
     </div>
 
+    @if($perlu ?? null)
+        <div class="alert alert-info !mb-0 flex items-center justify-between gap-3">
+            <span><i data-lucide="{{ \App\Support\Pengingat::JENIS[$perlu][1] }}" class="w-4 h-4 inline"></i> Menampilkan: <strong>{{ \App\Support\Pengingat::JENIS[$perlu][0] }}</strong></span>
+            <a href="{{ route('admin.anggota-jemaat.index') }}" class="btn-light btn-sm">Tampilkan semua</a>
+        </div>
+    @endif
+
     {{-- FILTER SEARCH --}}
     <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 shadow-sm">
         <form action="{{ route('admin.anggota-jemaat.index') }}" method="GET" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-4">
+            @if($perlu ?? null)<input type="hidden" name="perlu" value="{{ $perlu }}">@endif
             
             @if(Auth::user()->hasAnyRole(['Super Admin', 'Admin Bidang 3', 'Admin Klasis']))
                 <select name="klasis_id" class="input w-full font-bold" onchange="this.form.submit()">
@@ -81,6 +89,7 @@
                 <option value="">-- Semua Status --</option>
                 <option value="Aktif" {{ request('status_keanggotaan') == 'Aktif' ? 'selected' : '' }}>Aktif</option>
                 <option value="Pindah" {{ request('status_keanggotaan') == 'Pindah' ? 'selected' : '' }}>Pindah Wilayah</option>
+                <option value="Keluar" {{ request('status_keanggotaan') == 'Keluar' ? 'selected' : '' }}>Keluar</option>
                 <option value="Meninggal" {{ request('status_keanggotaan') == 'Meninggal' ? 'selected' : '' }}>Meninggal Dunia</option>
                 <option value="Tidak Aktif" {{ request('status_keanggotaan') == 'Tidak Aktif' ? 'selected' : '' }}>Tidak Aktif</option>
             </select>
@@ -154,6 +163,7 @@
                                     $statusColor = match($anggota->status_keanggotaan) {
                                         'Aktif' => 'bg-green-100 text-green-800 border-green-300',
                                         'Pindah' => 'bg-yellow-100 text-yellow-800 border-yellow-300',
+                                        'Keluar' => 'bg-orange-100 text-orange-800 border-orange-300',
                                         'Meninggal' => 'bg-gray-200 text-gray-600 border-gray-400',
                                         default => 'bg-red-100 text-red-800 border-red-300'
                                     };

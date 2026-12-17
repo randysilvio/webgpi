@@ -46,7 +46,7 @@ class WadahAnggotaController extends Controller
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['Nama', 'Jemaat', 'Jenis kelamin', 'Tanggal lahir', 'Usia', 'Sidi', 'Kategori', 'Dihitung', 'No. HP']);
+            fputcsv($out, ['Nama', 'Jemaat', 'Jenis kelamin', 'Tanggal lahir', 'Usia', 'Sidi', 'Kategori', 'Dihitung', 'No. HP'], ';');
             $query->with('jemaat:id,nama_jemaat')->orderBy('nama_lengkap')->chunk(500, function ($baris) use ($out) {
                 foreach ($baris as $a) {
                     fputcsv($out, [
@@ -59,7 +59,7 @@ class WadahAnggotaController extends Controller
                         $a->kategori_keanggotaan,
                         $a->dihitung ? 'Ya' : 'Tidak',
                         $a->telepon ?? '',
-                    ]);
+                    ], ';');
                 }
             });
             fclose($out);

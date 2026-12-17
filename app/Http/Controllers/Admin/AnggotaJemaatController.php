@@ -101,6 +101,12 @@ class AnggotaJemaatController extends Controller
             $query->where('kategori_keanggotaan', $request->kategori);
         }
 
+        // Pengingat pelayanan dari beranda (mis. ?perlu=belum_sidi).
+        $perlu = isset(\App\Support\Pengingat::JENIS[$request->perlu]) ? $request->perlu : null;
+        if ($perlu) {
+            \App\Support\Pengingat::terapkan($query, $perlu);
+        }
+
         if ($request->filled('nomor_kk_filter')) {
             $query->where('nomor_kk', 'like', '%' . $request->nomor_kk_filter . '%');
         }
@@ -129,7 +135,7 @@ class AnggotaJemaatController extends Controller
 
         $anggotaJemaatData = $query->latest()->paginate(20)->appends($request->query());
         
-        return view('admin.anggota_jemaat.index', compact('anggotaJemaatData', 'klasisFilterOptions', 'jemaatFilterOptions', 'request', 'stats'));
+        return view('admin.anggota_jemaat.index', compact('anggotaJemaatData', 'klasisFilterOptions', 'jemaatFilterOptions', 'request', 'stats', 'perlu'));
     }
 
     // --- CREATE ---
@@ -193,7 +199,9 @@ class AnggotaJemaatController extends Controller
             'tanggal_sidi' => 'nullable|date',
             'tempat_sidi' => 'nullable|string|max:150',
             'tanggal_masuk_jemaat' => 'nullable|date',
-            'status_keanggotaan' => 'required|in:Aktif,Tidak Aktif,Pindah,Meninggal',
+            'tanggal_meninggal' => 'nullable|required_if:status_keanggotaan,Meninggal|date|before_or_equal:today',
+            'tempat_pemakaman' => 'nullable|string|max:150',
+            'status_keanggotaan' => 'required|in:Aktif,Tidak Aktif,Pindah,Keluar,Meninggal',
             'asal_gereja_sebelumnya' => 'nullable|string|max:150',
             'nomor_atestasi' => 'nullable|string|max:50',
             'kategori_keanggotaan' => 'nullable|in:Anggota,Jemaat Tamu,Keluarga Pendeta',
@@ -216,6 +224,10 @@ class AnggotaJemaatController extends Controller
             'ayah_id' => 'nullable|exists:anggota_jemaat,id',
             'ibu_id' => 'nullable|exists:anggota_jemaat,id',
         ]);
+
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('anggota_jemaat', 'tanggal_meninggal')) {
+            unset($validatedData['tanggal_meninggal'], $validatedData['tempat_pemakaman']); // sebelum migrate di server
+        }
 
         if (! Wilayah::bolehJemaat($validatedData['jemaat_id'])) {
             return redirect()->back()->with('error', 'Anda hanya bisa menambah anggota untuk Jemaat dalam wilayah pelayanan Anda.')->withInput();
@@ -265,15 +277,21 @@ class AnggotaJemaatController extends Controller
 
         $anggotaJemaat->load(['jemaat.klasis', 'keluarga', 'kepalaKeluarga', 'dataBaptis', 'dataSidi']);
         
-        $dataNikah = SakramenNikah::where('suami_id', $anggotaJemaat->id)
-                        ->orWhere('istri_id', $anggotaJemaat->id)
+        // Pernikahan terbaru (bila pernah menikah lebih dari sekali, mis. setelah cerai mati).
+        $dataNikah = SakramenNikah::where(fn ($q) => $q->where('suami_id', $anggotaJemaat->id)->orWhere('istri_id', $anggotaJemaat->id))
+                        ->latest('tanggal_nikah')
                         ->first();
         $anggotaJemaat->setRelation('dataPernikahan', $dataNikah);
-        
+
+        $riwayat = \App\Models\RiwayatAnggota::tersedia()
+            ? \App\Models\RiwayatAnggota::with('user:id,name')->where('anggota_jemaat_id', $anggotaJemaat->id)->latest('id')->limit(30)->get()
+            : collect();
+
         return view('admin.anggota_jemaat.show', [
             'anggotaJemaat' => $anggotaJemaat,
             'kepalaKeluarga' => $anggotaJemaat->kepalaKeluarga,
-            'anggotaKeluargaLain' => $anggotaJemaat->keluarga
+            'anggotaKeluargaLain' => $anggotaJemaat->keluarga,
+            'riwayat' => $riwayat,
         ]);
     }
 
@@ -323,7 +341,9 @@ class AnggotaJemaatController extends Controller
             'tanggal_sidi' => 'nullable|date',
             'tempat_sidi' => 'nullable|string|max:150',
             'tanggal_masuk_jemaat' => 'nullable|date',
-            'status_keanggotaan' => 'required|in:Aktif,Tidak Aktif,Pindah,Meninggal',
+            'tanggal_meninggal' => 'nullable|date|before_or_equal:today',
+            'tempat_pemakaman' => 'nullable|string|max:150',
+            'status_keanggotaan' => 'required|in:Aktif,Tidak Aktif,Pindah,Keluar,Meninggal',
             'asal_gereja_sebelumnya' => 'nullable|string|max:150',
             'nomor_atestasi' => 'nullable|string|max:50',
             'kategori_keanggotaan' => 'nullable|in:Anggota,Jemaat Tamu,Keluarga Pendeta',
@@ -352,6 +372,18 @@ class AnggotaJemaatController extends Controller
             if (Wilayah::level() === 'jemaat' || ! Wilayah::bolehJemaat($validatedData['jemaat_id'])) {
                 return redirect()->back()->with('error', 'Anggota tidak dapat dipindahkan ke jemaat di luar wilayah Anda dari formulir ini. Terbitkan surat atestasi lewat tombol "Atestasi" di halaman anggota.')->withInput();
             }
+        }
+
+        // Status baru "Meninggal" wajib disertai tanggal meninggal (data lama tanpa tanggal tetap bisa disimpan).
+        if ($validatedData['status_keanggotaan'] === 'Meninggal' && $anggotaJemaat->status_keanggotaan !== 'Meninggal' && empty($validatedData['tanggal_meninggal'])) {
+            return redirect()->back()->withInput()->withErrors(['tanggal_meninggal' => 'Isi tanggal meninggal.']);
+        }
+        if ($validatedData['status_keanggotaan'] !== 'Meninggal') {
+            $validatedData['tanggal_meninggal'] = null;
+            $validatedData['tempat_pemakaman'] = null;
+        }
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('anggota_jemaat', 'tanggal_meninggal')) {
+            unset($validatedData['tanggal_meninggal'], $validatedData['tempat_pemakaman']); // sebelum migrate di server
         }
 
         // Anggota yang memiliki catatan nikah tidak dapat dikembalikan ke "Belum Menikah" dari formulir ini.
@@ -434,8 +466,13 @@ class AnggotaJemaatController extends Controller
             $import = new AnggotaJemaatImport($targetJemaatId);
             Excel::import($import, $request->file('import_file'));
 
-            return redirect()->route('admin.anggota-jemaat.index')
-                             ->with('success', 'Data Anggota Jemaat berhasil diimpor & diupdate (jika duplikat) ke Jemaat terpilih.');
+            $pesan = "Impor selesai: {$import->baru} anggota baru, {$import->diperbarui} diperbarui.";
+            $redirect = redirect()->route('admin.anggota-jemaat.index', ['jemaat_id' => $targetJemaatId])->with('success', $pesan);
+            if ($import->dilewati) {
+                $redirect->with('warning', count($import->dilewati).' baris dilewati: '.implode(' ', array_slice($import->dilewati, 0, 8)).(count($import->dilewati) > 8 ? ' …' : ''));
+            }
+
+            return $redirect;
 
         } catch (ValidationException $e) {
              return redirect()->back()->with('error', 'Validasi gagal: periksa kolom dan format tanggal pada berkas impor.');
@@ -448,30 +485,9 @@ class AnggotaJemaatController extends Controller
     // --- EXPORT ---
     public function export(Request $request)
     {
-         if ($request->has('template') && $request->template == 'yes') {
-             $headings = [
-                'id_jemaat_wajib_diisi_saat_import', 'nik', 'nomor_buku_induk', 'nama_lengkap_wajib',
-                'nomor_kk', 'status_dalam_keluarga', 'tempat_lahir', 'tanggal_lahir_yyyymmdd',
-                'jenis_kelamin_lakilakiperempuan', 'golongan_darah', 'status_pernikahan',
-                'nama_ayah', 'nama_ibu', 'pendidikan_terakhir', 'pekerjaan_utama',
-                'alamat_lengkap', 'telepon', 'email', 'sektor_pelayanan', 'unit_pelayanan',
-                'tanggal_baptis_yyyymmdd', 'tempat_baptis', 'tanggal_sidi_yyyymmdd', 'tempat_sidi',
-                'tanggal_masuk_jemaat_yyyymmdd', 'status_keanggotaan_aktif_tidak_aktif_pindah_meninggal',
-                'asal_gereja_sebelumnya', 'nomor_atestasi', 'jabatan_pelayan_khusus', 'wadah_kategorial',
-                'keterlibatan_lain', 'nama_kepala_keluarga', 'status_pekerjaan_kk', 'sektor_pekerjaan_kk',
-                'status_kepemilikan_rumah', 'sumber_penerangan', 'sumber_air_minum',
-                'perkiraan_pendapatan_keluarga', 'catatan'
-             ];
-
-             $fileName = 'template_import_anggota_jemaat.xlsx';
-             $templateExport = new class($headings) implements \Maatwebsite\Excel\Concerns\FromArray, \Maatwebsite\Excel\Concerns\WithHeadings, \Maatwebsite\Excel\Concerns\ShouldAutoSize {
-                 private $headings;
-                 public function __construct($headings) { $this->headings = $headings; }
-                 public function array(): array { return []; } 
-                 public function headings(): array { return $this->headings; }
-             };
-             
-             return Excel::download($templateExport, $fileName);
+         if ($request->query('template') === 'yes') {
+             // Templat resmi: kolom sama dengan ekspor & impor, dengan lembar Petunjuk.
+             return Excel::download(new \App\Exports\TemplatAnggotaExport(), 'templat_impor_anggota_jemaat.xlsx');
          }
 
         try {
@@ -497,7 +513,8 @@ class AnggotaJemaatController extends Controller
              $search = $request->query('search');
              $nomorKkFilter = $request->query('nomor_kk_filter'); 
 
-             $export = new AnggotaJemaatExport($search, $klasisId, $jemaatId, $nomorKkFilter);
+             $status = in_array($request->query('status_keanggotaan'), \App\Support\KolomAnggota::PILIHAN['status_keanggotaan'], true) ? $request->query('status_keanggotaan') : null;
+             $export = new AnggotaJemaatExport($search, $klasisId, $jemaatId, $nomorKkFilter, $status);
              return Excel::download($export, $fileName);
         } catch (\Exception $e) {
              Log::error('Gagal export Anggota Jemaat: ' . $e->getMessage());
@@ -534,7 +551,7 @@ class AnggotaJemaatController extends Controller
         $setting = Setting::first(); 
 
         $pdf = Pdf::loadView('admin.anggota_jemaat.cetak-kk', compact('anggota', 'keluarga', 'setting'))
-                  ->setPaper('a4', 'landscape'); 
+                  ->setPaper(\App\Support\Kertas::F4, 'landscape'); 
 
         return $pdf->stream('KK-' . Str::slug($anggota->nama_kepala_keluarga ?? $anggota->nama_lengkap) . '.pdf');
     }
@@ -545,7 +562,7 @@ class AnggotaJemaatController extends Controller
         $setting = Setting::first();
         
         $pdf = Pdf::loadView('admin.anggota_jemaat.formulir-sensus', compact('setting'))
-                  ->setPaper('a4', 'portrait');
+                  ->setPaper(\App\Support\Kertas::F4, 'portrait');
 
         return $pdf->stream('Formulir_Sensus_Jemaat_GPI.pdf');
     }

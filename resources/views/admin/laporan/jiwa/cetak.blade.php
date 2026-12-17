@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Rekap Jiwa &amp; Basis Sentralisasi</title>
     <style>
-        @page { size: A4 landscape; margin: 14mm; }
+        @page { size: 33cm 21.59cm; margin: 14mm; }
         body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; color: #111; margin: 0; }
         h1 { font-size: 14pt; margin: 0; }
         .sub { color: #444; margin: 2px 0 12px; }
@@ -26,7 +26,8 @@
 <body>
 @php($n = fn ($x) => number_format((int) $x, 0, ',', '.'))
 <button class="tombol-cetak" onclick="window.print()">Cetak</button>
-<h1>{{ $setting->site_name ?? 'GPI Papua' }} · Rekap Jiwa &amp; Basis Sentralisasi</h1>
+<x-kop-surat :kop="$kop" ukuran="kecil" />
+<h1>Rekap Jiwa &amp; Basis Sentralisasi</h1>
 <p class="sub">{{ $filterInfo }} · keadaan data per {{ now()->translatedFormat('d F Y H:i') }}. Dihitung: anggota aktif berkategori Anggota jemaat.</p>
 
 <table>

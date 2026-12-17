@@ -27,9 +27,11 @@ class Menu
                 'judul' => 'Data Jemaat',
                 'item' => [
                     ['label' => 'Anggota Jemaat', 'ikon' => 'users', 'route' => 'admin.anggota-jemaat.index', 'aktif' => 'admin.anggota-jemaat.*', 'akses' => 'anggota'],
+                    ['label' => 'Sensus & Pembaruan Data', 'ikon' => 'clipboard-check', 'route' => 'admin.sensus.index', 'aktif' => 'admin.sensus.*', 'akses' => 'sensus', 'lencana' => 'sensus'],
                     ['label' => 'Atestasi', 'ikon' => 'arrow-right-left', 'route' => 'admin.atestasi.index', 'aktif' => 'admin.atestasi.*', 'akses' => 'anggota', 'lencana' => 'atestasi'],
                     ['label' => 'Jemaat', 'ikon' => 'church', 'route' => 'admin.jemaat.index', 'aktif' => 'admin.jemaat.*', 'akses' => 'jemaat_lihat'],
                     ['label' => 'Klasis', 'ikon' => 'map', 'route' => 'admin.klasis.index', 'aktif' => 'admin.klasis.*', 'akses' => 'klasis_lihat'],
+                    ['label' => 'Struktur Organisasi', 'ikon' => 'network', 'route' => 'admin.struktur.index', 'aktif' => 'admin.struktur.*', 'akses' => 'struktur'],
                 ],
             ],
             [
@@ -40,6 +42,7 @@ class Menu
                     ['label' => 'Pernikahan', 'ikon' => 'heart-handshake', 'route' => 'admin.sakramen.nikah.index', 'aktif' => 'admin.sakramen.nikah.*', 'akses' => 'sakramen'],
                     ['label' => 'Pejabat Gerejawi', 'ikon' => 'user-check', 'route' => 'admin.tata-gereja.pejabat.index', 'aktif' => 'admin.tata-gereja.pejabat.*', 'akses' => 'tata_gereja'],
                     ['label' => 'Risalah Sidang', 'ikon' => 'gavel', 'route' => 'admin.tata-gereja.sidang.index', 'aktif' => 'admin.tata-gereja.sidang.*', 'akses' => 'tata_gereja'],
+                    ['label' => 'Buku Rakersis', 'ikon' => 'book-open-check', 'route' => 'admin.buku-sidang.index', 'aktif' => 'admin.buku-sidang.*', 'akses' => 'buku_sidang'],
                 ],
             ],
             [
@@ -163,6 +166,8 @@ class Menu
                 'pesan'  => \App\Models\Message::where('is_read', false)->count(),
                 'atestasi' => Akses::bolehUbah('anggota')
                     ? Wilayah::scopeKolom(\App\Models\Atestasi::terbuka()->whereNotNull('jemaat_tujuan_id'), 'jemaat_tujuan_id', null)->count() : 0,
+                'sensus' => Akses::bolehUbah('sensus') && \App\Models\TautanKeluarga::tersedia()
+                    ? Wilayah::scopeKolom(\App\Models\UsulanPerubahan::menunggu(), 'jemaat_id', null)->count() : 0,
                 default  => 0,
             };
         } catch (\Throwable $e) {

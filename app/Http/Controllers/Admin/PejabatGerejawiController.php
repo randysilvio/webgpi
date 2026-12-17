@@ -16,6 +16,8 @@ class PejabatGerejawiController extends Controller
 {
     private const JABATAN = ['Penatua', 'Diaken', 'Pengajar'];
     private const STATUS = ['Aktif', 'Demisioner', 'Emeritus', 'Non-Aktif'];
+    private const MASA_JABATAN = 5;
+    private const MAKS_PERIODE = 2;
 
     public function index(Request $request)
     {
@@ -64,10 +66,11 @@ class PejabatGerejawiController extends Controller
             return back()->withInput()->withErrors(['jabatan' => $anggota->nama_lengkap.' masih tercatat aktif sebagai '.$data['jabatan'].'. Ubah status jabatan lama menjadi Demisioner terlebih dahulu.']);
         }
 
-        PejabatGerejawi::create($data);
+        $pejabat = PejabatGerejawi::create($data);
 
         return redirect()->route('admin.tata-gereja.pejabat.index')
-            ->with('success', $anggota->nama_lengkap.' berhasil didaftarkan sebagai '.$data['jabatan'].'.');
+            ->with('success', $anggota->nama_lengkap.' berhasil didaftarkan sebagai '.$data['jabatan'].'.')
+            ->with('warning', $this->peringatanPeriode($pejabat));
     }
 
     public function show($id)
@@ -99,7 +102,9 @@ class PejabatGerejawiController extends Controller
 
         $pejabat->update($data);
 
-        return redirect()->route('admin.tata-gereja.pejabat.index')->with('success', 'Data pejabat berhasil diperbarui.');
+        return redirect()->route('admin.tata-gereja.pejabat.index')
+            ->with('success', 'Data pejabat berhasil diperbarui.')
+            ->with('warning', $this->peringatanPeriode($pejabat));
     }
 
     public function destroy($id)
@@ -125,6 +130,41 @@ class PejabatGerejawiController extends Controller
         return $request->validate($rules, [
             'periode_selesai.gte' => 'Tahun akhir periode tidak boleh sebelum tahun mulai.',
         ]);
+    }
+
+    /**
+     * Peringatan (tidak menolak) sesuai Tata Gereja: masa jabatan Penatua/Diaken/Pengajar 5 tahun,
+     * dan paling banyak 2 periode berturut-turut dalam jabatan yang sama.
+     */
+    private function peringatanPeriode(PejabatGerejawi $pejabat): ?string
+    {
+        $catatan = [];
+
+        $lama = (int) $pejabat->periode_selesai - (int) $pejabat->periode_mulai;
+        if ($lama !== self::MASA_JABATAN) {
+            $catatan[] = "Periode {$pejabat->periode_mulai}–{$pejabat->periode_selesai} ({$lama} tahun) tidak sama dengan masa jabatan ".self::MASA_JABATAN." tahun.";
+        }
+
+        $periode = PejabatGerejawi::where('anggota_jemaat_id', $pejabat->anggota_jemaat_id)
+            ->where('jabatan', $pejabat->jabatan)
+            ->orderBy('periode_mulai')
+            ->get(['id', 'periode_mulai', 'periode_selesai']);
+
+        // Hitung periode berturut-turut yang berakhir pada periode ini.
+        $beruntun = 0;
+        $selesaiSebelumnya = null;
+        foreach ($periode as $p) {
+            $beruntun = ($selesaiSebelumnya !== null && (int) $p->periode_mulai <= $selesaiSebelumnya + 1) ? $beruntun + 1 : 1;
+            $selesaiSebelumnya = (int) $p->periode_selesai;
+            if ($p->id === $pejabat->id) {
+                break;
+            }
+        }
+        if ($beruntun > self::MAKS_PERIODE) {
+            $catatan[] = "Ini periode ke-{$beruntun} berturut-turut sebagai {$pejabat->jabatan}; Tata Gereja membatasi paling banyak ".self::MAKS_PERIODE.' periode.';
+        }
+
+        return $catatan ? 'Perhatian Tata Gereja: '.implode(' ', $catatan) : null;
     }
 
     private function sudahMenjabat(int $anggotaId, string $jabatan, ?int $kecualiId = null): bool

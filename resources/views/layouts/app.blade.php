@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="{{ asset('manifest.json') }}">
-    <link rel="apple-touch-icon" href="{{ asset('gpi_logo.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('aplikasi/apple-touch-icon.png') }}">
 
     @php
         $appSetting = \App\Models\Setting::first();
@@ -24,7 +24,7 @@
     @endphp
 
     <title>@yield('title', 'Beranda') · {{ $appSetting->site_name ?? 'SIM GPI Papua' }}</title>
-    <link rel="icon" href="{{ $logoUrl ?? asset('gpi_logo.png') }}" type="image/png">
+    <link rel="icon" href="{{ $logoUrl ?? asset('aplikasi/ikon-192.png') }}" type="image/png">
 
     @include('layouts.partials.tema')
     @stack('styles')
@@ -161,6 +161,15 @@
                             @foreach ($errors->all() as $error)<li>{{ $error }}</li>@endforeach
                         </ul>
                     </div>
+                    <button @click="tampil = false" class="opacity-50 hover:opacity-100" aria-label="Tutup"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+            @endif
+
+            @if ($baru = \App\Support\Aplikasi::perluPembaruan())
+                <div class="alert alert-info" x-data="{ tampil: true }" x-show="tampil">
+                    <i data-lucide="download" class="w-5 h-5 shrink-0"></i>
+                    <div class="flex-1">Versi baru aplikasi SIM GPI Papua <b>v{{ \App\Support\Aplikasi::versi() }}</b> sudah tersedia (Anda memakai v{{ $baru[1] }}).
+                        <a href="{{ \App\Support\Aplikasi::url($baru[0]) }}" class="font-semibold underline">Unduh sekarang</a></div>
                     <button @click="tampil = false" class="opacity-50 hover:opacity-100" aria-label="Tutup"><i data-lucide="x" class="w-4 h-4"></i></button>
                 </div>
             @endif
