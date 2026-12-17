@@ -202,6 +202,10 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
         Route::get('antrean', 'antrean')->name('antrean');
         Route::get('pindai-kk', 'pindai')->name('pindai');
         Route::post('pindai-kk', 'simpanPindai')->name('pindai.simpan');
+        Route::get('pindai-ktp', [\App\Http\Controllers\Admin\PindaiKtpController::class, 'index'])->name('ktp');
+        Route::get('pindai-ktp/cocok', [\App\Http\Controllers\Admin\PindaiKtpController::class, 'cocok'])->name('ktp.cocok');
+        Route::get('pindai-ktp/cari-keluarga', [\App\Http\Controllers\Admin\PindaiKtpController::class, 'cariKeluarga'])->name('ktp.cari');
+        Route::post('pindai-ktp', [\App\Http\Controllers\Admin\PindaiKtpController::class, 'simpan'])->name('ktp.simpan');
         Route::post('tautan/{anggota}', 'tautan')->whereNumber('anggota')->name('tautan');
         Route::post('tandai/{anggota}', 'tandai')->whereNumber('anggota')->name('tandai');
         Route::post('usulan/setujui-semua', 'setujuiSemua')->name('usulan.setujui-semua');
