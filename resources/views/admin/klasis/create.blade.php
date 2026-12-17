@@ -45,15 +45,8 @@
 
         {{-- PANEL III: PETA DIGITAL --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">III. Konfigurasi Peta Digital</h4>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <x-form-input label="Latitude" name="latitude" placeholder="-2.5489" />
-                <x-form-input label="Longitude" name="longitude" placeholder="140.718" />
-                <div>
-                    <label class="label">Warna Peta</label>
-                    <input type="color" name="warna_peta" value="#3B82F6" class="w-full h-9 p-1 border border-slate-300 rounded-lg shadow-sm">
-                </div>
-            </div>
+            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">III. Wilayah Pelayanan di Peta</h4>
+            @include('admin.klasis._peta')
             <div class="mt-4">
                 <label class="label">Foto Kantor Klasis</label>
                 <input type="file" name="foto_kantor_path" class="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:uppercase file:bg-slate-800 file:text-white cursor-pointer">

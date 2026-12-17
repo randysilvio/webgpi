@@ -77,18 +77,20 @@
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs align-top">Alamat Kantor</td><td class="py-2.5 bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs leading-relaxed">{{ $klasis->alamat_kantor ?? '-' }}</td></tr>
                         </table>
                         
-                        {{-- Placeholder Peta Geografis (Jika API tersedia kelak) --}}
-                        <div class="h-32 bg-slate-50 rounded-lg border border-slate-200 flex flex-col items-center justify-center relative overflow-hidden">
-                            @if($klasis->latitude && $klasis->longitude)
-                                <div class="absolute inset-0 bg-brand-50 opacity-50" style="background-color: {{ $klasis->warna_peta ?? '#eff6ff' }};"></div>
-                                <i data-lucide="map-pin" class="w-7 h-7 mb-2 z-10" style="color: {{ $klasis->warna_peta ?? '#1e40af' }};"></i>
-                                <span class="text-xs font-bold text-slate-600 z-10">Titik Koordinat Geografis</span>
-                                <span class="text-xs font-mono text-slate-500 z-10 mt-1">{{ $klasis->latitude }}, {{ $klasis->longitude }}</span>
-                            @else
-                                
-                                <span class="text-xs font-bold text-slate-400">Koordinat Peta Belum Dikalibrasi</span>
-                            @endif
-                        </div>
+                        {{-- Peta wilayah pelayanan klasis (titik kantor dan/atau arsiran). --}}
+                        @php $sudahDitandai = ($klasis->latitude && $klasis->longitude) || (\App\Support\PetaWilayah::adaKolomArsiran() && $klasis->arsiran_peta) || $klasis->kabupaten_kota; @endphp
+                        @if($sudahDitandai && in_array(\App\Support\Wilayah::level(), ['sinode', 'klasis'], true))
+                            <div class="h-64 rounded-lg border border-slate-200 overflow-hidden relative">
+                                <iframe src="{{ route('admin.dashboard.peta_widget', ['klasis' => $klasis->id]) }}" class="absolute inset-0 w-full h-full border-0" loading="lazy" title="Peta wilayah {{ $klasis->nama_klasis }}"></iframe>
+                            </div>
+                        @else
+                            <div class="h-32 bg-slate-50 rounded-lg border border-slate-200 flex flex-col items-center justify-center gap-2 text-center px-4">
+                                <span class="text-xs font-bold text-slate-400">Wilayah klasis belum ditandai di peta.</span>
+                                @hasanyrole('Super Admin|Admin Bidang 3')
+                                    <a href="{{ route('admin.klasis.edit', $klasis->id) }}" class="btn-light btn-sm">Tandai sekarang</a>
+                                @endhasanyrole
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>
