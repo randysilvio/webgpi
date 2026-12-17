@@ -106,6 +106,11 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/peta-widget', [DashboardController::class, 'petaWidget'])->name('dashboard.peta_widget');
 
+    // Aplikasi Android (mode inti): beranda pendataan, pindah mode, dan token baru untuk antrean luring.
+    Route::get('/aplikasi', [\App\Http\Controllers\AplikasiController::class, 'beranda'])->name('aplikasi');
+    Route::get('/aplikasi/mode/{mode}', [\App\Http\Controllers\AplikasiController::class, 'mode'])->whereIn('mode', ['inti', 'lengkap'])->name('aplikasi.mode');
+    Route::get('/aplikasi/token', [\App\Http\Controllers\AplikasiController::class, 'token'])->name('aplikasi.token');
+
 
     // ---------------- BIDANG 4: KOMINFO ----------------
     Route::middleware(Akses::role('web'))->group(function () {

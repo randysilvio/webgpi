@@ -1,129 +1,240 @@
-// public/js/offlineManager.js
+/*
+ * Antrean luring SIM GPI Papua.
+ * Formulir ber-class "offline-ready" dikirim lewat fetch:
+ *  - berhasil  → pindah ke halaman tujuan seperti biasa (pesan sukses tetap muncul);
+ *  - tanpa sinyal / sinyal terlalu lemah → data disimpan di perangkat (IndexedDB) dan dikirim otomatis
+ *    saat sinyal kembali, memakai token baru (token lama di formulir bisa sudah kedaluwarsa).
+ * Semua isian disimpan apa adanya (termasuk kolom[] ganda dan berkas), jadi tidak ada isian yang hilang.
+ * Server menjawab kiriman antrean dengan JSON (middleware CatatAplikasi), sehingga penolakan
+ * (mis. NIK ganda) tampil jelas di daftar antrean dan tidak dianggap terkirim.
+ */
+(function () {
+    const DB_NAME = 'SIMGPI_OfflineDB';
+    const STORE = 'form_queue';
+    const BATAS_KIRIM_MS = 30000;
+    let dbJanji = null;
+    let sedangKirim = false;
 
-const DB_NAME = "SIMGPI_OfflineDB";
-const STORE_NAME = "form_queue";
-let db;
-
-// 1. Inisialisasi IndexedDB
-const request = indexedDB.open(DB_NAME, 1);
-request.onupgradeneeded = (e) => {
-    db = e.target.result;
-    if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: "id", autoIncrement: true });
+    function db() {
+        if (!dbJanji) {
+            dbJanji = new Promise((ok, gagal) => {
+                const r = indexedDB.open(DB_NAME, 1);
+                r.onupgradeneeded = e => {
+                    const d = e.target.result;
+                    if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id', autoIncrement: true });
+                };
+                r.onsuccess = e => ok(e.target.result);
+                r.onerror = () => gagal(r.error);
+            });
+        }
+        return dbJanji;
     }
-};
-request.onsuccess = (e) => {
-    db = e.target.result;
-    updateOfflineBadge();
-};
 
-// 2. Cek Antrean Luring
-function updateOfflineBadge() {
-    const tx = db.transaction([STORE_NAME], "readonly");
-    const store = tx.objectStore(STORE_NAME);
-    const countReq = store.count();
-    
-    countReq.onsuccess = () => {
-        const count = countReq.result;
+    async function toko(mode, kerja) {
+        const d = await db();
+        return new Promise((ok, gagal) => {
+            const tx = d.transaction([STORE], mode);
+            const hasil = kerja(tx.objectStore(STORE));
+            tx.oncomplete = () => ok(hasil && 'result' in hasil ? hasil.result : undefined);
+            tx.onerror = () => gagal(tx.error);
+        });
+    }
+
+    const daftar = () => toko('readonly', s => s.getAll()).then(x => x || []);
+    const simpan = item => toko('readwrite', s => s.put(item));
+    const hapus = id => toko('readwrite', s => s.delete(id)).then(berubah);
+
+    function berubah() {
+        perbaruiLencana();
+        document.dispatchEvent(new CustomEvent('antrean-berubah'));
+    }
+
+    async function perbaruiLencana() {
+        let isi = [];
+        try { isi = await daftar(); } catch (e) { return; }
         const badge = document.getElementById('universal-offline-badge');
-        const countText = document.getElementById('universal-offline-count');
-        
-        if (badge && countText) {
-            if (count > 0) {
-                countText.innerText = count;
-                badge.classList.remove('hidden');
-                badge.classList.add('flex');
-            } else {
-                badge.classList.add('hidden');
-                badge.classList.remove('flex');
+        const angka = document.getElementById('universal-offline-count');
+        const teks = document.getElementById('universal-offline-text');
+        if (!badge || !angka) return;
+        angka.innerText = isi.length;
+        badge.classList.toggle('hidden', isi.length === 0);
+        badge.classList.toggle('flex', isi.length > 0);
+        if (teks && !sedangKirim) {
+            const ditolak = isi.filter(i => i.status === 'gagal').length;
+            teks.innerText = ditolak ? ditolak + ' data ditolak server, periksa di Beranda aplikasi' : 'Menunggu sinyal';
+        }
+    }
+
+    function kabar(pesan, jenis) {
+        let el = document.getElementById('kabar-luring');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'kabar-luring';
+            el.style.cssText = 'position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:9999;max-width:92vw;padding:12px 16px;border-radius:12px;font:500 14px/1.4 system-ui,sans-serif;box-shadow:0 8px 24px rgba(15,23,42,.18);transition:opacity .3s';
+            document.body.appendChild(el);
+        }
+        const warna = { ok: ['#ecfdf5', '#065f46'], awas: ['#fffbeb', '#92400e'], galat: ['#fef2f2', '#991b1b'] }[jenis || 'ok'];
+        el.style.background = warna[0];
+        el.style.color = warna[1];
+        el.textContent = pesan;
+        el.style.opacity = '1';
+        clearTimeout(el._t);
+        el._t = setTimeout(() => { el.style.opacity = '0'; }, 6000);
+    }
+
+    async function tokenBaru() {
+        const res = await fetch('/admin/aplikasi/token', { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+        if (res.status === 401 || res.redirected) throw Object.assign(new Error('sesi'), { sesi: true });
+        return (await res.json()).token;
+    }
+
+    function denganBatas(janji, ms) {
+        return Promise.race([janji, new Promise((_, g) => setTimeout(() => g(new Error('lambat')), ms))]);
+    }
+
+    function dataForm(entri, token) {
+        const fd = new FormData();
+        for (const [k, v] of entri) {
+            if (k === '_token') continue;
+            fd.append(k, v);
+        }
+        if (token) fd.append('_token', token);
+        return fd;
+    }
+
+    async function masukAntrean(form, entri, alasan) {
+        await simpan({
+            action: form.action,
+            method: 'POST',
+            label: form.dataset.luringLabel || document.title.split('·')[0].trim(),
+            ringkas: form.dataset.luringRingkas ? (form.querySelector(form.dataset.luringRingkas) || {}).value || '' : '',
+            halaman: location.pathname,
+            timestamp: Date.now(),
+            entri: entri,
+            status: 'menunggu',
+            pesan: '',
+        });
+        berubah();
+        kabar(alasan + ' Data disimpan di perangkat dan dikirim otomatis saat sinyal kembali.', 'awas');
+        form.dispatchEvent(new CustomEvent('luring-tersimpan', { bubbles: true }));
+        form.querySelectorAll('button[type=submit]').forEach(b => { b.disabled = false; b.classList.remove('opacity-60'); });
+    }
+
+    // 1. Kirim formulir offline-ready (langsung bila ada sinyal, antre bila tidak).
+    document.addEventListener('submit', async function (e) {
+        const form = e.target;
+        if (!(form instanceof HTMLFormElement) || !form.classList.contains('offline-ready') || e.defaultPrevented) return;
+        if ((form.getAttribute('method') || 'get').toLowerCase() !== 'post') return;
+        e.preventDefault();
+        if (form._mengirim) return;
+        const kunci = nyala => { form._mengirim = nyala; form.querySelectorAll('button[type=submit]').forEach(b => { b.disabled = nyala; b.classList.toggle('opacity-60', nyala); }); };
+
+        const fd = new FormData(form);
+        if (e.submitter && e.submitter.name) fd.append(e.submitter.name, e.submitter.value);
+        const entri = Array.from(fd.entries());
+
+        if (!navigator.onLine) {
+            return masukAntrean(form, entri, 'Tidak ada sinyal.');
+        }
+
+        kunci(true);
+        let res;
+        try {
+            res = await denganBatas(fetch(form.action, {
+                method: 'POST', body: fd, credentials: 'same-origin',
+                headers: { 'X-Luring': 'kirim' },
+            }), BATAS_KIRIM_MS);
+        } catch (err) {
+            kunci(false);
+            return masukAntrean(form, entri, 'Sinyal terlalu lemah.');
+        }
+
+        const jenis = res.headers.get('Content-Type') || '';
+        if (jenis.includes('application/json')) {
+            const j = await res.json().catch(() => ({}));
+            kunci(false);
+            // Sesi habis: data jangan hilang; simpan dulu, kirim setelah masuk lagi.
+            if (j.sesi) return masukAntrean(form, entri, 'Sesi berakhir, silakan masuk lagi.');
+            if (j.arah) { location.href = j.arah; return; }
+            if (j.pesan) kabar(j.pesan, j.ok ? 'ok' : 'galat');
+            return;
+        }
+        // Jawaban berupa halaman (jarang): tampilkan apa adanya.
+        const html = await res.text();
+        document.open(); document.write(html); document.close();
+    });
+
+    // 2. Kirim antrean (otomatis saat online, atau lewat tombol "Kirim sekarang").
+    async function kirimSemua(tampilkan) {
+        if (sedangKirim) return;
+        const isi = (await daftar()).filter(i => i.status !== 'gagal' || tampilkan === 'ulang');
+        if (!isi.length) { perbaruiLencana(); return; }
+        if (!navigator.onLine) { if (tampilkan) kabar('Belum ada sinyal. Data tetap aman di perangkat.', 'awas'); return; }
+
+        sedangKirim = true;
+        const teks = document.getElementById('universal-offline-text');
+        if (teks) teks.innerText = 'Mengirim data…';
+        let token, terkirim = 0, ditolak = 0, putus = false;
+        try {
+            token = await denganBatas(tokenBaru(), 15000);
+        } catch (err) {
+            sedangKirim = false;
+            perbaruiLencana();
+            if (err.sesi) kabar('Sesi berakhir. Masuk lagi, lalu data di perangkat dikirim otomatis.', 'galat');
+            else if (tampilkan) kabar('Sinyal masih lemah. Dicoba lagi nanti.', 'awas');
+            return;
+        }
+
+        for (const item of isi) {
+            const entri = item.entri || Object.entries(item.data || {});
+            try {
+                let res = await denganBatas(fetch(item.action, {
+                    method: 'POST', body: dataForm(entri, token), credentials: 'same-origin',
+                    headers: { 'X-Luring': 'antre', 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+                }), BATAS_KIRIM_MS);
+                if (res.status === 419) {
+                    token = await tokenBaru();
+                    res = await fetch(item.action, { method: 'POST', body: dataForm(entri, token), credentials: 'same-origin', headers: { 'X-Luring': 'antre', Accept: 'application/json' } });
+                }
+                if (res.status === 401) { putus = true; kabar('Sesi berakhir. Masuk lagi untuk mengirim data di perangkat.', 'galat'); break; }
+                const j = await res.json().catch(() => null);
+                if (res.ok && (!j || j.ok !== false)) {
+                    await toko('readwrite', s => s.delete(item.id));
+                    terkirim++;
+                } else {
+                    const pesan = j ? (j.pesan || (j.errors ? Object.values(j.errors).flat().join(' ') : j.message)) : ('Ditolak server (' + res.status + ').');
+                    await simpan(Object.assign(item, { status: 'gagal', pesan: pesan || 'Ditolak server.' }));
+                    ditolak++;
+                }
+            } catch (err) {
+                putus = true;
+                break;
             }
         }
-    };
-}
+        sedangKirim = false;
+        berubah();
+        if (terkirim || ditolak) {
+            kabar(terkirim + ' data terkirim' + (ditolak ? ', ' + ditolak + ' ditolak (lihat Beranda aplikasi)' : '') + (putus ? '; sisanya menunggu sinyal.' : '.'), ditolak ? 'awas' : 'ok');
+        } else if (putus && tampilkan) {
+            kabar('Sinyal putus saat mengirim. Dicoba lagi nanti.', 'awas');
+        }
+    }
 
-// 3. Intercept Semua Form dengan class 'offline-ready'
-document.addEventListener("DOMContentLoaded", () => {
-    const offlineForms = document.querySelectorAll('form.offline-ready');
-    
-    offlineForms.forEach(form => {
-        form.addEventListener('submit', function(e) {
-            if (!navigator.onLine) {
-                e.preventDefault();
-                
-                // Kumpulkan data form termasuk URL tujuan (Action) dan Method
-                const formData = new FormData(this);
-                const payload = {
-                    action: this.action,
-                    method: this.method || 'POST',
-                    timestamp: new Date().getTime(),
-                    data: Object.fromEntries(formData.entries())
-                };
-
-                const tx = db.transaction([STORE_NAME], "readwrite");
-                tx.objectStore(STORE_NAME).add(payload);
-                
-                tx.oncomplete = () => {
-                    alert("ANDA SEDANG OFFLINE!\n\nData berhasil disimpan secara lokal. Sistem akan mensinkronisasikannya secara otomatis saat internet kembali tersedia.");
-                    this.reset();
-                    updateOfflineBadge();
-                };
-            }
-        });
+    window.addEventListener('online', () => setTimeout(() => kirimSemua(false), 1500));
+    setInterval(() => { if (navigator.onLine) kirimSemua(false); }, 60000);
+    document.addEventListener('DOMContentLoaded', () => {
+        perbaruiLencana();
+        if (navigator.onLine) setTimeout(() => kirimSemua(false), 2000);
     });
-});
 
-// 4. Sinkronisasi Otomatis Saat Online Kembali
-window.addEventListener('online', () => {
-    syncAllOfflineData();
-});
+    // Saat keluar akun: hapus salinan halaman di perangkat (antrean tetap disimpan).
+    document.addEventListener('submit', e => {
+        const f = e.target;
+        if (f instanceof HTMLFormElement && /\/logout$/.test(f.action) && navigator.serviceWorker && navigator.serviceWorker.controller) {
+            navigator.serviceWorker.controller.postMessage('keluar');
+        }
+    }, true);
 
-function syncAllOfflineData() {
-    const tx = db.transaction([STORE_NAME], "readonly");
-    const store = tx.objectStore(STORE_NAME);
-    const getAllReq = store.getAll();
-
-    getAllReq.onsuccess = () => {
-        const drafts = getAllReq.result;
-        if (drafts.length === 0) return;
-
-        // Tampilkan loading di badge
-        const badgeText = document.getElementById('universal-offline-text');
-        if(badgeText) badgeText.innerText = "Mensinkronisasikan...";
-
-        let syncCount = 0;
-        let hasError = false;
-
-        drafts.forEach(draft => {
-            fetch(draft.action, {
-                method: draft.method,
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': draft.data._token
-                },
-                body: JSON.stringify(draft.data)
-            })
-            .then(res => {
-                if (res.ok) {
-                    const delTx = db.transaction([STORE_NAME], "readwrite");
-                    delTx.objectStore(STORE_NAME).delete(draft.id);
-                } else {
-                    hasError = true;
-                }
-            })
-            .catch(() => hasError = true)
-            .finally(() => {
-                syncCount++;
-                if (syncCount === drafts.length) {
-                    if (hasError) {
-                        alert("Beberapa data gagal disinkronkan ke pangkalan data utama. Pastikan koneksi stabil.");
-                    } else {
-                        alert("Sinkronisasi Selesai! Semua data luring telah terkirim.");
-                        window.location.reload();
-                    }
-                    updateOfflineBadge();
-                }
-            });
-        });
-    };
-}
+    window.AntreanLuring = { daftar, hapus, kirim: () => kirimSemua(true), kirimUlang: () => kirimSemua('ulang'), lencana: perbaruiLencana };
+    window.syncAllOfflineData = () => kirimSemua(true);
+})();

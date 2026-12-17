@@ -23,6 +23,10 @@ class DashboardController extends Controller
 {
     public function index()
     {
+        // Aplikasi Android (mode inti) memakai beranda pendataan yang ringan.
+        if (\App\Support\Aplikasi::modeInti()) {
+            return redirect()->route('admin.aplikasi');
+        }
         $user = Auth::user();
         $level = Wilayah::level();
         $tahun = (int) date('Y');

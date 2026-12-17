@@ -52,7 +52,8 @@
         </div>
     </template>
 
-    <form method="POST" action="{{ route('admin.sensus.ktp.simpan') }}" class="space-y-6" @submit="mengirim = true">
+    <form method="POST" action="{{ route('admin.sensus.ktp.simpan') }}" class="space-y-6 offline-ready" data-luring-label="Pindai KTP" data-luring-ringkas="[name='nilai[nama_lengkap]']" @submit="mengirim = true"
+          @luring-tersimpan="mengirim = false; ktp = null; cocok = null; gambar = null; pdf = null; teksPdf = null; tanpaCek = false; status = 'Tersimpan di perangkat; dikirim otomatis saat sinyal kembali. Silakan pindai KTP berikutnya.'">
         @csrf
         <div class="card card-body space-y-4">
             <div class="grid gap-4 md:grid-cols-3">
@@ -223,6 +224,7 @@
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                             <p class="text-xs text-slate-500">No. KK, sektor, dan unit berlaku untuk semua anggota serumah. Data gerejawi (baptis, sidi) dilengkapi di halaman anggota.</p>
+                            <p x-show="tanpaCek" class="w-full text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Tanpa sinyal: belum bisa dicek apakah orang ini sudah terdaftar. Bila disimpan, data dikirim saat sinyal kembali dan server menolak NIK yang sudah ada.</p>
                             <button class="btn-primary" :disabled="mengirim || (!cocok && tujuan === 'keluarga' && !keluargaPilih)">
                                 <i data-lucide="save"></i> <span x-text="mengirim ? 'Menyimpan…' : 'Simpan'"></span>
                             </button>
@@ -251,7 +253,7 @@
             ktp: null, cocok: null, kemungkinan: false, yakin: false, lain: null, pilih: [],
             tujuan: cfg.keluarga ? 'keluarga' : 'baru',
             keluargaPilih: cfg.keluarga ? { id: cfg.keluarga.id, teks: 'Keluarga ' + cfg.keluarga.kepala } : null,
-            q: '', hasilCari: [], terapkanAlamat: '', nomorKk: '', sektor: '', unit: '',
+            q: '', hasilCari: [], terapkanAlamat: '', nomorKk: '', sektor: '', unit: '', tanpaCek: false,
 
             JENIS, PILIHAN,
 
@@ -365,13 +367,14 @@
             /** Hasil KTP → cocokkan dengan data jemaat → isi bawaan data keluarga. */
             async pakai(data) {
                 this.ktp = { ...kosong(), ...data };
-                this.lain = null; this.yakin = false; this.kemungkinan = false;
+                this.lain = null; this.yakin = false; this.kemungkinan = false; this.tanpaCek = false;
                 if (this.target) {
                     this.cocok = this.target;
                 } else if (data.nik || data.nama_lengkap) {
                     const url = new URL(this.cfg.urlCocok, location.href);
                     Object.entries({ jemaat_id: this.jemaatId, nik: data.nik, nama: data.nama_lengkap, tanggal_lahir: data.tanggal_lahir }).forEach(([k, v]) => url.searchParams.set(k, v || ''));
-                    const r = await fetch(url, { headers: { Accept: 'application/json' } }).then((x) => x.json()).catch(() => ({}));
+                    const r = await fetch(url, { headers: { Accept: 'application/json' } }).then((x) => x.json()).catch(() => ({ tanpaCek: true }));
+                    this.tanpaCek = !!r.tanpaCek;
                     this.cocok = r.anggota || null; this.kemungkinan = !!r.kemungkinan; this.lain = r.lain || null;
                 } else {
                     this.cocok = null;

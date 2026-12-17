@@ -7,6 +7,7 @@
 
     {{-- PWA --}}
     <meta name="theme-color" content="#1b2f51">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <link rel="manifest" href="{{ asset('manifest.json') }}">
@@ -16,7 +17,10 @@
         $appSetting = \App\Models\Setting::first();
         $logoUrl = ($appSetting && $appSetting->logo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($appSetting->logo_path))
             ? \Illuminate\Support\Facades\Storage::url($appSetting->logo_path) : null;
-        $menu = \App\Support\Menu::untukPengguna($appSetting);
+        $modeInti = \App\Support\Aplikasi::modeInti();
+        $menu = $modeInti
+            ? [['judul' => 'Pendataan', 'item' => \App\Support\Aplikasi::menuInti()]]
+            : \App\Support\Menu::untukPengguna($appSetting);
         $user = Auth::user();
         $bolehCariAnggota = \App\Support\Akses::boleh('anggota');
         $judulHalaman = trim($__env->yieldContent('header-title')) ?: trim($__env->yieldContent('title', 'Beranda'));
@@ -51,7 +55,7 @@
     {{-- SIDEBAR --}}
     <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-[17rem] bg-white border-r border-slate-200/80 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0"
            :class="{ '-translate-x-full': !menuTerbuka }">
-        <a href="{{ route('admin.dashboard') }}" class="h-16 flex items-center gap-3 px-5 shrink-0">
+        <a href="{{ route($modeInti ? 'admin.aplikasi' : 'admin.dashboard') }}" class="h-16 flex items-center gap-3 px-5 shrink-0">
             @if($logoUrl)
                 <img src="{{ $logoUrl }}" alt="Logo" class="w-9 h-9 object-contain">
             @else
@@ -84,6 +88,14 @@
                     </a>
                 @endforeach
             @endforeach
+            @if($modeInti)
+                <div class="mt-6 mx-3 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-500">
+                    Aplikasi ini hanya membawa fitur pendataan. Fitur lain ada di versi lengkap.
+                    <a href="{{ route('admin.aplikasi.mode', 'lengkap') }}" class="mt-2 flex items-center gap-1.5 font-semibold text-brand-700"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Buka versi lengkap</a>
+                </div>
+            @elseif(\App\Support\Aplikasi::dipakai() && (\App\Support\Aplikasi::dipakai()[0] ?? null) === 'android')
+                <a href="{{ route('admin.aplikasi.mode', 'inti') }}" class="mt-6 mx-3 flex items-center gap-2 rounded-xl bg-brand-50 text-brand-800 px-3 py-2.5 text-sm font-semibold"><i data-lucide="smartphone" class="w-4 h-4"></i> Kembali ke mode pendataan</a>
+            @endif
         </nav>
     </aside>
 
@@ -201,7 +213,25 @@
             <span>&copy; {{ date('Y') }} Sinode Gereja Protestan Indonesia di Papua</span>
             <span>Sistem Informasi Manajemen</span>
         </footer>
+        @if($modeInti)<div class="h-16 lg:hidden"></div>@endif
     </div>
+
+    @if($modeInti)
+        {{-- Navigasi bawah aplikasi Android: pekerjaan pendataan selalu satu ketukan. --}}
+        @php
+            $navBawah = collect(\App\Support\Aplikasi::menuInti())->whereIn('route', ['admin.aplikasi', 'admin.sensus.index', 'admin.sensus.pindai', 'admin.sensus.ktp', 'admin.anggota-jemaat.index'])->values();
+            $labelPendek = ['admin.aplikasi' => 'Beranda', 'admin.sensus.index' => 'Sensus', 'admin.sensus.pindai' => 'Pindai KK', 'admin.sensus.ktp' => 'Pindai KTP', 'admin.anggota-jemaat.index' => 'Anggota'];
+        @endphp
+        <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid no-print" style="grid-template-columns: repeat({{ max(1, $navBawah->count()) }}, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom)">
+            @foreach($navBawah as $item)
+                @php $aktif = \App\Support\Menu::aktif($item['aktif']); @endphp
+                <a href="{{ route($item['route']) }}" class="flex flex-col items-center justify-center gap-0.5 h-16 text-[11px] {{ $aktif ? 'text-brand-800 font-semibold' : 'text-slate-500' }}">
+                    <i data-lucide="{{ $item['ikon'] }}" class="w-5 h-5 {{ $aktif ? 'text-brand-700' : 'text-slate-400' }}"></i>
+                    {{ $labelPendek[$item['route']] ?? $item['label'] }}
+                </a>
+            @endforeach
+        </nav>
+    @endif
 
     <script>
         if ('serviceWorker' in navigator) {

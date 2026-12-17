@@ -24,7 +24,7 @@
         @endif
 
         <div class="grid gap-6 md:grid-cols-2">
-            @foreach(['android' => ['Android', 'smartphone', 'Ponsel & tablet Android 5.0 ke atas'], 'windows' => ['Windows', 'monitor', 'Komputer Windows 10 / 11 (64-bit)']] as $p => [$judul, $ikon, $syarat])
+            @foreach(['android' => ['Android', 'smartphone', 'Khusus pendataan · Android 5.0 ke atas'], 'windows' => ['Windows', 'monitor', 'Versi lengkap · Windows 10 / 11 (64-bit)']] as $p => [$judul, $ikon, $syarat])
                 @php $b = $berkas[$p]; @endphp
                 <div class="rounded-3xl border-2 p-7 flex flex-col transition-colors" :class="perangkat === '{{ $p }}' ? 'border-[color:var(--merah)]' : 'border-[color:var(--garis)]'">
                     <div class="flex items-center gap-3">
@@ -53,6 +53,7 @@
                                 <li>Bila muncul peringatan, pilih <b>Setelan → Izinkan dari sumber ini</b>, lalu kembali dan ketuk <b>Instal</b>.</li>
                                 <li>Buka <b>SIM GPI Papua</b> dari layar utama dan masuk dengan akun Anda. Login tersimpan.</li>
                                 <li>Aplikasi memakai Google Chrome yang sudah ada di ponsel, jadi ukurannya kecil dan selalu menampilkan data terbaru.</li>
+                                <li>Buka <b>Pindai KK</b> dan <b>Pindai KTP</b> sekali saat ada Wi-Fi; setelah itu pindai tetap jalan saat sinyal hilang.</li>
                             </ol>
                         @else
                             <ol class="mt-3 list-decimal pl-5 space-y-1.5" style="color: var(--abu)">
@@ -74,11 +75,11 @@
         <div class="mt-12 grid gap-8 md:grid-cols-3 text-[15px]">
             <div>
                 <h3 class="font-bold text-lg">Isi aplikasi</h3>
-                <p class="mt-2" style="color: var(--abu)">Sama dengan situs: data jemaat & anggota, sakramen, atestasi, keuangan, aset, kepegawaian, wadah, laporan, sensus. Menu menyesuaikan peran akun (sinode, klasis, jemaat).</p>
+                <p class="mt-2" style="color: var(--abu)"><b>Android</b> khusus pendataan: sensus lengkap (link WhatsApp, tandai sudah benar, antrean verifikasi), pindai KK/KTP, anggota jemaat, dan berita. <b>Windows</b> sama dengan situs lengkap. Menu selalu menyesuaikan hak akses akun.</p>
             </div>
             <div>
                 <h3 class="font-bold text-lg">Khusus di aplikasi</h3>
-                <p class="mt-2" style="color: var(--abu)">Ikon di layar utama/Desktop, login tersimpan, kamera untuk <b>pindai Kartu Keluarga</b>, unduh Excel/PDF, cetak F4, tautan WhatsApp langsung terbuka.</p>
+                <p class="mt-2" style="color: var(--abu)">Ikon di layar utama/Desktop, login tersimpan, kamera untuk <b>pindai KK & KTP</b>, tetap bisa menyimpan data saat <b>sinyal lemah</b> (dikirim otomatis), tautan WhatsApp langsung terbuka.</p>
             </div>
             <div>
                 <h3 class="font-bold text-lg">Versi {{ $versi }}</h3>

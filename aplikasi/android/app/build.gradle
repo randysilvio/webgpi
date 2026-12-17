@@ -27,8 +27,9 @@ android {
         resValue 'string', 'app_name', info.nama
         resValue 'string', 'launcherName', info.nama
         resValue 'string', 'hostName', host
-        // Penanda aplikasi untuk web (pemberitahuan versi baru).
-        resValue 'string', 'launchUrl', "${info.url}/login?aplikasi=android-${info.versi}"
+        // Penanda aplikasi untuk web (pemberitahuan versi baru) + mode inti: langsung ke beranda pendataan.
+        // Belum masuk → web mengarahkan ke halaman login, lalu kembali ke sini.
+        resValue 'string', 'launchUrl', "${info.url}/admin/aplikasi?aplikasi=android-${info.versi}"
         resValue 'string', 'providerAuthority', "${info.paket_android}.fileprovider"
         resValue 'string', 'assetStatements',
             "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"${info.url}\\\"}}]"

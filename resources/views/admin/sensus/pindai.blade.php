@@ -25,7 +25,8 @@
         </div>
     </div>
 
-    <form method="POST" action="{{ route('admin.sensus.pindai.simpan') }}" class="space-y-6" @submit="mengirim = true">
+    <form method="POST" action="{{ route('admin.sensus.pindai.simpan') }}" class="space-y-6 offline-ready" data-luring-label="Pindai KK" data-luring-ringkas="[name='nomor_kk']" @submit="mengirim = true"
+          @luring-tersimpan="mengirim = false; hasil = null; gambar = null; pdf = null; teksPdf = null; status = 'Tersimpan di perangkat; dikirim otomatis saat sinyal kembali. Silakan pindai KK berikutnya.'">
         @csrf
         {{-- 1. Jemaat & foto --}}
         <div class="card card-body space-y-4">
