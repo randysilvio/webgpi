@@ -69,24 +69,7 @@
 </head>
 <body>
 
-    {{-- LOGIKA BASE64 UNTUK GAMBAR (SOLUSI GAMBAR HILANG) --}}
-    @php
-        $path = public_path('gpi_logo.png'); // Default Logo
-        
-        // Cek logo di setting
-        if (isset($setting) && $setting->logo_path) {
-            // Cek path storage public
-            $storagePath = public_path('storage/' . $setting->logo_path);
-            if (file_exists($storagePath)) {
-                $path = $storagePath;
-            }
-        }
 
-        // Konversi ke Base64
-        $type = pathinfo($path, PATHINFO_EXTENSION);
-        $dataImg = file_get_contents($path);
-        $base64 = 'data:image/' . $type . ';base64,' . base64_encode($dataImg);
-    @endphp
 
     {{-- 1. KOP SURAT --}}
     <x-kop-surat :kop="\App\Support\Kop::wilayahPengguna()" ukuran="kecil" />

@@ -60,6 +60,163 @@ class Pengingat
     /** Jumlah per pengingat di wilayah pengguna (hanya yang ada isinya). */
     public static function ringkasan(): Collection
     {
+        return static::pelayanan()->merge(static::gerejawi())->merge(static::keuangan())->values();
+    }
+
+    /** Pengingat tata gereja: disiplin, sektor, pemilihan majelis, visitasi. */
+    public static function gerejawi(): Collection
+    {
+        $daftar = collect();
+        try {
+            if (Akses::boleh('disiplin') && \App\Models\DisiplinGereja::tersedia()) {
+                $n = \App\Http\Controllers\Admin\DisiplinGerejaController::jumlahMenunggu();
+                if ($n) {
+                    $daftar->push(['kode' => 'disiplin_masuk', 'label' => 'Keputusan disiplin gereja menunggu keputusan Anda', 'ikon' => 'shield-alert',
+                        'jumlah' => $n, 'url' => route('admin.disiplin.index', ['tampil' => 'menunggu'])]);
+                }
+                // Tenggang waktu habis: perlu evaluasi (pulihkan/perpanjang) oleh badan yang menetapkan.
+                $q = \App\Models\DisiplinGereja::whereIn('status', \App\Models\DisiplinGereja::BERJALAN)->where('selesai', '<', now()->toDateString());
+                $level = Wilayah::level();
+                if ($level === 'jemaat' && auth()->user()->hasRole('Pendeta')) {
+                    $q->where('subjek', 'anggota')->where('jemaat_id', Wilayah::jemaatId());
+                } elseif ($level === 'klasis') {
+                    $q->where('subjek', 'pegawai')->where('klasis_id', Wilayah::klasisId());
+                } elseif (! auth()->user()->hasAnyRole(['Super Admin', 'Admin Sinode'])) {
+                    $q->whereRaw('1 = 0');
+                }
+                if ($n = $q->count()) {
+                    $daftar->push(['kode' => 'disiplin_evaluasi', 'label' => 'Masa disiplin berakhir — evaluasi: pulihkan atau perpanjang', 'ikon' => 'shield-alert',
+                        'jumlah' => $n, 'url' => route('admin.disiplin.index')]);
+                }
+            }
+
+            $level = Wilayah::level();
+
+            // Laporan triwulan: milik sendiri belum dikirim (setelah triwulan berakhir) & laporan masuk perlu diperiksa.
+            if (Akses::boleh('triwulan') && \App\Models\LaporanTriwulan::tersedia()) {
+                [$t, $tw] = \App\Models\LaporanTriwulan::wajibSekarang();
+                $milik = match ($level) {
+                    'jemaat' => ['lingkup' => 'jemaat', 'jemaat_id' => Wilayah::jemaatId()],
+                    'klasis' => ['lingkup' => 'klasis', 'klasis_id' => Wilayah::klasisId(), 'jemaat_id' => null],
+                    default => null,
+                };
+                if ($milik) {
+                    $l = \App\Models\LaporanTriwulan::where($milik)->where('tahun', $t)->where('triwulan', $tw)->first();
+                    if (! $l || in_array($l->status, ['Draft', 'Dikembalikan'], true)) {
+                        $batas = \App\Models\LaporanTriwulan::batas($t, $tw);
+                        $daftar->push(['kode' => 'triwulan', 'label' => 'Laporan triwulan '.['I', 'II', 'III', 'IV'][$tw - 1].' '.$t.($l && $l->status === 'Dikembalikan' ? ' dikembalikan untuk diperbaiki' : ' belum dikirim (batas '.$batas->translatedFormat('d M').')'),
+                            'ikon' => 'clipboard-list', 'jumlah' => 1, 'url' => route('admin.triwulan.index')]);
+                    }
+                }
+                if ($n = \App\Http\Controllers\Admin\LaporanTriwulanController::jumlahMenunggu()) {
+                    $daftar->push(['kode' => 'triwulan_masuk', 'label' => 'Laporan triwulan masuk perlu diperiksa', 'ikon' => 'clipboard-list', 'jumlah' => $n, 'url' => route('admin.triwulan.index')]);
+                }
+            }
+
+            // Pemilihan majelis: DPT menunggu pengesahan MPK.
+            if ($level === 'klasis' && Akses::boleh('pemilihan') && \App\Models\PemilihanMajelis::tersedia()) {
+                if ($n = \App\Models\PemilihanMajelis::where('klasis_id', Wilayah::klasisId())->where('tahap', 'dpt_diajukan')->count()) {
+                    $daftar->push(['kode' => 'dpt_masuk', 'label' => 'Daftar Pemilih Tetap menunggu pengesahan MPK', 'ikon' => 'vote', 'jumlah' => $n, 'url' => route('admin.pemilihan.index')]);
+                }
+            }
+
+            // Visitasi: jemaat yang belum divisitasi MPK tahun ini (diingatkan mulai triwulan IV).
+            if ($level === 'klasis' && Akses::boleh('visitasi') && \App\Models\Visitasi::tersedia() && now()->month >= 10) {
+                $sudah = \App\Models\Visitasi::where('pelaksana', 'klasis')->where('klasis_id', Wilayah::klasisId())->whereYear('tanggal', now()->year)->pluck('jemaat_id');
+                if ($n = \App\Models\Jemaat::where('klasis_id', Wilayah::klasisId())->whereNotIn('id', $sudah)->count()) {
+                    $daftar->push(['kode' => 'visitasi', 'label' => 'Jemaat belum divisitasi MPK tahun ini', 'ikon' => 'route', 'jumlah' => $n, 'url' => route('admin.visitasi.index')]);
+                }
+            }
+
+            // BPP: temuan yang belum ditindaklanjuti; pemeriksaan sebelum pergantian Majelis (PK 3 Pasal 9).
+            if (Akses::boleh('bpp') && \App\Models\PemeriksaanBpp::tersedia()) {
+                if ($n = \App\Http\Controllers\Admin\PemeriksaanBppController::temuanTerbuka()) {
+                    $daftar->push(['kode' => 'temuan_bpp', 'label' => 'Temuan BPP belum selesai ditindaklanjuti', 'ikon' => 'file-search', 'jumlah' => $n, 'url' => route('admin.bpp.index')]);
+                }
+                if ($level === 'jemaat' && \App\Models\PemilihanMajelis::tersedia()
+                    && \App\Models\PemilihanMajelis::where('jemaat_id', Wilayah::jemaatId())->where('tahun', now()->year)->whereIn('tahap', ['pemungutan', 'selesai'])->exists()
+                    && ! \App\Models\PemeriksaanBpp::where('lingkup', 'jemaat')->where('jemaat_id', Wilayah::jemaatId())->whereYear('diminta_pada', now()->year)->exists()) {
+                    $daftar->push(['kode' => 'bpp_pergantian', 'label' => 'Minta pemeriksaan BPP sebelum pergantian Majelis Jemaat (PK 3 Pasal 9)', 'ikon' => 'file-search', 'jumlah' => 1, 'url' => route('admin.bpp.index')]);
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $daftar;
+    }
+
+    /**
+     * Pengingat perbendaharaan (PP No. 5): laporan bulanan paling lambat tanggal 10 dan APB yang belum disahkan.
+     */
+    public static function keuangan(): Collection
+    {
+        $daftar = collect();
+        try {
+            $level = Wilayah::level();
+            $bulanLalu = now()->startOfMonth()->subMonth();
+            $batas = (int) config('perbendaharaan.batas_laporan', 10);
+            $tahun = now()->year;
+
+            // Bendahara jemaat: kas bulan lalu belum ditutup.
+            if ($level === 'jemaat' && Akses::bolehUbah('keuangan_jemaat') && ($jid = Wilayah::jemaatId())
+                && \App\Models\TransaksiJemaat::where('jemaat_id', $jid)->exists()
+                && Perbendaharaan::statusLaporan(Periode::sampai(Periode::bukuJemaat($jid))) !== 'tepat') {
+                $daftar->push(['kode' => 'kas_jemaat', 'label' => 'Laporan kas '.$bulanLalu->translatedFormat('F').' belum ditutup (batas tanggal '.$batas.')', 'ikon' => 'wallet-cards',
+                    'jumlah' => 1, 'url' => route('admin.keuangan-jemaat.index', ['bulan' => $bulanLalu->month, 'tahun' => $bulanLalu->year])]);
+            }
+
+            if ($level === 'klasis' && Akses::bolehUbah('keuangan_induk') && ($kid = Wilayah::klasisId())) {
+                $buku = ['klasis_id' => $kid, 'jemaat_id' => null];
+                if (BukuKas::scope(\App\Models\TransaksiInduk::query(), $buku)->exists()
+                    && Perbendaharaan::statusLaporan(Periode::sampai(Periode::bukuInduk($kid))) !== 'tepat') {
+                    $daftar->push(['kode' => 'kas_klasis', 'label' => 'Buku kas klasis '.$bulanLalu->translatedFormat('F').' belum ditutup (laporan ke MPS paling lambat tanggal '.$batas.')', 'ikon' => 'landmark',
+                        'jumlah' => 1, 'url' => route('admin.perbendaharaan.transaksi.index')]);
+                }
+                $apb = \App\Models\PengesahanApb::untuk($kid, $tahun);
+                if (\App\Models\PengesahanApb::tersedia() && in_array($apb->status, ['Draft', 'Dikembalikan'], true)) {
+                    $daftar->push(['kode' => 'apb', 'label' => $apb->status === 'Dikembalikan' ? 'APB '.$tahun.' dikembalikan MPS untuk diperbaiki' : 'APB '.$tahun.' belum diajukan untuk disahkan MPS', 'ikon' => 'scale',
+                        'jumlah' => 1, 'url' => route('admin.perbendaharaan.anggaran.index', ['tahun' => $tahun])]);
+                }
+                // Jemaat yang terlambat menyerahkan laporan kas (lewat tanggal 10).
+                if (now()->day > $batas) {
+                    $jemaat = \App\Models\Jemaat::where('klasis_id', $kid)->pluck('id');
+                    $aktif = \App\Models\TransaksiJemaat::whereIn('jemaat_id', $jemaat)->distinct()->pluck('jemaat_id');
+                    $sampai = Perbendaharaan::ditutupSampai($aktif->map(fn ($id) => Periode::bukuJemaat($id))->all());
+                    $n = collect($sampai)->filter(fn ($s) => Perbendaharaan::statusLaporan($s) === 'terlambat')->count();
+                    if ($n) {
+                        $daftar->push(['kode' => 'kas_terlambat', 'label' => 'Jemaat terlambat menyerahkan laporan kas '.$bulanLalu->translatedFormat('F'), 'ikon' => 'calendar-x',
+                            'jumlah' => $n, 'url' => route('admin.perbendaharaan.laporan.pemantauan')]);
+                    }
+                }
+            }
+
+            if ($level === 'sinode' && Akses::bolehUbah('keuangan_induk') && \App\Models\PengesahanApb::tersedia()) {
+                $n = \App\Models\PengesahanApb::where('status', 'Diajukan')->count();
+                if ($n) {
+                    $daftar->push(['kode' => 'apb_masuk', 'label' => 'APB klasis menunggu pengesahan MPS', 'ikon' => 'scale', 'jumlah' => $n, 'url' => route('admin.perbendaharaan.anggaran.index')]);
+                }
+                if (now()->day > $batas) {
+                    $klasis = \App\Models\Klasis::pluck('id');
+                    $aktif = \App\Models\TransaksiInduk::whereNull('jemaat_id')->whereIn('klasis_id', $klasis)->distinct()->pluck('klasis_id');
+                    $sampai = Perbendaharaan::ditutupSampai($aktif->map(fn ($id) => Periode::bukuInduk($id))->all());
+                    $n = collect($sampai)->filter(fn ($s) => Perbendaharaan::statusLaporan($s) === 'terlambat')->count();
+                    if ($n) {
+                        $daftar->push(['kode' => 'klasis_terlambat', 'label' => 'Klasis terlambat menyerahkan laporan keuangan '.$bulanLalu->translatedFormat('F'), 'ikon' => 'calendar-x',
+                            'jumlah' => $n, 'url' => route('admin.perbendaharaan.laporan.pemantauan')]);
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $daftar;
+    }
+
+    /** Pengingat pelayanan dari data warga (kantor jemaat/klasis). */
+    private static function pelayanan(): Collection
+    {
         if (! in_array(Wilayah::level(), ['jemaat', 'klasis'], true) || ! Akses::boleh('anggota')) {
             return collect();
         }
@@ -75,6 +232,18 @@ class Pengingat
 
                 return $n ? $daftar->prepend(['kode' => 'antrean', 'label' => 'Usulan perubahan data dari warga menunggu verifikasi', 'ikon' => 'inbox',
                     'jumlah' => $n, 'url' => route('admin.sensus.antrean')]) : $daftar;
+            })
+            // Kantor klasis (MPK): pegawai yang perlu diusulkan mutasi/pensiun (PP No. 4 Pasal 10–11).
+            ->when(Wilayah::level() === 'klasis' && Akses::boleh('mutasi_usul'), function ($daftar) {
+                $hitung = Sirkulasi::daftar()->countBy(fn ($r) => $r->a->kode);
+                foreach (['pensiun' => ['Pegawai mencapai usia pensiun', 'user-x'], 'lewat' => ['Pegawai lewat 4 tahun di penempatan (usulkan mutasi)', 'refresh-cw']] as $kode => [$label, $ikon]) {
+                    if ($hitung[$kode] ?? 0) {
+                        $daftar->push(['kode' => 'sirkulasi_'.$kode, 'label' => $label, 'ikon' => $ikon, 'jumlah' => $hitung[$kode],
+                            'url' => route('admin.kepegawaian.sirkulasi', ['status' => $kode])]);
+                    }
+                }
+
+                return $daftar;
             });
     }
 

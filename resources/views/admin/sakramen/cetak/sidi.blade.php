@@ -66,7 +66,7 @@
     @if($logoBase64) <img src="{{ $logoBase64 }}" class="watermark"> @endif
 
     <x-kop-surat :kop="\App\Support\Kop::untuk($data->anggotaJemaat->jemaat ?? null)" />
-    @php($ttdJemaat = \App\Support\Kop::ttd($data->anggotaJemaat->jemaat ?? null))
+    @php $ttdJemaat = \App\Support\Kop::ttd($data->anggotaJemaat->jemaat ?? null); @endphp
 
     <div class="judul-container">
         @if($data->tanpa_akta)

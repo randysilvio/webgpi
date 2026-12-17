@@ -24,7 +24,7 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <div>
                         <label class="label">Kode Akun Registrasi <span class="text-red-600">*</span></label>
-                        <input type="text" name="kode" value="{{ old('kode') }}" required placeholder="Contoh: 1.1.01" 
+                        <input type="text" name="kode" value="{{ old('kode') }}" required placeholder="Contoh: 1.1.3.033" 
                             class="input w-full font-mono font-bold text-brand-800 bg-brand-50">
                         @error('kode') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
@@ -53,6 +53,17 @@
                     </div>
                 </div>
 
+                <div class="mb-6">
+                    <label class="label">Sifat akun</label>
+                    <select name="sifat" class="input w-full">
+                        <option value="">Biasa</option>
+                        @foreach(\App\Models\MataAnggaran::SIFAT as $k => $label)
+                            <option value="{{ $k }}" @selected(old('sifat', null) === $k)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <p class="text-xs text-slate-500 mt-1">Titipan: diterima untuk disetor ke Sinode/lembaga (urusan kas & perhitungan). Sisa lebih tahun lalu: realisasinya dihitung otomatis dari saldo Buku Kas.</p>
+                    @error('sifat') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                </div>
                 <div class="border-t border-slate-200 pt-4">
                     <label class="label">Deskripsi & Catatan Penggunaan Tambahan</label>
                     <textarea name="deskripsi" rows="3" class="input w-full bg-slate-50">{{ old('deskripsi') }}</textarea>

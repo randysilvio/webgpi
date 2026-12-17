@@ -48,8 +48,10 @@
                 </div>
                 <div class="text-right">
                     <span class="bg-slate-100 text-slate-600 border border-slate-300 px-3 py-1 rounded-lg text-xs font-semibold">
-                        Mutasi: {{ $mutasi->jenis_mutasi }}
+                        Mutasi: {{ $mutasi->labelJenis() }}
                     </span>
+                    @if($mutasi->alasan_khusus)<p class="text-xs text-slate-500 mt-2">Alasan: {{ $mutasi->alasan_khusus }}</p>@endif
+                    @if($mutasi->usulan_mutasi_id)<p class="text-xs text-slate-500 mt-1">Berdasarkan usulan MPK</p>@endif
                 </div>
             </div>
 

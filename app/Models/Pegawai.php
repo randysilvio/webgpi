@@ -88,8 +88,10 @@ class Pegawai extends Model
         'Staff Khusus'   => 'Staff Khusus / Honorer',
     ];
 
+    /** Pasal 2 PP No. 4: organik (tetap) dan non-organik (honorer/kontrak); Pasal 7: calon pegawai masa percobaan. */
     public const STATUS_KEPEGAWAIAN = [
         'Organik' => 'Organik / Tetap',
+        'Calon'   => 'Calon Pegawai (masa percobaan)',
         'Kontrak' => 'Kontrak / Honorer',
         'Titipan' => 'Titipan (Instansi Lain)',
     ];
@@ -206,6 +208,16 @@ class Pegawai extends Model
     /**
      * Relasi ke Riwayat SK / Kepangkatan.
      */
+    public function usulanMutasi(): HasMany {
+        return $this->hasMany(UsulanMutasi::class, 'pegawai_id')->latest('id');
+    }
+
+    /** Nama lengkap dengan gelar, untuk dokumen resmi. */
+    public function getNamaGelarAttribute(): string
+    {
+        return trim(implode(' ', array_filter([$this->gelar_depan, $this->nama_lengkap]))).($this->gelar_belakang ? ', '.$this->gelar_belakang : '');
+    }
+
     public function riwayatSk(): HasMany {
         return $this->hasMany(RiwayatSk::class, 'pegawai_id')->orderBy('tmt_sk', 'desc');
     }

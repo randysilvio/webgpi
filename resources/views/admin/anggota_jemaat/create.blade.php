@@ -143,11 +143,17 @@
 
                 <div>
                     <label class="label">Sektor Wilayah Pelayanan</label>
-                    <input type="text" name="sektor_pelayanan" value="{{ old('sektor_pelayanan', $prefillData['sektor_pelayanan'] ?? '') }}" class="input w-full">
+                    @php
+                        $jemaatSektor = old('jemaat_id', $prefillData['jemaat_id'] ?? (count($jemaatOptions) === 1 ? array_key_first($jemaatOptions instanceof \Illuminate\Support\Collection ? $jemaatOptions->all() : (array) $jemaatOptions) : null));
+                        $baku = \App\Models\SektorUnit::pilihan($jemaatSektor ? (int) $jemaatSektor : null);
+                    @endphp
+                    <input type="text" name="sektor_pelayanan" list="daftar-sektor" value="{{ old('sektor_pelayanan', $prefillData['sektor_pelayanan'] ?? '') }}" class="input w-full">
+                    <datalist id="daftar-sektor">@foreach($baku['sektor'] as $n)<option value="{{ $n }}">@endforeach</datalist>
                 </div>
                 <div>
                     <label class="label">Unit Pembinaan Khusus</label>
-                    <input type="text" name="unit_pelayanan" value="{{ old('unit_pelayanan', $prefillData['unit_pelayanan'] ?? '') }}" class="input w-full">
+                    <input type="text" name="unit_pelayanan" list="daftar-unit" value="{{ old('unit_pelayanan', $prefillData['unit_pelayanan'] ?? '') }}" class="input w-full">
+                    <datalist id="daftar-unit">@foreach($baku['unit'] as $n)<option value="{{ $n }}">@endforeach</datalist>
                 </div>
 
                 <div class="lg:col-span-3 border-t border-slate-200 pt-4 mt-2">

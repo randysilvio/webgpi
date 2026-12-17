@@ -149,7 +149,7 @@
             {{-- PENGINGAT PELAYANAN (data warga) --}}
             @if($pengingat->isNotEmpty() || $ulangTahun->isNotEmpty() || $hutNikah->isNotEmpty())
                 <div class="card">
-                    <div class="card-head"><h3 class="card-title">Pelayanan warga</h3></div>
+                    <div class="card-head"><h3 class="card-title">Pengingat</h3></div>
                     @if($ulangTahun->isNotEmpty() || $hutNikah->isNotEmpty())
                         <div class="px-5 pt-4 pb-2 space-y-2">
                             <p class="text-xs font-semibold text-slate-400">7 hari ke depan</p>

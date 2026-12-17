@@ -1,90 +1,92 @@
 @extends('layouts.app')
 
-@section('title', 'Penyusunan Publikasi Baru')
+@section('title', 'Tulis Berita')
 
 @section('content')
-    <x-admin-form 
-        title="Formulir Pengajuan Dokumen Publikasi" 
-        action="{{ route('admin.posts.store') }}" 
-        back-route="{{ route('admin.posts.index') }}"
-        has-file="true"
-    >
-        <div class="space-y-6">
-            {{-- Input Judul --}}
-            <div>
-                <label class="label">Judul Publikasi <span class="text-red-600">*</span></label>
-                <input type="text" name="title" required 
-                    class="input w-full"
-                    placeholder="Masukkan judul resmi publikasi...">
-                @error('title') <span class="text-xs text-red-600 mt-1">{{ $message }}</span> @enderror
-            </div>
+<div class="max-w-4xl mx-auto">
+    <div class="flex items-center gap-3 mb-5">
+        <a href="{{ route('admin.posts.index') }}" class="btn-icon" title="Kembali"><i data-lucide="arrow-left"></i></a>
+        <div>
+            <h2 class="page-title">Tulis Berita</h2>
+            <p class="page-sub">{{ $redaksi ? 'Berita langsung tayang di situs setelah diterbitkan.' : 'Berita akan diperiksa redaksi (Admin Bidang 4) sebelum tayang.' }}</p>
+        </div>
+    </div>
 
-            {{-- Input Konten --}}
-            <div>
-                <label class="label">Uraian Konten <span class="text-red-600">*</span></label>
-                <textarea name="content" rows="12" required 
-                    class="input w-full leading-relaxed"
-                    placeholder="Susun uraian berita atau pengumuman secara terperinci di sini...">{{ old('content') }}</textarea>
-                @error('content') <span class="text-xs text-red-600 mt-1">{{ $message }}</span> @enderror
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
-                {{-- Upload Gambar --}}
-                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
-                    <label class="label border-b border-slate-200 pb-2">Lampiran Dokumen (Visual)</label>
-                    <input type="file" name="image" accept="image/*" onchange="previewImage(event, 'preview-new')"
-                           class="block w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:bg-slate-100 file:text-slate-800 hover:file:bg-slate-200 transition cursor-pointer border border-slate-200 p-1">
-                    <p class="mt-2 text-xs text-slate-500 font-medium">Ketentuan Format: JPG, PNG (Kapasitas Maksimal 2MB).</p>
-                    <img id="preview-new" src="#" alt="Pratinjau" class="mt-4 h-32 hidden border border-slate-300 object-cover w-full">
+    <form action="{{ route('admin.posts.store') }}" method="POST" enctype="multipart/form-data"
+          x-data="drafBerita()" x-init="pulihkan()" @input.debounce.800ms="simpan()">
+        @csrf
+        <div class="card overflow-hidden">
+            <div class="p-5 sm:p-6 space-y-5">
+                <div x-show="dipulihkan" x-cloak class="alert alert-info !mb-0 justify-between">
+                    <span>Tulisan yang belum tersimpan sebelumnya dipulihkan.</span>
+                    <button type="button" class="font-semibold underline" @click="buangDraf()">Mulai dari kosong</button>
                 </div>
 
-                {{-- Penjadwalan & Tombol Submit Dinamis Berdasarkan Role --}}
-                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus space-y-4">
-                    <label class="label border-b border-slate-200 pb-2">Otorisasi & Penjadwalan Sistem</label>
-                    
-                    <div class="space-y-4">
-                        @hasanyrole('Super Admin|Admin Bidang 4')
-                            {{-- Jika Admin Pusat: Bebas Publish --}}
-                            <div class="flex items-center gap-3 p-3 bg-brand-50 border border-brand-200 rounded-lg">
-                                <input type="checkbox" id="publish_now" name="publish_now" value="1" checked
-                                       class="h-4 w-4 text-brand-800 border-slate-300 rounded-lg focus:ring-brand-800 cursor-pointer">
-                                <label for="publish_now" class="text-xs font-bold text-brand-900 cursor-pointer">Otorisasi Penerbitan Langsung ke Portal Publik</label>
-                            </div>
-                            <div class="pt-2">
-                                <p class="text-xs font-bold text-slate-600 mb-2">Penjadwalan Otomatis (Opsional):</p>
-                                <div class="flex gap-2">
-                                    <input type="date" name="published_at_date" class="input w-1/2">
-                                    <input type="time" name="published_at_time" class="input w-1/2">
-                                </div>
-                            </div>
-                        @else
-                            {{-- Jika Jemaat/Klasis: Hanya bisa kirim draft --}}
-                            <div class="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                                <p class="text-xs font-bold text-yellow-800 mb-2">Prosedur Administrasi Berjenjang</p>
-                                <p class="text-xs text-yellow-700 leading-relaxed">Dokumen yang Anda ajukan akan didaftarkan dengan status <strong>Menunggu Verifikasi (Pending)</strong>. Penerbitan ke portal utama memerlukan persetujuan dan tinjauan akhir dari Biro Inforkom (Admin Bidang 4 Sinode).</p>
-                                <input type="hidden" name="publish_now" value="1"> {{-- Trigger pengiriman draft otomatis --}}
-                            </div>
-                        @endrole
+                <div>
+                    <label class="label" for="judul">Judul <span class="text-red-600">*</span></label>
+                    <input type="text" id="judul" name="title" x-ref="judul" value="{{ old('title') }}" required maxlength="255" autofocus
+                           class="input w-full text-base" placeholder="mis. Ibadah Syukur HUT Jemaat Imanuel ke-50">
+                    @error('title') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+
+                @include('admin.posts._foto-berita', ['fotoAwal' => $fotoAwal ?? null])
+
+                <div>
+                    <label class="label" for="isi">Isi berita <span class="text-red-600">*</span></label>
+                    <textarea id="isi" name="content" x-ref="isi" rows="10" required class="input w-full leading-relaxed"
+                              placeholder="Apa, siapa, kapan, di mana, dan bagaimana kegiatannya berlangsung...">{{ old('content', $teksAwal ?? '') }}</textarea>
+                    @error('content') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+
+                @if($redaksi)
+                    <div x-show="jadwal" x-cloak class="grid grid-cols-2 gap-3 max-w-md">
+                        <div>
+                            <label class="label">Tanggal tayang</label>
+                            <input type="date" name="published_at_date" value="{{ old('published_at_date') }}" min="{{ now()->toDateString() }}" class="input w-full" :required="jadwal">
+                        </div>
+                        <div>
+                            <label class="label">Jam (WIT)</label>
+                            <input type="time" name="published_at_time" value="{{ old('published_at_time', '07:00') }}" class="input w-full">
+                        </div>
+                        @error('published_at_date') <p class="field-error col-span-2">{{ $message }}</p> @enderror
                     </div>
-                </div>
+                @endif
+            </div>
+
+            <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">
+                <a href="{{ route('admin.posts.index') }}" class="btn-ghost mr-auto">Batal</a>
+                <button type="submit" name="aksi" value="draf" class="btn-light">Simpan draf</button>
+                @if($redaksi)
+                    <button type="button" class="btn-light" @click="jadwal = ! jadwal" x-text="jadwal ? 'Tayang sekarang saja' : 'Atur jadwal'"></button>
+                    <button type="submit" name="aksi" :value="jadwal ? 'jadwal' : 'terbit'" value="terbit" class="btn-primary">
+                        <i data-lucide="send"></i> <span x-text="jadwal ? 'Jadwalkan' : 'Terbitkan sekarang'">Terbitkan sekarang</span>
+                    </button>
+                @else
+                    <button type="submit" name="aksi" value="kirim" class="btn-primary"><i data-lucide="send"></i> Kirim ke redaksi</button>
+                @endif
             </div>
         </div>
-    </x-admin-form>
+    </form>
+</div>
 
-    @push('scripts')
-    <script>
-        function previewImage(event, id) {
-            const input = event.target;
-            const preview = document.getElementById(id);
-            if (input.files && input.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    preview.src = e.target.result;
-                    preview.classList.remove('hidden');
-                }
-                reader.readAsDataURL(input.files[0]);
-            }
-        }
-    </script>
-    @endpush
+@push('scripts')
+<script>
+// Tulisan disimpan sementara di peramban agar tidak hilang bila sinyal putus atau halaman tertutup.
+function drafBerita() {
+    const KUNCI = 'drafBerita.baru';
+    return {
+        jadwal: @js(old('aksi') === 'jadwal'), dipulihkan: false,
+        pulihkan() {
+            if (this.$refs.judul.value || this.$refs.isi.value) return;
+            try {
+                const d = JSON.parse(localStorage.getItem(KUNCI) || 'null');
+                if (d && (d.judul || d.isi)) { this.$refs.judul.value = d.judul || ''; this.$refs.isi.value = d.isi || ''; this.dipulihkan = true; }
+            } catch (e) {}
+        },
+        simpan() { try { localStorage.setItem(KUNCI, JSON.stringify({ judul: this.$refs.judul.value, isi: this.$refs.isi.value })); } catch (e) {} },
+        buangDraf() { localStorage.removeItem(KUNCI); this.$refs.judul.value = ''; this.$refs.isi.value = ''; this.dipulihkan = false; this.$refs.judul.focus(); },
+    };
+}
+</script>
+@endpush
 @endsection

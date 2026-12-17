@@ -13,7 +13,7 @@
 @endphp
 
 {{-- ===== PEMBUKA: geser tiga berita terbaru ===== --}}
-@php($sorotan = $posts->take(3))
+@php $sorotan = $posts->take(3); @endphp
 <section id="beranda" class="relative isolate overflow-hidden text-white" style="background: var(--biru)"
          x-data="{ aktif: 0, jumlah: {{ max(1, $sorotan->count()) }}, jeda: false, mulaiX: null,
                    geser(n) { this.aktif = (this.aktif + n + this.jumlah) % this.jumlah } }"
@@ -26,7 +26,7 @@
 
     <div class="relative min-h-[640px] lg:min-h-[min(100svh,820px)]">
         @forelse($sorotan as $i => $post)
-            @php($adaGambar = $post->image_path && Storage::disk('public')->exists($post->image_path))
+            @php $adaGambar = $post->image_path && Storage::disk('public')->exists($post->image_path); @endphp
             <article class="absolute inset-0 flex transition-opacity duration-700"
                      :class="aktif === {{ $i }} ? 'opacity-100 z-10' : 'opacity-0 z-0 pointer-events-none'"
                      :aria-hidden="aktif !== {{ $i }}">

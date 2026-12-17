@@ -11,9 +11,8 @@
             <h2 class="text-lg font-semibold text-slate-900">Buku Induk Anggota Jemaat</h2>
             <p class="text-xs text-slate-600 mt-1">Pangkalan data registrasi seluruh anggota jemaat (Sidi, Baptis, dan Anak).</p>
         </div>
-        <div class="flex flex-col sm:flex-row gap-2">
-            
-            {{-- TOMBOL BARU: FORMULIR KOSONG --}}
+        <div class="flex flex-wrap gap-2">
+            {{-- Formulir kosong --}}
             <a href="{{ route('admin.anggota-jemaat.formulir-kosong') }}" target="_blank" class="bg-white border border-slate-200/80 text-slate-700 px-4 py-2 rounded-2xl text-xs font-bold hover:bg-slate-100 transition flex items-center shadow-halus">
                 <i data-lucide="file-text" class="text-red-600"></i> Unduh Blangko Sensus
             </a>
@@ -34,8 +33,8 @@
         </div>
     </div>
 
-    {{-- STATISTIK RINGKAS --}}
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+    {{-- STATISTIK RINGKAS (di aplikasi HP disembunyikan agar daftar langsung terlihat; angka ada di Beranda) --}}
+    <div class="{{ \App\Support\Aplikasi::modeInti() ? 'hidden md:grid' : 'grid' }} grid-cols-2 md:grid-cols-4 gap-4">
         <div class="stat">
             <p class="stat-label">Jiwa dihitung</p>
             <p class="stat-value">{{ number_format($stats->total_dihitung ?? 0) }}</p>
@@ -114,8 +113,29 @@
         </form>
     </div>
 
+    {{-- DAFTAR KARTU (HP): satu ketukan membuka data anggota, tanpa geser ke samping --}}
+    <div class="md:hidden bg-white border border-slate-200/80 rounded-2xl shadow-halus divide-y divide-slate-100 overflow-hidden">
+        @forelse ($anggotaJemaatData as $anggota)
+            @php
+                $usia = $anggota->tanggal_lahir ? \Carbon\Carbon::parse($anggota->tanggal_lahir)->age.' th' : null;
+                $kelasStatus = match($anggota->status_keanggotaan) { 'Aktif' => 'badge-sukses', 'Pindah', 'Keluar' => 'badge-peringatan', 'Meninggal' => 'badge-netral', default => 'badge-bahaya' };
+            @endphp
+            <a href="{{ route('admin.anggota-jemaat.show', $anggota->id) }}" class="flex items-center gap-3 px-4 py-3 active:bg-slate-50">
+                <span class="w-10 h-10 shrink-0 rounded-full grid place-items-center text-sm font-semibold {{ $anggota->jenis_kelamin == 'Laki-laki' ? 'bg-brand-50 text-brand-800' : 'bg-pink-50 text-pink-700' }}">{{ mb_strtoupper(mb_substr($anggota->nama_lengkap, 0, 1)) }}</span>
+                <span class="min-w-0 flex-1">
+                    <span class="block font-semibold text-slate-900 truncate">{{ $anggota->nama_lengkap }}</span>
+                    <span class="block text-xs text-slate-500 truncate">{{ collect([$anggota->status_dalam_keluarga, $usia, $anggota->sektor_pelayanan])->filter()->implode(' · ') }}</span>
+                </span>
+                @if($anggota->status_keanggotaan !== 'Aktif')<span class="{{ $kelasStatus }}">{{ $anggota->status_keanggotaan }}</span>@endif
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300 shrink-0"></i>
+            </a>
+        @empty
+            <p class="px-4 py-10 text-center text-sm text-slate-500">Belum ada anggota yang cocok.</p>
+        @endforelse
+    </div>
+
     {{-- TABEL DATA --}}
-    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-halus overflow-hidden">
+    <div class="hidden md:block bg-white border border-slate-200/80 rounded-2xl shadow-halus overflow-hidden">
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
@@ -204,12 +224,12 @@
                 </tbody>
             </table>
         </div>
-        
-        @if($anggotaJemaatData->hasPages())
-            <div class="px-5 py-4 border-t border-slate-200 bg-slate-50">
-                {{ $anggotaJemaatData->withQueryString()->links() }}
-            </div>
-        @endif
     </div>
+
+    @if($anggotaJemaatData->hasPages())
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-halus px-5 py-4">
+            {{ $anggotaJemaatData->withQueryString()->links() }}
+        </div>
+    @endif
 </div>
 @endsection

@@ -3,8 +3,8 @@
 @section('title', 'Atestasi '.$atestasi->nomor_surat)
 
 @section('content')
-@php($bolehUbah = \App\Support\Akses::bolehUbah('anggota') && auth()->user()->can('edit anggota jemaat'))
-@php($menunggu = $atestasi->status === 'diajukan')
+@php $bolehUbah = \App\Support\Akses::bolehUbah('anggota') && auth()->user()->can('edit anggota jemaat'); @endphp
+@php $menunggu = $atestasi->status === 'diajukan'; @endphp
 <div class="max-w-4xl space-y-6" x-data="{ tolak: false }">
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>

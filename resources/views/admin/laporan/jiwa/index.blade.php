@@ -3,7 +3,7 @@
 @section('title', 'Rekap Jiwa & Sentralisasi')
 
 @section('content')
-@php($n = fn ($x) => number_format((int) $x, 0, ',', '.'))
+@php $n = fn ($x) => number_format((int) $x, 0, ',', '.'); @endphp
 <div class="space-y-6">
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>

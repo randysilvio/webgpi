@@ -31,6 +31,14 @@ android {
         // Belum masuk → web mengarahkan ke halaman login, lalu kembali ke sini.
         resValue 'string', 'launchUrl', "${info.url}/admin/aplikasi?aplikasi=android-${info.versi}"
         resValue 'string', 'providerAuthority', "${info.paket_android}.fileprovider"
+        // Pintasan ikon (tekan lama) dan sasaran "Bagikan" (foto dari galeri/WhatsApp → Tulis berita).
+        def penanda = "aplikasi=android-${info.versi}"
+        resValue 'string', 'paketAplikasi', info.paket_android
+        resValue 'string', 'urlPindai', "${info.url}/admin/sensus/pindai-kk?${penanda}"
+        resValue 'string', 'urlBerita', "${info.url}/admin/posts/create?${penanda}"
+        resValue 'string', 'urlAnggota', "${info.url}/admin/anggota-jemaat/create?${penanda}"
+        resValue 'string', 'shareTarget',
+            "{\\\"action\\\": \\\"${info.url}/admin/posts/bagikan\\\", \\\"method\\\": \\\"POST\\\", \\\"enctype\\\": \\\"multipart/form-data\\\", \\\"params\\\": {\\\"title\\\": \\\"title\\\", \\\"text\\\": \\\"text\\\", \\\"files\\\": [{\\\"name\\\": \\\"foto\\\", \\\"accept\\\": [\\\"image/*\\\"]}]}}"
         resValue 'string', 'assetStatements',
             "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"${info.url}\\\"}}]"
         manifestPlaceholders = [hostName: host]
