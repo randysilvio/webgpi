@@ -23,7 +23,7 @@
         @php
             $labelModul = [
                 'anggota' => 'Anggota jemaat & atestasi', 'jemaat_lihat' => 'Data jemaat', 'klasis_lihat' => 'Data klasis',
-                'sakramen' => 'Sakramen', 'tata_gereja' => 'Tata gereja', 'jurnal' => 'Jurnal pastoral', 'bursa' => 'Katalog tata ibadah',
+                'sakramen' => 'Baptis, sidi & nikah', 'tata_gereja' => 'Tata gereja', 'jurnal' => 'Jurnal pastoral', 'bursa' => 'Katalog tata ibadah',
                 'wadah' => 'Wadah kategorial', 'wadah_master' => 'Master jenis wadah',
                 'keuangan_induk' => 'Buku kas sinode/klasis', 'keuangan_jemaat' => 'Kas jemaat', 'mata_anggaran' => 'Kode akun', 'aset' => 'Aset & inventaris',
                 'pegawai_lihat' => 'Pegawai & pendeta', 'pegawai_kelola' => 'Mutasi & kelola pegawai',

@@ -54,7 +54,7 @@
                         <div>
                             <label class="label">Status Kelembagaan <span class="text-red-600">*</span></label>
                             <select name="status_jemaat" required class="input w-full">
-                                <option value="Mandiri">Gereja Mandiri</option>
+                                <option value="Mandiri">Jemaat Mandiri</option>
                                 <option value="Bakal Jemaat">Bakal Jemaat</option>
                                 <option value="Pos Pelayanan">Pos Pelayanan</option>
                             </select>

@@ -65,11 +65,11 @@ class Bidang1PerbaikanTest extends TestCase
     {
         $jemaat = Jemaat::firstOrFail();
         $this->actingAs($this->admin)->post(route('admin.tata-gereja.sidang.store'), [
-            'judul_sidang' => 'Sidang Jemaat Uji', 'tanggal_sidang' => '2026-06-01', 'tingkat_sidang' => 'Jemaat',
+            'judul_sidang' => 'Sidang Jemaat Uji', 'tanggal_sidang' => '2026-06-01', 'tingkat_sidang' => 'Jemaat', 'jenis_sidang' => 'Rapat Kerja',
         ])->assertSessionHasErrors('jemaat_id');
 
         $this->post(route('admin.tata-gereja.sidang.store'), [
-            'judul_sidang' => 'Sidang Jemaat Uji', 'tanggal_sidang' => '2026-06-01', 'tingkat_sidang' => 'Jemaat', 'jemaat_id' => $jemaat->id,
+            'judul_sidang' => 'Sidang Jemaat Uji', 'tanggal_sidang' => '2026-06-01', 'tingkat_sidang' => 'Jemaat', 'jenis_sidang' => 'Rapat Kerja', 'jemaat_id' => $jemaat->id,
         ])->assertSessionHasNoErrors();
 
         $risalah = RisalahSidang::firstOrFail();

@@ -167,7 +167,13 @@ class BukuSidangTemplat
                 ->orderBy('urutan')->get()->groupBy('badan')
             : collect();
 
-        return compact('jemaat', 'pendeta', 'pegawaiKlasis', 'kompel', 'struktur');
+        // Majelis Pekerja Sinode adalah Peserta Biasa Rakersis dan Sidang Klasis (PP No. 2 Pasal 3 ayat 3, Pasal 4).
+        $mps = \App\Models\StrukturOrganisasi::tersedia()
+            ? \App\Models\StrukturOrganisasi::with(['pegawai', 'anggota'])->lingkup('sinode')->where('badan', 'MPS')->where('aktif', true)
+                ->orderBy('urutan')->get()
+            : collect();
+
+        return compact('jemaat', 'pendeta', 'pegawaiKlasis', 'kompel', 'struktur', 'mps');
     }
 
     private function dataLaporan(BukuSidang $buku): array

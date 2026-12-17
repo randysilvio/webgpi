@@ -26,7 +26,7 @@ use Illuminate\Validation\Rule;
  *     -> pindai -> unggah PDF (cukup pilih berkas, langsung terkirim).
  *  3. "Susun Buku": peramban menggabungkan PDF sesuai urutan daftar isi, membuat halaman daftar isi,
  *     memberi nomor halaman (i, ii, ... lalu 1, 2, ...) dan menyimpannya ke server.
- *  4. "Tetapkan": buku dikunci dan diarsipkan ke Risalah Sidang (tingkat klasis).
+ *  4. "Tetapkan": buku dikunci, dicatat di Sidang & Keputusan (tingkat klasis), dan diajukan ke MPS untuk disahkan.
  */
 class BukuSidangController extends Controller
 {
@@ -276,7 +276,7 @@ class BukuSidangController extends Controller
         ]);
     }
 
-    /** Kunci buku dan arsipkan ke Risalah Sidang tingkat klasis. */
+    /** Kunci buku, catat di Sidang & Keputusan tingkat klasis, dan ajukan ke MPS (PP 2 Pasal 3 ayat 11). */
     public function tetapkan(BukuSidang $buku)
     {
         $this->pastikanUbah($buku);
@@ -310,12 +310,24 @@ class BukuSidangController extends Controller
                 'file_risalah' => $publik,
                 'klasis_id' => $buku->klasis_id,
                 'jemaat_id' => null,
-            ])->save();
+            ]);
+            if (RisalahSidang::lengkap()) {
+                $risalah->fill([
+                    'jenis_sidang' => $buku->jenis === 'Sidang Klasis' ? 'Persidangan' : 'Rapat Kerja',
+                    'tempat_sidang' => $buku->tempat ? Str::limit($buku->tempat, 150, '') : null,
+                    'status_pengesahan' => 'Diajukan',
+                    'diajukan_pada' => now(),
+                    'diputuskan_oleh' => null,
+                    'diputuskan_pada' => null,
+                    'catatan_pengesahan' => null,
+                ]);
+            }
+            $risalah->save();
 
             $buku->update(['status' => 'final', 'risalah_sidang_id' => $risalah->id]);
         });
 
-        return back()->with('success', 'Buku ditetapkan dan diarsipkan di Risalah Sidang. Jemaat dalam klasis kini dapat membacanya.');
+        return back()->with('success', 'Buku ditetapkan, dicatat di Sidang & Keputusan, dan diajukan ke MPS untuk disahkan. Jemaat dalam klasis kini dapat membacanya.');
     }
 
     public function bukaKembali(BukuSidang $buku)
@@ -324,7 +336,7 @@ class BukuSidangController extends Controller
         Wilayah::pastikan($buku->final && $this->bolehKelola($buku));
         $buku->update(['status' => 'draft']);
 
-        return back()->with('warning', 'Buku dibuka kembali untuk perbaikan. Arsip risalah lama tetap ada sampai buku ditetapkan ulang.');
+        return back()->with('warning', 'Buku dibuka kembali untuk perbaikan. Catatan sidang lama tetap ada sampai buku ditetapkan ulang dan diajukan lagi ke MPS.');
     }
 
     // ---------------------------------------------------------------- bantuan

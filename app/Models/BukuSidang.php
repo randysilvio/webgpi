@@ -97,7 +97,7 @@ class BukuSidang extends Model
             ['judul' => $kep(2, 'Tata Tertib '.$this->nama_jenis), 'kelompok' => 'isi', 'kode_template' => 'kep_tatib'],
             ['judul' => $kep(3, 'Jadwal Acara '.$this->nama_jenis), 'kelompok' => 'isi', 'kode_template' => 'kep_jadwal'],
             ['judul' => $kep(4, "Penerimaan Laporan Realisasi Program dan Anggaran Tahun {$t}"), 'kelompok' => 'isi', 'kode_template' => 'kep_laporan'],
-            ['judul' => 'Laporan Badan Pemeriksa Perbendaharaan (BPP) Klasis', 'kelompok' => 'isi', 'sub' => true],
+            ['judul' => 'Laporan Badan Pengawas Perbendaharaan (BPP) Klasis', 'kelompok' => 'isi', 'sub' => true],
             ['judul' => $kep(5, 'Pembagian Komisi'), 'kelompok' => 'isi', 'kode_template' => 'kep_komisi'],
             ['judul' => $kep(6, "Program dan Anggaran Tahun {$tp}"), 'kelompok' => 'isi', 'kode_template' => 'kep_program'],
         ];

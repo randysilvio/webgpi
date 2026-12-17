@@ -71,7 +71,7 @@
                 <div>
                     <p class="label">Tujuan</p>
                     <div class="grid sm:grid-cols-2 gap-3">
-                        @foreach(['antar_jemaat' => ['Jemaat GPI Papua', 'Diterima oleh jemaat tujuan lewat sistem ini.'], 'keluar_gpi' => ['Gereja lain', 'Keanggotaan di GPI Papua berakhir saat surat terbit.']] as $nilai => [$judul, $ket])
+                        @foreach(['antar_jemaat' => ['Jemaat GPI Papua', 'Surat Keterangan Pindah (PP No. 1 Pasal 3 ayat 3). Diterima oleh jemaat tujuan lewat sistem ini.'], 'keluar_gpi' => ['Gereja lain', 'Surat Atestasi (PP No. 1 Pasal 3 ayat 4). Keanggotaan di GPI Papua berakhir saat surat terbit.']] as $nilai => [$judul, $ket])
                             <label class="flex gap-3 rounded-lg border p-4 cursor-pointer" :class="jenis === '{{ $nilai }}' ? 'border-brand-600 bg-brand-50/50' : 'border-slate-200'">
                                 <input type="radio" name="jenis" value="{{ $nilai }}" x-model="jenis" class="mt-0.5 text-brand-700">
                                 <span><span class="block text-sm font-medium text-slate-900">{{ $judul }}</span><span class="block text-xs text-slate-500 mt-0.5">{{ $ket }}</span></span>

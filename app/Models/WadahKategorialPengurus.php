@@ -35,6 +35,38 @@ class WadahKategorialPengurus extends Model
         'is_active' => 'boolean',
     ];
 
+    /** Pengurus inti wadah di setiap lingkup, paling banyak 5 orang (PP No. 6 Pasal 4 ayat 1b, 2b, 3b). */
+    public const JABATAN_INTI = ['Ketua', 'Wakil Ketua', 'Sekretaris', 'Wakil Sekretaris', 'Bendahara'];
+
+    /** Masa pelayanan pengurus: jemaat 3 tahun, klasis & sinode 5 tahun (PP No. 6 Pasal 4 ayat 1c, 2c, 3c). */
+    public const MASA_TAHUN = ['jemaat' => 3, 'klasis' => 5, 'sinode' => 5];
+
+    /** Sebutan kepengurusan: Badan Pengurus (jemaat), Komisi Pelayanan/KOMPEL (klasis & sinode). */
+    public static function sebutan(?string $tingkat): string
+    {
+        return match ($tingkat) {
+            'klasis' => 'Komisi Pelayanan (KOMPEL) Klasis',
+            'sinode' => 'Komisi Pelayanan (KOMPEL) Sinode',
+            default => 'Badan Pengurus Jemaat',
+        };
+    }
+
+    /** Nama baku jabatan inti bila jabatan termasuk pengurus inti; "Ketua Umum" dianggap Ketua. */
+    public static function jabatanInti(?string $jabatan): ?string
+    {
+        $j = mb_strtolower(preg_replace('/\s+/', ' ', trim((string) $jabatan)));
+        if ($j === 'ketua umum') {
+            return 'Ketua';
+        }
+        foreach (self::JABATAN_INTI as $inti) {
+            if ($j === mb_strtolower($inti)) {
+                return $inti;
+            }
+        }
+
+        return null;
+    }
+
     /** Jabatan "Ketua" / "Ketua Umum" (bukan wakil ketua / ketua seksi). */
     public static function jabatanKetua(?string $jabatan): bool
     {

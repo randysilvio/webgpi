@@ -27,10 +27,16 @@ class StrukturOrganisasi extends Model
     public const LINGKUP = ['sinode' => 'Sinode', 'klasis' => 'Klasis', 'jemaat' => 'Jemaat'];
 
     public const BADAN = [
-        'sinode' => ['MPS' => 'Majelis Pekerja Sinode', 'Badan Pertimbangan' => 'Badan Pertimbangan', 'BPP' => 'Badan Pengawas Perbendaharaan'],
-        'klasis' => ['MPK' => 'Majelis Pekerja Klasis', 'BPP' => 'Badan Pengawas Perbendaharaan Klasis'],
-        'jemaat' => ['Majelis Jemaat' => 'Majelis Jemaat', 'BPP' => 'Badan Pengawas Perbendaharaan Jemaat'],
+        'sinode' => ['MPS' => 'Majelis Pekerja Sinode', 'Badan Pertimbangan' => 'Badan Pertimbangan', 'BPP' => 'Badan Pengawas Perbendaharaan', 'Bendahara' => 'Bendahara Sinode'],
+        'klasis' => ['MPK' => 'Majelis Pekerja Klasis', 'BPP' => 'Badan Pengawas Perbendaharaan Klasis', 'Bendahara' => 'Bendahara Klasis'],
+        'jemaat' => ['Majelis Jemaat' => 'Majelis Jemaat', 'BPP' => 'Badan Pengawas Perbendaharaan Jemaat', 'Bendahara' => 'Bendahara Jemaat'],
     ];
+
+    /**
+     * Bendahara bukan unsur Majelis Jemaat/MPK/MPS (PP 1 Pasal 7; PP 2 Pasal 6; PP 3), melainkan pegawai yang
+     * ditunjuk untuk pengurusan khusus perbendaharaan dan ditetapkan dengan SK (PP 5 Pasal 1 ayat 5–9 + Penjelasan).
+     */
+    public const BADAN_BENDAHARA = 'Bendahara';
 
     /** Susunan baku menurut Tata Gereja: [jabatan, bidang]. */
     public const SUSUNAN_BAKU = [
@@ -49,7 +55,8 @@ class StrukturOrganisasi extends Model
             ['Anggota', null], ['Anggota', null], ['Anggota', null],
         ],
         'jemaat' => [
-            ['Ketua', null], ['Wakil Ketua I', null], ['Wakil Ketua II', null], ['Sekretaris', null], ['Bendahara', null], ['Anggota', null],
+            // PP 1 Pasal 7: Ketua, Wakil-wakil Ketua, Sekretaris, Anggota; Wakil Sekretaris bila diperlukan (Penjelasan ayat 2).
+            ['Ketua', null], ['Wakil Ketua I', null], ['Wakil Ketua II', null], ['Sekretaris', null], ['Wakil Sekretaris', null], ['Anggota', null],
         ],
     ];
 

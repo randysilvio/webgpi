@@ -157,7 +157,7 @@
                 </div>
 
                 <div class="lg:col-span-3 border-t border-slate-200 pt-4 mt-2">
-                    <h5 class="text-xs font-bold text-slate-500 mb-4">Administrasi Sakramen (Opsional)</h5>
+                    <h5 class="text-xs font-bold text-slate-500 mb-4">Baptis &amp; Sidi (Opsional)</h5>
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div>
                             <label class="label">Tgl Baptis Air</label>

@@ -87,9 +87,19 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>
                     <label for="jabatan" class="label">Nama Jabatan Organisasi <span class="text-red-600">*</span></label>
-                    <input id="jabatan" type="text" name="jabatan" value="{{ old('jabatan') }}" required 
-                        placeholder="Contoh: Ketua, Sekretaris, Anggota"
+                    <input id="jabatan" type="text" name="jabatan" value="{{ old('jabatan') }}" required list="daftar-jabatan-wadah" autocomplete="off"
+                        placeholder="Pilih: Ketua, Wakil Ketua, Sekretaris, Wakil Sekretaris, Bendahara, atau seksi"
                         class="input w-full bg-slate-50">
+                    <datalist id="daftar-jabatan-wadah">
+                        @foreach(\App\Models\WadahKategorialPengurus::JABATAN_INTI as $j)
+                            <option value="{{ $j }}">
+                        @endforeach
+                        <option value="Koordinator Seksi Keesaan dan Kesaksian">
+                        <option value="Koordinator Seksi Organisasi">
+                        <option value="Koordinator Seksi Partisipasi Masyarakat">
+                        <option value="Anggota Seksi">
+                    </datalist>
+                    <p class="text-xs text-slate-500 mt-1">Pengurus inti paling banyak 5 orang: Ketua, Wakil Ketua, Sekretaris, Wakil Sekretaris, Bendahara; selebihnya seksi (PP No. 6 Pasal 4). Masa pelayanan 3 tahun di jemaat, 5 tahun di klasis/sinode.</p>
                     @error('jabatan') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 

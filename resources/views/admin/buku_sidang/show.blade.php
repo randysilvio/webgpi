@@ -51,7 +51,7 @@
                     <span x-text="proses ? 'Menyusun…' : 'Susun Buku'">Susun Buku</span>
                 </button>
                 <form method="POST" action="{{ route('admin.buku-sidang.tetapkan', $buku) }}" x-show="siapTetapkan" x-cloak
-                      onsubmit="return confirm('Tetapkan buku ini? Buku dikunci dan diarsipkan ke Risalah Sidang, lalu dapat dibaca jemaat dalam klasis.')">
+                      onsubmit="return confirm('Tetapkan buku ini? Buku dikunci, dicatat di Sidang & Keputusan dan diajukan ke MPS untuk disahkan, lalu dapat dibaca jemaat dalam klasis.')">
                     @csrf
                     <button type="submit" class="btn-primary bg-emerald-700 hover:bg-emerald-800"><i data-lucide="badge-check" class="w-4 h-4"></i> Tetapkan &amp; Arsipkan</button>
                 </form>
@@ -289,7 +289,7 @@
 
             @if($buku->risalah)
                 <div class="card card-body text-sm">
-                    <p class="text-slate-600">Diarsipkan di <a href="{{ route('admin.tata-gereja.sidang.index') }}" class="text-brand-800 font-medium hover:underline">Risalah Sidang</a> sebagai "{{ $buku->risalah->judul_sidang }}".</p>
+                    <p class="text-slate-600">Tercatat di <a href="{{ route('admin.tata-gereja.sidang.index') }}" class="text-brand-800 font-medium hover:underline">Sidang & Keputusan</a> sebagai "{{ $buku->risalah->judul_sidang }}" · <span class="{{ $buku->risalah->kelas_status }}">{{ $buku->risalah->label_status }}</span></p>
                 </div>
             @endif
 

@@ -130,7 +130,7 @@
     </table>
 
     {{-- BAGIAN III --}}
-    <div class="section-title">III. ADMINISTRASI GEREJA & SAKRAMEN</div>
+    <div class="section-title">III. ADMINISTRASI GEREJAWI (BAPTISAN, SIDI, NIKAH)</div>
     <table class="form-table">
         <tr><td class="label-col">13. Jemaat & Sektor Pelayanan</td><td>Jemaat: .......................................... Sektor: ..........................................</td></tr>
         <tr>

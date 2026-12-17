@@ -137,11 +137,15 @@ class PejabatGerejawiController extends Controller
     }
 
     /**
-     * Peringatan (tidak menolak) sesuai Tata Gereja: masa jabatan Penatua/Diaken/Pengajar 5 tahun,
-     * dan paling banyak 2 periode berturut-turut dalam jabatan yang sama.
+     * Peringatan (tidak menolak) sesuai Tata Gereja: Penatua dan Diaken dipilih untuk masa 5 tahun dan dapat
+     * dipilih kembali untuk periode kedua (PP 1 Pasal 6 ayat 4 dan 7). Pengajar tidak dipilih melainkan ditunjuk
+     * Majelis Pekerja Sinode (PP 1 Pasal 6 ayat 3), sehingga tidak terikat batas periode ini.
      */
     private function peringatanPeriode(PejabatGerejawi $pejabat): ?string
     {
+        if (! in_array($pejabat->jabatan, ['Penatua', 'Diaken'], true)) {
+            return null;
+        }
         $catatan = [];
 
         $lama = (int) $pejabat->periode_selesai - (int) $pejabat->periode_mulai;

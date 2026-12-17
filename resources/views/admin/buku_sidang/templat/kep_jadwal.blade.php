@@ -7,7 +7,7 @@
         ['Sambutan-sambutan', 'Panitia'],
         ['Sidang Pleno I: Pengesahan Peserta, Tata Tertib dan Jadwal Acara', 'Pimpinan Rapat'],
         ['Laporan Majelis Pekerja Klasis', 'MPK'],
-        ['Laporan Badan Pemeriksa Perbendaharaan', 'BPP Klasis'],
+        ['Laporan Badan Pengawas Perbendaharaan', 'BPP Klasis'],
         ['Pemandangan Umum Peserta', 'Pimpinan Rapat'],
         ['Sidang Komisi', 'Pimpinan Komisi'],
         ['Sidang Pleno: Laporan Komisi-komisi', 'Pimpinan Rapat'],

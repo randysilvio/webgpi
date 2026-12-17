@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Atestasi '.$atestasi->nomor_surat)
+@section('title', $atestasi->jenis_surat.' '.$atestasi->nomor_surat)
 
 @section('content')
 @php $bolehUbah = \App\Support\Akses::bolehUbah('anggota') && auth()->user()->can('edit anggota jemaat'); @endphp
@@ -8,8 +8,8 @@
 <div class="max-w-4xl space-y-6" x-data="{ tolak: false }">
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-            <a href="{{ route('admin.atestasi.index', ['arah' => $pihakTujuan && ! $pihakAsal ? 'masuk' : 'keluar']) }}" class="text-sm text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left"></i> Atestasi</a>
-            <h1 class="mt-2 text-xl font-semibold text-slate-900">Atestasi {{ $atestasi->nomor_surat }}</h1>
+            <a href="{{ route('admin.atestasi.index', ['arah' => $pihakTujuan && ! $pihakAsal ? 'masuk' : 'keluar']) }}" class="text-sm text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left"></i> Pindah &amp; Atestasi</a>
+            <h1 class="mt-2 text-xl font-semibold text-slate-900">{{ $atestasi->jenis_surat }} {{ $atestasi->nomor_surat }}</h1>
             <p class="mt-1 text-sm text-slate-500">Diterbitkan {{ $atestasi->tanggal_surat->translatedFormat('d F Y') }}{{ $atestasi->pembuat ? ' oleh '.$atestasi->pembuat->name : '' }}</p>
         </div>
         <div class="flex items-center gap-2">

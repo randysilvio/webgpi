@@ -67,6 +67,15 @@ class Atestasi extends Model
             : (string) $this->gereja_tujuan;
     }
 
+    /**
+     * Nama surat menurut PP No. 1 Pasal 3: pindah ke jemaat lain dalam GPI Papua memakai
+     * Surat Keterangan dari Majelis Jemaat (ayat 3); pindah ke gereja lain memakai Atestasi (ayat 4).
+     */
+    public function getJenisSuratAttribute(): string
+    {
+        return $this->jenis === 'antar_jemaat' ? 'Surat Keterangan Pindah' : 'Surat Atestasi';
+    }
+
     public function getStatusLabelAttribute(): string
     {
         return self::STATUS[$this->status][0] ?? $this->status;
