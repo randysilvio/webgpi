@@ -7,11 +7,12 @@
     <div class="page-head flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="page-title">Sensus & Pembaruan Data</h1>
-            <p class="page-sub">Kirim link ke tiap keluarga lewat WhatsApp, pindai Kartu Keluarga, lalu verifikasi perubahan dari warga.</p>
+            <p class="page-sub">Kirim link ke tiap keluarga lewat WhatsApp, pindai Kartu Keluarga atau KTP, lalu verifikasi perubahan dari warga.</p>
         </div>
         <div class="flex flex-wrap gap-2">
             @if($bolehPindai)
                 <a href="{{ route('admin.sensus.pindai', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-primary"><i data-lucide="scan-line"></i> Pindai KK</a>
+                <a href="{{ route('admin.sensus.ktp', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-primary"><i data-lucide="id-card"></i> Pindai KTP</a>
             @endif
             <a href="{{ route('admin.sensus.antrean') }}" class="btn-light"><i data-lucide="inbox"></i> Antrean verifikasi
                 @if($jumlahAntrean)<span class="badge-peringatan">{{ $jumlahAntrean }}</span>@endif</a>

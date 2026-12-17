@@ -76,6 +76,9 @@
             <a href="{{ route('admin.anggota-jemaat.cetak-kk', $anggotaJemaat->id) }}" target="_blank" class="text-center px-4 py-2 bg-white border border-slate-200/80 text-green-700 text-xs font-bold rounded-2xl hover:bg-green-50 transition shadow-halus">
                 <i data-lucide="printer"></i> Cetak KK
             </a>
+            @if(\App\Support\Akses::bolehUbah('anggota') && in_array($anggotaJemaat->status_keanggotaan, ['Aktif', 'Tidak Aktif'], true))
+                <a href="{{ route('admin.sensus.ktp', ['anggota' => $anggotaJemaat->id]) }}" class="btn-light justify-center" title="Foto KTP: data pribadi & keluarga diperbarui otomatis"><i data-lucide="id-card"></i> Pindai KTP</a>
+            @endif
             @if(\App\Models\TautanKeluarga::tersedia() && \App\Support\Akses::bolehUbah('sensus') && in_array($anggotaJemaat->status_keanggotaan, ['Aktif', 'Tidak Aktif'], true))
                 <form method="POST" action="{{ route('admin.sensus.tautan', $anggotaJemaat->id) }}">@csrf
                     <button class="w-full btn-light justify-center" title="Kirim link pembaruan data keluarga lewat WhatsApp"><i data-lucide="message-circle"></i> Link pembaruan data</button>
