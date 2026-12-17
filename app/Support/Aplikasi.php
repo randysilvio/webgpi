@@ -13,6 +13,23 @@ class Aplikasi
 {
     public const COOKIE = 'aplikasi_sim';
     public const PLATFORM = ['android' => 'apk', 'windows' => 'exe'];
+    /** Cookie mode tampilan: "inti" (aplikasi Android: hanya pendataan) atau "lengkap". */
+    public const COOKIE_MODE = 'mode_aplikasi';
+
+    /**
+     * Menu aplikasi Android (mode inti): hanya pekerjaan pendataan dan berita. Hak akses sama persis dengan versi web:
+     * 'akses' = boleh membuka modul (Akses::MODUL), 'ubah' = hanya bila boleh mengubah (Akses::KELOLA). Halaman lain tetap bisa dibuka lewat
+     * "Versi lengkap", jadi tidak ada fitur yang hilang; hanya tidak dibawa di menu.
+     */
+    public const MENU_INTI = [
+        ['label' => 'Beranda', 'ikon' => 'house', 'route' => 'admin.aplikasi', 'aktif' => 'admin.aplikasi'],
+        ['label' => 'Sensus & Link Keluarga', 'ikon' => 'clipboard-check', 'route' => 'admin.sensus.index', 'aktif' => 'admin.sensus.index', 'akses' => 'sensus'],
+        ['label' => 'Pindai KK', 'ikon' => 'scan-line', 'route' => 'admin.sensus.pindai', 'aktif' => 'admin.sensus.pindai*', 'akses' => 'sensus', 'ubah' => 'anggota'],
+        ['label' => 'Pindai KTP', 'ikon' => 'id-card', 'route' => 'admin.sensus.ktp', 'aktif' => 'admin.sensus.ktp*', 'akses' => 'sensus', 'ubah' => 'anggota'],
+        ['label' => 'Antrean Verifikasi', 'ikon' => 'inbox', 'route' => 'admin.sensus.antrean', 'aktif' => 'admin.sensus.antrean', 'akses' => 'sensus', 'ubah' => 'sensus', 'lencana' => 'sensus'],
+        ['label' => 'Anggota Jemaat', 'ikon' => 'users', 'route' => 'admin.anggota-jemaat.index', 'aktif' => 'admin.anggota-jemaat.*', 'akses' => 'anggota'],
+        ['label' => 'Berita', 'ikon' => 'newspaper', 'route' => 'admin.posts.index', 'aktif' => 'admin.posts.*', 'akses' => 'berita', 'lencana' => 'berita'],
+    ];
 
     public static function versi(): string
     {
@@ -68,6 +85,28 @@ class Aplikasi
         $request ??= request();
 
         return static::urai($request->query('aplikasi')) ?? static::urai($request->cookie(static::COOKIE));
+    }
+
+    /** Sedang dalam mode inti (aplikasi Android)? Dipicu ?aplikasi=android-…, diingat lewat cookie. */
+    public static function modeInti(?Request $request = null): bool
+    {
+        $request ??= request();
+        $penanda = static::urai($request->query('aplikasi'));
+        if ($penanda) {
+            return $penanda[0] === 'android';
+        }
+
+        return $request->cookie(static::COOKIE_MODE) === 'inti';
+    }
+
+    /** Menu mode inti yang boleh dibuka pengguna saat ini. */
+    public static function menuInti(): array
+    {
+        return array_values(array_filter(static::MENU_INTI, function ($item) {
+            return \Illuminate\Support\Facades\Route::has($item['route'])
+                && (! isset($item['akses']) || Akses::boleh($item['akses']))
+                && (! isset($item['ubah']) || Akses::bolehUbah($item['ubah']));
+        }));
     }
 
     /** Versi yang lebih baru tersedia untuk aplikasi yang sedang dipakai? → [platform, versiLama] */

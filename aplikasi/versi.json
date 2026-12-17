@@ -1,9 +1,9 @@
 {
-    "versi": "1.0.0",
-    "kode": 1,
+    "versi": "1.1.0",
+    "kode": 2,
     "nama": "SIM GPI Papua",
     "url": "https://gpipapua.org",
     "paket_android": "org.gpipapua.sim",
     "sha256_sertifikat": "B5:67:C9:C6:CC:73:90:71:D7:AE:23:92:6C:DD:0F:B1:49:D4:CB:1D:86:03:66:2B:24:B2:6E:24:0A:20:F6:6B",
-    "catatan": "Versi pertama: semua menu SIM sesuai hak akses, pindai KK dengan kamera, unduh Excel/PDF, cetak, tautan WhatsApp."
+    "catatan": "Android kini khusus pendataan: beranda ringkas, sensus lengkap, pindai KK/KTP (foto atau PDF), anggota, dan berita sesuai hak akses. Tetap bisa dipakai saat sinyal lemah: data disimpan di HP dan dikirim otomatis. Versi Windows tetap lengkap."
 }

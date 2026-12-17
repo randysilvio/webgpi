@@ -114,7 +114,7 @@
                                     <form method="POST" action="{{ route('admin.sensus.tautan', $k->id) }}" class="inline">@csrf
                                         <button class="btn-sm btn-primary" title="Buat link pembaruan data dan kirim lewat WhatsApp"><i data-lucide="message-circle"></i> Kirim link</button>
                                     </form>
-                                    <form method="POST" action="{{ route('admin.sensus.tandai', $k->id) }}" class="inline">@csrf
+                                    <form method="POST" action="{{ route('admin.sensus.tandai', $k->id) }}" class="inline offline-ready" data-luring-label="Tandai sudah benar · {{ $k->nama_lengkap }}">@csrf
                                         <button class="btn-sm btn-light" title="Data keluarga sudah diperiksa (kunjungan rumah / kantor)"><i data-lucide="check"></i> Sudah benar</button>
                                     </form>
                                 @endif
