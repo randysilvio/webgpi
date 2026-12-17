@@ -1,0 +1,147 @@
+@extends('layouts.app')
+
+@section('title', 'Struktur Organisasi')
+@section('header-title', 'Struktur Organisasi')
+
+@php
+    $judulLingkup = match ($lingkup) {
+        'jemaat' => 'Majelis Jemaat '.$jemaat->nama_jemaat,
+        'klasis' => 'Majelis Pekerja Klasis '.preg_replace('/^Klasis\s+/i', '', $klasis->nama_klasis),
+        default => 'Majelis Pekerja Sinode GPI Papua',
+    };
+    $param = fn ($tambah = []) => array_filter(['lingkup' => $lingkup, 'klasis_id' => $klasis?->id, 'jemaat_id' => $jemaat?->id] + $tambah);
+    $opsiPegawai = $pegawai->map(fn ($p) => ['id' => $p->id, 'teks' => \App\Models\StrukturOrganisasi::namaPegawai($p).' — '.$p->jenis_pegawai.($p->jemaat ? ' · '.$p->jemaat->nama_jemaat : ($p->klasis ? ' · '.$p->klasis->nama_klasis : ''))]);
+    $urlCariWarga = route('admin.struktur.cari-warga', $param());
+@endphp
+
+@section('content')
+<div class="space-y-6">
+    <div class="page-head">
+        <div>
+            <h2 class="page-title">{{ $judulLingkup }}</h2>
+            <p class="page-sub">Nama, gelar, dan NIPG diambil dari data pegawai/pendeta atau anggota jemaat, lalu otomatis dipakai di kop dan tanda tangan surat.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+            <a href="{{ route('admin.struktur.index', ['lingkup' => 'sinode']) }}" class="{{ $lingkup === 'sinode' ? 'btn-primary' : 'btn-light' }} btn-sm">Sinode</a>
+            @if(\App\Support\Wilayah::klasisId() || $klasis)
+                <a href="{{ route('admin.struktur.index', ['lingkup' => 'klasis', 'klasis_id' => $klasis?->id ?? \App\Support\Wilayah::klasisId()]) }}" class="{{ $lingkup === 'klasis' ? 'btn-primary' : 'btn-light' }} btn-sm">Klasis</a>
+            @endif
+            @if(\App\Support\Wilayah::jemaatId() || $jemaat)
+                <a href="{{ route('admin.struktur.index', ['lingkup' => 'jemaat', 'jemaat_id' => $jemaat?->id ?? \App\Support\Wilayah::jemaatId()]) }}" class="{{ $lingkup === 'jemaat' ? 'btn-primary' : 'btn-light' }} btn-sm">Jemaat</a>
+            @endif
+            <a href="{{ route('struktur.publik') }}" target="_blank" class="btn-ghost btn-sm"><i data-lucide="globe"></i> Halaman publik</a>
+        </div>
+    </div>
+
+    @if($daftarKlasis->isNotEmpty() || $daftarJemaat->isNotEmpty())
+        <form method="GET" class="card card-body flex flex-wrap gap-3 items-end">
+            @if($daftarKlasis->isNotEmpty())
+                <div>
+                    <label class="label">Klasis</label>
+                    <select name="klasis_id" class="input" onchange="this.form.lingkup.value = this.value ? 'klasis' : 'sinode'; this.form.jemaat_id && (this.form.jemaat_id.value = ''); this.form.submit()">
+                        <option value="">— Sinode —</option>
+                        @foreach($daftarKlasis as $k)<option value="{{ $k->id }}" @selected($klasis?->id == $k->id)>{{ $k->nama_klasis }}</option>@endforeach
+                    </select>
+                </div>
+            @else
+                <input type="hidden" name="klasis_id" value="{{ $klasis?->id }}">
+            @endif
+            @if($daftarJemaat->isNotEmpty())
+                <div>
+                    <label class="label">Jemaat</label>
+                    <select name="jemaat_id" class="input" onchange="this.form.lingkup.value = this.value ? 'jemaat' : 'klasis'; this.form.submit()">
+                        <option value="">— Klasis —</option>
+                        @foreach($daftarJemaat as $j)<option value="{{ $j->id }}" @selected($jemaat?->id == $j->id)>{{ $j->nama_jemaat }}</option>@endforeach
+                    </select>
+                </div>
+            @endif
+            <input type="hidden" name="lingkup" value="{{ $lingkup }}">
+        </form>
+    @endif
+
+    {{-- Pratinjau kop & penandatangan --}}
+    <div class="card">
+        <div class="card-head"><h3 class="card-title">Pratinjau kop surat dan penandatangan</h3></div>
+        <div class="card-body">
+            <div class="bg-white border border-slate-200 rounded-lg p-4 max-w-3xl"><x-kop-surat :kop="$kop" ukuran="kecil" /></div>
+            <div class="mt-3 grid sm:grid-cols-2 gap-3 text-sm max-w-3xl">
+                <div><span class="text-slate-500">Ketua:</span> <span class="font-medium">{{ $ttd['ketua']->nama ?? 'belum diisi' }}</span>@if($ttd['ketua']?->nipg) <span class="text-slate-500">· NIPG {{ $ttd['ketua']->nipg }}</span>@endif</div>
+                <div><span class="text-slate-500">Sekretaris:</span> <span class="font-medium">{{ $ttd['sekretaris']->nama ?? 'belum diisi' }}</span>@if($ttd['sekretaris']?->nipg) <span class="text-slate-500">· NIPG {{ $ttd['sekretaris']->nipg }}</span>@endif</div>
+            </div>
+        </div>
+    </div>
+
+    @foreach(\App\Models\StrukturOrganisasi::BADAN[$lingkup] as $kodeBadan => $namaBadan)
+        @php($daftar = $perBadan->get($kodeBadan, collect()))
+        @continue($daftar->isEmpty() && $kodeBadan !== array_key_first(\App\Models\StrukturOrganisasi::BADAN[$lingkup]) && ! $bolehUbah)
+        <div class="card" x-data="{ tambah: false }">
+            <div class="card-head">
+                <h3 class="card-title">{{ $namaBadan }}</h3>
+                @if($bolehUbah)
+                    <button type="button" class="btn-light btn-sm" @click="tambah = !tambah"><i data-lucide="plus"></i> Tambah jabatan</button>
+                @endif
+            </div>
+
+            @if($daftar->isEmpty())
+                <div class="card-body">
+                    <p class="text-sm text-slate-500">Belum ada susunan {{ $namaBadan }}.</p>
+                    @if($bolehUbah && $kodeBadan === array_key_first(\App\Models\StrukturOrganisasi::BADAN[$lingkup]))
+                        <form method="POST" action="{{ route('admin.struktur.siapkan', $param()) }}" class="mt-3 flex flex-wrap items-end gap-2">
+                            @csrf
+                            <div>
+                                <label class="label">Periode mulai</label>
+                                <input type="number" name="periode_mulai" value="{{ now()->year }}" class="input w-28" min="1950" max="{{ now()->year + 5 }}">
+                            </div>
+                            <button class="btn-primary"><i data-lucide="list-plus"></i> Siapkan jabatan sesuai Tata Gereja</button>
+                        </form>
+                    @endif
+                </div>
+            @else
+                <div class="table-wrap">
+                    <table class="table-base">
+                        <thead><tr><th>Jabatan</th><th>Nama</th><th>NIPG</th><th>Periode</th><th></th></tr></thead>
+                            @foreach($daftar as $s)
+                            <tbody x-data="{ ubah: false }">
+                                <tr class="{{ $s->aktif ? '' : 'opacity-50' }}">
+                                    <td>
+                                        <span class="font-medium">{{ $s->jabatan }}</span>
+                                        @if($s->bidang)<div class="text-xs text-slate-500">{{ $s->bidang }}</div>@endif
+                                        @unless($s->aktif)<span class="badge-netral">Tidak aktif</span>@endunless
+                                    </td>
+                                    <td>{!! $s->nama ? e($s->nama) : '<span class="text-amber-700">belum dipilih</span>' !!}</td>
+                                    <td class="font-mono text-xs">{{ $s->nipg ?? '-' }}</td>
+                                    <td>{{ $s->periode ?? '-' }}</td>
+                                    <td class="text-right whitespace-nowrap">
+                                        @if($bolehUbah)
+                                            <button type="button" class="btn-ghost btn-sm" @click="ubah = !ubah"><i data-lucide="pencil"></i> Ubah</button>
+                                            <form method="POST" action="{{ route('admin.struktur.destroy', $s->id) }}" class="inline" onsubmit="return confirm('Hapus jabatan ini dari struktur?')">
+                                                @csrf @method('DELETE')
+                                                <button class="btn-ghost btn-sm text-rose-700"><i data-lucide="trash-2"></i></button>
+                                            </form>
+                                        @endif
+                                    </td>
+                                </tr>
+                                @if($bolehUbah)
+                                    <tr x-show="ubah" x-cloak>
+                                        <td colspan="5" class="bg-slate-50">
+                                            @include('admin.struktur._form', ['s' => $s, 'aksi' => route('admin.struktur.update', $s->id), 'metode' => 'PUT', 'kodeBadan' => $kodeBadan])
+                                        </td>
+                                    </tr>
+                                @endif
+                            </tbody>
+                            @endforeach
+                    </table>
+                </div>
+            @endif
+
+            @if($bolehUbah)
+                <div x-show="tambah" x-cloak class="card-body border-t border-slate-100">
+                    @include('admin.struktur._form', ['s' => null, 'aksi' => route('admin.struktur.store', $param()), 'metode' => 'POST', 'kodeBadan' => $kodeBadan])
+                </div>
+            @endif
+        </div>
+    @endforeach
+
+    <p class="text-xs text-slate-500">Tata Gereja GPI Papua 2022: Ketua dan Sekretaris MPS harus Pendeta; anggota MPS/MPK berusia paling tinggi {{ \App\Models\StrukturOrganisasi::USIA_MAKS }} tahun saat dipilih; masa pelayanan {{ \App\Models\StrukturOrganisasi::MASA }} tahun. Sistem menolak Ketua/Sekretaris MPS bukan pendeta dan memberi peringatan untuk usia dan masa pelayanan.</p>
+</div>
+@endsection

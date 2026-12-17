@@ -1,10 +1,10 @@
-const CACHE_NAME = 'simgpi-universal-cache-v2';
+const CACHE_NAME = 'simgpi-universal-cache-v3';
 
 // Hanya cache aset utama saat instalasi
 const PRECACHE_URLS = [
     '/',
     '/manifest.json',
-    '/gpi_logo.png'
+    '/aplikasi/ikon-192.png'
 ];
 
 self.addEventListener('install', event => {
@@ -34,6 +34,8 @@ self.addEventListener('fetch', event => {
     // Jangan cache request API atau pencarian dinamis
     const url = new URL(event.request.url);
     if (url.pathname.startsWith('/api/') || url.search.length > 0) return;
+    // Berkas unduhan aplikasi (.apk/.exe) dan info versi tidak disimpan di cache.
+    if (url.pathname.startsWith('/unduh/') || url.pathname.startsWith('/aplikasi/versi') || url.pathname.startsWith('/.well-known/')) return;
 
     event.respondWith(
         fetch(event.request)

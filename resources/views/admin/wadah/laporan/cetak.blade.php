@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Laporan Keuangan {{ $wadah->nama_wadah }} {{ $tahun }}</title>
     <style>
-        @page { size: A4 portrait; margin: 16mm; }
+        @page { size: 21.59cm 33cm; margin: 16mm; }
         body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #111; margin: 0; }
         h1 { font-size: 14pt; margin: 0; }
         h2 { font-size: 11pt; margin: 16px 0 6px; }
@@ -29,6 +29,7 @@
     $terkunci = $kodeBuku ? \App\Support\Periode::sampai($kodeBuku) : null;
 @endphp
 <button class="tombol-cetak" onclick="window.print()">Cetak</button>
+<x-kop-surat :kop="\App\Support\Kop::wilayahPengguna()" ukuran="kecil" />
 <h1>Laporan Keuangan {{ $wadah->nama_lengkap ?: $wadah->nama_wadah }}</h1>
 <p class="sub">{{ $setting->site_name ?? 'GPI Papua' }} · {{ $unit }} · Tahun anggaran {{ $tahun }}
     · dicetak {{ now()->translatedFormat('d F Y H:i') }}@if($terkunci) · buku ditutup sampai {{ $terkunci->translatedFormat('d F Y') }}@else · buku belum ditutup (angka sementara)@endif</p>

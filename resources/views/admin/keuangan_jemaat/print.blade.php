@@ -7,7 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @media print {
-            @page { size: A4 landscape; margin: 1cm; }
+            @page { size: 33cm 21.59cm; margin: 1cm; }
             body { font-family: "Times New Roman", Times, serif !important; color: black !important; background: white !important; }
             .print-btn { display: none !important; }
         }
@@ -28,27 +28,8 @@
         <i class="fas fa-print mr-2"></i> Cetak Dokumen
     </button>
 
-    {{-- KOP SURAT FORMAL --}}
-    <div class="flex items-center border-b-[3px] border-black pb-4 mb-8">
-        <div class="flex-shrink-0 mr-6 text-center" style="width: 80px;">
-            {{-- FIX: Menggunakan isset() agar tidak error jika variabel belum ada --}}
-            @if (isset($setting) && $setting->logo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($setting->logo_path))
-                <img src="{{ \Illuminate\Support\Facades\Storage::url($setting->logo_path) }}" class="h-20 w-auto object-contain mx-auto">
-            @else
-                <div class="text-[9px] font-bold border border-black p-2">LOGO</div>
-            @endif
-        </div>
-        <div class="flex-grow text-center pr-12">
-            <h1 class="text-2xl font-black uppercase tracking-tight leading-tight">Gereja Protestan Indonesia Di Papua</h1>
-            <h2 class="text-lg font-bold uppercase mb-1 tracking-widest">
-                KLASIS {{ $jemaatAktif->klasis->nama_klasis ?? 'TIDAK DIKETAHUI' }}<br>
-                JEMAAT {{ $jemaatAktif->nama_jemaat }}
-            </h2>
-            <div class="text-[10px] leading-tight font-medium uppercase">
-                {{ $jemaatAktif->alamat_gereja ?? 'Alamat Belum Diatur' }}
-            </div>
-        </div>
-    </div>
+    {{-- KOP SURAT RESMI --}}
+    <div class="mb-8"><x-kop-surat :kop="\App\Support\Kop::untuk($jemaatAktif)" /></div>
 
     {{-- JUDUL LAPORAN --}}
     <div class="text-center mb-6">
@@ -116,7 +97,7 @@
                     <p class="font-black uppercase tracking-tight">Ketua Majelis Jemaat</p>
                 </div>
                 <div>
-                    <p class="border-t border-black inline-block px-12 pt-1 font-black uppercase tracking-widest">(.........................................)</p>
+                    <p class="border-t border-black inline-block px-12 pt-1 font-black uppercase tracking-widest">{{ \App\Support\Kop::ttd($jemaatAktif)["ketua"]->nama ?? "(.........................................)" }}</p>
                 </div>
             </div>
             <div class="text-center space-y-24">

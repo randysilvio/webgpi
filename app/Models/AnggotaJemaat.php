@@ -38,6 +38,7 @@ class AnggotaJemaat extends Model
         'tanggal_masuk_jemaat', 'status_keanggotaan', 'asal_gereja_sebelumnya',
         'kategori_keanggotaan', 'pegawai_id', 'keterangan_kategori',
         'nomor_atestasi', 'jabatan_pelayan_khusus', 'wadah_kategorial', 'keterlibatan_lain',
+        'tanggal_meninggal', 'tempat_pemakaman',
         
         // Keluarga
         'nomor_kk', 'kode_keluarga_internal', 
@@ -160,6 +161,11 @@ class AnggotaJemaat extends Model
 
         // Tanggal baptis/sidi dari formulir atau impor dijadikan catatan sakramen (lihat SakramenSinkron).
         static::saved(fn (AnggotaJemaat $anggota) => \App\Support\SakramenSinkron::dariAnggota($anggota));
+
+        // Riwayat perubahan: siapa mengubah apa dan kapan.
+        static::created(fn (AnggotaJemaat $anggota) => RiwayatAnggota::catat($anggota, 'dibuat'));
+        static::updated(fn (AnggotaJemaat $anggota) => RiwayatAnggota::catat($anggota, 'diubah'));
+        static::deleted(fn (AnggotaJemaat $anggota) => RiwayatAnggota::catat($anggota, 'dihapus'));
     }
 
     // --- RELASI SAKRAMEN ---

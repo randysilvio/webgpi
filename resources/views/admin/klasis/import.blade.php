@@ -23,7 +23,8 @@
                     {{-- Instruksi / Peringatan --}}
                     <div class="bg-brand-50 border border-brand-200 p-4 rounded-lg text-xs text-brand-800">
                         <p class="font-bold mb-1 text-xs"><i data-lucide="info"></i> Peraturan Integritas Data</p>
-                        <p>Pastikan <strong>Kode Klasis</strong> pada dokumen Excel yang Anda unggah belum pernah terdaftar di dalam sistem untuk menghindari bentrokan (*Duplicate Entry*).</p>
+                        <p>Kolom <strong>Nama Klasis</strong> wajib. Klasis yang kode atau namanya sudah ada akan <strong>diperbarui</strong>, bukan digandakan; sel kosong tidak menghapus data lama. Ketua MPK diisi dengan NIPG pegawai.</p>
+                        <a href="{{ route('admin.klasis.export', ['template' => 'yes']) }}" class="inline-flex items-center gap-1 mt-3 text-xs font-semibold text-green-800 bg-green-100 border border-green-300 hover:bg-green-200 px-3 py-1.5 rounded-lg"><i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh templat impor klasis</a>
                     </div>
 
                     {{-- Form Upload --}}

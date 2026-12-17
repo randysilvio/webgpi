@@ -29,27 +29,10 @@
     {{-- Kertas Laporan Cetak (Strict Formatting) --}}
     <div class="bg-white p-12 md:p-16 border border-slate-200 rounded-lg report-document print:shadow-none print:border-none print:p-0">
         
-        {{-- KOP SURAT FORMAL --}}
-        <div class="flex items-center border-b-[3px] border-black pb-4 mb-1">
-            <div class="flex-shrink-0 mr-6 text-center" style="width: 80px;">
-                @if ($setting->logo_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($setting->logo_path))
-                    <img src="{{ \Illuminate\Support\Facades\Storage::url($setting->logo_path) }}" class="h-20 w-auto object-contain mx-auto">
-                @else
-                    <div class="text-xs font-bold border border-black p-2">LOGO</div>
-                @endif
-            </div>
-            <div class="flex-grow text-center pr-12">
-                <h1 class="text-2xl font-serif font-semibold tracking-tight leading-tight text-black">Gereja Protestan Indonesia Di Papua</h1>
-                <h2 class="text-lg font-serif font-bold mb-1 text-black">
-                    {{ $namaBuku === 'Kantor Sinode' ? 'MAJELIS PEKERJA SINODE' : 'MAJELIS PEKERJA '.strtoupper($namaBuku) }}
-                </h2>
-                <div class="text-xs leading-tight font-medium text-black">
-                    {{ $setting->contact_address ?? 'Alamat Belum Diatur' }} <br>
-                    Telp: {{ $setting->contact_phone ?? '-' }} | Email: {{ $setting->contact_email ?? '-' }}
-                </div>
-            </div>
-        </div>
-        <div class="border-b border-black mb-8"></div> 
+        {{-- KOP SURAT RESMI (lihat App\Support\Kop) --}}
+        @php($klasisBuku = ! empty($buku["klasis_id"]) ? \App\Models\Klasis::find($buku["klasis_id"]) : null)
+        @php($ttdBuku = \App\Support\Kop::ttd(null, $klasisBuku))
+        <div class="mb-8"><x-kop-surat :kop="\App\Support\Kop::untuk(null, $klasisBuku)" /></div> 
 
         {{-- JUDUL LAPORAN --}}
         <div class="text-center mb-10 text-black">
@@ -112,11 +95,11 @@
                     <div>
                         <p class="mb-1 font-bold">Menyetujui/Mengesahkan,</p>
                         <p class="font-semibold tracking-tight">
-                            @if(Auth::user()->hasRole(['Super Admin', 'Admin Sinode'])) Ketua Sinode GPI Papua @elseif(Auth::user()->hasRole('Admin Klasis')) Ketua Klasis @else Ketua Majelis Jemaat @endif
+                            Ketua {{ $ttdBuku["badan"] }}
                         </p>
                     </div>
                     <div>
-                        <p class="border-t border-black inline-block px-12 pt-1 font-semibold">(.........................................)</p>
+                        <p class="border-t border-black inline-block px-12 pt-1 font-semibold">{{ $ttdBuku["ketua"]->nama ?? "(.........................................)" }}</p>
                     </div>
                 </div>
 
@@ -140,7 +123,7 @@
 
 <style>
     @media print {
-        @page { size: A4 portrait; margin: 1.5cm; }
+        @page { size: 21.59cm 33cm; margin: 1.5cm; }
         body { background: white !important; font-family: "Times New Roman", Times, serif !important; color: black !important; }
         aside, header, footer, .print\:hidden { display: none !important; }
         main { margin: 0 !important; padding: 0 !important; width: 100% !important; }

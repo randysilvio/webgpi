@@ -26,6 +26,9 @@
         <button type="button" class="tombol border" style="border-color: var(--garis)" x-data @click="navigator.share ? navigator.share({ title: @js($post->title), url: location.href }) : navigator.clipboard.writeText(location.href).then(() => $el.lastElementChild.textContent = 'Tautan disalin')">
             <i data-lucide="share-2" class="w-4 h-4"></i> <span>Bagikan</span>
         </button>
+        <a href="https://wa.me/?text={{ rawurlencode($post->title.' — '.url()->current()) }}" target="_blank" rel="noopener" class="tombol border" style="border-color: var(--garis)">
+            <i data-lucide="message-circle" class="w-4 h-4"></i> <span>WhatsApp</span>
+        </a>
     </div>
 </article>
 @endsection

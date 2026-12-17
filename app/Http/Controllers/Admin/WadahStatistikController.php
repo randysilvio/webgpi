@@ -70,7 +70,7 @@ class WadahStatistikController extends Controller
         $filterInfo = Wadah::namaWilayah($klasisId, $jemaatId);
 
         $pdf = Pdf::loadView('admin.wadah.statistik.print', compact('statistik', 'setting', 'filterInfo'))
-            ->setPaper('a4', 'portrait');
+            ->setPaper(\App\Support\Kertas::F4, 'portrait');
 
         return $pdf->stream('Laporan_Statistik_Wadah_'.date('Ymd').'.pdf');
     }

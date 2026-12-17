@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Profil Jemaat - {{ $jemaat->nama_jemaat }}</title>
     <style>
-        @page { size: A4 portrait; margin: 15mm; }
+        @page { size: 21.59cm 33cm; margin: 15mm; }
         body { font-family: Arial, sans-serif; font-size: 10pt; color: #000; }
         .header-table { width: 100%; border-bottom: 3px double #000; margin-bottom: 15px; padding-bottom: 5px; }
         .header-logo { width: 15%; text-align: left; vertical-align: middle; }
@@ -34,22 +34,7 @@
         }
     @endphp
 
-    <table class="header-table">
-        <tr>
-            <td class="header-logo">
-                @if($logoBase64)
-                    <img src="{{ $logoBase64 }}" width="60" alt="Logo">
-                @else
-                    <div style="width: 60px; height: 60px; background: #eee; border:1px dashed #999; text-align:center; line-height:60px; font-size:9px;">LOGO</div>
-                @endif
-            </td>
-            <td class="header-text">
-                <h1>GEREJA PROTESTAN INDONESIA DI PAPUA</h1>
-                <h1>(GPI PAPUA)</h1>
-                <h2>{{ $jemaat->klasis->nama_klasis ?? 'KLASIS ...' }}</h2>
-            </td>
-        </tr>
-    </table>
+    <x-kop-surat :kop="\App\Support\Kop::untuk(null, $jemaat->klasis)" ukuran="kecil" />
 
     <div class="title">Buku Registrasi Profil Jemaat</div>
 

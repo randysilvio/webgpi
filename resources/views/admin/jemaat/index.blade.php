@@ -130,11 +130,11 @@
                             <td class="px-5 py-4 text-center">
                                 <div class="flex justify-center gap-4 text-xs font-bold text-slate-600">
                                     <div class="text-center bg-slate-50 border border-slate-200 p-1.5 rounded-lg w-14">
-                                        <span class="block font-semibold text-slate-900 text-xs">{{ number_format($jemaat->real_kk > 0 ? $jemaat->real_kk : ($jemaat->jumlah_kk ?? 0)) }}</span>
+                                        <span class="block font-semibold text-slate-900 text-xs">{{ number_format($jemaat->kk_resmi ?? 0) }}</span>
                                         <span class="text-[8px] text-slate-400 mt-0.5 block">Keluarga</span>
                                     </div>
                                     <div class="text-center bg-brand-50 border border-brand-200 p-1.5 rounded-lg w-14">
-                                        <span class="block font-semibold text-brand-900 text-xs">{{ number_format($jemaat->real_jiwa > 0 ? $jemaat->real_jiwa : ($jemaat->jumlah_total_jiwa ?? 0)) }}</span>
+                                        <span class="block font-semibold text-brand-900 text-xs">{{ number_format($jemaat->jiwa_resmi ?? 0) }}</span>
                                         <span class="text-[8px] text-brand-400 mt-0.5 block">Jiwa</span>
                                     </div>
                                 </div>

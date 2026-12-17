@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  *
  *  Antar jemaat GPI Papua : jemaat asal menerbitkan surat -> jemaat tujuan menerima atau menolak.
  *                           Anggota baru berpindah jemaat saat surat diterima.
- *  Keluar GPI Papua       : surat langsung selesai, status anggota menjadi "Pindah".
+ *  Keluar GPI Papua       : surat langsung selesai, status anggota menjadi "Keluar".
  *
  * Hak ubah mengikuti data anggota (kantor klasis/jemaat, Super Admin); peran lain hanya membaca.
  */
@@ -152,10 +152,10 @@ class AtestasiController extends Controller
             ]);
             $atestasi->anggota()->attach($semua->pluck('id'));
 
-            // Ke gereja lain: keanggotaan di GPI Papua berakhir sekarang.
+            // Ke gereja lain: keanggotaan di GPI Papua berakhir sekarang (status "Keluar").
             if (! $antarJemaat) {
                 foreach ($semua as $a) {
-                    $a->update(['status_keanggotaan' => 'Pindah']);
+                    $a->update(['status_keanggotaan' => 'Keluar']);
                 }
             }
 
@@ -164,7 +164,7 @@ class AtestasiController extends Controller
 
         $pesan = $antarJemaat
             ? 'Surat atestasi diterbitkan dan dikirim ke jemaat tujuan. Anggota pindah setelah jemaat tujuan menerima.'
-            : 'Surat atestasi diterbitkan. Status keanggotaan diubah menjadi "Pindah".';
+            : 'Surat atestasi diterbitkan. Status keanggotaan diubah menjadi "Keluar" (pindah ke gereja lain).';
 
         return redirect()->route('admin.atestasi.show', $atestasi->id)->with('success', $pesan);
     }

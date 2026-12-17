@@ -2,46 +2,69 @@
 
 namespace App\Imports;
 
+use App\Exports\KlasisExport;
 use App\Models\Klasis;
-use Maatwebsite\Excel\Concerns\ToModel;
+use App\Models\Pegawai;
+use App\Support\KolomAnggota;
+use Illuminate\Support\Collection;
+use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Concerns\WithValidation;
-use Maatwebsite\Excel\Concerns\SkipsOnFailure;
-use Maatwebsite\Excel\Concerns\SkipsFailures;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class KlasisImport implements ToModel, WithHeadingRow, WithValidation, SkipsOnFailure
+/**
+ * Impor klasis. Klasis yang sudah ada (kode atau nama sama) diperbarui; kolom kosong tidak menimpa.
+ */
+class KlasisImport implements ToCollection, WithHeadingRow, WithMultipleSheets
 {
-    use SkipsFailures;
+    public int $baru = 0;
 
-    public function model(array $row)
+    public int $diperbarui = 0;
+
+    public array $dilewati = [];
+
+    public function sheets(): array
     {
-        // 1. Cari apakah Klasis sudah ada (berdasarkan Nama atau Kode)
-        $klasis = Klasis::where('nama_klasis', $row['nama_klasis'])
-                        ->orWhere('kode_klasis', $row['kode_klasis'])
-                        ->first();
-
-        // 2. Jika sudah ada, Update. Jika belum, Create.
-        if ($klasis) {
-            $klasis->update([
-                'nama_klasis' => $row['nama_klasis'],
-                'kode_klasis' => $row['kode_klasis'],
-                // Kita tidak update ID, biarkan ID baru auto-increment
-            ]);
-            return $klasis;
-        } else {
-            return new Klasis([
-                'nama_klasis' => $row['nama_klasis'],
-                'kode_klasis' => $row['kode_klasis'],
-                // Kolom lain dibiarkan null (default)
-            ]);
-        }
+        return [0 => $this];
     }
 
-    public function rules(): array
+    public function collection(Collection $baris): void
     {
-        return [
-            'nama_klasis' => ['required', 'string'],
-            'kode_klasis' => ['required', 'string'],
-        ];
+        foreach ($baris as $i => $row) {
+            $row = $row->toArray();
+            $nama = trim((string) ($row['nama_klasis'] ?? $row['nama_klasis_wajib'] ?? ''));
+            $kode = trim((string) ($row['kode_klasis'] ?? $row['kode_klasis_unik_opsional'] ?? ''));
+            if ($nama === '' || str_starts_with(strtoupper($nama), 'CONTOH:')) {
+                continue;
+            }
+
+            try {
+                $klasis = ($kode !== '' ? Klasis::where('kode_klasis', $kode)->first() : null)
+                    ?? Klasis::where('nama_klasis', $nama)->first()
+                    ?? new Klasis();
+                $baru = ! $klasis->exists;
+                $klasis->nama_klasis = $nama;
+                if ($kode !== '') {
+                    $klasis->kode_klasis = $kode;
+                }
+                foreach (array_keys(KlasisExport::KOLOM) as $k) {
+                    if (in_array($k, ['nama_klasis', 'kode_klasis', 'nipg_ketua_mpk', 'nama_ketua_mpk'], true)) {
+                        continue;
+                    }
+                    $v = $row[$k] ?? null;
+                    if ($v === null || (is_string($v) && trim($v) === '')) {
+                        continue;
+                    }
+                    $klasis->{$k} = $k === 'tanggal_pembentukan' ? KolomAnggota::tanggal($v) : (is_string($v) ? trim($v) : $v);
+                }
+                $nipg = trim((string) ($row['nipg_ketua_mpk'] ?? ''));
+                if ($nipg !== '' && ($p = Pegawai::where('nipg', $nipg)->first())) {
+                    $klasis->ketua_mpk_pendeta_id = $p->id;
+                }
+                $klasis->save();
+                $baru ? $this->baru++ : $this->diperbarui++;
+            } catch (\Throwable $e) {
+                $this->dilewati[] = 'Baris '.($i + 2)." ($nama): ".(str_contains($e->getMessage(), 'Duplicate') ? 'kode atau email klasis sudah dipakai.' : 'data tidak dapat disimpan.');
+            }
+        }
     }
 }

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Biodata Personel - {{ $pegawai->nama_lengkap }}</title>
     <style>
-        @page { size: A4 portrait; margin: 20mm 15mm; }
+        @page { size: 21.59cm 33cm; margin: 20mm 15mm; }
         body { font-family: 'Arial', sans-serif; font-size: 10pt; color: #111; line-height: 1.4; }
         
         /* KOP SURAT FORMAL */
@@ -70,18 +70,7 @@
         }
     @endphp
 
-    <table class="kop-table">
-        <tr>
-            <td width="15%" align="center" class="kop-logo">
-                @if($logoBase64) <img src="{{ $logoBase64 }}"> @endif
-            </td>
-            <td width="85%" class="kop-text">
-                <h1 class="kop-title">Gereja Protestan Indonesia di Papua</h1>
-                <h2 class="kop-subtitle">MAJELIS PEKERJA SINODE</h2>
-                <div class="kop-address">{{ $setting->address ?? 'Fakfak, Papua Barat' }}</div>
-            </td>
-        </tr>
-    </table>
+    <x-kop-surat :kop="\App\Support\Kop::data()" ukuran="kecil" />
 
     <div class="doc-title">
         <h3>Kutipan Buku Induk Kepegawaian</h3>

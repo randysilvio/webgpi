@@ -38,7 +38,13 @@ class LaporanJiwaController extends Controller
         $data = $this->data($request);
         $setting = Setting::first();
 
-        return view('admin.laporan.jiwa.cetak', $data + compact('setting'));
+        $kop = match (Wilayah::level()) {
+            'jemaat' => \App\Support\Kop::untuk(Jemaat::find(Wilayah::jemaatId())),
+            'klasis' => \App\Support\Kop::untuk(null, Klasis::find(Wilayah::klasisId())),
+            default => \App\Support\Kop::untuk(null, $request->filled('klasis_id') ? Klasis::find((int) $request->klasis_id) : null),
+        };
+
+        return view('admin.laporan.jiwa.cetak', $data + compact('setting', 'kop'));
     }
 
     public function csv(Request $request)
@@ -99,9 +105,8 @@ class LaporanJiwaController extends Controller
 
         $baris = $jemaats->map(function ($j) use ($hitung, $kpJanggal, $kpTanpaPendeta, $baruDikecualikan) {
             $h = $hitung->get($j->id) ?? Hitungan::kosong();
-            $manual = $h->jiwa === 0 && $h->tamu === 0 && $h->keluarga_pendeta === 0 && (int) $j->jumlah_total_jiwa > 0;
-            $jiwa = $manual ? (int) $j->jumlah_total_jiwa : $h->jiwa;
-            $kk = $manual ? (int) $j->jumlah_kk : $h->kk;
+            $r = Hitungan::resmi($j, $h);
+            [$manual, $jiwa, $kk] = [$r->manual, $r->jiwa, $r->kk];
             $tercatat = $jiwa + $h->tamu + $h->keluarga_pendeta;
             $porsi = $tercatat > 0 ? ($h->tamu + $h->keluarga_pendeta) / $tercatat : 0;
 
@@ -145,6 +150,10 @@ class LaporanJiwaController extends Controller
             : (Wilayah::level() === 'klasis' ? 'Klasis '.(Klasis::whereKey(Wilayah::klasisId())->value('nama_klasis') ?? '-')
             : (Wilayah::level() === 'jemaat' ? 'Jemaat '.($jemaats->first()->nama_jemaat ?? '-') : 'Seluruh wilayah'));
 
-        return compact('baris', 'perKlasis', 'total', 'filterInfo');
+        $tahunMutasi = (int) $request->get('tahun', now()->year);
+        $tahunMutasi = ($tahunMutasi >= 1900 && $tahunMutasi <= now()->year) ? $tahunMutasi : now()->year;
+        $mutasi = Hitungan::mutasiWarga($ids, $tahunMutasi);
+
+        return compact('baris', 'perKlasis', 'total', 'filterInfo', 'tahunMutasi', 'mutasi');
     }
 }

@@ -58,6 +58,7 @@ use App\Http\Controllers\Admin\SakramenSidiController;
 // Pejabat & Sidang Controllers
 use App\Http\Controllers\Admin\PejabatGerejawiController;
 use App\Http\Controllers\Admin\PersidanganController;
+use App\Http\Controllers\Admin\BukuSidangController;
 
 // Models
 use App\Models\Setting;
@@ -75,6 +76,14 @@ use App\Models\PopupAd;
 Route::get('/', \App\Http\Controllers\BerandaController::class)->name('home');
 
 Route::get('/berita', [PostPublicController::class, 'index'])->name('posts.public.index');
+Route::get('/struktur-organisasi', \App\Http\Controllers\StrukturPublikController::class)->name('struktur.publik');
+// Aplikasi Android/Windows: halaman unduh, info versi, dan Digital Asset Links (APK layar penuh).
+Route::get('/unduh-aplikasi', [\App\Http\Controllers\AplikasiController::class, 'unduh'])->name('aplikasi.unduh');
+Route::get('/aplikasi/versi.json', [\App\Http\Controllers\AplikasiController::class, 'versi'])->name('aplikasi.versi');
+Route::get('/.well-known/assetlinks.json', [\App\Http\Controllers\AplikasiController::class, 'assetLinks'])->name('aplikasi.assetlinks');
+// Pembaruan data keluarga oleh warga (link rahasia dari WhatsApp, tanpa login).
+Route::get('/perbarui-data/{token}', [\App\Http\Controllers\PerbaruiDataController::class, 'show'])->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]{20,64}')->name('perbarui-data.show');
+Route::post('/perbarui-data/{token}', [\App\Http\Controllers\PerbaruiDataController::class, 'store'])->middleware('throttle:10,1')->where('token', '[A-Za-z0-9]{20,64}')->name('perbarui-data.store');
 Route::get('/berita/{slug}', [PostPublicController::class, 'show'])->name('posts.public.show');
 // Batasi 5 pesan per menit per IP untuk mencegah spam formulir kontak.
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
@@ -140,6 +149,37 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
         Route::resource('sidang', PersidanganController::class)->only(['index', 'store', 'destroy']);
     });
 
+    // Buku hasil Rakersis / Sidang Klasis: unggah per bagian, susun jadi satu buku F4 bernomor halaman.
+    // Struktur organisasi MPS / MPK / Majelis Jemaat (sumber pejabat penandatangan surat).
+    Route::prefix('struktur-organisasi')->name('struktur.')->middleware(Akses::role('struktur'))->controller(\App\Http\Controllers\Admin\StrukturOrganisasiController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::post('siapkan', 'siapkan')->name('siapkan');
+        Route::get('cari-warga', 'cariWarga')->name('cari-warga');
+        Route::put('{struktur}', 'update')->whereNumber('struktur')->name('update');
+        Route::delete('{struktur}', 'destroy')->whereNumber('struktur')->name('destroy');
+    });
+
+    Route::prefix('buku-sidang')->name('buku-sidang.')->middleware(Akses::role('buku_sidang'))->controller(BukuSidangController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->name('store');
+        Route::get('{buku}', 'show')->name('show');
+        Route::put('{buku}', 'update')->name('update');
+        Route::delete('{buku}', 'destroy')->name('destroy');
+        Route::post('{buku}/bagian', 'bagianStore')->name('bagian.store');
+        Route::post('{buku}/susun', 'simpanBuku')->name('simpan');
+        Route::get('{buku}/unduh', 'unduhBuku')->name('unduh');
+        Route::post('{buku}/tetapkan', 'tetapkan')->name('tetapkan');
+        Route::post('{buku}/buka', 'bukaKembali')->name('buka');
+        Route::put('bagian/{bagian}', 'bagianUpdate')->name('bagian.update');
+        Route::delete('bagian/{bagian}', 'bagianDestroy')->name('bagian.destroy');
+        Route::post('bagian/{bagian}/geser', 'bagianGeser')->name('bagian.geser');
+        Route::post('bagian/{bagian}/unggah', 'unggah')->name('bagian.unggah');
+        Route::get('bagian/{bagian}/berkas', 'berkas')->name('bagian.berkas');
+        Route::delete('bagian/{bagian}/berkas', 'hapusBerkas')->name('bagian.hapus-berkas');
+        Route::get('bagian/{bagian}/templat', 'templat')->name('bagian.templat');
+    });
+
     // ---------------- DATA WILAYAH (KLASIS, JEMAAT, ANGGOTA) ----------------
     Route::middleware(Akses::role('klasis_kelola'))->group(function () {
         Route::get('klasis-export', [KlasisController::class, 'export'])->name('klasis.export');
@@ -156,6 +196,19 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
     Route::get('jemaat/{jemaat}/cetak', [JemaatController::class, 'cetakPdf'])->name('jemaat.cetak');
     Route::resource('jemaat', JemaatController::class);
 
+    // Sensus & pembaruan data: progres, link WhatsApp per keluarga, antrean verifikasi, pindai KK.
+    Route::controller(\App\Http\Controllers\Admin\SensusController::class)->prefix('sensus')->name('sensus.')->middleware(Akses::role('sensus'))->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('antrean', 'antrean')->name('antrean');
+        Route::get('pindai-kk', 'pindai')->name('pindai');
+        Route::post('pindai-kk', 'simpanPindai')->name('pindai.simpan');
+        Route::post('tautan/{anggota}', 'tautan')->whereNumber('anggota')->name('tautan');
+        Route::post('tandai/{anggota}', 'tandai')->whereNumber('anggota')->name('tandai');
+        Route::post('usulan/setujui-semua', 'setujuiSemua')->name('usulan.setujui-semua');
+        Route::post('usulan/{usulan}/setujui', 'setujui')->whereNumber('usulan')->name('usulan.setujui');
+        Route::post('usulan/{usulan}/tolak', 'tolak')->whereNumber('usulan')->name('usulan.tolak');
+    });
+
     Route::middleware(Akses::role('anggota'))->group(function () {
         Route::get('/anggota-jemaat/search', [AnggotaJemaatController::class, 'search'])->name('anggota-jemaat.search');
         // Diletakkan sebelum resource agar tidak dianggap sebagai ID.
@@ -165,6 +218,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
         Route::get('anggota-jemaat-export', [AnggotaJemaatController::class, 'export'])->name('anggota-jemaat.export');
         Route::get('anggota-jemaat-import', [AnggotaJemaatController::class, 'showImportForm'])->name('anggota-jemaat.import-form');
         Route::post('anggota-jemaat-import', [AnggotaJemaatController::class, 'import'])->name('anggota-jemaat.import');
+
 
         // Atestasi (pindah keanggotaan) mengikuti hak akses data anggota.
         Route::controller(\App\Http\Controllers\Admin\AtestasiController::class)->prefix('atestasi')->name('atestasi.')->group(function () {

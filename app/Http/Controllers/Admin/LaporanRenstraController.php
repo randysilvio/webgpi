@@ -180,7 +180,7 @@ class LaporanRenstraController extends Controller
         ];
 
         $pdf = Pdf::loadView('admin.laporan.renstra.pdf', compact('data', 'setting', 'title', 'subtitle', 'filtersApplied', 'stats'))
-                  ->setPaper('a4', 'landscape');
+                  ->setPaper(\App\Support\Kertas::F4, 'landscape');
 
         return $pdf->stream('Laporan_Renstra_Detail.pdf');
     }

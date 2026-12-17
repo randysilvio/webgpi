@@ -76,22 +76,8 @@
 
     @if($logoBase64) <img src="{{ $logoBase64 }}" class="watermark"> @endif
 
-    <table class="kop-table">
-        <tr>
-            <td width="15%" style="text-align: center;">
-                @if($logoBase64) <img src="{{ $logoBase64 }}" class="kop-logo"> @else NO LOGO @endif
-            </td>
-            <td width="85%" class="kop-text">
-                <div class="kop-header-main">{{ $setting->site_name ?? 'GEREJA PROTESTAN INDONESIA DI PAPUA' }}</div>
-                <div class="kop-header-sub">(GPI PAPUA)</div>
-                <div class="kop-subheader">
-                    {{ $data->suami->jemaat->klasis->nama_klasis ?? 'Klasis ...' }}<br>
-                    {{ $data->suami->jemaat->nama_jemaat ?? 'Jemaat ...' }}
-                </div>
-                <div class="kop-address">{{ $setting->contact_address ?? 'Alamat Kantor Jemaat' }}</div>
-            </td>
-        </tr>
-    </table>
+    <x-kop-surat :kop="\App\Support\Kop::untuk($data->suami->jemaat ?? null)" />
+    @php($ttdJemaat = \App\Support\Kop::ttd($data->suami->jemaat ?? null))
 
     <div class="judul-container">
         @if($data->tanpa_akta)
@@ -159,7 +145,7 @@
             </div>
             @if($data->tanpa_akta)
                 <div class="ttd-role">Ketua Majelis Jemaat,</div>
-                <span class="ttd-name">( ........................................ )</span>
+                <span class="ttd-name">{{ $ttdJemaat['ketua']->nama ?? '( ........................................ )' }}</span>
                 <span class="ttd-jabatan">{{ $data->suami->jemaat->nama_jemaat ?? '' }}</span>
             @else
             <div class="ttd-role">Pelayan Firman / Pendeta Jemaat,</div>

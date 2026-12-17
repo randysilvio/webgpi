@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <title>Surat Atestasi {{ $atestasi->nomor_surat }}</title>
     <style>
-        @page { size: A4 portrait; margin: 18mm 20mm; }
+        @page { size: 21.59cm 33cm; margin: 18mm 20mm; }
         body { font-family: 'Times New Roman', Times, serif; color: #000; font-size: 12pt; line-height: 1.45; margin: 0; }
         .kop { width: 100%; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 18px; }
         .kop td { vertical-align: middle; }
@@ -29,25 +29,12 @@
     </style>
 </head>
 <body>
-@php($logo = null)
-@if(isset($setting) && $setting->logo_path && file_exists(storage_path('app/public/'.$setting->logo_path)))
-    @php($logo = 'data:image/'.pathinfo($setting->logo_path, PATHINFO_EXTENSION).';base64,'.base64_encode(file_get_contents(storage_path('app/public/'.$setting->logo_path))))
-@endif
 @php($asal = $atestasi->jemaatAsal)
+@php($ttd = \App\Support\Kop::ttd($asal))
 
 <button class="tombol-cetak" onclick="window.print()">Cetak</button>
 
-<table class="kop">
-    <tr>
-        <td style="width: 15%; text-align: center;">@if($logo)<img src="{{ $logo }}" alt="">@endif</td>
-        <td class="teks">
-            <div class="utama">{{ $setting->site_name ?? 'Gereja Protestan Indonesia di Papua' }}</div>
-            <div class="sub">Majelis Jemaat {{ $asal->nama_jemaat ?? '' }}</div>
-            <div class="sub" style="font-weight: normal">{{ $asal->klasis->nama_klasis ?? '' }}</div>
-            <div class="alamat">{{ $asal->alamat_gereja ?? $setting->contact_address ?? '' }}</div>
-        </td>
-    </tr>
-</table>
+<x-kop-surat :kop="\App\Support\Kop::untuk($asal)" />
 
 <div class="judul">
     <div class="nama">SURAT ATESTASI</div>
@@ -103,8 +90,8 @@
     </tr>
     <tr><td class="ruang"></td><td class="ruang"></td></tr>
     <tr>
-        <td>( ........................................ )</td>
-        <td>( ........................................ )</td>
+        <td><u><b>{{ $ttd['sekretaris']->nama ?? '........................................' }}</b></u>@if($ttd['sekretaris']?->nipg)<br>NIPG. {{ $ttd['sekretaris']->nipg }}@endif</td>
+        <td><u><b>{{ $ttd['ketua']->nama ?? '........................................' }}</b></u>@if($ttd['ketua']?->nipg)<br>NIPG. {{ $ttd['ketua']->nipg }}@endif</td>
     </tr>
 </table>
 

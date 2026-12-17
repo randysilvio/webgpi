@@ -35,7 +35,8 @@ class DashboardController extends Controller
                 default => 1,
             };
             $stats['jemaat'] = Wilayah::scopeKolom(Jemaat::query(), 'id', 'klasis_id')->count();
-            $stats['anggota'] = Wilayah::scopeKolom(AnggotaJemaat::query()->dihitung(), 'jemaat_id', null)->count();
+            // Aturan yang sama dengan daftar jemaat & Laporan Jiwa (isian manual untuk jemaat tanpa data anggota).
+            $stats['anggota'] = \App\Support\Hitungan::totalJemaat(Wilayah::scopeKolom(Jemaat::query(), 'id', 'klasis_id'))->jiwa;
             if (Akses::boleh('pegawai_lihat')) {
                 $stats['pegawai'] = Wilayah::scopeKolom(Pegawai::query()->where('status_aktif', 'Aktif'))->count();
             }
@@ -51,12 +52,17 @@ class DashboardController extends Controller
             $pos = BukuKas::scope(AnggaranInduk::with('mataAnggaran')->where('tahun_anggaran', $tahun), $buku)->get();
             $pendapatan = $pos->filter(fn ($i) => optional($i->mataAnggaran)->jenis === 'Pendapatan');
             $belanja = $pos->filter(fn ($i) => optional($i->mataAnggaran)->jenis === 'Belanja');
+            // Realisasi langsung dari transaksi (termasuk transaksi di luar APB), sama dengan Laporan Realisasi.
+            $realisasi = fn (string $jenis) => (float) BukuKas::scope(\App\Models\TransaksiInduk::query(), $buku)
+                ->whereYear('tanggal_transaksi', $tahun)
+                ->whereIn('mata_anggaran_id', \App\Models\MataAnggaran::withTrashed()->where('jenis', $jenis)->select('id'))
+                ->sum('nominal');
             $keuangan = [
                 'judul' => 'APB ' . BukuKas::nama($buku) . ' ' . $tahun,
                 'target_pendapatan' => $pendapatan->sum('jumlah_target'),
-                'realisasi_pendapatan' => $pendapatan->sum('jumlah_realisasi'),
+                'realisasi_pendapatan' => $realisasi('Pendapatan'),
                 'target_belanja' => $belanja->sum('jumlah_target'),
-                'realisasi_belanja' => $belanja->sum('jumlah_realisasi'),
+                'realisasi_belanja' => $realisasi('Belanja'),
                 'route' => 'admin.perbendaharaan.laporan.realisasi',
             ];
         } elseif (Akses::boleh('keuangan_jemaat') && $level === 'jemaat') {
@@ -118,7 +124,12 @@ class DashboardController extends Controller
 
         $tampilPeta = in_array($level, ['sinode', 'klasis'], true);
 
-        return view('admin.dashboard', compact('stats', 'keuangan', 'tugas', 'aksi', 'pensiunAkanDatang', 'activePopup', 'level', 'tampilPeta'));
+        // 7. Pengingat pelayanan dari data warga (kantor jemaat/klasis)
+        $pengingat = \App\Support\Pengingat::ringkasan();
+        $ulangTahun = \App\Support\Pengingat::ulangTahun();
+        $hutNikah = \App\Support\Pengingat::hutNikah();
+
+        return view('admin.dashboard', compact('stats', 'keuangan', 'tugas', 'aksi', 'pensiunAkanDatang', 'activePopup', 'level', 'tampilPeta', 'pengingat', 'ulangTahun', 'hutNikah'));
     }
 
     public function petaWidget(Request $request)

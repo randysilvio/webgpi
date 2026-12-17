@@ -51,20 +51,9 @@ class JemaatController extends Controller
             sum(case when status_jemaat = "Pos Pelayanan" then 1 else 0 end) as total_pos
         ')->first();
 
-        // Cari Grand Total Jiwa Real (Fallback ke manual jika 0)
-        $totalJiwaQuery = \App\Models\AnggotaJemaat::query()->dihitung();
-        Wilayah::scopeKolom($totalJiwaQuery, 'jemaat_id', null);
-        if ($request->filled('klasis_id')) {
-            $totalJiwaQuery->whereHas('jemaat', fn($q) => $q->where('klasis_id', $request->klasis_id));
-        }
-        
-        $realJiwaCount = $totalJiwaQuery->count();
-        if ($realJiwaCount > 0) {
-            $stats->total_jiwa = $realJiwaCount;
-        } else {
-            $statsManual = clone $query;
-            $stats->total_jiwa = $statsManual->sum('jumlah_total_jiwa');
-        }
+        // Total jiwa resmi: per jemaat data anggota, atau isian manual bila data anggota belum ada
+        // (aturan yang sama dengan beranda dan Laporan Jiwa, lihat App\Support\Hitungan).
+        $stats->total_jiwa = \App\Support\Hitungan::totalJemaat($query)->jiwa;
 
         // 3. SETELAH STATS SELESAI, BARU TAMBAHKAN WITHCOUNT UNTUK TABEL
         $query->withCount([
@@ -84,6 +73,14 @@ class JemaatController extends Controller
 
         // 4. Lakukan Pagination
         $jemaatData = $query->latest()->paginate(15)->appends($request->query());
+
+        // Angka resmi per baris (aturan yang sama dengan Laporan Jiwa).
+        $hitungHalaman = \App\Support\Hitungan::perJemaat($jemaatData->pluck('id')->all());
+        $jemaatData->getCollection()->each(function ($j) use ($hitungHalaman) {
+            $r = \App\Support\Hitungan::resmi($j, $hitungHalaman->get($j->id) ?? \App\Support\Hitungan::kosong());
+            $j->jiwa_resmi = $r->jiwa;
+            $j->kk_resmi = $r->kk;
+        });
 
         $klasisFilterOptions = in_array(Wilayah::level(), ['sinode', 'klasis'], true)
             ? Wilayah::daftarKlasis()->pluck('nama_klasis', 'id')
@@ -152,10 +149,13 @@ class JemaatController extends Controller
         $realTotalJiwa = $hitungan->jiwa;
         $realTotalKk = $hitungan->kk;
 
-        $jemaat->real_total_jiwa = $realTotalJiwa > 0 ? $realTotalJiwa : ($jemaat->jumlah_total_jiwa ?? 0);
-        $jemaat->real_total_kk = $realTotalKk > 0 ? $realTotalKk : ($jemaat->jumlah_kk ?? 0);
+        $resmi = \App\Support\Hitungan::resmi($jemaat, $hitungan);
+        $jemaat->real_total_jiwa = $resmi->jiwa;
+        $jemaat->real_total_kk = $resmi->kk;
 
-        return view('admin.jemaat.show', compact('jemaat', 'realJiwaLaki', 'realJiwaPerempuan', 'hitungan'));
+        $kkSektor = \App\Support\Hitungan::kkPerSektor($jemaat->id);
+
+        return view('admin.jemaat.show', compact('jemaat', 'realJiwaLaki', 'realJiwaPerempuan', 'hitungan', 'kkSektor'));
     }
 
     public function edit(Jemaat $jemaat)
@@ -226,33 +226,37 @@ class JemaatController extends Controller
         $request->validate(['import_file' => 'required|file|mimes:xlsx,xls,csv']);
 
         try {
-            $klasisId = Wilayah::level() === 'klasis' ? Wilayah::klasisId() : null;
-
-            $import = new JemaatImport($klasisId); 
-            Excel::import($import, $request->file('import_file'));
-
-            $failures = $import->failures();
-            if ($failures->isNotEmpty()) {
-                $count = $failures->count();
-                return redirect()->route('admin.jemaat.index')->with('warning', "Import selesai namun {$count} data gagal diproses (Cek format Klasis Lama).");
+            // Pengguna di bawah sinode selalu mengimpor ke klasisnya sendiri.
+            $klasisId = Wilayah::level() === 'sinode' ? null : Wilayah::klasisId();
+            if (Wilayah::level() !== 'sinode' && ! $klasisId) {
+                return back()->with('error', 'Akun Anda belum terhubung ke klasis.');
             }
 
-            return redirect()->route('admin.jemaat.index')->with('success', 'Data Jemaat berhasil diimpor & Kode baru telah dibuat.');
+            $import = new JemaatImport($klasisId);
+            Excel::import($import, $request->file('import_file'));
 
-        } catch (ValidationException $e) {
-             return back()->with('error', 'Format file tidak sesuai. Periksa kolom pada templat impor.');
+            $pesan = "Impor selesai: {$import->baru} jemaat baru, {$import->diperbarui} diperbarui.";
+            if ($import->dilewati) {
+                return redirect()->route('admin.jemaat.index')->with('warning', $pesan.' '.count($import->dilewati).' baris dilewati: '.implode(' ', array_slice($import->dilewati, 0, 5)));
+            }
+
+            return redirect()->route('admin.jemaat.index')->with('success', $pesan);
         } catch (\Exception $e) {
-             \Illuminate\Support\Facades\Log::error('Impor jemaat gagal: ' . $e->getMessage());
-             return back()->with('error', 'Impor gagal diproses. Periksa kembali isi berkas.');
+            \Illuminate\Support\Facades\Log::error('Impor jemaat gagal: '.$e->getMessage());
+
+            return back()->with('error', 'Impor gagal diproses. Pastikan berkas memakai templat impor jemaat.');
         }
     }
-    
+
     public function export(Request $request)
     {
-        $klasisId = Wilayah::level() === 'klasis' ? Wilayah::klasisId() : null;
-        return Excel::download(new JemaatExport($klasisId), 'data_jemaat_' . date('Ymd_His') . '.xlsx');
-    }
+        if ($request->query('template') === 'yes') {
+            return Excel::download(new \App\Exports\TemplatJemaatExport(), 'templat_impor_jemaat.xlsx');
+        }
+        $klasisId = Wilayah::level() === 'sinode' ? ($request->integer('klasis_id') ?: null) : null;
 
+        return Excel::download(new JemaatExport($klasisId), 'data_jemaat_'.date('Ymd_His').'.xlsx');
+    }
     // FITUR CETAK PROFIL JEMAAT
     public function cetakPdf(Jemaat $jemaat)
     {
@@ -267,13 +271,14 @@ class JemaatController extends Controller
         $realTotalJiwa = $hitungan->jiwa;
         $realTotalKk = $hitungan->kk;
 
-        $jemaat->real_total_jiwa = $realTotalJiwa > 0 ? $realTotalJiwa : ($jemaat->jumlah_total_jiwa ?? 0);
-        $jemaat->real_total_kk = $realTotalKk > 0 ? $realTotalKk : ($jemaat->jumlah_kk ?? 0);
+        $resmi = \App\Support\Hitungan::resmi($jemaat, $hitungan);
+        $jemaat->real_total_jiwa = $resmi->jiwa;
+        $jemaat->real_total_kk = $resmi->kk;
 
         $setting = \App\Models\Setting::first(); 
 
         $pdf = Pdf::loadView('admin.jemaat.pdf', compact('jemaat', 'realJiwaLaki', 'realJiwaPerempuan', 'setting'))
-                  ->setPaper('a4', 'portrait'); 
+                  ->setPaper(\App\Support\Kertas::F4, 'portrait'); 
 
         return $pdf->stream('Profil_Jemaat_' . \Illuminate\Support\Str::slug($jemaat->nama_jemaat) . '.pdf');
     }

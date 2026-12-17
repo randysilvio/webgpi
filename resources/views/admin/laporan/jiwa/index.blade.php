@@ -101,5 +101,38 @@
         </div>
     </div>
     <p class="text-xs text-slate-500">* Jemaat yang belum menginput data anggota memakai isian manual jumlah KK/jiwa pada data jemaat. Tanda tinjau: porsi tidak dihitung di atas {{ round(\App\Http\Controllers\Admin\LaporanJiwaController::AMBANG_PENGECUALIAN * 100) }}%, keluarga pendeta yang pendetanya tidak bertugas aktif di jemaat itu, atau banyak pengecualian baru dalam 90 hari.</p>
+
+    {{-- MUTASI WARGA SETAHUN --}}
+    <div class="card overflow-hidden" id="mutasi">
+        <div class="card-head flex-wrap gap-3">
+            <h3 class="card-title">Mutasi warga tahun {{ $tahunMutasi }}</h3>
+            <form method="GET" action="#mutasi" class="flex items-center gap-2">
+                @if(request('klasis_id'))<input type="hidden" name="klasis_id" value="{{ request('klasis_id') }}">@endif
+                <select name="tahun" class="input !py-1.5" onchange="this.form.submit()">
+                    @for($t = now()->year; $t >= now()->year - 10; $t--)<option value="{{ $t }}" @selected($tahunMutasi == $t)>{{ $t }}</option>@endfor
+                </select>
+            </form>
+        </div>
+        <div class="table-wrap">
+            <table class="table-base">
+                <thead><tr><th>Jemaat</th><th class="text-right">Lahir</th><th class="text-right">Baptis</th><th class="text-right">Sidi</th><th class="text-right">Nikah</th><th class="text-right">Meninggal</th><th class="text-right">Masuk</th><th class="text-right">Keluar</th></tr></thead>
+                <tbody>
+                    @php $kolomMutasi = ['lahir', 'baptis', 'sidi', 'nikah', 'meninggal', 'masuk', 'keluar']; $totMutasi = array_fill_keys($kolomMutasi, 0); @endphp
+                    @foreach($baris as $b)
+                        @php $m = $mutasi->get($b->jemaat_id); @endphp
+                        <tr>
+                            <td>{{ $b->jemaat }} <span class="text-xs text-slate-400">{{ $b->klasis }}</span></td>
+                            @foreach($kolomMutasi as $k)
+                                @php $totMutasi[$k] += $m->{$k} ?? 0; @endphp
+                                <td class="text-right">{{ $n($m->{$k} ?? 0) }}</td>
+                            @endforeach
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot><tr class="font-semibold"><td>Total</td>@foreach($totMutasi as $v)<td class="text-right">{{ $n($v) }}</td>@endforeach</tr></tfoot>
+            </table>
+        </div>
+    </div>
+    <p class="text-xs text-slate-500">Sumber: catatan baptis, sidi, dan nikah di modul sakramen; tanggal lahir dan tanggal meninggal warga; serta surat atestasi (masuk = diterima jemaat ini, keluar = pindah ke jemaat lain atau ke gereja lain). Nikah dihitung di jemaat suami.</p>
 </div>
 @endsection

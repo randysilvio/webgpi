@@ -5,7 +5,7 @@
     <title>Kartu Keluarga Jemaat</title>
     <style>
         @page {
-            size: A4 landscape;
+            size: 33cm 21.59cm;
             margin: 10mm 15mm 10mm 15mm;
         }
         body {
@@ -166,24 +166,9 @@
         }
     @endphp
 
-    {{-- HEADER / KOP SURAT --}}
-    <table class="header-table">
-        <tr>
-            <td class="header-logo">
-                @if($logoBase64)
-                    <img src="{{ $logoBase64 }}" width="70" alt="Logo">
-                @else
-                    <div style="width: 70px; height: 70px; background: #eee; border:1px dashed #999; text-align:center; line-height:70px; font-size:10px;">LOGO</div>
-                @endif
-            </td>
-            <td class="header-text">
-                <h1>GEREJA PROTESTAN INDONESIA DI PAPUA</h1>
-                <h1>(GPI PAPUA)</h1>
-                <h2>{{ $anggota->jemaat->klasis->nama_klasis ?? 'KLASIS ...' }} - {{ $anggota->jemaat->nama_jemaat ?? 'JEMAAT ...' }}</h2>
-                <p>{{ $anggota->jemaat->alamat ?? 'Alamat Jemaat Belum Diisi' }}</p>
-            </td>
-        </tr>
-    </table>
+    {{-- KOP SURAT RESMI --}}
+    <x-kop-surat :kop="\App\Support\Kop::untuk($anggota->jemaat)" ukuran="kecil" />
+    @php($ttd = \App\Support\Kop::ttd($anggota->jemaat))
 
     {{-- JUDUL DOKUMEN --}}
     <div class="judul-dokumen">
@@ -277,13 +262,13 @@
         <div class="signature-box-left">
             <p>Mengetahui,<br>Ketua Majelis Jemaat</p>
             <div class="signature-space"></div>
-            <p class="nama-terang">( ..................................... )</p>
+            <p class="nama-terang">{{ $ttd['ketua']->nama ?? '( ..................................... )' }}</p>
         </div>
 
         {{-- Tanda Tangan Kanan --}}
         <div class="signature-box">
             <p>
-                {{ $anggota->jemaat->kota ?? 'Papua' }}, {{ date('d F Y') }}<br>
+                {{ $anggota->jemaat->klasis->pusat_klasis ?? 'Papua' }}, {{ now()->locale('id')->isoFormat('D MMMM Y') }}<br>
                 Kepala Keluarga
             </p>
             <div class="signature-space"></div>
