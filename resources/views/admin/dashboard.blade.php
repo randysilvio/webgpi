@@ -224,36 +224,7 @@
     </div>
 </div>
 
-{{-- POPUP INFORMASI --}}
-@if(isset($activePopup) && $activePopup)
-<div id="info-popup" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
-    <div class="relative w-full max-w-4xl transition-all duration-300 scale-95 opacity-0" id="popup-content">
-        <button onclick="closePopup()" class="absolute -top-3 -right-3 z-50 grid place-items-center h-9 w-9 rounded-full bg-white text-slate-700 shadow-lg hover:bg-slate-100" aria-label="Tutup">
-            <i data-lucide="x" class="w-4 h-4"></i>
-        </button>
-        <img src="{{ asset('storage/' . $activePopup->gambar_path) }}" alt="{{ $activePopup->judul }}" class="mx-auto max-w-full max-h-[80vh] object-contain rounded-2xl shadow-2xl">
-        <p class="mt-3 text-center text-sm font-medium text-white">{{ $activePopup->judul }}</p>
-    </div>
-</div>
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const kunci = 'seen_popup_{{ $activePopup->id }}';
-        if (sessionStorage.getItem(kunci)) return;
-        const popup = document.getElementById('info-popup');
-        const isi = document.getElementById('popup-content');
-        popup.classList.remove('hidden');
-        popup.classList.add('flex');
-        setTimeout(() => isi.classList.remove('scale-95', 'opacity-0'), 50);
-        sessionStorage.setItem(kunci, '1');
-        popup.addEventListener('click', e => { if (e.target === popup) closePopup(); });
-    });
-
-    function closePopup() {
-        const popup = document.getElementById('info-popup');
-        document.getElementById('popup-content').classList.add('scale-95', 'opacity-0');
-        setTimeout(() => { popup.classList.add('hidden'); popup.classList.remove('flex'); }, 250);
-    }
-</script>
-@endif
+{{-- POPUP PENGUMUMAN (bergilir) --}}
+<x-popup-slideshow :popups="\App\Support\Tema::popup('admin')" tempat="admin" />
 
 @endsection

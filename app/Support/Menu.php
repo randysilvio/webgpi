@@ -74,6 +74,7 @@ class Menu
                 'judul' => 'Keuangan',
                 'item' => [
                     ['label' => 'Kas Jemaat', 'ikon' => 'wallet-cards', 'route' => 'admin.keuangan-jemaat.index', 'aktif' => 'admin.keuangan-jemaat.*', 'akses' => 'keuangan_jemaat'],
+                    ['label' => 'APB Jemaat', 'ikon' => 'calculator', 'route' => 'admin.anggaran-jemaat.index', 'aktif' => 'admin.anggaran-jemaat.*', 'akses' => 'keuangan_jemaat', 'lencana' => 'apb_jemaat'],
                     ['label' => 'Buku Kas Sinode/Klasis', 'ikon' => 'landmark', 'route' => 'admin.perbendaharaan.transaksi.index', 'aktif' => 'admin.perbendaharaan.transaksi.*', 'akses' => 'keuangan_induk'],
                     ['label' => 'Rencana Anggaran', 'ikon' => 'scale', 'route' => 'admin.perbendaharaan.anggaran.index', 'aktif' => 'admin.perbendaharaan.anggaran.*', 'akses' => 'keuangan_induk', 'lencana' => 'apb'],
                     ['label' => 'Pemantauan Laporan', 'ikon' => 'calendar-check-2', 'route' => 'admin.perbendaharaan.laporan.pemantauan', 'aktif' => 'admin.perbendaharaan.laporan.pemantauan', 'akses' => 'keuangan_pantau'],
@@ -112,7 +113,7 @@ class Menu
                 'judul' => 'Website',
                 'item' => [
                     ['label' => 'Berita', 'ikon' => 'newspaper', 'route' => 'admin.posts.index', 'aktif' => 'admin.posts.*', 'akses' => 'berita', 'lencana' => 'berita'],
-                    ['label' => 'Pengumuman', 'ikon' => 'megaphone', 'route' => 'admin.popup.index', 'aktif' => 'admin.popup.*', 'akses' => 'web'],
+                    ['label' => 'Tampilan & Popup', 'ikon' => 'palette', 'route' => 'admin.tampilan', 'aktif' => 'admin.tampilan*|admin.popup.*', 'akses' => 'web'],
                     ['label' => 'Layanan', 'ikon' => 'layout-grid', 'route' => 'admin.services.index', 'aktif' => 'admin.services.*', 'akses' => 'web'],
                     ['label' => 'Pesan Masuk', 'ikon' => 'mail', 'route' => 'admin.messages', 'aktif' => 'admin.messages*', 'akses' => 'web', 'lencana' => 'pesan'],
                 ],
@@ -176,6 +177,7 @@ class Menu
                     ? Wilayah::scopeKolom(\App\Models\Atestasi::terbuka()->whereNotNull('jemaat_tujuan_id'), 'jemaat_tujuan_id', null)->count() : 0,
                 'apb' => Wilayah::isSinode() && Akses::bolehUbah('keuangan_induk') && \App\Models\PengesahanApb::tersedia()
                     ? \App\Models\PengesahanApb::where('status', 'Diajukan')->count() : 0,
+                'apb_jemaat' => \App\Http\Controllers\Admin\AnggaranJemaatController::jumlahMenunggu(),
                 'usulan_mutasi' => Akses::boleh('pegawai_kelola') && Sirkulasi::siap() ? \App\Models\UsulanMutasi::terbuka()->count() : 0,
                 'sensus' => Akses::bolehUbah('sensus') && \App\Models\TautanKeluarga::tersedia()
                     ? Wilayah::scopeKolom(\App\Models\UsulanPerubahan::menunggu(), 'jemaat_id', null)->count() : 0,

@@ -8,6 +8,7 @@ use App\Models\Jemaat;
 use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use App\Support\AnggaranJemaat;
 use App\Support\Periode;
 use App\Support\Wilayah;
 
@@ -75,7 +76,7 @@ class KeuanganJemaatController extends Controller
         // TANGANI REQUEST CETAK
         if ($request->has('print') && $jemaatId) {
             $jemaatAktif = Jemaat::with('klasis')->find($jemaatId);
-            $setting = Setting::firstOrCreate(['id' => 1]); // AMBIL DATA SETTING LOGO
+            $setting = Setting::utama(); // AMBIL DATA SETTING LOGO
             
             // FIX: Tambahkan $setting ke dalam compact agar tidak Undefined Variable di Blade
             return view('admin.keuangan_jemaat.print', compact('transaksiBulanIni', 'saldoAwal', 'saldoAkhir', 'bulan', 'tahun', 'kategori', 'jemaatAktif', 'setting'));
@@ -83,8 +84,10 @@ class KeuanganJemaatController extends Controller
 
         $bendahara = $user->hasRole('Admin Jemaat') && $jemaatId && (int) $jemaatId === Wilayah::jemaatId();
         $kodeBuku = $jemaatId ? Periode::bukuJemaat($jemaatId) : null;
+        // Pilihan kode ayat/pasal dari APBJ yang berlaku, supaya realisasi tercatat pada pos yang benar.
+        $pilihanKode = $jemaatId ? AnggaranJemaat::pilihanKode($jemaatId, $tahun) : collect();
 
-        return view('admin.keuangan_jemaat.index', compact('transaksiBulanIni', 'saldoAwal', 'saldoAkhir', 'bulan', 'tahun', 'kategori', 'jemaatList', 'jemaatId', 'bendahara', 'kodeBuku'));
+        return view('admin.keuangan_jemaat.index', compact('transaksiBulanIni', 'saldoAwal', 'saldoAkhir', 'bulan', 'tahun', 'kategori', 'jemaatList', 'jemaatId', 'bendahara', 'kodeBuku', 'pilihanKode'));
     }
 
     public function store(Request $request)
@@ -92,12 +95,12 @@ class KeuanganJemaatController extends Controller
         $this->pastikanBendahara();
         $data = $this->validasi($request);
 
-        TransaksiJemaat::create($data + [
+        $trx = TransaksiJemaat::create($data + [
             'jemaat_id' => Wilayah::jemaatId(),
             'created_by' => Auth::id(),
         ]);
 
-        return back()->with('success', 'Transaksi keuangan berhasil dicatat.');
+        return back()->with('success', 'Transaksi keuangan berhasil dicatat.')->with('warning', AnggaranJemaat::peringatanBelanja($trx));
     }
 
     /** Koreksi transaksi kas jemaat (selama periodenya belum ditutup). */
@@ -111,7 +114,7 @@ class KeuanganJemaatController extends Controller
 
         return redirect()->route('admin.keuangan-jemaat.index', [
             'bulan' => $trx->tanggal->month, 'tahun' => $trx->tanggal->year, 'kategori_kas' => $trx->kategori_kas,
-        ])->with('success', 'Transaksi diperbarui. Saldo berjalan disesuaikan.');
+        ])->with('success', 'Transaksi diperbarui. Saldo berjalan disesuaikan.')->with('warning', AnggaranJemaat::peringatanBelanja($trx->fresh()));
     }
 
     public function destroy($id)

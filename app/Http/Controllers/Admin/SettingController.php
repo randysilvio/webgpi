@@ -13,7 +13,7 @@ class SettingController extends Controller
 {
     public function edit()
     {
-        $setting = Setting::firstOrCreate(['id' => 1]); 
+        $setting = Setting::utama(); 
         
         // Ambil semua role KECUALI Super Admin (karena Super Admin selalu centang penuh di sistem)
         $roles = Role::where('name', '!=', 'Super Admin')->orderBy('name')->get();
@@ -43,7 +43,7 @@ class SettingController extends Controller
             'footer_description' => 'nullable|string',
         ]);
 
-        $setting = Setting::firstOrCreate(['id' => 1]); 
+        $setting = Setting::utama(); 
         // Hak akses modul ditetapkan di App\Support\Akses (bukan dari formulir ini).
         $updateData = $request->except(['_token', '_method', 'site_logo', 'about_image', 'module_access']);
 

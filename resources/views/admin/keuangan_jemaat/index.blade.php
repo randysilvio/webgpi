@@ -35,6 +35,7 @@
             </div>
             <input type="hidden" name="kategori_kas" value="{{ $kategori }}">
             <button type="submit" name="print" value="1" formtarget="_blank" class="btn-light" @disabled(! $jemaatId)><i data-lucide="printer"></i> Cetak laporan</button>
+            <a href="{{ route('admin.anggaran-jemaat.index', array_filter(['tahun' => $tahun, 'jemaat_id' => $jemaatList->isNotEmpty() ? $jemaatId : null])) }}" class="btn-light"><i data-lucide="calculator"></i> APB Jemaat</a>
         </form>
     </div>
 
@@ -55,6 +56,9 @@
             <form method="POST" class="card card-body"
                   x-data="{
                       id: @js($ubahId ? (int) $ubahId : null),
+                      kode: @js($pilihanKode),
+                      kodeCocok() { return this.kode.filter(k => k.jenis === this.f.jenis_transaksi); },
+                      kodeLuar() { return this.f.kode_ayat && ! this.kodeCocok().some(k => k.kode === this.f.kode_ayat); },
                       dasar: @js(url('admin/keuangan-jemaat')),
                       f: {
                           tanggal: @js(old('tanggal', date('Y-m-d'))), uraian: @js(old('uraian', '')), kode_ayat: @js(old('kode_ayat', '')),
@@ -70,10 +74,20 @@
                 <input type="hidden" name="edit_id" :value="id ?? ''">
                 <input type="hidden" name="kategori_kas" value="{{ $kategori }}">
                 <p class="text-sm font-semibold text-slate-900 mb-4" x-text="id ? 'Koreksi transaksi' : 'Catat transaksi'">Catat transaksi</p>
-                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[10rem_1fr_7rem_9rem_11rem_auto] lg:items-end">
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-[10rem_1fr_13rem_9rem_11rem_auto] lg:items-end">
                     <div><label class="label">Tanggal</label><input type="date" name="tanggal" x-model="f.tanggal" max="{{ date('Y-m-d') }}" @if($tanggalMin) min="{{ $tanggalMin }}" @endif required class="input"></div>
                     <div><label class="label">Uraian</label><input type="text" name="uraian" x-model="f.uraian" required maxlength="255" class="input" placeholder="Mis. Persembahan ibadah Minggu"></div>
-                    <div><label class="label">Kode ayat</label><input type="text" name="kode_ayat" x-model="f.kode_ayat" maxlength="50" class="input"></div>
+                    @if($pilihanKode->isNotEmpty())
+                        <div><label class="label">Ayat / pasal APBJ</label>
+                            <select name="kode_ayat" x-model="f.kode_ayat" class="input">
+                                <option value="">— tanpa kode —</option>
+                                <template x-for="k in kodeCocok()" :key="k.kode"><option :value="k.kode" x-text="k.kode + ' ' + k.uraian" :selected="k.kode === f.kode_ayat"></option></template>
+                                <template x-if="kodeLuar()"><option :value="f.kode_ayat" x-text="f.kode_ayat + ' (di luar APBJ)'" selected></option></template>
+                            </select>
+                        </div>
+                    @else
+                        <div><label class="label">Kode ayat</label><input type="text" name="kode_ayat" x-model="f.kode_ayat" maxlength="50" class="input" title="Susun APB Jemaat supaya kode ayat/pasal bisa dipilih"></div>
+                    @endif
                     <div><label class="label">Jenis</label>
                         <select name="jenis_transaksi" x-model="f.jenis_transaksi" class="input"><option value="Pemasukan">Penerimaan</option><option value="Pengeluaran">Pengeluaran</option></select>
                     </div>

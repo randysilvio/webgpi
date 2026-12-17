@@ -91,7 +91,7 @@ class AsetController extends Controller
         }
 
         $asets = $query->orderBy('kategori')->latest('tanggal_perolehan')->get();
-        $setting = Setting::firstOrCreate(['id' => 1]);
+        $setting = Setting::utama();
 
         // Gunakan view cetak yang Anda lampirkan (aset.blade.php)
         // Jika nama filenya "cetak_semua.blade.php", ubah parameter di bawah
@@ -107,7 +107,7 @@ class AsetController extends Controller
         
         Wilayah::pastikanRekaman($aset);
 
-        $setting = Setting::firstOrCreate(['id' => 1]);
+        $setting = Setting::utama();
         
         return view('admin.aset.cetak_label', compact('aset', 'setting'));
     }

@@ -28,11 +28,25 @@ class Setting extends Model
         'social_twitter',
         'footer_description',
         'module_access', // Tambahan matriks akses
+        'kop',      // Panel Tampilan: isi kop surat resmi
+        'tampilan', // Panel Tampilan: tema musiman & popup
     ];
 
     protected $casts = [
-        'module_access' => 'array', 
+        'module_access' => 'array',
+        'kop' => 'array',
+        'tampilan' => 'array',
     ];
+
+    /**
+     * Baris pengaturan situs (satu-satunya). Dibuat bila belum ada.
+     * Pengganti firstOrCreate(['id' => 1]) yang membuat baris baru bila baris pertama bukan id 1
+     * (kolom id tidak bisa diisi massal).
+     */
+    public static function utama(): self
+    {
+        return static::query()->orderBy('id')->first() ?? static::create([]);
+    }
 
     /**
      * Helper Fungsi untuk mengecek apakah User saat ini boleh melihat sebuah modul.
