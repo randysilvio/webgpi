@@ -23,6 +23,10 @@ class DashboardController extends Controller
 {
     public function index()
     {
+        // Akun pengurus wadah hanya membuka modul wadah: berandanya Ringkasan Wadah.
+        if (Wilayah::pengurusWadah()) {
+            return redirect()->route('admin.wadah.ringkasan');
+        }
         // Aplikasi Android (mode inti) memakai beranda pendataan yang ringan.
         if (\App\Support\Aplikasi::modeInti()) {
             return redirect()->route('admin.aplikasi');

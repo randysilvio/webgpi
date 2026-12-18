@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use App\Support\Wadah;
 use App\Support\Wilayah;
 
 class WadahKategorialPengurusController extends Controller
@@ -22,7 +23,7 @@ class WadahKategorialPengurusController extends Controller
         
         $query = WadahKategorialPengurus::with(['jenisWadah', 'klasis', 'jemaat', 'anggotaJemaat']);
 
-        Wilayah::scopeKolom($query);
+        Wadah::cakupan($query);
 
         if ($request->filled('jenis_wadah_id')) $query->where('jenis_wadah_id', $request->jenis_wadah_id);
         if ($request->filled('tingkat')) $query->where('tingkat', $request->tingkat);
@@ -50,7 +51,7 @@ class WadahKategorialPengurusController extends Controller
 
         $pengurus = $query->latest()->paginate(15)->withQueryString();
         
-        $jenisWadahs = JenisWadahKategorial::tampil()->get();
+        $jenisWadahs = Wadah::daftarJenis();
         $klasisList = Wilayah::daftarKlasis();
         
         return view('admin.wadah.pengurus.index', compact('pengurus', 'jenisWadahs', 'klasisList', 'stats'));
@@ -58,7 +59,7 @@ class WadahKategorialPengurusController extends Controller
 
     public function create()
     {
-        $jenisWadahs = JenisWadahKategorial::tampil()->get();
+        $jenisWadahs = Wadah::daftarJenis();
         
         $klasisList = Wilayah::daftarKlasis();
         $jemaatList = Wilayah::daftarJemaat();
@@ -112,9 +113,9 @@ class WadahKategorialPengurusController extends Controller
 
     public function edit(WadahKategorialPengurus $pengurus)
     {
-        Wilayah::pastikanRekaman($pengurus);
+        Wadah::pastikanUbah($pengurus);
 
-        $jenisWadahs = JenisWadahKategorial::tampil()->orWhere('id', $pengurus->jenis_wadah_id)->get();
+        $jenisWadahs = Wadah::daftarJenis($pengurus->jenis_wadah_id);
         $klasisList = Wilayah::daftarKlasis();
         $jemaatList = Wilayah::daftarJemaat();
 
@@ -123,7 +124,7 @@ class WadahKategorialPengurusController extends Controller
 
     public function update(Request $request, WadahKategorialPengurus $pengurus)
     {
-        Wilayah::pastikanRekaman($pengurus);
+        Wadah::pastikanUbah($pengurus);
 
         $request->validate([
             'jenis_wadah_id' => 'required|exists:jenis_wadah_kategorial,id',
@@ -167,7 +168,7 @@ class WadahKategorialPengurusController extends Controller
 
     public function destroy(WadahKategorialPengurus $pengurus)
     {
-        Wilayah::pastikanRekaman($pengurus);
+        Wadah::pastikanUbah($pengurus);
 
         try {
             $pengurus->delete();
@@ -239,7 +240,8 @@ class WadahKategorialPengurusController extends Controller
     /** Tingkat & wilayah pengurus dikunci sesuai wewenang; anggota harus berasal dari wilayah yang sama. */
     private function wilayahPengurus(Request $request): array
     {
-        $data = Wilayah::rapikanTingkat($request->only(['tingkat', 'klasis_id', 'jemaat_id']));
+        $data = Wadah::rapikan($request->only(['tingkat', 'klasis_id', 'jemaat_id', 'jenis_wadah_id']));
+        $request->merge(['jenis_wadah_id' => $data['jenis_wadah_id']]);
 
         if ($request->filled('anggota_jemaat_id')) {
             $anggota = AnggotaJemaat::select('id', 'jemaat_id')->find($request->anggota_jemaat_id);

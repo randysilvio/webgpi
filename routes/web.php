@@ -112,6 +112,14 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
     Route::get('/aplikasi/mode/{mode}', [\App\Http\Controllers\AplikasiController::class, 'mode'])->whereIn('mode', ['inti', 'lengkap'])->name('aplikasi.mode');
     Route::get('/aplikasi/token', [\App\Http\Controllers\AplikasiController::class, 'token'])->name('aplikasi.token');
 
+    // Buku panduan pengguna per peran (semua pengguna yang sudah masuk).
+    Route::prefix('panduan')->name('panduan.')->controller(\App\Http\Controllers\Admin\PanduanController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('semua/unduh', 'unduhSemua')->name('unduh-semua');
+        Route::get('{peran}', 'lihat')->where('peran', '[a-z0-9-]+')->name('lihat');
+        Route::get('{peran}/unduh', 'unduh')->where('peran', '[a-z0-9-]+')->name('unduh');
+    });
+
 
     // ---------------- BIDANG 4: KOMINFO ----------------
     Route::middleware(Akses::role('web'))->group(function () {
@@ -126,6 +134,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
         Route::delete('/popup-ads/{popup}', [PopupAdController::class, 'destroy'])->name('popup.destroy');
         Route::patch('/popup-ads/{popup}/toggle', [PopupAdController::class, 'toggle'])->name('popup.toggle');
         Route::put('/popup-ads/{popup}', [PopupAdController::class, 'update'])->name('popup.update');
+        Route::post('/popup-ads/{popup}/bening', [PopupAdController::class, 'bening'])->name('popup.bening');
         // Panel Tampilan: kop surat resmi, tema musiman situs, popup bergilir.
         Route::get('/tampilan', [\App\Http\Controllers\Admin\TampilanController::class, 'index'])->name('tampilan');
         Route::put('/tampilan/kop', [\App\Http\Controllers\Admin\TampilanController::class, 'simpanKop'])->name('tampilan.kop');

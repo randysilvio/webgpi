@@ -150,6 +150,7 @@
                                     <a href="{{ route('admin.wadah.anggaran.show', $a->id) }}" class="text-slate-400 hover:text-brand-800 transition" title="Rincian & Transaksi">
                                         <i data-lucide="list" class="text-sm"></i>
                                     </a>
+                                    @if(\App\Support\Wadah::bolehUbahRekaman($a))
                                     <a href="{{ route('admin.wadah.anggaran.edit', $a->id) }}" class="text-slate-400 hover:text-yellow-600 transition" title="Modifikasi Dokumen">
                                         <i data-lucide="pencil" class="text-sm"></i>
                                     </a>
@@ -159,6 +160,7 @@
                                             <i data-lucide="trash-2" class="text-sm"></i>
                                         </button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

@@ -44,9 +44,9 @@
                 <div>
                     <label class="label">Hierarki Kewenangan <span class="text-red-600">*</span></label>
                     <select id="tingkat" name="tingkat" required onchange="handleLokasiChange()" class="input w-full">
-                        @if(\App\Support\Wilayah::isSinode())<option value="sinode" {{ old('tingkat') == 'sinode' ? 'selected' : '' }}>Pusat Sinode</option>@endif
-                        @if(\App\Support\Wilayah::level() !== 'jemaat')<option value="klasis" {{ old('tingkat') == 'klasis' ? 'selected' : '' }}>Regional Klasis</option>@endif
-                        <option value="jemaat" {{ old('tingkat') == 'jemaat' ? 'selected' : '' }}>Lokal Jemaat</option>
+                        @if(array_key_exists('sinode', \App\Support\Wilayah::tingkatPilihan()))<option value="sinode" {{ old('tingkat') == 'sinode' ? 'selected' : '' }}>Pusat Sinode</option>@endif
+                        @if(array_key_exists('klasis', \App\Support\Wilayah::tingkatPilihan()))<option value="klasis" {{ old('tingkat') == 'klasis' ? 'selected' : '' }}>Regional Klasis</option>@endif
+                        @if(array_key_exists('jemaat', \App\Support\Wilayah::tingkatPilihan()))<option value="jemaat" {{ old('tingkat') == 'jemaat' ? 'selected' : '' }}>Lokal Jemaat</option>@endif
                     </select>
                 </div>
             </div>

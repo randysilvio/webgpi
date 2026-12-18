@@ -23,6 +23,96 @@ class Wadah
     private const LAKI = ['Laki-laki', 'L', 'l', 'Pria', '1'];
     private const PEREMPUAN = ['Perempuan', 'P', 'p', 'Wanita', '2'];
 
+    /**
+     * Jenis wadah yang menjadi batas akun pengurus wadah, atau null bila akun tidak dibatasi
+     * (kantor sinode/klasis/jemaat). Akun pengurus tanpa jenis wadah bernilai 0 (tidak melihat apa pun).
+     */
+    public static function wadahPengguna(): ?int
+    {
+        return Wilayah::pengurusWadah() ? (int) Wilayah::user()->jenis_wadah_id : null;
+    }
+
+    /** Batasi query pada jenis wadah pengurus (tanpa efek bagi akun kantor). */
+    public static function batasi(Builder $query, string $kolom = 'jenis_wadah_id'): Builder
+    {
+        $id = static::wadahPengguna();
+
+        return $id === null ? $query : $query->where($query->qualifyColumn($kolom), $id);
+    }
+
+    /** Batas wilayah + batas jenis wadah untuk rekaman bertingkat. */
+    public static function cakupan(Builder $query): Builder
+    {
+        return static::batasi(Wilayah::scopeKolom($query));
+    }
+
+    /** Jenis wadah yang boleh dipilih/dilihat pengguna. */
+    public static function daftarJenis(?int $sertakan = null, bool $termasukNonaktif = false)
+    {
+        if (($id = static::wadahPengguna()) !== null) {
+            return JenisWadahKategorial::query()->whereKey($id)->get();
+        }
+        if ($termasukNonaktif) {
+            return JenisWadahKategorial::orderBy('urutan')->orderBy('nama_wadah')->get();
+        }
+
+        return JenisWadahKategorial::tampil()->when($sertakan, fn ($q) => $q->orWhere('id', $sertakan))->get();
+    }
+
+    /** Boleh melihat rekaman wadah ini (wilayah + jenis wadah)? */
+    public static function bolehLihat($model): bool
+    {
+        $id = static::wadahPengguna();
+
+        return Wilayah::bolehRekaman($model->klasis_id ? (int) $model->klasis_id : null, $model->jemaat_id ? (int) $model->jemaat_id : null)
+            && ($id === null || (int) $model->jenis_wadah_id === $id);
+    }
+
+    /**
+     * Boleh mengubah rekaman ini? Kantor mengikuti aturan wilayah biasa; pengurus wadah
+     * hanya mengubah rekaman unitnya sendiri (jenjang di bawahnya cukup dibaca).
+     */
+    public static function bolehUbahRekaman($model): bool
+    {
+        if (! Akses::bolehUbah('wadah') || ! static::bolehLihat($model)) {
+            return false;
+        }
+        if (! Wilayah::pengurusWadah()) {
+            return true;
+        }
+        $unit = static::unitPengguna();
+
+        return $model->tingkat === $unit['tingkat']
+            && (int) $model->klasis_id === (int) $unit['klasis_id']
+            && (int) $model->jemaat_id === (int) $unit['jemaat_id'];
+    }
+
+    public static function pastikanLihat($model): void
+    {
+        Wilayah::pastikan(static::bolehLihat($model));
+    }
+
+    public static function pastikanUbah($model): void
+    {
+        Wilayah::pastikan(static::bolehUbahRekaman($model), Wilayah::pengurusWadah()
+            ? 'Pengurus wadah hanya dapat mengubah data unitnya sendiri; data jenjang lain cukup dibaca.'
+            : Wilayah::PESAN_TOLAK);
+    }
+
+    /**
+     * Rapikan data baru: tingkat/wilayah dikunci menurut wewenang (Wilayah::rapikanTingkat),
+     * dan untuk pengurus wadah dikunci juga ke jenis wadah & unitnya sendiri.
+     */
+    public static function rapikan(array $data): array
+    {
+        if (($id = static::wadahPengguna()) !== null) {
+            abort_unless($id > 0 && Wilayah::level() !== 'none', 403, 'Akun pengurus wadah belum dihubungkan ke jenis wadah dan wilayahnya.');
+            $data = array_merge($data, static::unitPengguna(), ['jenis_wadah_id' => $id]);
+        }
+
+        return Wilayah::rapikanTingkat($data);
+    }
+
     /** Query anggota sebuah wadah dalam wilayah tertentu. */
     public static function anggota(JenisWadahKategorial $wadah, ?int $klasisId = null, ?int $jemaatId = null, bool $dihitungSaja = false): Builder
     {
@@ -124,7 +214,7 @@ class Wadah
      */
     public static function saring(Builder $query, ?int $klasisId, ?int $jemaatId): Builder
     {
-        Wilayah::scopeKolom($query);
+        static::cakupan($query);
         if ($jemaatId) {
             $query->where('jemaat_id', $jemaatId);
         } elseif ($klasisId) {
@@ -172,6 +262,9 @@ class Wadah
         }
         if (Wilayah::user()?->hasRole('Super Admin')) {
             return true;
+        }
+        if (($id = static::wadahPengguna()) !== null && (int) $m[1] !== $id) {
+            return false;
         }
         if ($m[2] === 'sinode') {
             return Wilayah::level() === 'sinode';

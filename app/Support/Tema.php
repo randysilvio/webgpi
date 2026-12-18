@@ -16,20 +16,27 @@ use Illuminate\Support\Facades\Schema;
  */
 class Tema
 {
-    /** Daftar tema. Warna: utama (tombol/tautan), tua (hover), lembut (aksen muda). */
+    /**
+     * Daftar tema. Palet dibuat kalem dan senada dengan warna stola situs (merah, biru tua, tinta):
+     * utama (tombol/tautan), tua (hover), lembut (aksen muda), pita (latar pita ucapan), aksen (warna hiasan).
+     */
     public const DAFTAR = [
-        'natal' => ['nama' => 'Adven & Natal', 'utama' => '#b3121f', 'tua' => '#7f0d16', 'lembut' => '#cfe8d5', 'pita' => '#14532d', 'efek' => 'bintang'],
-        'pekabaran_injil' => ['nama' => 'Hari Pekabaran Injil di Tanah Papua', 'utama' => '#1d4ed8', 'tua' => '#1e3a8a', 'lembut' => '#dbeafe', 'pita' => '#1e3a8a', 'efek' => 'cahaya'],
-        'jumat_agung' => ['nama' => 'Jumat Agung', 'utama' => '#5b2a6e', 'tua' => '#3b1a48', 'lembut' => '#e9d8f0', 'pita' => '#2a1433', 'efek' => null],
-        'paskah' => ['nama' => 'Paskah', 'utama' => '#b7791f', 'tua' => '#8a5a12', 'lembut' => '#fdf3d7', 'pita' => '#7c5a10', 'efek' => 'kelopak'],
-        'kenaikan' => ['nama' => 'Kenaikan Tuhan Yesus', 'utama' => '#0e7490', 'tua' => '#155e75', 'lembut' => '#d6f1f7', 'pita' => '#155e75', 'efek' => 'cahaya'],
-        'pentakosta' => ['nama' => 'Pentakosta', 'utama' => '#c2410c', 'tua' => '#9a3412', 'lembut' => '#ffe4cc', 'pita' => '#9a3412', 'efek' => 'api'],
-        'kemerdekaan' => ['nama' => 'HUT Kemerdekaan RI', 'utama' => '#d0021b', 'tua' => '#9b0014', 'lembut' => '#fde2e4', 'pita' => '#b00016', 'efek' => 'konfeti'],
-        'reformasi' => ['nama' => 'Hari Reformasi Gereja', 'utama' => '#9f1239', 'tua' => '#701a2e', 'lembut' => '#fbe2e8', 'pita' => '#4c0519', 'efek' => null],
-        'khusus' => ['nama' => 'Tema khusus', 'utama' => '#c8102e', 'tua' => '#900c22', 'lembut' => '#f6bfce', 'pita' => '#14306e', 'efek' => 'konfeti'],
+        'natal' => ['nama' => 'Adven & Natal', 'utama' => '#a3172b', 'tua' => '#74101f', 'lembut' => '#f3e3e5', 'pita' => '#1d4434', 'aksen' => '#d9b45a', 'efek' => 'bintang'],
+        'pekabaran_injil' => ['nama' => 'Hari Pekabaran Injil di Tanah Papua', 'utama' => '#1f4690', 'tua' => '#14306e', 'lembut' => '#e1e8f5', 'pita' => '#14306e', 'aksen' => '#e8c773', 'efek' => 'cahaya'],
+        'jumat_agung' => ['nama' => 'Jumat Agung', 'utama' => '#5a3368', 'tua' => '#3d2147', 'lembut' => '#ece3ef', 'pita' => '#2b1832', 'aksen' => '#b9a3c4', 'efek' => null],
+        'paskah' => ['nama' => 'Paskah', 'utama' => '#9c7320', 'tua' => '#735416', 'lembut' => '#f7efdc', 'pita' => '#6b4f14', 'aksen' => '#f1dca0', 'efek' => 'kelopak'],
+        'kenaikan' => ['nama' => 'Kenaikan Tuhan Yesus', 'utama' => '#17647a', 'tua' => '#104b5c', 'lembut' => '#e0eef2', 'pita' => '#104b5c', 'aksen' => '#cfe6ee', 'efek' => 'cahaya'],
+        'pentakosta' => ['nama' => 'Pentakosta', 'utama' => '#b04a1c', 'tua' => '#863613', 'lembut' => '#f7e6dc', 'pita' => '#7a3012', 'aksen' => '#f2a65a', 'efek' => 'api'],
+        'kemerdekaan' => ['nama' => 'HUT Kemerdekaan RI', 'utama' => '#c8102e', 'tua' => '#900c22', 'lembut' => '#fbe7ea', 'pita' => '#9b0d24', 'aksen' => '#e6c36a', 'efek' => 'konfeti'],
+        'reformasi' => ['nama' => 'Hari Reformasi Gereja', 'utama' => '#8c1d33', 'tua' => '#661424', 'lembut' => '#f4e2e6', 'pita' => '#3f0b16', 'aksen' => '#d6b46a', 'efek' => null],
+        'khusus' => ['nama' => 'Tema khusus', 'utama' => '#c8102e', 'tua' => '#900c22', 'lembut' => '#f6bfce', 'pita' => '#14306e', 'aksen' => '#e0be6a', 'efek' => 'konfeti'],
     ];
 
-    public const EFEK = ['bintang' => 'Bintang jatuh', 'kelopak' => 'Kelopak bunga', 'api' => 'Bara api', 'konfeti' => 'Konfeti', 'cahaya' => 'Kilau cahaya'];
+    /** Hiasan bergerak (kunci lama dipertahankan agar pengaturan tersimpan tetap berlaku). */
+    public const EFEK = ['bintang' => 'Kilau bintang', 'cahaya' => 'Bokeh cahaya', 'kelopak' => 'Kelopak melayang', 'api' => 'Bara lembut', 'konfeti' => 'Serbuk emas'];
+
+    /** Batas logo tematik (mis. logo HUT) yang tampil di samping logo situs. */
+    public const LOGO_MAKS_KB = 1024;
 
     private static ?array $cache = null;
 
@@ -51,7 +58,7 @@ class Tema
         }
         $bawaan = [
             'mode' => 'otomatis', 'tema' => 'natal', 'mulai' => null, 'selesai' => null,
-            'efek' => true, 'pita' => true, 'ucapan' => [],
+            'efek' => true, 'pita' => true, 'ucapan' => [], 'warna' => [], 'logo' => [],
             'khusus' => ['nama' => 'Tema khusus', 'warna' => '#c8102e', 'efek' => 'konfeti'],
             'popup_jumlah' => 'semua', // semua | 3
             'popup_jeda' => 6,
@@ -168,13 +175,13 @@ class Tema
             return null;
         }
 
-        $tema = self::DAFTAR[$kunci];
+        $tema = static::warnaTema($kunci);
         if ($kunci === 'khusus') {
-            $warna = preg_match('/^#[0-9a-fA-F]{6}$/', (string) ($set['khusus']['warna'] ?? '')) ? $set['khusus']['warna'] : $tema['utama'];
-            $tema = array_merge($tema, ['nama' => $set['khusus']['nama'] ?: $tema['nama'], 'utama' => $warna, 'tua' => static::gelapkan($warna, .3), 'lembut' => static::terangkan($warna, .82), 'pita' => static::gelapkan($warna, .45)]);
+            $tema['nama'] = $set['khusus']['nama'] ?: $tema['nama'];
             $efek = $set['khusus']['efek'] ?? null;
             $tema['efek'] = isset(self::EFEK[$efek]) ? $efek : null;
         }
+        $tema['logo'] = static::logoUrl($kunci);
 
         $ucapan = trim((string) ($set['ucapan'][$kunci] ?? '')) ?: static::ucapanBawaan($kunci, $tgl);
 
@@ -184,6 +191,46 @@ class Tema
             'tampil_pita' => (bool) $set['pita'] && $ucapan !== '',
             'tampil_efek' => (bool) $set['efek'] && $tema['efek'],
         ];
+    }
+
+    /**
+     * Data tema dengan warna custom dari Panel Tampilan (bila ada).
+     * Warna utama custom menurunkan warna hover & aksen muda; pita boleh diatur sendiri.
+     */
+    public static function warnaTema(string $kunci): array
+    {
+        $tema = self::DAFTAR[$kunci];
+        $set = static::pengaturan();
+        $hex = fn ($v) => is_string($v) && preg_match('/^#[0-9a-fA-F]{6}$/', $v) ? strtolower($v) : null;
+
+        $utama = $hex($set['warna'][$kunci]['utama'] ?? null);
+        $pita = $hex($set['warna'][$kunci]['pita'] ?? null);
+        if ($kunci === 'khusus') {
+            // Tema khusus: warna dipilih di kotak tema khusus (kompatibel dengan pengaturan lama).
+            $utama ??= $hex($set['khusus']['warna'] ?? null);
+            $pita ??= $utama ? static::gelapkan($utama, .45) : null;
+        }
+        if ($utama) {
+            $tema = array_merge($tema, ['utama' => $utama, 'tua' => static::gelapkan($utama, .3), 'lembut' => static::terangkan($utama, .88)]);
+        }
+        if ($pita) {
+            $tema['pita'] = $pita;
+        }
+        $tema['custom'] = (bool) ($hex($set['warna'][$kunci]['utama'] ?? null) || $hex($set['warna'][$kunci]['pita'] ?? null));
+
+        return $tema;
+    }
+
+    /** URL logo tematik sebuah tema, atau null. */
+    public static function logoUrl(string $kunci): ?string
+    {
+        $path = static::pengaturan()['logo'][$kunci] ?? null;
+        try {
+            return is_string($path) && $path !== '' && \Illuminate\Support\Facades\Storage::disk('public')->exists($path)
+                ? \Illuminate\Support\Facades\Storage::url($path) : null;
+        } catch (\Throwable $e) {
+            return null;
+        }
     }
 
     /** Popup yang sedang tayang di tempat tertentu (publik | admin), sesuai pengaturan jumlah. */
@@ -207,35 +254,10 @@ class Tema
         }
     }
 
-    /**
-     * Apakah gambar popup punya latar transparan (PNG dengan alfa/tRNS, WebP beralfa)?
-     * Dibaca dari kepala berkas, jadi gambar lama pun terdeteksi tanpa kolom tambahan.
-     */
+    /** Apakah tepi gambar popup bening (dibaca dari piksel; lihat App\Support\Gambar). */
     public static function transparan(?string $path): bool
     {
-        if (! $path) {
-            return false;
-        }
-        $berkas = \Illuminate\Support\Facades\Storage::disk('public')->path($path);
-        if (! is_file($berkas) || ! ($f = @fopen($berkas, 'rb'))) {
-            return false;
-        }
-        $kepala = fread($f, 4096);
-        fclose($f);
-
-        if (str_starts_with($kepala, "\x89PNG")) {
-            $jenisWarna = ord($kepala[25] ?? "\0");
-            $idat = strpos($kepala, 'IDAT');
-
-            return in_array($jenisWarna, [4, 6], true) || (($t = strpos($kepala, 'tRNS')) !== false && ($idat === false || $t < $idat));
-        }
-        if (str_starts_with($kepala, 'RIFF') && substr($kepala, 8, 4) === 'WEBP') {
-            $potong = substr($kepala, 12, 4);
-
-            return ($potong === 'VP8X' && (ord($kepala[20] ?? "\0") & 0x10)) || $potong === 'VP8L';
-        }
-
-        return false;
+        return Gambar::transparan($path);
     }
 
     private static function gelapkan(string $hex, float $n): string

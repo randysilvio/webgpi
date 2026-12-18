@@ -27,7 +27,7 @@ class WadahTransaksiController extends Controller
 
         // Validasi Logika: Jenis Transaksi harus sesuai dengan Jenis Anggaran
         $anggaran = WadahKategorialAnggaran::findOrFail($request->anggaran_id);
-        Wilayah::pastikanRekaman($anggaran);
+        \App\Support\Wadah::pastikanUbah($anggaran);
         // Cek periode sebelum mengunggah berkas (model juga menjaga).
         \App\Support\Periode::pastikanTerbuka(\App\Support\Wadah::bukuAnggaran($anggaran), $request->tanggal_transaksi, 'tanggal_transaksi');
         // Penerimaan = Masuk, Pengeluaran = Keluar
@@ -59,7 +59,7 @@ class WadahTransaksiController extends Controller
     {
         $anggaran = $transaksi->anggaran;
         abort_unless($anggaran, 404);
-        Wilayah::pastikanRekaman($anggaran);
+        \App\Support\Wadah::pastikanUbah($anggaran);
 
         $data = $request->validate([
             'tanggal_transaksi' => 'required|date|before_or_equal:today',
@@ -90,7 +90,7 @@ class WadahTransaksiController extends Controller
     {
         $anggaran = $transaksi->anggaran;
         abort_unless($anggaran, 404);
-        Wilayah::pastikanRekaman($anggaran);
+        \App\Support\Wadah::pastikanUbah($anggaran);
 
         // Realisasi dikurangi otomatis oleh WadahTransaksiObserver::deleted; periode tertutup ditolak di model.
         $bukti = $transaksi->bukti_transaksi;

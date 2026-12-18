@@ -87,9 +87,45 @@ class TampilanController extends Controller
             'khusus_nama' => 'nullable|string|max:80',
             'khusus_warna' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'khusus_efek' => ['nullable', Rule::in(array_merge([''], array_keys(Tema::EFEK)))],
+            'warna' => 'nullable|array',
+            'warna.*.utama' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'warna.*.pita' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'logo' => 'nullable|array',
+            'logo.*' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:'.Tema::LOGO_MAKS_KB,
+            'hapus_logo' => 'nullable|array',
+        ], [
+            'logo.*.image' => 'Logo tematik harus berupa gambar (PNG, JPG, atau WebP).',
+            'logo.*.mimes' => 'Logo tematik harus berupa gambar PNG, JPG, atau WebP.',
+            'logo.*.max' => 'Ukuran logo tematik paling besar '.Tema::LOGO_MAKS_KB.' KB.',
         ]);
 
         $lama = Tema::pengaturan();
+
+        // Warna custom: hanya disimpan bila berbeda dari warna bawaan tema.
+        $warna = [];
+        foreach (Tema::DAFTAR as $kunci => $t) {
+            foreach (['utama', 'pita'] as $bagian) {
+                $nilai = strtolower((string) ($data['warna'][$kunci][$bagian] ?? ''));
+                if ($nilai !== '' && $nilai !== strtolower($t[$bagian]) && $request->boolean("pakai_warna.$kunci")) {
+                    $warna[$kunci][$bagian] = $nilai;
+                }
+            }
+        }
+
+        // Logo tematik per tema (mis. logo HUT) di samping logo situs.
+        $logo = array_intersect_key(is_array($lama['logo'] ?? null) ? $lama['logo'] : [], Tema::DAFTAR);
+        foreach (Tema::DAFTAR as $kunci => $t) {
+            $berkas = $request->file("logo.$kunci");
+            if ($berkas || $request->boolean("hapus_logo.$kunci")) {
+                if (! empty($logo[$kunci])) {
+                    \Illuminate\Support\Facades\Storage::disk('public')->delete($logo[$kunci]);
+                }
+                unset($logo[$kunci]);
+            }
+            if ($berkas) {
+                $logo[$kunci] = $berkas->store('tema', 'public');
+            }
+        }
         $this->simpanTampilan([
             'mode' => $data['mode'],
             'tema' => $data['tema'] ?? $lama['tema'],
@@ -103,6 +139,8 @@ class TampilanController extends Controller
                 'warna' => $data['khusus_warna'] ?? '#c8102e',
                 'efek' => $data['khusus_efek'] ?? '',
             ],
+            'warna' => $warna,
+            'logo' => $logo,
         ]);
 
         return redirect()->route('admin.tampilan', ['tab' => 'tema'])->with('success', 'Tema situs disimpan.');

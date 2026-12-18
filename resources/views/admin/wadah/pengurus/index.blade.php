@@ -145,6 +145,7 @@
                             </td>
                             <td class="px-5 py-4 text-center">
                                 <div class="flex justify-center gap-3">
+                                    @if(\App\Support\Wadah::bolehUbahRekaman($p))
                                     <a href="{{ route('admin.wadah.pengurus.edit', $p->id) }}" class="text-slate-400 hover:text-yellow-600 transition" title="Modifikasi Arsip">
                                         <i data-lucide="pencil" class="text-sm"></i>
                                     </a>
@@ -154,6 +155,7 @@
                                             <i data-lucide="trash-2" class="text-sm"></i>
                                         </button>
                                     </form>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

@@ -20,6 +20,19 @@ class Wilayah
 {
     public const ROLE_SINODE = ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 2', 'Admin Bidang 3', 'Admin Bidang 4'];
 
+    /**
+     * Pengurus wadah kategorial per jenjang (PP No. 6): hanya membuka modul wadah,
+     * terbatas pada satu jenis wadah (users.jenis_wadah_id) dan wilayahnya.
+     */
+    public const ROLE_WADAH = [
+        'Pengurus Wadah Sinode' => 'sinode',
+        'Pengurus Wadah Klasis' => 'klasis',
+        'Pengurus Wadah Jemaat' => 'jemaat',
+    ];
+
+    /** Peran kantor/pelayan; bila salah satunya dimiliki, pembatasan pengurus wadah tidak berlaku. */
+    private const ROLE_KANTOR = ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 2', 'Admin Bidang 3', 'Admin Bidang 4', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'];
+
     public const PESAN_TOLAK = 'Data ini berada di luar wilayah pelayanan Anda.';
 
     protected static array $cache = [];
@@ -48,11 +61,52 @@ class Wilayah
             $level = $user->klasis_id ? 'klasis' : 'none';
         } elseif ($user->hasRole('Admin Jemaat') || $user->hasRole('Pendeta')) {
             $level = static::jemaatId($user) ? 'jemaat' : 'none';
+        } elseif ($jenjang = static::jenjangWadah($user)) {
+            // Akun pengurus wadah wajib terhubung ke jenis wadah dan wilayahnya.
+            $level = match (true) {
+                ! $user->jenis_wadah_id => 'none',
+                $jenjang === 'sinode' => 'sinode',
+                $jenjang === 'klasis' => $user->klasis_id ? 'klasis' : 'none',
+                default => static::jemaatId($user) ? 'jemaat' : 'none',
+            };
         } else {
             $level = 'none';
         }
 
         return static::$cache[$key] = $level;
+    }
+
+    /**
+     * Jenjang pengurus wadah (sinode|klasis|jemaat) bila akun ini HANYA pengurus wadah, selain itu null.
+     * Peran tertinggi yang dimiliki dipakai bila akun memegang lebih dari satu jenjang.
+     */
+    public static function jenjangWadah(?User $user = null): ?string
+    {
+        $user ??= static::user();
+        if (! $user) {
+            return null;
+        }
+
+        $key = 'wadah:'.$user->id;
+        if (! array_key_exists($key, static::$cache)) {
+            $jenjang = null;
+            if (! $user->hasAnyRole(self::ROLE_KANTOR)) {
+                foreach (self::ROLE_WADAH as $peran => $tingkat) {
+                    if ($user->hasRole($peran)) {
+                        $jenjang = $tingkat;
+                        break;
+                    }
+                }
+            }
+            static::$cache[$key] = $jenjang;
+        }
+
+        return static::$cache[$key];
+    }
+
+    public static function pengurusWadah(?User $user = null): bool
+    {
+        return static::jenjangWadah($user) !== null;
     }
 
     public static function isSinode(?User $user = null): bool
@@ -81,7 +135,7 @@ class Wilayah
             return null;
         }
 
-        if ($user->hasRole('Admin Klasis') && $user->klasis_id) {
+        if (($user->hasRole('Admin Klasis') || static::jenjangWadah($user) === 'klasis') && $user->klasis_id) {
             return (int) $user->klasis_id;
         }
 
@@ -304,6 +358,11 @@ class Wilayah
     /** Pilihan tingkat yang boleh dipakai pengguna saat mencatat data bertingkat. */
     public static function tingkatPilihan(): array
     {
+        // Pengurus wadah hanya mencatat untuk unitnya sendiri.
+        if (($jenjang = static::jenjangWadah()) && static::level() !== 'none') {
+            return [$jenjang => ucfirst($jenjang)];
+        }
+
         return match (static::level()) {
             'sinode' => ['sinode' => 'Sinode', 'klasis' => 'Klasis', 'jemaat' => 'Jemaat'],
             'klasis' => ['klasis' => 'Klasis', 'jemaat' => 'Jemaat'],

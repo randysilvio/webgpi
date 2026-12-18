@@ -19,7 +19,7 @@ class WadahAnggotaController extends Controller
     public function index(Request $request)
     {
         [$wadah, $query, $klasisId, $jemaatId] = $this->query($request);
-        $daftarWadah = JenisWadahKategorial::tampil()->get();
+        $daftarWadah = Wadah::daftarJenis();
 
         $anggota = $query
             ? $query->with('jemaat:id,nama_jemaat')->orderBy('nama_lengkap')->paginate(25)->withQueryString()
@@ -69,7 +69,7 @@ class WadahAnggotaController extends Controller
     /** @return array{0: ?JenisWadahKategorial, 1: ?\Illuminate\Database\Eloquent\Builder, 2: ?int, 3: ?int} */
     private function query(Request $request): array
     {
-        $daftar = JenisWadahKategorial::tampil()->get();
+        $daftar = Wadah::daftarJenis();
         $wadah = $daftar->firstWhere('id', (int) $request->jenis_wadah_id) ?? $daftar->first();
         [$klasisId, $jemaatId] = Wadah::wilayahDariRequest($request);
         if (! $wadah) {

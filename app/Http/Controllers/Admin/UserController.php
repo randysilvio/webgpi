@@ -67,6 +67,7 @@ class UserController extends Controller
             'jemaat_id' => ['nullable', 'exists:jemaat,id'],
             'jenis_wadah_id' => ['nullable', 'exists:jenis_wadah_kategorial,id'],
         ]);
+        $this->periksaPengurusWadah($request);
 
         try {
             $user = User::create([
@@ -137,6 +138,7 @@ class UserController extends Controller
             'jemaat_id' => ['nullable', 'exists:jemaat,id'],
             'jenis_wadah_id' => ['nullable', 'exists:jenis_wadah_kategorial,id'],
         ]);
+        $this->periksaPengurusWadah($request);
 
         try {
             $data = [
@@ -228,6 +230,31 @@ class UserController extends Controller
         }
 
         return redirect()->route('admin.dashboard');
+    }
+
+    /**
+     * Akun pengurus wadah wajib tahu wadah dan unitnya: jenis wadah untuk semua jenjang,
+     * klasis untuk Pengurus Wadah Klasis, jemaat untuk Pengurus Wadah Jemaat.
+     */
+    private function periksaPengurusWadah(Request $request): void
+    {
+        $peran = (array) $request->roles;
+        if (! array_intersect($peran, \App\Support\Akses::PENGURUS_WADAH)) {
+            return;
+        }
+        $galat = [];
+        if (! $request->filled('jenis_wadah_id')) {
+            $galat['jenis_wadah_id'] = 'Pilih wadah kategorial yang diurus akun ini.';
+        }
+        if (in_array('Pengurus Wadah Klasis', $peran, true) && ! $request->filled('klasis_id')) {
+            $galat['klasis_id'] = 'Pengurus Wadah Klasis wajib dihubungkan ke klasisnya.';
+        }
+        if (in_array('Pengurus Wadah Jemaat', $peran, true) && ! $request->filled('jemaat_id')) {
+            $galat['jemaat_id'] = 'Pengurus Wadah Jemaat wajib dihubungkan ke jemaatnya.';
+        }
+        if ($galat) {
+            throw \Illuminate\Validation\ValidationException::withMessages($galat);
+        }
     }
 
     /** Klasis selalu mengikuti jemaat yang dipilih agar penugasan wilayah tidak bertentangan. */

@@ -76,6 +76,11 @@
                 @if($logo)
                     <img src="{{ $logo }}" alt="Logo {{ $namaSitus }}" class="h-10 w-10 shrink-0 object-contain rounded-full bg-white">
                 @endif
+                @if($temaMusim['logo'] ?? null)
+                    {{-- Logo tematik (mis. logo HUT) dari Panel Tampilan, selama tema berlaku. --}}
+                    <span class="h-8 w-px shrink-0 bg-current opacity-20" aria-hidden="true"></span>
+                    <img src="{{ $temaMusim['logo'] }}" alt="Logo {{ $temaMusim['nama'] }}" class="logo-tematik h-10 w-auto max-w-[96px] sm:max-w-[120px] shrink-0 object-contain">
+                @endif
                 <span class="huruf-judul font-extrabold text-[19px] truncate">{{ $namaSitus }}</span>
             </a>
 

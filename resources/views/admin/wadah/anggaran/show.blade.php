@@ -7,7 +7,7 @@
     $tanggalMin = $terkunciSampai?->copy()->addDay()->toDateString();
     $penerimaan = $anggaran->jenis_anggaran === 'penerimaan';
     $persen = $anggaran->jumlah_target > 0 ? $anggaran->jumlah_realisasi / $anggaran->jumlah_target * 100 : 0;
-    $bolehUbah = \App\Support\Akses::bolehUbah('wadah');
+    $bolehUbah = \App\Support\Wadah::bolehUbahRekaman($anggaran);
     $ubahId = old('edit_id');
     $unit = match ($anggaran->tingkat) {
         'jemaat' => 'Jemaat '.($anggaran->jemaat->nama_jemaat ?? '-'),

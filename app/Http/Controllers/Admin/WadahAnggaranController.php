@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\WadahKategorialAnggaran;
 use App\Models\WadahKategorialProgramKerja;
 use App\Models\JenisWadahKategorial;
+use App\Support\Wadah;
 use App\Support\Wilayah;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -15,7 +16,7 @@ class WadahAnggaranController extends Controller
     public function index(Request $request)
     {
         $query = WadahKategorialAnggaran::with(['jenisWadah', 'programKerja', 'klasis', 'jemaat']);
-        Wilayah::scopeKolom($query);
+        Wadah::cakupan($query);
 
         if ($request->filled('search')) {
             $query->where('nama_pos_anggaran', 'like', '%' . $request->search . '%');
@@ -36,14 +37,14 @@ class WadahAnggaranController extends Controller
             $years = collect([date('Y')]);
         }
 
-        $jenisWadahs = JenisWadahKategorial::orderBy('urutan')->orderBy('nama_wadah')->get();
+        $jenisWadahs = Wadah::daftarJenis(null, true);
 
         return view('admin.wadah.anggaran.index', compact('anggarans', 'years', 'jenisWadahs'));
     }
 
     public function create()
     {
-        $jenisWadahs = JenisWadahKategorial::orderBy('urutan')->orderBy('nama_wadah')->get();
+        $jenisWadahs = Wadah::daftarJenis();
         $klasisList = Wilayah::daftarKlasis();
         $jemaatList = Wilayah::daftarJemaat();
 
@@ -65,7 +66,7 @@ class WadahAnggaranController extends Controller
             'keterangan' => 'nullable|string|max:1000',
         ]);
 
-        $data = Wilayah::rapikanTingkat($data);
+        $data = Wadah::rapikan($data);
         $this->cekProgram($data['program_kerja_id'] ?? null, $data);
         $data['jumlah_realisasi'] = 0;
 
@@ -77,7 +78,7 @@ class WadahAnggaranController extends Controller
     public function show($id)
     {
         $anggaran = WadahKategorialAnggaran::with(['jenisWadah', 'programKerja', 'klasis', 'jemaat', 'transaksi' => fn ($q) => $q->orderBy('tanggal_transaksi')->orderBy('id')])->findOrFail($id);
-        Wilayah::pastikanRekaman($anggaran);
+        Wadah::pastikanLihat($anggaran);
 
         $kodeBuku = \App\Support\Wadah::bukuAnggaran($anggaran);
         $bolehTutup = \App\Support\Wadah::bolehTutupBuku($kodeBuku);
@@ -87,14 +88,14 @@ class WadahAnggaranController extends Controller
 
     public function edit(WadahKategorialAnggaran $anggaran)
     {
-        Wilayah::pastikanRekaman($anggaran);
+        Wadah::pastikanUbah($anggaran);
 
         return view('admin.wadah.anggaran.edit', compact('anggaran'));
     }
 
     public function update(Request $request, WadahKategorialAnggaran $anggaran)
     {
-        Wilayah::pastikanRekaman($anggaran);
+        Wadah::pastikanUbah($anggaran);
 
         $data = $request->validate([
             'nama_pos_anggaran' => 'required|string|max:255',
@@ -120,7 +121,7 @@ class WadahAnggaranController extends Controller
 
     public function destroy(WadahKategorialAnggaran $anggaran)
     {
-        Wilayah::pastikanRekaman($anggaran);
+        Wadah::pastikanUbah($anggaran);
 
         if ($anggaran->transaksi()->exists()) {
             return back()->with('error', 'Pos anggaran tidak dapat dihapus karena sudah memiliki transaksi. Hapus transaksinya terlebih dahulu.');
@@ -146,7 +147,7 @@ class WadahAnggaranController extends Controller
             $query->where('jemaat_id', $request->jemaat_id);
         }
 
-        Wilayah::scopeKolom($query);
+        Wadah::cakupan($query);
 
         return response()->json($query->select('id', 'nama_program')->get());
     }
