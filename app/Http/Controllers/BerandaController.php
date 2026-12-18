@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AnggotaJemaat;
 use App\Models\Jemaat;
+use App\Models\JenisWadahKategorial;
 use App\Models\Klasis;
 use App\Models\Pegawai;
 use App\Models\Post;
@@ -20,7 +21,7 @@ class BerandaController extends Controller
         try {
             $setting = Setting::utama();
             $posts = Post::where('status', 'published')->whereNotNull('published_at')->where('published_at', '<=', now())
-                ->latest('published_at')->take(6)->get();
+                ->latest('published_at')->take(8)->get();
             $services = Service::orderBy('order')->orderBy('created_at')->get();
 
             // Angka ringkas untuk publik; disimpan 1 jam agar halaman depan tetap ringan.
@@ -30,15 +31,16 @@ class BerandaController extends Controller
                 'anggota' => AnggotaJemaat::dihitung()->count(),
                 'pendeta' => Pegawai::where('jenis_pegawai', 'Pendeta')->where('status_aktif', 'Aktif')->count(),
             ]);
+            $wadah = Cache::remember('beranda.wadah', 3600, fn () => JenisWadahKategorial::tampil()->get(['nama_wadah', 'nama_lengkap']));
             $wilayah = Cache::remember('beranda.wilayah', 3600, fn () => Klasis::withCount('jemaat')
                 ->orderBy('nama_klasis')->get(['id', 'nama_klasis', 'pusat_klasis', 'kabupaten_kota']));
         } catch (\Throwable $e) {
             Log::warning('Beranda publik memakai data kosong: '.$e->getMessage());
             $setting = new Setting();
-            $posts = $services = $wilayah = collect();
+            $posts = $services = $wilayah = $wadah = collect();
             $statistik = [];
         }
 
-        return view('welcome', compact('setting', 'posts', 'services', 'statistik', 'wilayah'));
+        return view('welcome', compact('setting', 'posts', 'services', 'statistik', 'wilayah', 'wadah'));
     }
 }

@@ -62,9 +62,14 @@
             {{-- Belum ada berita: tampilkan sapaan. --}}
             <div class="absolute inset-0 flex">
                 <div class="absolute inset-0" style="background: radial-gradient(120% 90% at 85% 10%, var(--biru-muda) 0%, var(--biru) 45%, #0b1838 100%)"></div>
-                <div class="wadah relative w-full pt-32 pb-20 lg:pt-40">
-                    <p class="huruf-judul font-black text-[44px] sm:text-[58px] lg:text-[72px] max-w-[640px]">Bersekutu, bersaksi, dan melayani di Tanah Papua</p>
+                <div class="wadah relative w-full pt-32 pb-20 lg:pt-40 flex flex-col justify-center">
+                    <p class="alis alis-terang">Gereja Protestan Indonesia di Papua</p>
+                    <p class="huruf-judul mt-5 font-black text-[44px] sm:text-[58px] lg:text-[72px] max-w-[680px]">Bersekutu, bersaksi, dan melayani di Tanah Papua</p>
                     <p class="mt-6 text-[18px] text-white/85 max-w-[52ch]">{{ $setting->hero_text ?? 'Kabar gereja, pelayanan, dan informasi resmi '.$namaSitus.'.' }}</p>
+                    <div class="mt-10 flex flex-wrap gap-3">
+                        <a href="#tentang" class="tombol tombol-terang">Mengenal kami <i data-lucide="arrow-down" class="w-4 h-4"></i></a>
+                        <a href="{{ route('posts.public.index') }}" class="tombol tombol-garis">Berita dan kegiatan</a>
+                    </div>
                 </div>
             </div>
         @endforelse
@@ -91,21 +96,48 @@
     </div>
 </section>
 
+{{-- ===== SOROTAN BERITA: beberapa kartu berita terkini ===== --}}
+@if($posts->isNotEmpty())
+<section id="sorotan" class="py-20 md:py-24">
+    <div class="wadah">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-10" data-muncul>
+            <div>
+                <p class="alis">Sorotan</p>
+                <h2 class="judul-seksi mt-4">Berita terkini</h2>
+            </div>
+            <a href="{{ route('posts.public.index') }}" class="tautan-panah shrink-0">Semua berita <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+        </div>
+        <div data-muncul>
+            @include('posts._sorotan', ['items' => $posts->take(5)])
+        </div>
+    </div>
+</section>
+@endif
+
 {{-- ===== TENTANG ===== --}}
-<section id="tentang" class="py-20 md:py-28">
+<section id="tentang" class="py-20 md:py-28 {{ $posts->isNotEmpty() ? 'border-t' : '' }}" style="border-color: var(--garis)">
     <div class="wadah grid gap-12 lg:grid-cols-12">
-        <div class="lg:col-span-7">
-            <h2 class="judul-seksi">Gereja yang tumbuh dari pekabaran Injil dan hidup bersama masyarakat Papua</h2>
+        <div class="lg:col-span-7" data-muncul>
+            <p class="alis">Tentang kami</p>
+            <h2 class="judul-seksi mt-4">Gereja yang tumbuh dari pekabaran Injil dan hidup bersama masyarakat Papua</h2>
+            <p class="teks-lead mt-6">{{ $setting->about_us ?? 'GPI di Papua lahir dari pekabaran Injil dan pelayanan badan-badan zending serta Gereja Protestan Maluku. Sebagai bagian dari gereja Kristus yang esa, kudus, am, dan rasuli, kami terpanggil menjadi berkat di tengah masyarakat, bangsa, dan negara.' }}</p>
             @if(($st['jemaat'] ?? 0) > 0)
-                <p class="mt-6 text-[19px] leading-relaxed">Saat ini kami melayani <strong>{{ $angka($st['anggota'] ?? 0) }} anggota</strong> dalam <strong>{{ $angka($st['jemaat']) }} jemaat</strong> di <strong>{{ $angka($st['klasis'] ?? 0) }} klasis</strong>, bersama {{ $angka($st['pendeta'] ?? 0) }} pendeta.</p>
+                {{-- Angka pelayanan; berhitung naik saat terlihat. --}}
+                <dl class="mt-10 grid grid-cols-2 sm:grid-cols-4 border-t" style="border-color: var(--garis)">
+                    @foreach([['anggota', 'Anggota'], ['jemaat', 'Jemaat'], ['klasis', 'Klasis'], ['pendeta', 'Pendeta']] as $j => [$kunci, $label])
+                        <div class="pt-6 pb-2 {{ $j % 2 ? 'pl-6' : '' }} sm:pl-6 sm:first:pl-0 {{ $j > 0 ? 'sm:border-l' : '' }}" style="border-color: var(--garis)">
+                            <dd class="huruf-judul font-extrabold text-[34px] md:text-[40px] tabular-nums" style="color: var(--biru)" data-hitung="{{ (int) ($st[$kunci] ?? 0) }}">{{ $angka($st[$kunci] ?? 0) }}</dd>
+                            <dt class="mt-1 text-[13px] font-semibold uppercase tracking-[.12em]" style="color: var(--abu)">{{ $label }}</dt>
+                        </div>
+                    @endforeach
+                </dl>
             @endif
-            <p class="teks-lead mt-5">{{ $setting->about_us ?? 'GPI di Papua lahir dari pekabaran Injil dan pelayanan badan-badan zending serta Gereja Protestan Maluku. Sebagai bagian dari gereja Kristus yang esa, kudus, am, dan rasuli, kami terpanggil menjadi berkat di tengah masyarakat, bangsa, dan negara.' }}</p>
             @if(($setting->about_image_path ?? null) && Storage::disk('public')->exists($setting->about_image_path))
                 <img src="{{ Storage::url($setting->about_image_path) }}" alt="{{ $namaSitus }}" class="mt-10 w-full aspect-[16/9] object-cover rounded-2xl">
             @endif
         </div>
-        <div class="lg:col-span-5 lg:pl-10 lg:border-l" style="border-color: var(--garis)">
-            <p class="font-semibold" style="color: var(--merah)">Visi</p>
+        <div class="lg:col-span-5 lg:pl-10 lg:border-l" style="border-color: var(--garis)" data-muncul>
+            <p class="alis">Visi</p>
             <p class="huruf-judul mt-3 font-bold text-[26px] md:text-[30px]" style="color: var(--biru); line-height: 1.2">{{ $setting->vision ?? 'Jemaat yang berakar kuat dalam iman kepada Yesus Kristus, bersaksi, melayani, dan membawa damai sejahtera bagi sesama serta alam Papua.' }}</p>
             <div class="mt-10 grid grid-cols-2 gap-6 text-[15px]">
                 @if($setting->contact_address ?? null)
@@ -128,11 +160,14 @@
 {{-- ===== PELAYANAN ===== --}}
 <section id="pelayanan" class="text-white" style="background: var(--biru)">
     <div class="wadah py-20 md:py-24">
-        <div class="grid gap-6 lg:grid-cols-12 lg:items-end">
-            <h2 class="judul-seksi lg:col-span-7">Pelayanan yang menjangkau umat dan masyarakat</h2>
+        <div class="grid gap-6 lg:grid-cols-12 lg:items-end" data-muncul>
+            <div class="lg:col-span-7">
+                <p class="alis alis-terang">Pelayanan</p>
+                <h2 class="judul-seksi mt-4">Pelayanan yang menjangkau umat dan masyarakat</h2>
+            </div>
             <p class="lg:col-span-5 text-[17px] text-white/75">Meneladani pelayanan Yesus Kristus, gereja hadir melalui ibadah, pembinaan, dan kepedulian sosial di setiap jemaat.</p>
         </div>
-        <div class="mt-14 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-14 grid gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-3" data-muncul>
             @forelse($services as $service)
                 <article class="border-t border-white/20 pt-6">
                     <i data-lucide="{{ $ikonLayanan[$service->icon] ?? 'circle-dot' }}" class="w-7 h-7" style="color: var(--pink)"></i>
@@ -149,9 +184,31 @@
                     @endif
                 </article>
             @empty
-                <p class="text-white/70">Informasi pelayanan sedang disiapkan oleh sekretariat.</p>
+                {{-- Bawaan bila daftar layanan belum diisi di panel admin. --}}
+                @foreach([
+                    ['users', 'Persekutuan', 'Ibadah Minggu, ibadah keluarga, dan persekutuan sektor yang mempererat kehidupan berjemaat.'],
+                    ['book-open', 'Kesaksian', 'Pekabaran Injil serta pembinaan iman bagi anak, remaja, pemuda, kaum dewasa, hingga lanjut usia.'],
+                    ['hand-heart', 'Pelayanan kasih', 'Kepedulian sosial, pendidikan, dan pendampingan bagi sesama serta pemeliharaan alam Papua.'],
+                ] as [$ikon, $judul, $isi])
+                    <article class="border-t border-white/20 pt-6">
+                        <i data-lucide="{{ $ikon }}" class="w-7 h-7" style="color: var(--pink)"></i>
+                        <h3 class="huruf-judul mt-5 font-bold text-[22px]">{{ $judul }}</h3>
+                        <p class="mt-3 text-[15px] leading-relaxed text-white/75">{{ $isi }}</p>
+                    </article>
+                @endforeach
             @endforelse
         </div>
+
+        @if($wadah->isNotEmpty())
+            <div class="mt-16 pt-8 border-t border-white/15 flex flex-col md:flex-row md:items-center gap-5" data-muncul>
+                <p class="text-[13px] font-semibold uppercase tracking-[.14em] text-white/60 shrink-0">Pelayanan kategorial</p>
+                <ul class="flex flex-wrap gap-2.5">
+                    @foreach($wadah as $w)
+                        <li class="rounded-full border border-white/25 px-4 py-1.5 text-[14px] text-white/90" title="{{ $w->nama_lengkap }}">{{ $w->nama_wadah }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
     </div>
 </section>
 
@@ -159,13 +216,14 @@
 @if($wilayahUrut->isNotEmpty())
 <section id="wilayah" class="py-20 md:py-28">
     <div class="wadah grid gap-12 lg:grid-cols-12">
-        <div class="lg:col-span-4">
-            <h2 class="judul-seksi">Tersebar di {{ $wilayahUrut->count() }} klasis</h2>
+        <div class="lg:col-span-4" data-muncul>
+            <p class="alis">Wilayah pelayanan</p>
+            <h2 class="judul-seksi mt-4">Tersebar di {{ $wilayahUrut->count() }} klasis</h2>
             <p class="teks-lead mt-5">{{ $angka($wilayahUrut->sum('jemaat_count')) }} jemaat dihimpun dalam klasis-klasis yang melayani berbagai kabupaten dan kota di Tanah Papua.</p>
             <a href="#kontak" class="mt-8 inline-flex items-center gap-1.5 font-semibold" style="color: var(--merah)">Mencari jemaat terdekat? Hubungi kami <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
         </div>
-        <div class="lg:col-span-8">
-            <ul class="divide-y" style="border-color: var(--garis)">
+        <div class="lg:col-span-8" data-muncul>
+            <ul class="divide-y border-y" style="border-color: var(--garis)">
                 @foreach($wilayahUrut as $k)
                     <li class="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,14rem)_minmax(0,1fr)_auto] items-center gap-x-5 gap-y-2 py-4" style="border-color: var(--garis)">
                         <div class="min-w-0">
@@ -186,28 +244,33 @@
 </section>
 @endif
 
-{{-- ===== BERITA ===== --}}
+{{-- ===== BERITA LAINNYA (sesudah yang tampil di sorotan; disembunyikan bila tidak ada) ===== --}}
+@php $lainnya = $posts->slice(5)->take(3); @endphp
+@if($lainnya->isNotEmpty())
 <section id="berita" class="py-20 md:py-24" style="background: var(--lembut)">
     <div class="wadah">
-        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-            <h2 class="judul-seksi">Kabar lainnya dari jemaat dan sinode</h2>
-            <a href="{{ route('posts.public.index') }}" class="inline-flex items-center gap-1.5 font-semibold shrink-0" style="color: var(--merah)">Semua berita <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4" data-muncul>
+            <div>
+                <p class="alis">Kabar lainnya</p>
+                <h2 class="judul-seksi mt-4">Dari jemaat dan sinode</h2>
+            </div>
+            <a href="{{ route('posts.public.index') }}" class="tautan-panah shrink-0">Semua berita <i data-lucide="arrow-right" class="w-4 h-4"></i></a>
         </div>
-        <div class="mt-12 grid gap-8 md:grid-cols-3">
-            @forelse($posts->slice(3) as $post)
+        <div class="mt-12 grid gap-8 md:grid-cols-3" data-muncul>
+            @foreach($lainnya as $post)
                 @include('posts._kartu', ['post' => $post])
-            @empty
-                <p class="md:col-span-3" style="color: var(--abu)">Berita lainnya tersedia di <a href="{{ route('posts.public.index') }}" class="font-semibold underline underline-offset-4" style="color: var(--merah)">halaman berita</a>.</p>
-            @endforelse
+            @endforeach
         </div>
     </div>
 </section>
+@endif
 
 {{-- ===== KONTAK ===== --}}
 <section id="kontak" class="py-20 md:py-28">
     <div class="wadah grid gap-12 lg:grid-cols-12">
-        <div class="lg:col-span-5">
-            <h2 class="judul-seksi">Ada yang ingin ditanyakan?</h2>
+        <div class="lg:col-span-5" data-muncul>
+            <p class="alis">Kontak</p>
+            <h2 class="judul-seksi mt-4">Ada yang ingin ditanyakan?</h2>
             <p class="teks-lead mt-5">Sampaikan pertanyaan, permohonan pelayanan, atau masukan. Sekretariat akan membalas melalui email.</p>
             <dl class="mt-10 space-y-6">
                 @foreach([['map-pin', 'Alamat', ($setting->contact_address ?? null) ?: \App\Support\Kop::ALAMAT_SINODE], ['phone', 'Telepon', $setting->contact_phone ?? null], ['mail', 'Email', $setting->contact_email ?? null], ['clock', 'Jam kerja', $setting->work_hours ?? null]] as [$ikon, $label, $nilai])
@@ -224,8 +287,8 @@
             </dl>
         </div>
 
-        <div class="lg:col-span-7">
-            <form action="{{ route('contact.store') }}" method="POST" class="rounded-2xl border p-6 sm:p-9 space-y-5" style="border-color: var(--garis)">
+        <div class="lg:col-span-7" data-muncul>
+            <form action="{{ route('contact.store') }}" method="POST" class="rounded-2xl border p-6 sm:p-9 space-y-5 shadow-[0_24px_60px_-32px_rgba(20,18,24,.25)]" style="border-color: var(--garis); border-top: 3px solid var(--merah)">
                 @csrf
                 @if(session('success'))
                     <div class="alert alert-success !mb-0"><i data-lucide="circle-check" class="w-5 h-5"></i> {{ session('success') }}</div>
