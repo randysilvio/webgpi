@@ -56,12 +56,23 @@
         .publik .input { border-radius: 10px; border-color: #ddd5da; font-size: 16px; }
         .publik .input:focus { border-color: var(--merah); --tw-ring-color: rgba(200, 16, 46, .15); }
         .publik .label { font-size: 14px; color: var(--tinta); }
-        @media (prefers-reduced-motion: reduce) { .publik * { transition: none !important; animation: none !important; } }
+        /* Label kecil di atas judul seksi: garis emas + huruf kapital berjarak. */
+        .publik .alis { display: inline-flex; align-items: center; gap: .75rem; font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--merah); }
+        .publik .alis::before { content: ""; width: 28px; height: 2px; border-radius: 2px; background: #c9a24d; }
+        .publik .alis-terang { color: var(--pink); }
+        .publik .tautan-panah { display: inline-flex; align-items: center; gap: .4rem; font-weight: 600; color: var(--merah); }
+        .publik .tautan-panah i, .publik .tautan-panah svg { transition: transform .25s; }
+        .publik .tautan-panah:hover i, .publik .tautan-panah:hover svg { transform: translateX(3px); }
+        /* Muncul halus saat digulir (hanya bila JS aktif). */
+        .js-muncul .publik [data-muncul] { opacity: 0; transform: translateY(18px); transition: opacity .8s ease, transform .8s cubic-bezier(.2,.7,.2,1); }
+        .js-muncul .publik [data-muncul].tampak { opacity: 1; transform: none; }
+        @media (prefers-reduced-motion: reduce) { .publik * { transition: none !important; animation: none !important; } .js-muncul .publik [data-muncul] { opacity: 1; transform: none; } }
     </style>
     @include('layouts.partials.tema-musiman', ['tema' => $temaMusim, 'bagian' => 'gaya'])
     @stack('styles')
+    <script>if ('IntersectionObserver' in window && ! matchMedia('(prefers-reduced-motion: reduce)').matches) document.documentElement.classList.add('js-muncul');</script>
 </head>
-<body class="publik antialiased" x-data="{ menu: false, gulir: false }" @scroll.window="gulir = window.scrollY > 40">
+<body class="publik antialiased" x-data="{ menu: false, gulir: false, atas: false }" @scroll.window="gulir = window.scrollY > 40; atas = window.scrollY > 700">
 
     <div id="offline-indicator" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] items-center gap-2 rounded-full px-5 py-2 text-sm text-white shadow-lg" style="background: var(--tinta)">
         <i data-lucide="wifi-off" class="w-4 h-4"></i> Anda sedang luring
@@ -122,7 +133,10 @@
     <footer style="background: var(--tinta); border-top: 4px solid var(--merah)" class="text-[#c4bfc7]">
         <div class="wadah py-16 grid gap-10 md:grid-cols-12">
             <div class="md:col-span-5">
-                <p class="huruf-judul font-extrabold text-[28px] text-white">{{ $namaSitus }}</p>
+                <div class="flex items-center gap-3">
+                    @if($logo)<img src="{{ $logo }}" alt="" class="h-12 w-12 rounded-full bg-white object-contain p-0.5">@endif
+                    <p class="huruf-judul font-extrabold text-[28px] text-white">{{ $namaSitus }}</p>
+                </div>
                 <p class="mt-3 text-[15px] leading-relaxed max-w-sm">{{ $setting->footer_description ?? 'Persekutuan dan pelayanan Gereja Protestan Indonesia di Tanah Papua.' }}</p>
                 <div class="mt-6 flex flex-wrap gap-2">
                     @foreach(['social_facebook' => 'Facebook', 'social_instagram' => 'Instagram', 'social_youtube' => 'YouTube', 'social_twitter' => 'X'] as $kolom => $nama)
@@ -161,7 +175,33 @@
         </div>
     </footer>
 
+    {{-- Kembali ke atas --}}
+    <button type="button" x-show="atas" x-cloak x-transition.opacity @click="window.scrollTo({ top: 0, behavior: 'smooth' })"
+            class="fixed bottom-5 right-5 z-40 grid place-items-center w-11 h-11 rounded-full text-white shadow-lg hover:opacity-90" style="background: var(--merah)" aria-label="Kembali ke atas">
+        <i data-lucide="arrow-up" class="w-5 h-5"></i>
+    </button>
+
     @include('layouts.partials.ikon')
+    <script>
+        {
+            // Seksi bertanda data-muncul tampil halus; angka data-hitung berhitung naik sekali saat terlihat.
+            const formatAngka = new Intl.NumberFormat('id-ID');
+            const hitung = (el) => {
+                const target = parseInt(el.dataset.hitung, 10) || 0, mulai = performance.now(), lama = 1400;
+                const langkah = (t) => { const p = Math.min(1, (t - mulai) / lama); el.textContent = formatAngka.format(Math.round(target * (1 - Math.pow(1 - p, 3)))); if (p < 1) requestAnimationFrame(langkah); };
+                requestAnimationFrame(langkah);
+            };
+            if (document.documentElement.classList.contains('js-muncul')) {
+                const amati = new IntersectionObserver((entri) => entri.forEach((e) => {
+                    if (! e.isIntersecting) return;
+                    e.target.classList.add('tampak');
+                    e.target.querySelectorAll('[data-hitung]').forEach(hitung);
+                    amati.unobserve(e.target);
+                }), { rootMargin: '0px 0px -8% 0px' });
+                document.querySelectorAll('[data-muncul]').forEach((el) => amati.observe(el));
+            }
+        }
+    </script>
     <script>
         {
             if ('serviceWorker' in navigator) {
