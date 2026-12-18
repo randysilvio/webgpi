@@ -30,7 +30,7 @@
                     {{-- Gambar biasa: kartu bersudut bulat. PNG/WebP transparan: tanpa kotak, melayang dengan bayangan mengikuti bentuknya. --}}
                     <span x-show="s.transparan" class="popup-sinar" aria-hidden="true"></span>
                     <img :src="s.gambar" :alt="s.judul" class="relative mx-auto max-w-full max-h-[82vh] object-contain"
-                         :class="s.transparan ? 'popup-melayang' : 'rounded-2xl shadow-2xl bg-white'">
+                         :class="s.transparan ? 'popup-melayang' : 'rounded-2xl shadow-2xl'">
                 </a>
                 <figcaption class="mt-3 flex flex-wrap items-center justify-center gap-3 text-white">
                     <span class="text-sm sm:text-base font-semibold" x-text="s.judul"></span>

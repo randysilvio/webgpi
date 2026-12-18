@@ -23,6 +23,8 @@ use Illuminate\Support\Facades\Auth;
  */
 class Akses
 {
+    public const PENGURUS_WADAH = ['Pengurus Wadah Sinode', 'Pengurus Wadah Klasis', 'Pengurus Wadah Jemaat'];
+
     public const SEMUA_ADMIN = ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 2', 'Admin Bidang 3', 'Admin Bidang 4', 'Admin Klasis', 'Admin Jemaat'];
 
     public const MODUL = [
@@ -69,7 +71,8 @@ class Akses
         // Sensus & verifikasi data warga: berjenjang jemaat -> klasis -> sinode.
         'sensus'            => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 3', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
         // Wadah: Bidang 1 + kantor klasis/jemaat mengelola; Bidang 2 mengawasi kas wadah; pendeta melihat jemaatnya.
-        'wadah'             => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 2', 'Admin Bidang 3', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
+        // Pengurus wadah (PP No. 6) per jenjang mengelola unitnya sendiri untuk satu jenis wadah (dibatasi App\Support\Wadah).
+        'wadah'             => ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 2', 'Admin Bidang 3', 'Admin Klasis', 'Admin Jemaat', 'Pendeta', ...self::PENGURUS_WADAH],
         'wadah_master'      => ['Super Admin', 'Admin Bidang 1'],
 
         // Kominfo & umum
@@ -87,7 +90,7 @@ class Akses
         'struktur'        => ['Super Admin', 'Admin Bidang 3', 'Admin Klasis', 'Admin Jemaat'],
         'jurnal'          => ['Pendeta'],
         'pemilihan'       => ['Super Admin', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'],
-        'wadah'           => ['Super Admin', 'Admin Bidang 1', 'Admin Klasis', 'Admin Jemaat'],
+        'wadah'           => ['Super Admin', 'Admin Bidang 1', 'Admin Klasis', 'Admin Jemaat', ...self::PENGURUS_WADAH],
         'keuangan_induk'  => ['Super Admin', 'Admin Bidang 2', 'Admin Klasis'],
         'keuangan_jemaat' => ['Admin Jemaat'],
         'mata_anggaran'   => ['Super Admin', 'Admin Bidang 2'],
@@ -104,7 +107,7 @@ class Akses
         'struktur'        => 'Bidang 3 (sinode) serta kantor klasis/jemaat',
         'jurnal'          => 'pendeta yang bersangkutan',
         'pemilihan'       => 'Majelis Jemaat (pengesahan DPT oleh MPK)',
-        'wadah'           => 'Bidang 1 serta kantor klasis/jemaat',
+        'wadah'           => 'Bidang 1, kantor klasis/jemaat, serta pengurus wadah untuk unitnya',
         'keuangan_induk'  => 'Bidang 2 dan bendahara klasis',
         'keuangan_jemaat' => 'Admin Jemaat',
         'mata_anggaran'   => 'Bidang 2',

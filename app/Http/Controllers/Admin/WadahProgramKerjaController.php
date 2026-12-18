@@ -10,6 +10,7 @@ use App\Models\Jemaat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use App\Support\Wadah;
 use App\Support\Wilayah;
 use Illuminate\Validation\ValidationException;
 
@@ -22,8 +23,8 @@ class WadahProgramKerjaController extends Controller
         // 1. Query Dasar
         $query = WadahKategorialProgramKerja::with(['jenisWadah', 'klasis', 'jemaat', 'parentProgram']);
 
-        // 2. Batasi wilayah
-        Wilayah::scopeKolom($query);
+        // 2. Batasi wilayah (dan jenis wadah bagi pengurus wadah)
+        Wadah::cakupan($query);
 
         // 3. Filter Pencarian
         if ($request->filled('search')) {
@@ -49,7 +50,7 @@ class WadahProgramKerjaController extends Controller
         ')->first();
 
         $programs = $query->latest()->paginate(15)->withQueryString();
-        $jenisWadahs = JenisWadahKategorial::orderBy('urutan')->orderBy('nama_wadah')->get();
+        $jenisWadahs = Wadah::daftarJenis(null, true);
         $years = WadahKategorialProgramKerja::select('tahun_program')->distinct()->orderBy('tahun_program', 'desc')->pluck('tahun_program');
         if($years->isEmpty()) $years = collect([date('Y')]);
 
@@ -58,7 +59,7 @@ class WadahProgramKerjaController extends Controller
 
     public function create()
     {
-        $jenisWadahs = JenisWadahKategorial::orderBy('urutan')->orderBy('nama_wadah')->get();
+        $jenisWadahs = Wadah::daftarJenis();
         $klasisList = Wilayah::daftarKlasis();
         $jemaatList = Wilayah::daftarJemaat();
 
@@ -81,7 +82,7 @@ class WadahProgramKerjaController extends Controller
             'penanggung_jawab' => 'nullable|string|max:255',
         ]);
 
-        $data = Wilayah::rapikanTingkat($data);
+        $data = Wadah::rapikan($data);
         $data['parent_program_id'] = $this->cekInduk($data['parent_program_id'] ?? null, $data);
         $data['status_pelaksanaan'] = 0; // Rencana
         $data['target_anggaran'] = $data['target_anggaran'] ?? 0;
@@ -93,8 +94,8 @@ class WadahProgramKerjaController extends Controller
 
     public function edit(WadahKategorialProgramKerja $program)
     {
-        Wilayah::pastikanRekaman($program);
-        $jenisWadahs = JenisWadahKategorial::orderBy('urutan')->orderBy('nama_wadah')->get();
+        Wadah::pastikanUbah($program);
+        $jenisWadahs = Wadah::daftarJenis($program->jenis_wadah_id);
         
         // Ambil potensi parent berdasarkan tingkat saat ini
         $potentialParents = collect();
@@ -116,7 +117,7 @@ class WadahProgramKerjaController extends Controller
 
     public function update(Request $request, WadahKategorialProgramKerja $program)
     {
-        Wilayah::pastikanRekaman($program);
+        Wadah::pastikanUbah($program);
 
         $request->validate([
             'nama_program' => 'required|string|max:255',
@@ -152,7 +153,7 @@ class WadahProgramKerjaController extends Controller
 
     public function destroy(WadahKategorialProgramKerja $program)
     {
-        Wilayah::pastikanRekaman($program);
+        Wadah::pastikanUbah($program);
 
         if (WadahKategorialProgramKerja::where('parent_program_id', $program->id)->exists()) {
             return back()->with('error', 'Program ini menjadi induk program klasis/jemaat. Lepaskan program turunannya terlebih dahulu.');
@@ -179,6 +180,7 @@ class WadahProgramKerjaController extends Controller
 
         $query = WadahKategorialProgramKerja::where('jenis_wadah_id', $wadahId)
                                             ->where('tahun_program', $tahun);
+        Wadah::batasi($query);
 
         if ($tingkat == 'jemaat') {
             $query->where('tingkat', 'klasis')->where('klasis_id', $klasisId);

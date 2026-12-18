@@ -23,7 +23,7 @@ class WadahStatistikController extends Controller
     {
         [$klasisId, $jemaatId] = Wadah::wilayahDariRequest($request);
 
-        return JenisWadahKategorial::tampil()->get()->map(function ($wadah) use ($klasisId, $jemaatId) {
+        return Wadah::daftarJenis()->map(function ($wadah) use ($klasisId, $jemaatId) {
             $s = Wadah::statistik($wadah, $klasisId, $jemaatId);
 
             return $s + [

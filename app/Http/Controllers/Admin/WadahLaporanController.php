@@ -34,7 +34,7 @@ class WadahLaporanController extends Controller
 
     private function data(Request $request): array
     {
-        $daftarWadah = JenisWadahKategorial::tampil()->get();
+        $daftarWadah = Wadah::daftarJenis();
         $wadah = $daftarWadah->firstWhere('id', (int) $request->jenis_wadah_id) ?? $daftarWadah->first();
         $tahun = (int) ($request->tahun ?: now()->year);
         [$klasisId, $jemaatId] = Wadah::wilayahDariRequest($request);
@@ -89,7 +89,7 @@ class WadahLaporanController extends Controller
         }
 
         return [
-            'daftarWadah' => JenisWadahKategorial::tampil()->get(),
+            'daftarWadah' => Wadah::daftarJenis(),
             'klasisList' => $klasisList,
             'jemaatList' => $jemaatList,
         ];

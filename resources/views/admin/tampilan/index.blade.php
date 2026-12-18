@@ -136,7 +136,7 @@
             @endif
         </div>
 
-        <form method="POST" action="{{ route('admin.tampilan.tema') }}" class="space-y-6"
+        <form method="POST" action="{{ route('admin.tampilan.tema') }}" enctype="multipart/form-data" class="space-y-6"
               x-data="{ mode: @js(old('mode', $tema['mode'])), pilih: @js(old('tema', $tema['tema'])) }">
             @csrf @method('PUT')
             <div class="card p-5 space-y-4">
@@ -155,7 +155,8 @@
                         @foreach(Tema::DAFTAR as $kunci => $t)
                             <label class="flex items-center gap-3 rounded-xl border p-3 cursor-pointer" :class="pilih === '{{ $kunci }}' ? 'border-brand-600 ring-2 ring-brand-100' : 'border-slate-200'">
                                 <input type="radio" name="tema" value="{{ $kunci }}" x-model="pilih" class="sr-only">
-                                <span class="h-9 w-9 rounded-full shrink-0" style="background: linear-gradient(135deg, {{ $t['utama'] }}, {{ $t['pita'] }})"></span>
+                                @php $w = Tema::warnaTema($kunci); @endphp
+                                <span class="h-9 w-9 rounded-full shrink-0" style="background: linear-gradient(135deg, {{ $w['utama'] }}, {{ $w['pita'] }})"></span>
                                 <span class="min-w-0 flex-1 text-sm font-semibold text-slate-800">{{ $kunci === 'khusus' ? ($tema['khusus']['nama'] ?: $t['nama']) : $t['nama'] }}</span>
                                 <a href="{{ route('home', ['pratinjau_tema' => $kunci]) }}" target="_blank" class="text-xs font-semibold text-brand-700 hover:underline" @click.stop>Pratinjau</a>
                             </label>
@@ -180,19 +181,27 @@
 
                 <div class="flex flex-wrap gap-6 border-t border-slate-100 pt-4" x-show="mode !== 'mati'">
                     <label class="inline-flex items-center gap-2 text-sm"><input type="hidden" name="pita" value="0"><input type="checkbox" name="pita" value="1" @checked($tema['pita'])> Pita ucapan di atas situs</label>
-                    <label class="inline-flex items-center gap-2 text-sm"><input type="hidden" name="efek" value="0"><input type="checkbox" name="efek" value="1" @checked($tema['efek'])> Hiasan bergerak (bintang, kelopak, konfeti, …)</label>
+                    <label class="inline-flex items-center gap-2 text-sm"><input type="hidden" name="efek" value="0"><input type="checkbox" name="efek" value="1" @checked($tema['efek'])> Hiasan bergerak halus (kilau, bokeh cahaya, serbuk emas, …)</label>
                 </div>
             </div>
 
             <div class="card p-5" x-show="mode !== 'mati'">
-                <h3 class="font-semibold text-slate-900">Ucapan & jadwal otomatis</h3>
-                <p class="text-sm text-slate-500 mb-4">Kosongkan ucapan untuk memakai ucapan bawaan (tahun dan angka HUT terisi sendiri).</p>
+                <h3 class="font-semibold text-slate-900">Ucapan, warna & logo tematik</h3>
+                <p class="text-sm text-slate-500 mb-4">Kosongkan ucapan untuk memakai ucapan bawaan (tahun dan angka HUT terisi sendiri). Warna custom dan logo tematik (mis. logo HUT) bersifat opsional; logo tampil di samping logo situs selama tema berlaku.</p>
+                @foreach(['warna.*', 'logo.*'] as $kolom)
+                    @foreach($errors->get($kolom) as $pesan)<p class="field-error">{{ is_array($pesan) ? implode(' ', $pesan) : $pesan }}</p>@endforeach
+                @endforeach
                 <div class="divide-y divide-slate-100">
                     @foreach(Tema::DAFTAR as $kunci => $t)
-                        @php $jadwal = collect($kalender)->firstWhere('kunci', $kunci); @endphp
-                        <div class="grid gap-2 py-3 md:grid-cols-12 md:items-center">
+                        @php
+                            $jadwal = collect($kalender)->firstWhere('kunci', $kunci);
+                            $w = Tema::warnaTema($kunci);
+                            $logoTema = Tema::logoUrl($kunci);
+                        @endphp
+                        <div class="grid gap-2 py-3 md:grid-cols-12 md:items-center"
+                             x-data="{ custom: @js((bool) old('pakai_warna.'.$kunci, $w['custom'])), utama: @js(old('warna.'.$kunci.'.utama', $w['utama'])), pita: @js(old('warna.'.$kunci.'.pita', $w['pita'])) }">
                             <div class="md:col-span-4 flex items-center gap-3">
-                                <span class="h-6 w-6 rounded-full shrink-0" style="background: linear-gradient(135deg, {{ $t['utama'] }}, {{ $t['pita'] }})"></span>
+                                <span class="h-6 w-6 rounded-full shrink-0 ring-1 ring-black/5" :style="`background: linear-gradient(135deg, ${utama}, ${pita})`" style="background: linear-gradient(135deg, {{ $w['utama'] }}, {{ $w['pita'] }})"></span>
                                 <div>
                                     <p class="text-sm font-semibold text-slate-800">{{ $t['nama'] }}</p>
                                     <p class="text-xs text-slate-500">{{ $jadwal ? $jadwal['mulai']->translatedFormat('j M').' – '.$jadwal['selesai']->translatedFormat('j M Y') : 'Hanya bila dipilih sendiri' }}</p>
@@ -204,6 +213,35 @@
                             </div>
                             <div class="md:col-span-1 md:text-right">
                                 <a href="{{ route('home', ['pratinjau_tema' => $kunci]) }}" target="_blank" class="text-xs font-semibold text-brand-700 hover:underline">Pratinjau</a>
+                            </div>
+                            <div class="md:col-span-8 md:col-start-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
+                                @if($kunci === 'khusus')
+                                    <span class="text-xs text-slate-500">Warna tema khusus diatur pada pilihan “Pilih sendiri” di atas.</span>
+                                @else
+                                    <label class="inline-flex items-center gap-2 text-slate-700">
+                                        <input type="checkbox" name="pakai_warna[{{ $kunci }}]" value="1" x-model="custom"> Warna custom
+                                    </label>
+                                    <template x-if="custom">
+                                        <span class="inline-flex items-center gap-3">
+                                            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500">Utama
+                                                <input type="color" name="warna[{{ $kunci }}][utama]" x-model="utama" class="h-8 w-10 rounded border border-slate-300 p-0.5 cursor-pointer"></label>
+                                            <label class="inline-flex items-center gap-1.5 text-xs text-slate-500">Pita
+                                                <input type="color" name="warna[{{ $kunci }}][pita]" x-model="pita" class="h-8 w-10 rounded border border-slate-300 p-0.5 cursor-pointer"></label>
+                                            <button type="button" class="text-xs font-semibold text-slate-500 hover:text-brand-700" @click="utama = @js($t['utama']); pita = @js($t['pita'])">Kembalikan bawaan</button>
+                                        </span>
+                                    </template>
+                                @endif
+                                <span class="inline-flex items-center gap-2 md:ml-auto">
+                                    @if($logoTema)
+                                        <img src="{{ $logoTema }}" alt="Logo tematik {{ $t['nama'] }}" class="h-8 w-auto max-w-[80px] object-contain rounded bg-slate-50 ring-1 ring-slate-200">
+                                        <label class="inline-flex items-center gap-1 text-xs text-slate-500"><input type="checkbox" name="hapus_logo[{{ $kunci }}]" value="1"> Hapus</label>
+                                    @endif
+                                    <label class="btn-light btn-sm cursor-pointer" title="PNG/JPG/WebP, maks. {{ Tema::LOGO_MAKS_KB }} KB. Latar transparan paling rapi.">
+                                        <i data-lucide="image-plus" class="w-4 h-4"></i>
+                                        <span x-data="{ nama: '' }"><span x-text="nama || @js($logoTema ? 'Ganti logo' : 'Logo tematik')"></span>
+                                            <input type="file" name="logo[{{ $kunci }}]" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="nama = $event.target.files[0]?.name || ''"></span>
+                                    </label>
+                                </span>
                             </div>
                         </div>
                     @endforeach
@@ -254,6 +292,7 @@
                         <div x-show="pratinjau" class="papan-catur rounded-lg"><img :src="pratinjau" class="mx-auto max-h-48 object-contain"></div>
                     </label>
                     <p class="hint">PNG/WebP <b>transparan</b> didukung: tampil tanpa kotak, melayang dengan bayangan mengikuti bentuknya.</p>
+                    <label class="mt-2 inline-flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" name="hapus_latar" value="1" class="mt-0.5" @checked(old('hapus_latar'))> <span>Latar putih di sekeliling gambar dijadikan bening <span class="text-slate-400">(untuk logo/gambar bulat yang masih berlatar kotak putih)</span></span></label>
                     @error('gambar') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
                 <div class="grid grid-cols-2 gap-3">
@@ -286,6 +325,7 @@
                             default => ['Antre (di luar 3 terbaru)', 'badge-peringatan'],
                         };
                         $transparan = Tema::transparan($p->gambar_path);
+                        $latarPutih = ! $transparan && \App\Support\Gambar::sudutPutih($p->gambar_path);
                     @endphp
                     <div class="card p-4" x-data="{ ubah: false }">
                         <div class="flex gap-4">
@@ -296,12 +336,17 @@
                                 <div class="flex flex-wrap items-center gap-2">
                                     <p class="font-semibold text-slate-900 truncate">{{ $p->judul }}</p>
                                     <span class="badge {{ $lencana }}">{{ $status }}</span>
-                                    @if($transparan)<span class="badge badge-emas">Transparan</span>@endif
+                                    @if($transparan)<span class="badge badge-emas">Transparan</span>@elseif($latarPutih)<span class="badge badge-peringatan">Berlatar putih</span>@endif
                                 </div>
                                 <p class="text-sm text-slate-500 mt-1">{{ $mulai->translatedFormat('j M') }} – {{ $selesai->translatedFormat('j M Y') }} · {{ $tempatPopup[$p->tampil_di ?? 'semua'] ?? 'Situs & panel admin' }}</p>
                                 @if($p->tautan ?? null)<p class="text-xs text-brand-700 truncate mt-0.5">{{ $p->tautan }}</p>@endif
                                 <div class="mt-2 flex flex-wrap gap-2">
                                     <button type="button" class="btn-light btn-sm" @click="ubah = ! ubah"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Ubah</button>
+                                    @if($latarPutih)
+                                        <form method="POST" action="{{ route('admin.popup.bening', $p) }}">@csrf
+                                            <button class="btn-light btn-sm" title="Latar putih di sekeliling gambar dijadikan bening"><i data-lucide="wand-sparkles" class="w-3.5 h-3.5"></i> Jadikan latar bening</button>
+                                        </form>
+                                    @endif
                                     <form method="POST" action="{{ route('admin.popup.toggle', $p) }}">@csrf @method('PATCH')
                                         <button class="btn-light btn-sm">{{ $p->is_active ? 'Matikan' : 'Aktifkan' }}</button>
                                     </form>
@@ -318,7 +363,8 @@
                             <div><label class="label">Sampai</label><input type="date" name="selesai_tanggal" value="{{ $selesai->toDateString() }}" class="input" required></div>
                             <div><label class="label">Tautan</label><input type="url" name="tautan" value="{{ $p->tautan ?? '' }}" class="input" placeholder="https://…"></div>
                             <div><label class="label">Tampil di</label><select name="tampil_di" class="input">@foreach($tempatPopup as $k => $n)<option value="{{ $k }}" @selected(($p->tampil_di ?? 'semua') === $k)>{{ $n }}</option>@endforeach</select></div>
-                            <div class="sm:col-span-2"><label class="label">Ganti gambar <span class="font-normal text-slate-400">(opsional)</span></label><input type="file" name="gambar" accept="image/png,image/jpeg,image/webp" class="input"></div>
+                            <div class="sm:col-span-2"><label class="label">Ganti gambar <span class="font-normal text-slate-400">(opsional)</span></label><input type="file" name="gambar" accept="image/png,image/jpeg,image/webp" class="input">
+                                <label class="mt-2 inline-flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" name="hapus_latar" value="1"> Latar putih gambar baru dijadikan bening</label></div>
                             <div class="sm:col-span-2 flex justify-end gap-2"><button type="button" class="btn-ghost" @click="ubah = false">Batal</button><button class="btn-primary">Simpan</button></div>
                         </form>
                     </div>

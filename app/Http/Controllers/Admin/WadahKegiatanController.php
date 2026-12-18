@@ -37,7 +37,7 @@ class WadahKegiatanController extends Controller
 
         $ringkas = (clone $query)->selectRaw('COUNT(*) AS jumlah, COALESCE(SUM(jumlah_peserta),0) AS peserta')->first();
         $kegiatan = $query->orderByDesc('tanggal_mulai')->paginate(20)->withQueryString();
-        $jenisWadahs = JenisWadahKategorial::tampil()->get();
+        $jenisWadahs = Wadah::daftarJenis();
 
         return view('admin.wadah.kegiatan.index', compact('kegiatan', 'ringkas', 'jenisWadahs', 'tahun'));
     }
@@ -63,14 +63,14 @@ class WadahKegiatanController extends Controller
 
     public function edit(WadahKategorialKegiatan $kegiatan)
     {
-        Wilayah::pastikanRekaman($kegiatan);
+        Wadah::pastikanUbah($kegiatan);
 
         return view('admin.wadah.kegiatan.form', $this->pilihan($kegiatan->jenis_wadah_id) + compact('kegiatan'));
     }
 
     public function update(Request $request, WadahKategorialKegiatan $kegiatan)
     {
-        Wilayah::pastikanRekaman($kegiatan);
+        Wadah::pastikanUbah($kegiatan);
         $data = $this->validasi($request);
 
         if ($request->hasFile('dokumen')) {
@@ -89,7 +89,7 @@ class WadahKegiatanController extends Controller
 
     public function destroy(WadahKategorialKegiatan $kegiatan)
     {
-        Wilayah::pastikanRekaman($kegiatan);
+        Wadah::pastikanUbah($kegiatan);
         if ($kegiatan->dokumen_path) {
             Storage::disk('public')->delete($kegiatan->dokumen_path);
         }
@@ -118,7 +118,7 @@ class WadahKegiatanController extends Controller
         ]);
         unset($data['dokumen']);
 
-        $data = Wilayah::rapikanTingkat($data);
+        $data = Wadah::rapikan($data);
 
         if (! empty($data['program_kerja_id'])) {
             $p = WadahKategorialProgramKerja::find($data['program_kerja_id']);
@@ -149,10 +149,10 @@ class WadahKegiatanController extends Controller
         $program = WadahKategorialProgramKerja::query()
             ->where('tahun_program', '>=', now()->year - 1)
             ->whereNotIn('status_pelaksanaan', [4]);
-        Wilayah::scopeKolom($program);
+        Wadah::cakupan($program);
 
         return [
-            'jenisWadahs' => JenisWadahKategorial::tampil()->when($sertakanWadah, fn ($q) => $q->orWhere('id', $sertakanWadah))->get(),
+            'jenisWadahs' => Wadah::daftarJenis($sertakanWadah),
             'tingkatPilihan' => Wilayah::tingkatPilihan(),
             'klasisList' => Wilayah::daftarKlasis(),
             'jemaatList' => Wilayah::daftarJemaat(),

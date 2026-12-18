@@ -24,7 +24,7 @@ class WadahRingkasanController extends Controller
     {
         [$klasisId, $jemaatId] = Wadah::wilayahDariRequest($request);
         $tahun = (int) ($request->tahun ?: now()->year);
-        $daftarWadah = JenisWadahKategorial::tampil()->get();
+        $daftarWadah = Wadah::daftarJenis();
 
         $kelompok = fn ($model, ?string $kolomTahun = null) => Wadah::saring($model::query(), $klasisId, $jemaatId)
             ->when($kolomTahun, fn ($q) => $kolomTahun === 'tanggal_mulai' ? $q->whereYear($kolomTahun, $tahun) : $q->where($kolomTahun, $tahun));

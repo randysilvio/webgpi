@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\PopupAd;
+use App\Support\Gambar;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
@@ -19,7 +20,7 @@ class PopupAdController extends Controller
     public function store(Request $request)
     {
         $data = $this->validasi($request, true);
-        $data['gambar_path'] = $request->file('gambar')->store('popup_ads', 'public');
+        $data['gambar_path'] = $this->simpanGambar($request);
         $data['is_active'] = true;
         PopupAd::create($data);
 
@@ -33,11 +34,34 @@ class PopupAdController extends Controller
             if ($popup->gambar_path) {
                 Storage::disk('public')->delete($popup->gambar_path);
             }
-            $data['gambar_path'] = $request->file('gambar')->store('popup_ads', 'public');
+            $data['gambar_path'] = $this->simpanGambar($request);
         }
         $popup->update($data);
 
         return $this->kembali('Popup diperbarui.');
+    }
+
+    /** Satu klik: latar putih di sekeliling gambar popup yang sudah ada dijadikan bening (mis. logo bulat). */
+    public function bening(PopupAd $popup)
+    {
+        $baru = $popup->gambar_path ? Gambar::hapusLatarPutih($popup->gambar_path) : null;
+        if (! $baru) {
+            return redirect()->route('admin.tampilan', ['tab' => 'popup'])->with('error', 'Latar gambar tidak dapat dijadikan bening. Pastikan sekeliling gambar berwarna putih polos.');
+        }
+        $popup->update(['gambar_path' => $baru]);
+
+        return $this->kembali('Latar putih dijadikan bening; popup kini tampil mengikuti bentuk gambarnya.');
+    }
+
+    /** Simpan unggahan; bila diminta, latar putih di sekelilingnya langsung dijadikan bening. */
+    private function simpanGambar(Request $request): string
+    {
+        $path = $request->file('gambar')->store('popup_ads', 'public');
+        if ($request->boolean('hapus_latar') && ! Gambar::transparan($path)) {
+            $path = Gambar::hapusLatarPutih($path) ?? $path;
+        }
+
+        return $path;
     }
 
     public function destroy(PopupAd $popup)

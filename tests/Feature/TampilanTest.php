@@ -104,7 +104,7 @@ class TampilanTest extends TestCase
     public function test_tema_tampil_di_situs_dan_bisa_diatur(): void
     {
         Carbon::setTestNow('2026-12-20 10:00');
-        $this->get(route('home'))->assertOk()->assertSee('Selamat Menyambut Natal 2026')->assertSee('--merah: #b3121f', false)->assertSee('efek-musim', false);
+        $this->get(route('home'))->assertOk()->assertSee('Selamat Menyambut Natal 2026')->assertSee('--merah: #a3172b', false)->assertSee('efek-musim', false);
 
         $admin = $this->pengguna('Super Admin');
         // Manual: tema khusus dengan jadwal, ucapan sendiri, tanpa hiasan.
@@ -128,6 +128,41 @@ class TampilanTest extends TestCase
         $this->get(route('home'))->assertDontSee('pita-musim', false);
         // Admin tetap bisa pratinjau.
         $this->actingAs($admin)->get(route('home', ['pratinjau_tema' => 'paskah']))->assertSee('Selamat Paskah 2026');
+    }
+
+    public function test_warna_custom_dan_logo_tematik(): void
+    {
+        Storage::fake('public');
+        Carbon::setTestNow('2026-12-20 10:00');
+        $admin = $this->pengguna('Super Admin');
+
+        $this->actingAs($admin)->put(route('admin.tampilan.tema'), [
+            'mode' => 'otomatis', 'pita' => 1, 'efek' => 1,
+            'pakai_warna' => ['natal' => 1, 'paskah' => 1],
+            // Paskah dikirim sama dengan bawaan: tidak disimpan sebagai custom.
+            'warna' => ['natal' => ['utama' => '#123456', 'pita' => '#0a2a1a'], 'paskah' => ['utama' => Tema::DAFTAR['paskah']['utama'], 'pita' => Tema::DAFTAR['paskah']['pita']]],
+            'logo' => ['natal' => UploadedFile::fake()->image('hut.png', 200, 200)],
+        ])->assertSessionHasNoErrors();
+        Tema::lupakan();
+
+        $set = Tema::pengaturan();
+        $this->assertSame(['natal' => ['utama' => '#123456', 'pita' => '#0a2a1a']], $set['warna']);
+        Storage::disk('public')->assertExists($set['logo']['natal']);
+
+        auth()->logout();
+        $this->get(route('home'))->assertOk()->assertSee('--merah: #123456', false)->assertSee('logo-tematik', false);
+
+        // Berkas bukan gambar ditolak; logo bisa dihapus; warna custom dimatikan.
+        $this->actingAs($admin)->put(route('admin.tampilan.tema'), [
+            'mode' => 'otomatis', 'logo' => ['paskah' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf')],
+        ])->assertSessionHasErrors('logo.paskah');
+        $lama = $set['logo']['natal'];
+        $this->put(route('admin.tampilan.tema'), ['mode' => 'otomatis', 'hapus_logo' => ['natal' => 1]])->assertSessionHasNoErrors();
+        Tema::lupakan();
+        Storage::disk('public')->assertMissing($lama);
+        $this->assertSame([], Tema::pengaturan()['warna']);
+        $this->assertNull(Tema::aktif()['logo']);
+        $this->get(route('admin.tampilan', ['tab' => 'tema']))->assertOk()->assertSee('Warna custom')->assertSee('Logo tematik');
     }
 
     public function test_popup_bergilir_transparan_dan_tiga_terbaru(): void
@@ -182,5 +217,55 @@ class TampilanTest extends TestCase
 
         // Dasbor admin memakai slideshow yang sama.
         $this->get(route('admin.dashboard'))->assertOk()->assertSee('popupBergilir(', false)->assertSee('Rapat Admin');
+    }
+
+    public function test_popup_bulat_berlatar_putih_bisa_dijadikan_bening(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->pengguna('Admin Bidang 4'));
+
+        $bulat = function (bool $putih): string {
+            $im = imagecreatetruecolor(300, 300);
+            imagesavealpha($im, true);
+            imagealphablending($im, false);
+            imagefill($im, 0, 0, $putih ? imagecolorallocate($im, 255, 255, 255) : imagecolorallocatealpha($im, 255, 255, 255, 127));
+            imagefilledellipse($im, 150, 150, 280, 280, imagecolorallocate($im, 20, 48, 110));
+            $f = tempnam(sys_get_temp_dir(), 'png');
+            imagepng($im, $f);
+
+            return $f;
+        };
+        $data = ['mulai_tanggal' => now()->toDateString(), 'selesai_tanggal' => now()->addDay()->toDateString()];
+
+        // PNG palet transparan dengan metadata besar sebelum tRNS (ekspor Photoshop/Canva) tetap terdeteksi.
+        $p = imagecreate(200, 200);
+        imagecolortransparent($p, imagecolorallocate($p, 255, 255, 255));
+        imagefilledellipse($p, 100, 100, 180, 180, imagecolorallocate($p, 200, 16, 46));
+        $f = tempnam(sys_get_temp_dir(), 'png');
+        imagepng($p, $f);
+        $raw = file_get_contents($f);
+        $teks = "XML:com.adobe.xmp\0\0\0\0\0".str_repeat('<x:xmpmeta/>', 600);
+        file_put_contents($f, substr($raw, 0, 33).pack('N', strlen($teks)).'iTXt'.$teks.pack('N', crc32('iTXt'.$teks)).substr($raw, 33));
+        $this->post(route('admin.popup.store'), $data + ['judul' => 'Logo Meta', 'gambar' => new UploadedFile($f, 'logo.png', 'image/png', null, true)])->assertSessionHasNoErrors();
+        $this->assertTrue(Tema::transparan(PopupAd::where('judul', 'Logo Meta')->value('gambar_path')));
+
+        // Unggah langsung dengan centang "latar putih dijadikan bening".
+        $this->post(route('admin.popup.store'), $data + ['judul' => 'Logo Centang', 'hapus_latar' => 1, 'gambar' => new UploadedFile($bulat(true), 'a.png', 'image/png', null, true)])->assertSessionHasNoErrors();
+        $this->assertTrue(Tema::transparan(PopupAd::where('judul', 'Logo Centang')->value('gambar_path')));
+
+        // Popup lama berlatar putih: ditandai, lalu satu klik "Jadikan latar bening".
+        $this->post(route('admin.popup.store'), $data + ['judul' => 'Logo Lama', 'gambar' => new UploadedFile($bulat(true), 'b.png', 'image/png', null, true)])->assertSessionHasNoErrors();
+        $lama = PopupAd::where('judul', 'Logo Lama')->firstOrFail();
+        $this->assertFalse(Tema::transparan($lama->gambar_path));
+        $this->get(route('admin.tampilan', ['tab' => 'popup']))->assertSee('Berlatar putih')->assertSee('Jadikan latar bening');
+
+        $this->post(route('admin.popup.bening', $lama))->assertSessionHas('success');
+        $lama->refresh();
+        $this->assertTrue(Tema::transparan($lama->gambar_path));
+        $this->assertStringEndsWith('.png', $lama->gambar_path);
+
+        // Di situs: gambar bening tampil tanpa kartu putih.
+        auth()->logout();
+        $this->get(route('home', ['pratinjau_popup' => 1]))->assertOk()->assertDontSee('rounded-2xl shadow-2xl bg-white', false);
     }
 }

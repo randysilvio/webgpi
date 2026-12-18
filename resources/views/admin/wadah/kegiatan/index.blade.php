@@ -39,11 +39,13 @@
             <td class="px-5 py-3"><span class="badge-brand">{{ $k->jenisWadah->nama_wadah ?? '-' }}</span> <span class="text-slate-600">{{ $k->unit }}</span></td>
             <td class="px-5 py-3 text-right tabular-nums">{{ $k->jumlah_peserta !== null ? number_format($k->jumlah_peserta, 0, ',', '.') : '-' }}</td>
             <td class="px-5 py-3 text-right whitespace-nowrap">
+                @if(\App\Support\Wadah::bolehUbahRekaman($k))
                 <a href="{{ route('admin.wadah.kegiatan.edit', $k) }}" class="btn-ghost btn-sm" title="Ubah"><i data-lucide="pencil"></i></a>
                 <form method="POST" action="{{ route('admin.wadah.kegiatan.destroy', $k) }}" class="inline" onsubmit="return confirm('Hapus laporan kegiatan ini?')">
                     @csrf @method('DELETE')
                     <button type="submit" class="btn-ghost btn-sm text-rose-700" title="Hapus"><i data-lucide="trash-2"></i></button>
                 </form>
+                @endif
             </td>
         </tr>
     @empty

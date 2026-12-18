@@ -21,6 +21,7 @@ class Menu
                 'judul' => null,
                 'item' => [
                     ['label' => 'Beranda', 'ikon' => 'layout-dashboard', 'route' => 'admin.dashboard', 'aktif' => 'admin.dashboard'],
+                    ['label' => 'Buku Panduan', 'ikon' => 'book-open', 'route' => 'admin.panduan.index', 'aktif' => 'admin.panduan.*'],
                 ],
             ],
             [

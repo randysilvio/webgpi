@@ -38,14 +38,14 @@
                 <div>
                     <label for="tingkat" class="label">Hierarki Kepengurusan <span class="text-red-600">*</span></label>
                     <select id="tingkat" name="tingkat" class="input w-full" required onchange="handleTingkatChange()">
-                        <option value="">-- Tetapkan Hierarki --</option>
-                        @if(\App\Support\Wilayah::isSinode())
+                        @if(count(\App\Support\Wilayah::tingkatPilihan()) > 1)<option value="">-- Tetapkan Hierarki --</option>@endif
+                        @if(array_key_exists('sinode', \App\Support\Wilayah::tingkatPilihan()))
                             <option value="sinode" {{ old('tingkat') == 'sinode' ? 'selected' : '' }}>TINGKAT PUSAT SINODE</option>
                         @endif
-                        @if(\App\Support\Wilayah::level() !== 'jemaat')
+                        @if(array_key_exists('klasis', \App\Support\Wilayah::tingkatPilihan()))
                             <option value="klasis" {{ old('tingkat') == 'klasis' ? 'selected' : '' }}>TINGKAT KLASIS</option>
                         @endif
-                        <option value="jemaat" {{ old('tingkat', (Auth::user()->hasRole('Admin Jemaat') ? 'jemaat' : '')) == 'jemaat' ? 'selected' : '' }}>TINGKAT JEMAAT</option>
+                        @if(array_key_exists('jemaat', \App\Support\Wilayah::tingkatPilihan()))<option value="jemaat" {{ old('tingkat', (Auth::user()->hasRole('Admin Jemaat') ? 'jemaat' : '')) == 'jemaat' ? 'selected' : '' }}>TINGKAT JEMAAT</option>@endif
                     </select>
                     @error('tingkat') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>

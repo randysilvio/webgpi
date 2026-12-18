@@ -75,6 +75,9 @@
                 {{-- Konteks Dinamis Wilayah Kerja --}}
                 <div id="context-section" class="hidden bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-4">
                     <h4 class="text-xs font-bold text-slate-700 mb-2 border-b border-slate-200 pb-2">Detail Integrasi Wilayah & Pangkalan Data</h4>
+                    @foreach(['jenis_wadah_id', 'klasis_id', 'jemaat_id'] as $kolom)
+                        @error($kolom) <p class="text-red-600 text-xs">{{ $message }}</p> @enderror
+                    @endforeach
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                         {{-- Pegawai --}}
@@ -101,6 +104,7 @@
                                     </option>
                                 @endforeach
                             </select>
+                            <p class="text-[11px] text-slate-500 mt-1">Pengurus wadah hanya membuka modul Kategorial untuk wadah ini. Sinode melihat semua wilayah, Klasis melihat klasisnya, Jemaat melihat jemaatnya; data hanya dapat diubah untuk unitnya sendiri.</p>
                         </div>
 
                         {{-- Klasis --}}
@@ -166,7 +170,9 @@
                     if (role === 'Pendeta' || role === 'Pegawai') showPegawai = true;
                     if (role === 'Admin Klasis') showKlasis = true;
                     if (role === 'Admin Jemaat') { showJemaat = true; showKlasis = true; }
-                    if (role && role.includes('Wadah')) { showWadah = true; showKlasis = true; showJemaat = true; }
+                    if (role === 'Pengurus Wadah Sinode') { showWadah = true; }
+                    if (role === 'Pengurus Wadah Klasis') { showWadah = true; showKlasis = true; }
+                    if (role === 'Pengurus Wadah Jemaat') { showWadah = true; showKlasis = true; showJemaat = true; }
                 });
 
                 if (showPegawai || showWadah || showKlasis || showJemaat) hasAnyContext = true;
