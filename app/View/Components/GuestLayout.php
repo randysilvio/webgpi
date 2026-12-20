@@ -7,9 +7,11 @@ use Illuminate\View\View;
 
 class GuestLayout extends Component
 {
-    /**
-     * Get the view / contents that represents the component.
-     */
+    /** @param string|null $background Gambar latar panel identitas (opsional). */
+    public function __construct(public ?string $background = null)
+    {
+    }
+
     public function render(): View
     {
         return view('layouts.guest');

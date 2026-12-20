@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pintasan: tekan lama ikon SIM GPI Papua di layar HP → langsung ke pekerjaan yang paling sering. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="pindai_kk" android:enabled="true" android:icon="@drawable/pintas_pindai"
+        android:shortcutShortLabel="@string/pintasPindai" android:shortcutLongLabel="@string/pintasPindai">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/paketAplikasi"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="@string/urlPindai" />
+    </shortcut>
+    <shortcut android:shortcutId="tulis_berita" android:enabled="true" android:icon="@drawable/pintas_berita"
+        android:shortcutShortLabel="@string/pintasBerita" android:shortcutLongLabel="@string/pintasBerita">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/paketAplikasi"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="@string/urlBerita" />
+    </shortcut>
+    <shortcut android:shortcutId="tambah_anggota" android:enabled="true" android:icon="@drawable/pintas_anggota"
+        android:shortcutShortLabel="@string/pintasAnggota" android:shortcutLongLabel="@string/pintasAnggota">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/paketAplikasi"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="@string/urlAnggota" />
+    </shortcut>
+</shortcuts>

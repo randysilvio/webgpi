@@ -1,172 +1,288 @@
-@extends('admin.layout')
+@extends('layouts.app')
 
-@section('title', 'Pengaturan Website')
-@section('header-title', 'Pengaturan Website')
+@section('title', 'Pusat Konfigurasi Sistem')
+@section('header-title', 'Konfigurasi Sistem')
 
 @section('content')
+<div class="max-w-5xl mx-auto space-y-6">
 
-    {{-- Display Success/Error Messages --}}
-    @if (session('success'))
-        <div class="flash-message mb-6 bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded-md shadow-sm" role="alert">
-            <p class="font-bold">Sukses!</p>
-            <p>{{ session('success') }}</p>
+    {{-- Header --}}
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 pb-4 mb-6">
+        <div>
+            <h2 class="text-xl font-semibold text-slate-900">Pusat Konfigurasi Sistem & Otoritas</h2>
+            <p class="text-xs text-slate-600 mt-1">Sistem kendali identitas portal dan matriks pembagian modul kerja.</p>
         </div>
-    @endif
-     @if (session('error'))
-        <div class="flash-message mb-6 bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-md shadow-sm" role="alert">
-            <p class="font-bold">Error!</p>
-            <p>{{ session('error') }}</p>
-        </div>
-    @endif
-    {{-- Display Validation Errors --}}
-     @if ($errors->any())
-        <div class="mb-6 bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-md shadow-sm" role="alert">
-            <p class="font-bold">Oops! Ada kesalahan:</p>
-            <ul class="mt-2 list-disc list-inside text-sm">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
+    </div>
 
-    {{-- FORM PENGATURAN WEBSITE --}}
-    <form action="{{ route('admin.settings.update') }}" method="POST" enctype="multipart/form-data">
+    {{-- Form Utama --}}
+    <form action="{{ route('admin.settings.update') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
         @csrf
         @method('PUT')
 
-        <div class="space-y-8">
-            {{-- ... (SEMUA KONTEN FORM ANDA DARI FILE settings.blade.php SEBELUMNYA) ... --}}
-            
-             {{-- Bagian Identitas & Tampilan --}}
-            <div class="bg-white shadow rounded-lg p-6 border border-gray-200">
-                <h3 class="text-lg font-semibold text-gray-800 border-b pb-3 mb-6">Identitas & Tampilan</h3>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {{-- Nama Website --}}
-                    <div>
-                        <label for="site_name" class="block text-sm font-medium text-gray-700 mb-1">Nama Website Utama</label>
-                        <input type="text" id="site_name" name="site_name" value="{{ old('site_name', $setting->site_name ?? '') }}" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    </div>
-                    {{-- Sub Nama / Tagline --}}
-                    <div>
-                        <label for="site_tagline" class="block text-sm font-medium text-gray-700 mb-1">Sub Nama / Tagline</label>
-                        <input type="text" id="site_tagline" name="site_tagline" value="{{ old('site_tagline', $setting->site_tagline ?? '') }}" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    </div>
-                    {{-- Logo Website --}}
-                    <div>
-                        <label for="site_logo" class="block text-sm font-medium text-gray-700 mb-1">Logo Website</label>
-                        <input type="file" id="site_logo" name="site_logo" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border file:border-gray-300 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200" onchange="previewImage(event, 'logo-preview')">
-                        <p class="mt-1 text-xs text-gray-500">PNG, JPG, GIF, SVG maks 2MB. Biarkan kosong jika tidak ingin mengubah.</p>
-                        @if ($setting->logo_path && Storage::disk('public')->exists($setting->logo_path))
-                            <img src="{{ Storage::url($setting->logo_path) }}" alt="Logo Saat Ini" class="image-preview mt-2">
-                        @else
-                            <span class="text-xs text-gray-500 italic">Belum ada logo.</span>
-                        @endif
-                        <img id="logo-preview" src="#" alt="Preview Logo Baru" class="image-preview mt-2 hidden">
-                    </div>
-                </div>
+        {{-- MATRIKS HAK AKSES (baca saja; sumber: App\Support\Akses) --}}
+        @php
+            $labelModul = [
+                'anggota' => 'Anggota jemaat & atestasi', 'jemaat_lihat' => 'Data jemaat', 'klasis_lihat' => 'Data klasis',
+                'sakramen' => 'Baptis, sidi & nikah', 'tata_gereja' => 'Tata gereja', 'jurnal' => 'Jurnal pastoral', 'bursa' => 'Katalog tata ibadah',
+                'wadah' => 'Wadah kategorial', 'wadah_master' => 'Master jenis wadah',
+                'keuangan_induk' => 'Buku kas sinode/klasis', 'keuangan_jemaat' => 'Kas jemaat', 'mata_anggaran' => 'Kode akun', 'aset' => 'Aset & inventaris',
+                'pegawai_lihat' => 'Pegawai & pendeta', 'pegawai_kelola' => 'Mutasi & kelola pegawai',
+                'surat' => 'Persuratan', 'laporan' => 'Laporan', 'berita' => 'Berita', 'web' => 'Website & pengaturan', 'pengguna' => 'Pengguna',
+            ];
+            $peranMatriks = ['Super Admin', 'Admin Sinode', 'Admin Bidang 1', 'Admin Bidang 2', 'Admin Bidang 3', 'Admin Bidang 4', 'Admin Klasis', 'Admin Jemaat', 'Pendeta'];
+        @endphp
+        <div class="card overflow-hidden">
+            <div class="card-body pb-3">
+                <h3 class="text-sm font-semibold text-slate-900">Hak akses per peran</h3>
+                <p class="text-xs text-slate-500 mt-1">Ditetapkan dalam sistem agar menu selalu sama dengan izin server dan tidak ada dua bidang yang mengubah data yang sama. <strong>Kelola</strong> = dapat menambah/mengubah (klasis &amp; jemaat hanya untuk wilayahnya), <strong>Lihat</strong> = baca saja. Peran pengguna diatur di menu Pengguna.</p>
             </div>
-
-            {{-- Bagian Konten Halaman Depan --}}
-            <div class="bg-white shadow rounded-lg p-6 border border-gray-200">
-                <h3 class="text-lg font-semibold text-gray-800 border-b pb-3 mb-6">Konten Halaman Depan</h3>
-                <div class="space-y-6">
-                    <div>
-                        <label for="hero_text" class="block text-sm font-medium text-gray-700 mb-1">Teks Paragraf di Halaman Depan (Hero)</label>
-                        <textarea id="hero_text" name="hero_text" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">{{ old('hero_text', $setting->hero_text ?? '') }}</textarea>
-                    </div>
-                    <div>
-                        <label for="about_us" class="block text-sm font-medium text-gray-700 mb-1">Tentang Kami (Paragraf 1)</label>
-                        <textarea id="about_us" name="about_us" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">{{ old('about_us', $setting->about_us ?? '') }}</textarea>
-                    </div>
-                    <div>
-                        <label for="vision" class="block text-sm font-medium text-gray-700 mb-1">Visi (Paragraf 2 Tentang Kami)</label>
-                        <textarea id="vision" name="vision" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">{{ old('vision', $setting->vision ?? '') }}</textarea>
-                    </div>
-                    <div>
-                        <label for="about_image" class="block text-sm font-medium text-gray-700 mb-1">Gambar Ilustrasi (Bagian Tentang)</label>
-                        <input type="file" id="about_image" name="about_image" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border file:border-gray-300 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200" onchange="previewImage(event, 'about-image-preview')">
-                        <p class="mt-1 text-xs text-gray-500">JPG, PNG maks 2MB. Rekomendasi rasio 5:3.5. Biarkan kosong jika tidak ingin mengubah.</p>
-                        @if ($setting->about_image_path && Storage::disk('public')->exists($setting->about_image_path))
-                            <img src="{{ Storage::url($setting->about_image_path) }}" alt="Gambar Saat Ini" class="image-preview mt-2">
-                        @else
-                             <span class="text-xs text-gray-500 italic">Belum ada gambar ilustrasi.</span>
-                        @endif
-                        <img id="about-image-preview" src="#" alt="Preview Gambar Ilustrasi Baru" class="image-preview mt-2 hidden">
-                    </div>
-                </div>
+            <div class="overflow-x-auto">
+                <table class="w-full text-xs">
+                    <thead>
+                        <tr class="bg-slate-50 border-y border-slate-200 text-slate-500">
+                            <th class="px-4 py-2 text-left font-semibold">Modul</th>
+                            @foreach($peranMatriks as $peran)<th class="px-2 py-2 font-semibold text-center whitespace-nowrap">{{ str_replace('Admin ', '', $peran) }}</th>@endforeach
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        @foreach($labelModul as $kunci => $label)
+                            @php
+                                $lihat = \App\Support\Akses::MODUL[$kunci] ?? [];
+                                $kelola = \App\Support\Akses::KELOLA[$kunci] ?? $lihat;
+                            @endphp
+                            <tr>
+                                <td class="px-4 py-2 text-slate-800 whitespace-nowrap">{{ $label }}</td>
+                                @foreach($peranMatriks as $peran)
+                                    <td class="px-2 py-2 text-center">
+                                        @if(in_array($peran, $kelola, true) && in_array($peran, $lihat, true))
+                                            <span class="badge-sukses">Kelola</span>
+                                        @elseif(in_array($peran, $lihat, true))
+                                            <span class="badge-netral">Lihat</span>
+                                        @else
+                                            <span class="text-slate-300">–</span>
+                                        @endif
+                                    </td>
+                                @endforeach
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
             </div>
-
-            {{-- Bagian Kontak --}}
-            <div class="bg-white shadow rounded-lg p-6 border border-gray-200">
-                <h3 class="text-lg font-semibold text-gray-800 border-b pb-3 mb-6">Informasi Kontak</h3>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div class="md:col-span-2">
-                        <label for="contact_address" class="block text-sm font-medium text-gray-700 mb-1">Alamat Kantor</label>
-                        <textarea id="contact_address" name="contact_address" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">{{ old('contact_address', $setting->contact_address ?? '') }}</textarea>
-                    </div>
-                    <div>
-                        <label for="contact_phone" class="block text-sm font-medium text-gray-700 mb-1">Nomor Telepon (pisahkan dengan koma jika > 1)</label>
-                        <input type="text" id="contact_phone" name="contact_phone" value="{{ old('contact_phone', $setting->contact_phone ?? '') }}" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    </div>
-                    <div>
-                        <label for="contact_email" class="block text-sm font-medium text-gray-700 mb-1">Alamat Email (pisahkan dengan koma jika > 1)</label>
-                        <input type="email" id="contact_email" name="contact_email" value="{{ old('contact_email', $setting->contact_email ?? '') }}" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    </div>
-                    <div>
-                        <label for="contact_website" class="block text-sm font-medium text-gray-700 mb-1">URL Website</label>
-                        <input type="url" id="contact_website" name="contact_website" value="{{ old('contact_website', $setting->contact_website ?? '') }}" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    </div>
-                     <div>
-                        <label for="work_hours" class="block text-sm font-medium text-gray-700 mb-1">Jam Kerja</label>
-                        <input type="text" id="work_hours" name="work_hours" value="{{ old('work_hours', $setting->work_hours ?? '') }}" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    </div>
-                </div>
-            </div>
-
-            {{-- Bagian Media Sosial --}}
-            <div class="bg-white shadow rounded-lg p-6 border border-gray-200">
-                <h3 class="text-lg font-semibold text-gray-800 border-b pb-3 mb-6">Media Sosial</h3>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                        <label for="social_facebook" class="block text-sm font-medium text-gray-700 mb-1">URL Halaman Facebook</label>
-                        <input type="url" id="social_facebook" name="social_facebook" value="{{ old('social_facebook', $setting->social_facebook ?? '') }}" placeholder="https://facebook.com/namahalaman" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    </div>
-                    <div>
-                        <label for="social_youtube" class="block text-sm font-medium text-gray-700 mb-1">URL Channel YouTube</label>
-                        <input type="url" id="social_youtube" name="social_youtube" value="{{ old('social_youtube', $setting->social_youtube ?? '') }}" placeholder="https://youtube.com/channel/namaChannel" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    </div>
-                     <div>
-                        <label for="social_instagram" class="block text-sm font-medium text-gray-700 mb-1">URL Profil Instagram</label>
-                        <input type="url" id="social_instagram" name="social_instagram" value="{{ old('social_instagram', $setting->social_instagram ?? '') }}" placeholder="https://instagram.com/namaakun" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    </div>
-                     <div>
-                        <label for="social_twitter" class="block text-sm font-medium text-gray-700 mb-1">URL Profil Twitter/X</label>
-                        <input type="url" id="social_twitter" name="social_twitter" value="{{ old('social_twitter', $setting->social_twitter ?? '') }}" placeholder="https://x.com/namaakun" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    </div>
-                </div>
-            </div>
-
-            {{-- Bagian Footer --}}
-            <div class="bg-white shadow rounded-lg p-6 border border-gray-200">
-                <h3 class="text-lg font-semibold text-gray-800 border-b pb-3 mb-6">Footer</h3>
-                <div class="space-y-6">
-                    <div>
-                        <label for="footer_description" class="block text-sm font-medium text-gray-700 mb-1">Deskripsi Singkat di Footer</label>
-                        <textarea id="footer_description" name="footer_description" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">{{ old('footer_description', $setting->footer_description ?? '') }}</textarea>
-                    </div>
-                </div>
-            </div>
-
         </div>
 
-        {{-- Tombol Simpan --}}
-         <div class="mt-8 flex justify-end">
-            <button type="submit" class="bg-primary hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-md shadow hover:shadow-md transition duration-150 ease-in-out">
-                Simpan Pengaturan
+        {{-- 1. IDENTITAS WEBSITE --}}
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus mt-8">
+            <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">
+                Identitas Eksternal Portal
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="label">Nama Organisasi / Portal</label>
+                    <input type="text" name="site_name" value="{{ old('site_name', $setting->site_name ?? '') }}" class="input w-full bg-slate-50">
+                </div>
+                <div>
+                    <label class="label">Moto / Tagline</label>
+                    <input type="text" name="site_tagline" value="{{ old('site_tagline', $setting->site_tagline ?? '') }}" class="input w-full bg-slate-50">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="label">Lambang / Logo Resmi</label>
+                    <div class="flex items-center gap-4">
+                        <div class="w-20 h-20 bg-slate-100 rounded-lg border border-slate-300 flex items-center justify-center overflow-hidden relative shadow-inner">
+                            @if ($setting->logo_path && Storage::disk('public')->exists($setting->logo_path))
+                                <img src="{{ Storage::url($setting->logo_path) }}" id="preview-logo" class="object-contain h-full w-full p-2">
+                            @else
+                                <span class="text-xs text-slate-400 font-bold absolute">Kosong</span>
+                                <img id="preview-logo" class="hidden object-contain h-full w-full p-2 absolute z-10 bg-white">
+                            @endif
+                        </div>
+                        <div class="flex-1">
+                            <input type="file" name="site_logo" accept="image/*" onchange="previewImage(this, 'preview-logo')" class="w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:uppercase file:bg-slate-800 file:text-white hover:file:bg-slate-900 cursor-pointer">
+                            <p class="text-xs text-slate-500 mt-2"><i data-lucide="info"></i> Format transparan (PNG). Maks 2MB.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- 2. KONTEN LANDING PAGE --}}
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
+            <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">
+                Konten Beranda Terbuka
+            </h3>
+            <div class="space-y-6">
+                <div>
+                    <label class="label">Kalimat Selamat Datang (Hero Text)</label>
+                    <textarea name="hero_text" rows="2" class="input w-full bg-slate-50">{{ old('hero_text', $setting->hero_text ?? '') }}</textarea>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="label">Profil Sejarah (Tentang Kami)</label>
+                        <textarea name="about_us" rows="5" class="input w-full bg-slate-50">{{ old('about_us', $setting->about_us ?? '') }}</textarea>
+                    </div>
+                    <div>
+                        <label class="label">Visi & Misi Pelayanan</label>
+                        <textarea name="vision" rows="5" class="input w-full bg-slate-50">{{ old('vision', $setting->vision ?? '') }}</textarea>
+                    </div>
+                </div>
+                <div>
+                    <label class="label">Ilustrasi Latar Belakang</label>
+                    <div class="flex items-center gap-4">
+                        <div class="w-32 h-20 bg-slate-100 rounded-lg border border-slate-300 flex items-center justify-center overflow-hidden relative shadow-inner">
+                            @if ($setting->about_image_path && Storage::disk('public')->exists($setting->about_image_path))
+                                <img src="{{ Storage::url($setting->about_image_path) }}" id="preview-about" class="object-cover h-full w-full">
+                            @else
+                                <span class="text-xs text-slate-400 font-bold absolute">Kosong</span>
+                                <img id="preview-about" class="hidden object-cover h-full w-full absolute z-10 bg-white">
+                            @endif
+                        </div>
+                        <input type="file" name="about_image" accept="image/*" onchange="previewImage(this, 'preview-about')" class="w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:uppercase file:bg-slate-800 file:text-white hover:file:bg-slate-900 cursor-pointer">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- 3. KONTAK & ALAMAT --}}
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
+            <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">
+                Kontak Resmi & Jam Kerja
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="md:col-span-2">
+                    <label class="label">Alamat Kantor Sinode</label>
+                    <textarea name="contact_address" rows="2" class="input w-full bg-slate-50">{{ old('contact_address', $setting->contact_address ?? '') }}</textarea>
+                </div>
+                <div>
+                    <label class="label">Nomor Kontak Pusat</label>
+                    <input type="text" name="contact_phone" value="{{ old('contact_phone', $setting->contact_phone ?? '') }}" class="input w-full bg-slate-50">
+                </div>
+                <div>
+                    <label class="label">Surat Elektronik (Email)</label>
+                    <input type="email" name="contact_email" value="{{ old('contact_email', $setting->contact_email ?? '') }}" class="input w-full bg-slate-50">
+                </div>
+                <div>
+                    <label class="label">Tautan Web Resmi</label>
+                    <input type="url" name="contact_website" value="{{ old('contact_website', $setting->contact_website ?? '') }}" class="input w-full bg-slate-50">
+                </div>
+                <div>
+                    <label class="label">Jam Pelayanan Eksternal</label>
+                    <input type="text" name="work_hours" value="{{ old('work_hours', $setting->work_hours ?? '') }}" class="input w-full bg-slate-50">
+                </div>
+            </div>
+        </div>
+
+        {{-- 4. MEDIA SOSIAL & FOOTER --}}
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
+            <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">
+                <i data-lucide="share-2" class="text-brand-800"></i> Publikasi Media Sosial
+            </h3>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                <div>
+                    <label class="label">Tautan Facebook</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fab fa-facebook"></i></span>
+                        <input type="url" name="social_facebook" value="{{ old('social_facebook', $setting->social_facebook ?? '') }}" class="input w-full pl-10 bg-slate-50">
+                    </div>
+                </div>
+                <div>
+                    <label class="label">Tautan YouTube</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fab fa-youtube"></i></span>
+                        <input type="url" name="social_youtube" value="{{ old('social_youtube', $setting->social_youtube ?? '') }}" class="input w-full pl-10 bg-slate-50">
+                    </div>
+                </div>
+                <div>
+                    <label class="label">Tautan Instagram</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fab fa-instagram"></i></span>
+                        <input type="url" name="social_instagram" value="{{ old('social_instagram', $setting->social_instagram ?? '') }}" class="input w-full pl-10 bg-slate-50">
+                    </div>
+                </div>
+                <div>
+                    <label class="label">Tautan Twitter / X</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fab fa-twitter"></i></span>
+                        <input type="url" name="social_twitter" value="{{ old('social_twitter', $setting->social_twitter ?? '') }}" class="input w-full pl-10 bg-slate-50">
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-slate-200 pt-4">
+                <label class="label">Teks Penutup (Footer)</label>
+                <textarea name="footer_description" rows="2" class="input w-full bg-slate-50">{{ old('footer_description', $setting->footer_description ?? '') }}</textarea>
+            </div>
+        </div>
+
+        {{-- TOMBOL SIMPAN --}}
+        <div class="flex justify-end pt-2 pb-10">
+            <button type="submit" class="bg-brand-800 hover:bg-brand-900 text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition flex items-center">
+                <i data-lucide="save"></i> Terapkan Pembaruan
             </button>
         </div>
 
     </form>
+</div>
 
+@push('scripts')
+<script>
+    // Membuka/Menutup Dropdown Panel
+    function toggleSettingsDropdown(button) {
+        const currentContainer = button.closest('.dropdown-container');
+        const currentMenu = currentContainer.querySelector('.settings-dropdown-panel');
+
+        // Tutup semua dropdown lain yang sedang terbuka
+        document.querySelectorAll('.dropdown-container').forEach(container => {
+            if (container !== currentContainer) {
+                container.querySelector('.settings-dropdown-panel').classList.add('hidden');
+                container.querySelector('.settings-dropdown-panel').classList.remove('flex');
+            }
+        });
+
+        // Toggle dropdown yang diklik
+        if (currentMenu.classList.contains('hidden')) {
+            currentMenu.classList.remove('hidden');
+            currentMenu.classList.add('flex');
+        } else {
+            currentMenu.classList.add('hidden');
+            currentMenu.classList.remove('flex');
+        }
+    }
+
+    // Mengubah teks placeholder tombol saat item dicentang/dilepas
+    function updateDropdownPlaceholder(checkbox) {
+        const container = checkbox.closest('.dropdown-container');
+        const placeholder = container.querySelector('.placeholder-text');
+        const checkedBoxes = container.querySelectorAll('.checkbox-item:checked');
+        
+        if (checkedBoxes.length > 0) {
+            const names = Array.from(checkedBoxes).map(cb => cb.value);
+            placeholder.innerHTML = 'Akses: ' + names.join(', ');
+            placeholder.classList.remove('text-red-700');
+        } else {
+            placeholder.innerHTML = '<span class="text-red-700">Pusat Sinode / Super Admin</span>';
+        }
+    }
+
+    // Menutup dropdown jika admin mengklik di luar area menu dropdown
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.dropdown-container')) {
+            document.querySelectorAll('.dropdown-container').forEach(container => {
+                container.querySelector('.settings-dropdown-panel').classList.add('hidden');
+                container.querySelector('.settings-dropdown-panel').classList.remove('flex');
+            });
+        }
+    });
+
+    function previewImage(input, imgId) {
+        const preview = document.getElementById(imgId);
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                preview.src = e.target.result;
+                preview.classList.remove('hidden');
+            }
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+</script>
+@endpush
 @endsection

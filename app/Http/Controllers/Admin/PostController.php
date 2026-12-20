@@ -1,188 +1,261 @@
 <?php
-// app/Http/Controllers/Admin/PostController.php
 
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Post; // Import model Post
+use App\Models\Post;
+use App\Support\Wilayah;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage; // Untuk file handling
-use Illuminate\Support\Str; // Untuk membuat slug
-use Illuminate\Support\Facades\Log; // Untuk logging error
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
+/**
+ * Berita: kontributor (jemaat/klasis/bidang) menulis lalu "Kirim ke redaksi";
+ * redaksi (Super Admin / Admin Bidang 4) langsung "Terbitkan", "Jadwalkan", atau "Simpan draf".
+ */
 class PostController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
+    public function index(Request $request)
     {
-        // Ambil semua post, urutkan dari terbaru, paginasi 10 per halaman
-        $posts = Post::latest()->paginate(10);
-        return view('admin.posts.index', compact('posts'));
+        $redaksi = $this->bisaTerbit();
+        $query = Post::with('author')->latest();
+
+        if (! $redaksi) {
+            $query->where('author_id', auth()->id());
+        }
+        if (in_array($request->status, ['pending', 'draft', 'published'], true)) {
+            $query->where('status', $request->status);
+        }
+
+        $posts = $query->paginate(10)->withQueryString();
+        $pendingCount = $redaksi ? Post::where('status', 'pending')->count() : 0;
+
+        return view('admin.posts.index', compact('posts', 'pendingCount', 'redaksi'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
     public function create()
     {
-        return view('admin.posts.create');
+        // Foto/teks yang dibagikan dari galeri atau WhatsApp ke aplikasi (lihat bagikan()).
+        $bagikan = session()->pull('berita_bagikan', []);
+
+        return view('admin.posts.create', [
+            'redaksi' => $this->bisaTerbit(),
+            'fotoAwal' => ! empty($bagikan['foto']) ? Storage::url($bagikan['foto']) : null,
+            'teksAwal' => $bagikan['teks'] ?? null,
+        ]);
     }
 
     /**
-     * Store a newly created resource in storage.
+     * Sasaran "Bagikan" Android (Web Share Target): foto dari galeri/WhatsApp langsung jadi bahan berita.
+     * Dikirim peramban sebagai POST multipart tanpa token CSRF (dikecualikan di VerifyCsrfToken); hanya menyimpan
+     * foto sementara untuk pengguna yang sudah masuk, lalu membuka formulir Tulis Berita.
      */
+    public function bagikan(Request $request)
+    {
+        $disk = Storage::disk('public');
+        foreach ($disk->files('bagikan') as $lama) {
+            if ($disk->lastModified($lama) < now()->subDay()->getTimestamp()) {
+                $disk->delete($lama);
+            }
+        }
+
+        $foto = $request->file('foto');
+        $foto = is_array($foto) ? ($foto[0] ?? null) : $foto;
+        $data = [];
+        if ($foto && $foto->isValid() && str_starts_with((string) $foto->getMimeType(), 'image/') && $foto->getSize() <= 25 * 1048576) {
+            $data['foto'] = $foto->store('bagikan', 'public');
+        }
+        $teks = trim(implode("\n", array_filter([$request->input('text'), $request->input('url')], 'is_string')));
+        if ($teks !== '') {
+            $data['teks'] = mb_substr($teks, 0, 5000);
+        }
+
+        return redirect()->route('admin.posts.create')->with('berita_bagikan', $data);
+    }
+
     public function store(Request $request)
     {
-        $validatedData = $request->validate([
-            'title' => 'required|string|max:255|unique:posts,title', // Judul unik
-            'content' => 'required|string',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048', // Validasi gambar
-            'publish_now' => 'nullable|boolean', // Checkbox untuk publish
-            'published_at_date' => 'nullable|date_format:Y-m-d', // Tanggal publish
-            'published_at_time' => 'nullable|date_format:H:i', // Waktu publish
-        ]);
+        $data = $request->validate($this->aturan());
+        $aksi = $request->input('aksi', 'terbit');
 
-        $imagePath = null;
-        if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('posts', 'public');
-        }
-
-        $publishedAt = null;
-        if ($request->filled('publish_now')) {
-            $publishedAt = now();
-        } elseif ($request->filled('published_at_date') && $request->filled('published_at_time')) {
-             try {
-                 $publishedAt = \Carbon\Carbon::createFromFormat('Y-m-d H:i', $validatedData['published_at_date'] . ' ' . $validatedData['published_at_time']);
-             } catch (\Exception $e) {
-                 // Tangani jika format tanggal/waktu salah, mungkin set default ke null atau beri error
-                 Log::error("Invalid date/time format for publish: " . $e->getMessage());
-                 return back()->withInput()->with('error', 'Format tanggal atau waktu publikasi tidak valid.');
-             }
-        }
-
+        $imagePath = $request->hasFile('image') ? $request->file('image')->store('posts', 'public') : null;
+        [$status, $publishedAt] = $this->statusDariAksi($aksi, $data);
 
         try {
             Post::create([
-                'title' => $validatedData['title'],
-                'slug' => Str::slug($validatedData['title']), // Buat slug otomatis
-                'content' => $validatedData['content'],
+                'title' => $data['title'],
+                'slug' => $this->slugUnik($data['title']),
+                'content' => $data['content'],
                 'image_path' => $imagePath,
                 'published_at' => $publishedAt,
-            ]);
+                'status' => $status,
+                'author_id' => auth()->id(),
+            ] + Wilayah::wilayahPencatat());
         } catch (\Exception $e) {
-             Log::error('Error creating post: ' . $e->getMessage());
-             // Hapus gambar jika post gagal dibuat
-             if ($imagePath && Storage::disk('public')->exists($imagePath)) {
+            Log::error('Error creating post: '.$e->getMessage());
+            if ($imagePath) {
                 Storage::disk('public')->delete($imagePath);
-             }
-             return back()->withInput()->with('error', 'Gagal membuat postingan. Silakan coba lagi.');
+            }
+
+            return back()->withInput()->with('error', 'Gagal menyimpan berita.');
         }
 
-
-        return redirect()->route('admin.posts.index')->with('success', 'Berita/Kegiatan berhasil dibuat!');
+        return redirect()->route('admin.posts.index')->with('success', $this->pesan($status, $publishedAt));
     }
 
-    /**
-     * Display the specified resource.
-     * (Tidak kita gunakan di admin, biasanya untuk API atau detail publik)
-     */
     public function show(Post $post)
     {
-        // Biasanya tidak digunakan untuk admin index/edit
         abort(404);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Post $post) // Otomatis inject model berdasarkan ID di URL
+    public function edit(Post $post)
     {
-         return view('admin.posts.edit', compact('post'));
+        $this->pastikanBoleh($post);
+
+        return view('admin.posts.edit', ['post' => $post, 'redaksi' => $this->bisaTerbit()]);
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
     public function update(Request $request, Post $post)
     {
-         $validatedData = $request->validate([
-            'title' => 'required|string|max:255|unique:posts,title,' . $post->id, // Judul unik kecuali untuk dirinya sendiri
-            'content' => 'required|string',
-            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
-            'publish_now' => 'nullable|boolean',
-            'published_at_date' => 'nullable|date_format:Y-m-d',
-            'published_at_time' => 'nullable|date_format:H:i',
-            'remove_image' => 'nullable|boolean', // Checkbox hapus gambar
+        $this->pastikanBoleh($post);
+
+        $data = $request->validate($this->aturan() + [
+            'action_type' => 'nullable|string|in:publish,draft,pending',
+            'remove_image' => 'nullable|boolean',
+            'catatan_redaksi' => 'nullable|string|max:1000',
         ]);
 
-        $updateData = [
-            'title' => $validatedData['title'],
-            'slug' => Str::slug($validatedData['title']),
-            'content' => $validatedData['content'],
-        ];
+        // Slug tidak diubah agar tautan yang sudah dibagikan (WA, Facebook) tetap hidup.
+        $ubah = ['title' => $data['title'], 'content' => $data['content']];
 
-        // Proses Update Gambar
         if ($request->hasFile('image')) {
-            // Hapus gambar lama
-            if ($post->image_path && Storage::disk('public')->exists($post->image_path)) {
-                Storage::disk('public')->delete($post->image_path);
-            }
-            // Simpan gambar baru
-            $updateData['image_path'] = $request->file('image')->store('posts', 'public');
-        } elseif ($request->filled('remove_image')) {
-             // Hapus gambar lama jika dicentang dan tidak ada gambar baru
-            if ($post->image_path && Storage::disk('public')->exists($post->image_path)) {
-                Storage::disk('public')->delete($post->image_path);
-            }
-            $updateData['image_path'] = null; // Set path jadi null
+            $this->hapusGambar($post);
+            $ubah['image_path'] = $request->file('image')->store('posts', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            $this->hapusGambar($post);
+            $ubah['image_path'] = null;
         }
-        // Jika tidak ada file baru DAN tidak dicentang remove, image_path tidak diubah
 
-        // Proses Update Tanggal Publikasi
-        if ($request->filled('publish_now')) {
-            $updateData['published_at'] = now();
-        } elseif ($request->filled('published_at_date') && $request->filled('published_at_time')) {
-             try {
-                 $updateData['published_at'] = \Carbon\Carbon::createFromFormat('Y-m-d H:i', $validatedData['published_at_date'] . ' ' . $validatedData['published_at_time']);
-             } catch (\Exception $e) {
-                  Log::error("Invalid date/time format for publish update: " . $e->getMessage());
-                 return back()->withInput()->with('error', 'Format tanggal atau waktu publikasi tidak valid.');
-             }
-        } else {
-             // Jika tidak dicentang publish now dan tanggal/waktu tidak diisi, set jadi draft (null)
-             $updateData['published_at'] = null;
+        $aksi = $data['action_type'] ?? null;
+        if ($this->bisaTerbit()) {
+            if ($aksi === 'publish') {
+                $ubah += ['status' => 'published', 'published_at' => $post->published_at && $post->status === 'published' ? $post->published_at : now(), 'rejection_note' => null];
+            } elseif ($aksi === 'draft') {
+                $ubah += ['status' => 'draft', 'published_at' => null, 'rejection_note' => $data['catatan_redaksi'] ?? null];
+            }
+        } elseif ($aksi === 'pending' || $post->status === 'published') {
+            // Kontributor mengirim (ulang) ke redaksi, atau mengubah berita yang sudah tayang → diperiksa ulang.
+            $ubah += ['status' => 'pending', 'published_at' => null];
         }
 
         try {
-            $post->update($updateData);
+            $post->update($ubah);
         } catch (\Exception $e) {
-             Log::error('Error updating post: ' . $e->getMessage());
-             return back()->withInput()->with('error', 'Gagal memperbarui postingan. Silakan coba lagi.');
+            Log::error('Error updating post: '.$e->getMessage());
+
+            return back()->withInput()->with('error', 'Gagal memperbarui berita.');
         }
 
-        return redirect()->route('admin.posts.index')->with('success', 'Berita/Kegiatan berhasil diperbarui!');
+        return redirect()->route('admin.posts.index')->with('success', $this->pesan($post->status, $post->published_at, true));
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
+    /** Satu klik dari daftar: redaksi menerbitkan berita yang menunggu. */
+    public function terbitkan(Post $post)
+    {
+        abort_unless($this->bisaTerbit(), 403);
+        $post->update(['status' => 'published', 'published_at' => now(), 'rejection_note' => null]);
+
+        return back()->with('success', 'Berita "'.Str::limit($post->title, 60).'" sudah tayang.');
+    }
+
     public function destroy(Post $post)
     {
+        $this->pastikanBoleh($post);
+
         try {
-             // Hapus gambar terkait jika ada
-             if ($post->image_path && Storage::disk('public')->exists($post->image_path)) {
-                Storage::disk('public')->delete($post->image_path);
-             }
-             // Hapus record dari database
-             $post->delete();
+            $this->hapusGambar($post);
+            $post->delete();
         } catch (\Exception $e) {
-              Log::error('Error deleting post: ' . $e->getMessage());
-             return back()->with('error', 'Gagal menghapus postingan. Silakan coba lagi.');
+            Log::error('Error deleting post: '.$e->getMessage());
+
+            return back()->with('error', 'Gagal menghapus berita.');
         }
 
+        return redirect()->route('admin.posts.index')->with('success', 'Berita dihapus.');
+    }
 
-        return redirect()->route('admin.posts.index')->with('success', 'Berita/Kegiatan berhasil dihapus!');
+    private function aturan(): array
+    {
+        return [
+            'title' => 'required|string|max:255',
+            'content' => 'required|string',
+            // Foto dari editor sudah diperkecil (< 2 MB); batas 5 MB untuk unggahan tanpa editor.
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
+            'aksi' => 'nullable|in:terbit,jadwal,draf,kirim',
+            'published_at_date' => 'nullable|required_if:aksi,jadwal|date_format:Y-m-d',
+            'published_at_time' => 'nullable|date_format:H:i',
+        ];
+    }
+
+    /** @return array{0:string,1:?Carbon} */
+    private function statusDariAksi(string $aksi, array $data): array
+    {
+        if ($aksi === 'draf') {
+            return ['draft', null];
+        }
+        if (! $this->bisaTerbit()) {
+            return ['pending', null];
+        }
+        if ($aksi === 'jadwal' && ! empty($data['published_at_date'])) {
+            return ['published', Carbon::createFromFormat('Y-m-d H:i', $data['published_at_date'].' '.($data['published_at_time'] ?? '07:00'))];
+        }
+
+        return ['published', now()];
+    }
+
+    private function pesan(string $status, $publishedAt, bool $ubah = false): string
+    {
+        return match (true) {
+            $status === 'pending' => 'Berita dikirim ke redaksi (Admin Bidang 4) untuk diperiksa.',
+            $status === 'draft' => 'Berita disimpan sebagai draf.',
+            $publishedAt && $publishedAt->isFuture() => 'Berita dijadwalkan tayang '.$publishedAt->translatedFormat('d M Y H:i').'.',
+            default => $ubah ? 'Berita diperbarui.' : 'Berita sudah tayang di situs.',
+        };
+    }
+
+    /** Judul boleh sama (mis. "Ibadah Minggu"); slug dibuat unik otomatis. */
+    private function slugUnik(string $judul): string
+    {
+        $dasar = Str::slug($judul) ?: 'berita';
+        $slug = $dasar;
+        for ($n = 2; Post::where('slug', $slug)->exists(); $n++) {
+            $slug = $dasar.'-'.$n;
+        }
+
+        return $slug;
+    }
+
+    private function hapusGambar(Post $post): void
+    {
+        if ($post->image_path && Storage::disk('public')->exists($post->image_path)) {
+            Storage::disk('public')->delete($post->image_path);
+        }
+    }
+
+    private function bisaTerbit(): bool
+    {
+        return auth()->user()->hasAnyRole(['Super Admin', 'Admin Bidang 4']);
+    }
+
+    /** Kontributor hanya boleh mengelola tulisannya sendiri; redaksi (SA/Bidang 4) boleh semua. */
+    private function pastikanBoleh(Post $post): void
+    {
+        abort_unless(
+            $this->bisaTerbit() || (int) $post->author_id === (int) auth()->id(),
+            403,
+            'Anda hanya dapat mengubah berita yang Anda tulis sendiri.'
+        );
     }
 }

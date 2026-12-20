@@ -2,28 +2,31 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Wilayah;
 use App\Http\Controllers\Controller;
 use App\Models\AnggotaJemaat;
-use App\Models\Jemaat; // Import Jemaat model
-use App\Models\Klasis; // <-- Import Klasis model
-use Illuminate\Http\Request; // <-- Pastikan Request di-use
+use App\Models\Jemaat;
+use App\Models\Klasis;
+use App\Models\Setting;
+use App\Models\SakramenNikah;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str; 
+use Barryvdh\DomPDF\Facade\Pdf; 
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\AnggotaJemaatExport;
 use App\Imports\AnggotaJemaatImport;
 use Maatwebsite\Excel\Validators\ValidationException;
-use Maatwebsite\Excel\Concerns\FromCollection;
+use Illuminate\Validation\Rule;
 
 class AnggotaJemaatController extends Controller
 {
-    // Middleware
     public function __construct()
     {
-         $this->middleware(['auth']); // Semua harus login
-
-         // Sesuaikan permission berdasarkan RolesAndPermissionsSeeder
-         $this->middleware('can:view anggota jemaat')->only(['index', 'show']);
+         $this->middleware(['auth']);
+         $this->middleware('can:view anggota jemaat')->only(['index', 'show', 'cetakKartuKeluarga', 'cetakFormulirKosong']);
          $this->middleware('can:create anggota jemaat')->only(['create', 'store']);
          $this->middleware('can:edit anggota jemaat')->only(['edit', 'update']);
          $this->middleware('can:delete anggota jemaat')->only(['destroy']);
@@ -31,153 +34,164 @@ class AnggotaJemaatController extends Controller
          $this->middleware('can:export anggota jemaat')->only(['export']);
     }
 
-    /**
-     * Display a listing of the resource.
-     */
-    public function index(Request $request) // <-- Tambahkan Request $request
+    // --- SEARCH SELECT2 (DENGAN PENAMBAHAN KEAMANAN RBAC) ---
+    public function search(Request $request)
     {
-        $query = AnggotaJemaat::with(['jemaat', 'jemaat.klasis'])->latest(); // Eager load jemaat & klasisnya
-        $user = Auth::user(); // Ambil user yang login
+        $user = Auth::user();
+        $term = trim((string) $request->get('q'));
+        if (mb_strlen($term) < 2) {
+            return response()->json([]);
+        }
 
-        // Variabel untuk menyimpan opsi filter
+        $query = AnggotaJemaat::aktif()
+            ->where(function($q) use ($term) {
+                $q->where('nama_lengkap', 'LIKE', '%' . $term . '%')
+                  ->orWhere('nik', 'LIKE', '%' . $term . '%');
+            });
+
+        // SAFEGUARD: pencarian dibatasi wilayah pelayanan pengguna
+        Wilayah::scopeKolom($query, 'jemaat_id', null);
+
+        $results = $query->limit(10)->get(['id', 'nama_lengkap', 'nik']);
+
+        return response()->json($results->map(function($item){
+            return [
+                'id' => $item->id,
+                'text' => $item->nama_lengkap . ' (' . ($item->nik ?? 'No NIK') . ')'
+            ];
+        }));
+    }
+
+    // --- INDEX ---
+    public function index(Request $request)
+    {
+        $query = AnggotaJemaat::with(['jemaat', 'jemaat.klasis']);
+        
+        $user = Auth::user();
+        $jemaatUser = null; 
         $klasisFilterOptions = collect();
         $jemaatFilterOptions = collect();
 
-        // --- Scoping berdasarkan Role ---
-        if ($user->hasRole('Admin Jemaat')) {
-            $jemaatId = $user->jemaat_id;
-            if ($jemaatId) {
-                $query->where('jemaat_id', $jemaatId);
-            } else {
-                Log::warning('Admin Jemaat ' . $user->id . ' tidak terhubung ke Jemaat manapun.');
-                $query->whereRaw('1 = 0');
-            }
-        } elseif ($user->hasRole('Admin Klasis')) {
-            $klasisId = $user->klasis_id;
-            if ($klasisId) {
-                // Ambil semua jemaat_id dalam klasis ini
-                $jemaatIds = Jemaat::where('klasis_id', $klasisId)->pluck('id');
-                if ($jemaatIds->isNotEmpty()) {
-                     $query->whereIn('jemaat_id', $jemaatIds);
-                     // Ambil opsi Jemaat HANYA dari klasis ini untuk filter
-                     $jemaatFilterOptions = Jemaat::where('klasis_id', $klasisId)->orderBy('nama_jemaat')->pluck('nama_jemaat', 'id');
-                } else {
-                     Log::warning('Admin Klasis ' . $user->id . ' scope index, tapi Klasis ' . $klasisId . ' tidak punya Jemaat.');
-                     $query->whereRaw('1 = 0');
-                }
-                // Ambil opsi Klasis HANYA klasis ini untuk filter (meskipun hanya 1)
-                $klasisFilterOptions = Klasis::where('id', $klasisId)->pluck('nama_klasis', 'id');
+        // Pembatasan wilayah (Pendeta & Admin Jemaat: jemaatnya; Admin Klasis: klasisnya)
+        Wilayah::scopeKolom($query, 'jemaat_id', null);
 
-            } else {
-                 Log::warning('Admin Klasis ' . $user->id . ' tidak terhubung ke Klasis manapun.');
-                $query->whereRaw('1 = 0');
-            }
-        } else { // Super Admin, Admin Bidang 3, dll.
-             // Ambil semua Klasis untuk filter
-             $klasisFilterOptions = Klasis::orderBy('nama_klasis')->pluck('nama_klasis', 'id');
-             // Ambil semua Jemaat untuk filter (atau filter berdasarkan klasis yg dipilih)
-             // 👇👇👇 Logika Opsi Jemaat berdasarkan Filter Klasis 👇👇👇
-             if ($request->filled('klasis_id')) {
-                 $klasisFilterId = filter_var($request->klasis_id, FILTER_VALIDATE_INT);
-                 if ($klasisFilterId) {
-                      $jemaatFilterOptions = Jemaat::where('klasis_id', $klasisFilterId)->orderBy('nama_jemaat')->pluck('nama_jemaat', 'id');
-                 } else {
-                      // Jika filter klasis_id tidak valid, ambil semua jemaat
-                      $jemaatFilterOptions = Jemaat::orderBy('nama_jemaat')->pluck('nama_jemaat', 'id');
-                 }
-             } else {
-                  // Jika tidak ada filter klasis, ambil semua jemaat
-                  $jemaatFilterOptions = Jemaat::orderBy('nama_jemaat')->pluck('nama_jemaat', 'id');
-             }
+        $level = Wilayah::level();
+        $klasisFilterOptions = $level === 'none' ? collect() : Wilayah::daftarKlasis()->pluck('nama_klasis', 'id');
+        if ($level === 'sinode') {
+            $jemaatFilterOptions = $request->filled('klasis_id')
+                ? Jemaat::where('klasis_id', (int) $request->klasis_id)->orderBy('nama_jemaat')->pluck('nama_jemaat', 'id')
+                : collect();
+        } else {
+            $jemaatFilterOptions = Wilayah::daftarJemaat()->pluck('nama_jemaat', 'id');
         }
-        // --- Akhir Scoping & Opsi Filter ---
 
-
-        // --- Filter berdasarkan Request ---
-        // Filter by Klasis
-        if ($request->filled('klasis_id')) {
-            $klasisFilterId = filter_var($request->klasis_id, FILTER_VALIDATE_INT);
-            if ($klasisFilterId) {
-                // Scoping sudah ditangani di atas, di sini hanya apply filter
-                // Perlu filter via relasi jemaat
-                $query->whereHas('jemaat', function ($q) use ($klasisFilterId) {
-                    $q->where('klasis_id', $klasisFilterId);
-                });
-            }
+        // Filter (selalu beririsan dengan batas wilayah di atas)
+        if ($request->filled('klasis_id') && ($klasisFilterId = filter_var($request->klasis_id, FILTER_VALIDATE_INT))) {
+            $query->whereHas('jemaat', fn($q) => $q->where('klasis_id', $klasisFilterId));
         }
-        // Filter by Jemaat
-        if ($request->filled('jemaat_id')) {
-             $jemaatFilterId = filter_var($request->jemaat_id, FILTER_VALIDATE_INT);
-             if ($jemaatFilterId) {
-                  // Scoping sudah ditangani di atas, di sini hanya apply filter
-                  $query->where('jemaat_id', $jemaatFilterId);
-             }
+        if ($request->filled('jemaat_id') && ($jemaatFilterId = filter_var($request->jemaat_id, FILTER_VALIDATE_INT))) {
+            $query->where('jemaat_id', $jemaatFilterId);
         }
-        // --- Akhir Filter ---
 
-         // Fitur Search Sederhana
+        if ($request->filled('status_keanggotaan')) {
+            $query->where('status_keanggotaan', $request->status_keanggotaan);
+        }
+
+        if ($request->filled('kategori') && in_array($request->kategori, AnggotaJemaat::KATEGORI, true)) {
+            $query->where('kategori_keanggotaan', $request->kategori);
+        }
+        // Jemaat tamu dari gereja lain yang sudah lebih dari 6 bulan belum didata sebagai anggota (PP 1 Pasal 3 ayat 6).
+        if ($request->boolean('tamu_lama')) {
+            $query->where('status_keanggotaan', 'Aktif')->where('kategori_keanggotaan', 'Jemaat Tamu')
+                ->whereRaw('COALESCE(tanggal_masuk_jemaat, DATE(created_at)) < ?', [now()->subMonths(AnggotaJemaat::BATAS_TAMU_BULAN)->toDateString()]);
+        }
+
+        // Pengingat pelayanan dari beranda (mis. ?perlu=belum_sidi).
+        $perlu = isset(\App\Support\Pengingat::JENIS[$request->perlu]) ? $request->perlu : null;
+        if ($perlu) {
+            \App\Support\Pengingat::terapkan($query, $perlu);
+        }
+
+        if ($request->filled('sektor')) {
+            $query->where('sektor_pelayanan', $request->sektor);
+        }
+
+        if ($request->filled('nomor_kk_filter')) {
+            $query->where('nomor_kk', 'like', '%' . $request->nomor_kk_filter . '%');
+        }
+
          if ($request->filled('search')) {
              $searchTerm = '%' . $request->search . '%';
              $query->where(function($q) use ($searchTerm) {
                  $q->where('nama_lengkap', 'like', $searchTerm)
                    ->orWhere('nik', 'like', $searchTerm)
-                   ->orWhere('nomor_buku_induk', 'like', $searchTerm);
+                   ->orWhere('nomor_buku_induk', 'like', $searchTerm)
+                   ->orWhere('nomor_kk', 'like', $searchTerm);
              });
          }
 
-        // Ambil data Anggota dengan pagination
-        $anggotaJemaatData = $query->paginate(20)->appends($request->query());
+        // Stats
+        $statsQuery = clone $query;
+        $stats = $statsQuery->reorder()->selectRaw('
+            count(*) as total,
+            sum(case when status_keanggotaan = "Aktif" and kategori_keanggotaan = "Anggota" then 1 else 0 end) as total_dihitung,
+            sum(case when status_keanggotaan = "Aktif" and kategori_keanggotaan = "Anggota" and jenis_kelamin = "Laki-laki" then 1 else 0 end) as total_laki,
+            sum(case when status_keanggotaan = "Aktif" and kategori_keanggotaan = "Anggota" and jenis_kelamin = "Perempuan" then 1 else 0 end) as total_perempuan,
+            sum(case when status_dalam_keluarga = "Kepala Keluarga" and status_keanggotaan = "Aktif" and kategori_keanggotaan = "Anggota" then 1 else 0 end) as total_kk,
+            sum(case when status_keanggotaan = "Aktif" and kategori_keanggotaan = "Jemaat Tamu" then 1 else 0 end) as total_tamu,
+            sum(case when status_keanggotaan = "Aktif" and kategori_keanggotaan = "Keluarga Pendeta" then 1 else 0 end) as total_keluarga_pendeta,
+            sum(case when status_keanggotaan = "Aktif" and kategori_keanggotaan = "Jemaat Tamu" and COALESCE(tanggal_masuk_jemaat, DATE(created_at)) < ? then 1 else 0 end) as tamu_lama
+        ', [now()->subMonths(AnggotaJemaat::BATAS_TAMU_BULAN)->toDateString()])->first();
 
-        // Kirim data ke view
-        // 👇👇👇 Kirim Opsi Filter & Request ke view 👇👇👇
-        return view('admin.anggota_jemaat.index', compact('anggotaJemaatData', 'klasisFilterOptions', 'jemaatFilterOptions', 'request'));
+        $anggotaJemaatData = $query->latest()->paginate(20)->appends($request->query());
+        
+        return view('admin.anggota_jemaat.index', compact('anggotaJemaatData', 'klasisFilterOptions', 'jemaatFilterOptions', 'request', 'stats', 'perlu'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    // --- CREATE ---
+    public function create(Request $request)
     {
-         $jemaatOptionsQuery = Jemaat::orderBy('nama_jemaat');
-         $user = Auth::user();
-
-         if ($user->hasRole('Admin Jemaat')) {
-             $jemaatId = $user->jemaat_id;
-             if ($jemaatId) $jemaatOptionsQuery->where('id', $jemaatId);
-             else { Log::error('Admin Jemaat ' . $user->id . ' create anggota tanpa jemaat_id.'); return redirect()->route('admin.dashboard')->with('error', 'Akun Anda tidak terhubung ke Jemaat.'); }
-         } elseif ($user->hasRole('Admin Klasis')) {
-              $klasisId = $user->klasis_id;
-              if ($klasisId) $jemaatOptionsQuery->where('klasis_id', $klasisId);
-              else { Log::error('Admin Klasis ' . $user->id . ' create anggota tanpa klasis_id.'); return redirect()->route('admin.dashboard')->with('error', 'Akun Anda tidak terhubung ke Klasis.'); }
-         }
-
-        $jemaatOptions = $jemaatOptionsQuery->pluck('nama_jemaat', 'id');
+        $jemaatOptions = Wilayah::daftarJemaat()->pluck('nama_jemaat', 'id');
 
         if ($jemaatOptions->isEmpty()) {
-             if (Auth::check() && !$user->hasAnyRole(['Super Admin', 'Admin Bidang 3'])) {
-                 return redirect()->back()->with('error', 'Tidak ada Jemaat tersedia dalam lingkup Anda.');
-             }
-             Log::warning('Tidak ada data Jemaat untuk pilihan form tambah anggota.');
+             return redirect()->route('admin.dashboard')->with('error', 'Akun Anda belum terhubung ke Jemaat/Klasis, atau belum ada Jemaat yang terdaftar.');
         }
-        return view('admin.anggota_jemaat.create', compact('jemaatOptions'));
+
+        $prefillData = [
+             'nomor_kk' => $request->query('nomor_kk'),
+             'alamat_lengkap' => $request->query('alamat'),
+             'jemaat_id' => $request->query('jemaat_id'),
+             'sektor_pelayanan' => $request->query('sektor'),
+             'unit_pelayanan' => $request->query('unit'),
+        ];
+
+        $pendetaList = $this->daftarPendeta();
+
+        return view('admin.anggota_jemaat.create', compact('jemaatOptions', 'prefillData', 'pendetaList'));
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
+    // --- STORE ---
+    /** Pendeta (pegawai) untuk pilihan "Keluarga Pendeta". */
+    private function daftarPendeta()
+    {
+        return \App\Models\Pegawai::with('jemaat:id,nama_jemaat')->where('jenis_pegawai', 'Pendeta')
+            ->orderBy('nama_lengkap')->get(['id', 'nama_lengkap', 'gelar_depan', 'gelar_belakang', 'jemaat_id']);
+    }
+
     public function store(Request $request)
     {
-         // Validasi semua field yang ada di form create Anda
          $validatedData = $request->validate([
             'nama_lengkap' => 'required|string|max:255',
-            'nik' => 'nullable|string|max:20|unique:anggota_jemaat,nik',
+            'nik' => ['nullable', 'string', 'max:20', Rule::unique('anggota_jemaat', 'nik')->whereNull('deleted_at')],
             'jemaat_id' => 'required|exists:jemaat,id',
-            'nomor_buku_induk' => 'nullable|string|max:50|unique:anggota_jemaat,nomor_buku_induk',
-            // ... (validasi field lainnya) ...
+            'nomor_buku_induk' => ['nullable', 'string', 'max:50', Rule::unique('anggota_jemaat', 'nomor_buku_induk')->whereNull('deleted_at')],
+            'nomor_kk' => 'nullable|string|max:50',
+            'status_dalam_keluarga' => 'nullable|string|max:50',
             'tempat_lahir' => 'nullable|string|max:100',
             'tanggal_lahir' => 'nullable|date',
             'jenis_kelamin' => 'nullable|in:Laki-laki,Perempuan',
             'golongan_darah' => 'nullable|string|max:10',
+            'disabilitas' => 'nullable|string|max:50',
             'status_pernikahan' => 'nullable|string|max:50',
             'nama_ayah' => 'nullable|string|max:255',
             'nama_ibu' => 'nullable|string|max:255',
@@ -185,7 +199,9 @@ class AnggotaJemaatController extends Controller
             'pekerjaan_utama' => 'nullable|string|max:100',
             'alamat_lengkap' => 'nullable|string',
             'telepon' => 'nullable|string|max:20',
-            'email' => 'nullable|string|email|max:255',
+            'punya_smartphone' => 'nullable|boolean',
+            'akses_internet' => 'nullable|boolean',
+            'email' => ['nullable', 'string', 'email', 'max:255', Rule::unique('anggota_jemaat', 'email')->whereNull('deleted_at')],
             'sektor_pelayanan' => 'nullable|string|max:50',
             'unit_pelayanan' => 'nullable|string|max:50',
             'tanggal_baptis' => 'nullable|date',
@@ -193,171 +209,131 @@ class AnggotaJemaatController extends Controller
             'tanggal_sidi' => 'nullable|date',
             'tempat_sidi' => 'nullable|string|max:150',
             'tanggal_masuk_jemaat' => 'nullable|date',
-            'status_keanggotaan' => 'required|in:Aktif,Tidak Aktif,Pindah,Meninggal',
+            'tanggal_meninggal' => 'nullable|required_if:status_keanggotaan,Meninggal|date|before_or_equal:today',
+            'tempat_pemakaman' => 'nullable|string|max:150',
+            'status_keanggotaan' => 'required|in:Aktif,Tidak Aktif,Pindah,Keluar,Meninggal',
             'asal_gereja_sebelumnya' => 'nullable|string|max:150',
             'nomor_atestasi' => 'nullable|string|max:50',
+            'kategori_keanggotaan' => 'nullable|in:Anggota,Jemaat Tamu,Keluarga Pendeta',
+            'keterangan_kategori' => 'nullable|required_if:kategori_keanggotaan,Jemaat Tamu|string|max:255',
+            'pegawai_id' => ['nullable', 'required_if:kategori_keanggotaan,Keluarga Pendeta', Rule::exists('pegawai', 'id')->where('jenis_pegawai', 'Pendeta')->whereNull('deleted_at')],
             'status_pekerjaan_kk' => 'nullable|string|max:100',
             'status_kepemilikan_rumah' => 'nullable|string|max:100',
+            'kondisi_rumah' => 'nullable|string|max:50',
             'perkiraan_pendapatan_keluarga' => 'nullable|string|max:50',
+            'rentang_pengeluaran' => 'nullable|string|max:50',
+            'aset_ekonomi' => 'nullable|array',
+            'catatan' => 'nullable|string',
+            'jabatan_pelayan_khusus' => 'nullable|string|max:100',
+            'wadah_kategorial' => 'nullable|string|max:100',
+            'keterlibatan_lain' => 'nullable|string',
+            'nama_kepala_keluarga' => 'nullable|string|max:255',
+            'sektor_pekerjaan_kk' => 'nullable|string|max:100',
+            'sumber_penerangan' => 'nullable|string|max:100',
+            'sumber_air_minum' => 'nullable|string|max:100',
+            'ayah_id' => 'nullable|exists:anggota_jemaat,id',
+            'ibu_id' => 'nullable|exists:anggota_jemaat,id',
         ]);
 
-        // --- Security Check (Diaktifkan) ---
-        // 👇👇👇 Blok ini diaktifkan 👇👇👇
-        if (Auth::check()) {
-            $user = Auth::user();
-            if ($user->hasRole('Admin Jemaat')) {
-                $adminJemaatId = $user->jemaat_id;
-                // Pastikan admin jemaat hanya bisa input ke jemaatnya sendiri
-                if (!$adminJemaatId || $adminJemaatId != $validatedData['jemaat_id']) {
-                    return redirect()->back()->with('error', 'Anda hanya bisa menambah anggota untuk Jemaat Anda.')->withInput();
-                }
-            } elseif ($user->hasRole('Admin Klasis')) {
-                $adminKlasisId = $user->klasis_id;
-                // Pastikan jemaat yang dipilih ada dalam klasis admin
-                $jemaatDipilih = Jemaat::find($validatedData['jemaat_id']);
-                if (!$adminKlasisId || !$jemaatDipilih || $jemaatDipilih->klasis_id != $adminKlasisId) {
-                    return redirect()->back()->with('error', 'Anda hanya bisa menambah anggota untuk Jemaat dalam Klasis Anda.')->withInput();
-                }
-            }
-            // Super Admin & Admin Bidang 3 bisa menambah ke Jemaat mana saja
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('anggota_jemaat', 'tanggal_meninggal')) {
+            unset($validatedData['tanggal_meninggal'], $validatedData['tempat_pemakaman']); // sebelum migrate di server
         }
-        // --- Akhir Security Check ---
 
+        if (! Wilayah::bolehJemaat($validatedData['jemaat_id'])) {
+            return redirect()->back()->with('error', 'Anda hanya bisa menambah anggota untuk Jemaat dalam wilayah pelayanan Anda.')->withInput();
+        }
 
         try {
-            AnggotaJemaat::create($validatedData);
+            // FIX: Simpan aset ekonomi sebagai comma-separated string
+            if($request->has('aset_ekonomi')) {
+                $validatedData['aset_ekonomi'] = implode(', ', $request->aset_ekonomi);
+            }
 
-            // Redirect kembali ke form create untuk input cepat berikutnya
-             return redirect()->route('admin.anggota-jemaat.create')
-                             ->with('success', 'Anggota Jemaat (' . $validatedData['nama_lengkap'] . ') berhasil ditambahkan. Silakan tambah lagi jika ada.');
+            // FIX: Pastikan nama ayah/ibu yang diketik manual tersimpan jika dropdown kosong
+            if (empty($validatedData['ayah_id']) && $request->filled('nama_ayah')) {
+                $validatedData['nama_ayah'] = strtoupper($request->nama_ayah);
+            }
+            if (empty($validatedData['ibu_id']) && $request->filled('nama_ibu')) {
+                $validatedData['nama_ibu'] = strtoupper($request->nama_ibu);
+            }
+
+            $anggota = AnggotaJemaat::create($validatedData);
+
+            if ($request->has('save_and_add_another')) {
+                return redirect()->route('admin.anggota-jemaat.create', [
+                    'nomor_kk' => $anggota->nomor_kk,
+                    'alamat' => $anggota->alamat_lengkap,
+                    'jemaat_id' => $anggota->jemaat_id,
+                    'sektor' => $anggota->sektor_pelayanan,
+                    'unit' => $anggota->unit_pelayanan,
+                ])->with('success', 'Data berhasil ditambahkan. Lanjut input anggota keluarga berikutnya.');
+            } else {
+                 return redirect()->route('admin.anggota-jemaat.index')
+                                  ->with('success', 'Anggota Jemaat berhasil ditambahkan ke pangkalan data.');
+            }
 
         } catch (\Exception $e) {
-            Log::error('Gagal menyimpan data Anggota Jemaat: ' . $e->getMessage());
-            return redirect()->route('admin.anggota-jemaat.create')
-                             ->with('error', 'Gagal menyimpan data Anggota Jemaat. Error DB: ' . $e->getMessage())
+            Log::error('Gagal menyimpan data: ' . $e->getMessage());
+            return redirect()->back()
+                             ->with('error', 'Gagal menyimpan data. Silakan periksa isian lalu coba lagi.')
                              ->withInput();
         }
     }
 
-    /**
-     * Display the specified resource.
-     */
+    // --- SHOW ---
     public function show(AnggotaJemaat $anggotaJemaat)
     {
-         // --- Scoping (Diaktifkan) ---
-         // 👇👇👇 Blok ini diaktifkan 👇👇👇
-         if (Auth::check()) {
-             $user = Auth::user();
-             // Jika Admin Jemaat, cek ID jemaat
-             if ($user->hasRole('Admin Jemaat') && $anggotaJemaat->jemaat_id != $user->jemaat_id) {
-                 abort(403, 'Anda tidak diizinkan melihat data anggota ini.');
-             }
-             // Jika Admin Klasis, cek ID klasis dari jemaat anggota
-             elseif ($user->hasRole('Admin Klasis')) {
-                 // Pastikan relasi jemaat sudah di-load atau load di sini
-                 $anggotaJemaat->loadMissing('jemaat'); // Load jika belum ada
-                 if (!$anggotaJemaat->jemaat || $anggotaJemaat->jemaat->klasis_id != $user->klasis_id) {
-                    abort(403, 'Anda tidak diizinkan melihat data anggota dari Klasis lain.');
-                 }
-             }
-             // Role lain yang punya 'view anggota jemaat' bisa lihat
-         } else {
-              abort(401);
-         }
-        // --- Akhir Scoping ---
+        Wilayah::pastikanJemaat($anggotaJemaat->jemaat_id);
 
-        $anggotaJemaat->load('jemaat.klasis'); // Eager load relasi Jemaat dan Klasisnya
-        return view('admin.anggota_jemaat.show', compact('anggotaJemaat'));
+        $anggotaJemaat->load(['jemaat.klasis', 'keluarga', 'kepalaKeluarga', 'dataBaptis', 'dataSidi']);
+        
+        // Pernikahan terbaru (bila pernah menikah lebih dari sekali, mis. setelah cerai mati).
+        $dataNikah = SakramenNikah::where(fn ($q) => $q->where('suami_id', $anggotaJemaat->id)->orWhere('istri_id', $anggotaJemaat->id))
+                        ->latest('tanggal_nikah')
+                        ->first();
+        $anggotaJemaat->setRelation('dataPernikahan', $dataNikah);
+
+        $riwayat = \App\Models\RiwayatAnggota::tersedia()
+            ? \App\Models\RiwayatAnggota::with('user:id,name')->where('anggota_jemaat_id', $anggotaJemaat->id)->latest('id')->limit(30)->get()
+            : collect();
+
+        return view('admin.anggota_jemaat.show', [
+            'anggotaJemaat' => $anggotaJemaat,
+            'kepalaKeluarga' => $anggotaJemaat->kepalaKeluarga,
+            'anggotaKeluargaLain' => $anggotaJemaat->keluarga,
+            'riwayat' => $riwayat,
+        ]);
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
+    // --- EDIT ---
     public function edit(AnggotaJemaat $anggotaJemaat)
     {
-         // --- Scoping (Diaktifkan) ---
-         // 👇👇👇 Blok ini diaktifkan 👇👇👇
-         if (Auth::check()) {
-             $user = Auth::user();
-             // Check permission sudah di __construct
+        Wilayah::pastikanJemaat($anggotaJemaat->jemaat_id);
 
-             // Batasi scope Admin Jemaat & Klasis
-             if ($user->hasRole('Admin Jemaat') && $anggotaJemaat->jemaat_id != $user->jemaat_id) {
-                  abort(403, 'Anda tidak diizinkan mengedit anggota Jemaat lain.');
-             } elseif ($user->hasRole('Admin Klasis')) {
-                 $anggotaJemaat->loadMissing('jemaat');
-                 if (!$anggotaJemaat->jemaat || $anggotaJemaat->jemaat->klasis_id != $user->klasis_id) {
-                    abort(403, 'Anda tidak diizinkan mengedit anggota dari Klasis lain.');
-                 }
-             }
-         } else {
-              abort(401);
-         }
-        // --- Akhir Scoping ---
+        $jemaatOptions = Wilayah::daftarJemaat()->pluck('nama_jemaat', 'id');
 
-         $jemaatOptionsQuery = Jemaat::orderBy('nama_jemaat');
+        $pendetaList = $this->daftarPendeta();
 
-         // --- Scoping Pilihan Jemaat (Diaktifkan) ---
-         // 👇👇👇 Blok ini diaktifkan 👇👇👇
-         if (Auth::check()) {
-             $user = Auth::user();
-             if ($user->hasRole('Admin Jemaat')) {
-                  // Hanya bisa edit anggota di jemaatnya, pilihan jemaat hanya jemaatnya
-                  $jemaatId = $user->jemaat_id;
-                  if ($jemaatId) $jemaatOptionsQuery->where('id', $jemaatId);
-                  else $jemaatOptionsQuery->whereRaw('1 = 0'); // Kosongkan jika tidak terhubung
-
-             } elseif ($user->hasRole('Admin Klasis')) {
-                  // Hanya bisa edit anggota di klasisnya, pilihan jemaat terbatas di klasisnya
-                  $klasisId = $user->klasis_id;
-                  if ($klasisId) $jemaatOptionsQuery->where('klasis_id', $klasisId);
-                  else $jemaatOptionsQuery->whereRaw('1 = 0');
-             }
-             // Super Admin & Admin Bidang 3 bisa edit semua & pindah jemaat
-         }
-         // --- Akhir Scoping Pilihan ---
-
-        $jemaatOptions = $jemaatOptionsQuery->pluck('nama_jemaat', 'id');
-
-        return view('admin.anggota_jemaat.edit', compact('anggotaJemaat', 'jemaatOptions'));
+        return view('admin.anggota_jemaat.edit', compact('anggotaJemaat', 'jemaatOptions', 'pendetaList'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
+    // --- UPDATE ---
     public function update(Request $request, AnggotaJemaat $anggotaJemaat)
     {
-         // --- Scoping (Diaktifkan) ---
-         // 👇👇👇 Blok ini diaktifkan 👇👇👇
-         if (Auth::check()) {
-             $user = Auth::user();
-             // Check permission sudah di __construct
+        Wilayah::pastikanJemaat($anggotaJemaat->jemaat_id);
 
-             // Batasi scope Admin Jemaat & Klasis
-             if ($user->hasRole('Admin Jemaat') && $anggotaJemaat->jemaat_id != $user->jemaat_id) {
-                  abort(403, 'Anda tidak diizinkan mengupdate anggota Jemaat lain.');
-             } elseif ($user->hasRole('Admin Klasis')) {
-                  $anggotaJemaat->loadMissing('jemaat');
-                  if (!$anggotaJemaat->jemaat || $anggotaJemaat->jemaat->klasis_id != $user->klasis_id) {
-                     abort(403, 'Anda tidak diizinkan mengupdate anggota dari Klasis lain.');
-                  }
-             }
-         } else {
-              abort(401);
-         }
-        // --- Akhir Scoping ---
-
-        // Validasi semua field yang ada di form edit Anda
         $validatedData = $request->validate([
             'nama_lengkap' => 'required|string|max:255',
-            'nik' => 'nullable|string|max:20|unique:anggota_jemaat,nik,' . $anggotaJemaat->id, // Abaikan ID saat ini
+            'nik' => ['nullable', 'string', 'max:20', Rule::unique('anggota_jemaat', 'nik')->ignore($anggotaJemaat->id)->whereNull('deleted_at')],
             'jemaat_id' => 'required|exists:jemaat,id',
-            'nomor_buku_induk' => 'nullable|string|max:50|unique:anggota_jemaat,nomor_buku_induk,' . $anggotaJemaat->id, // Abaikan ID saat ini
-            // ... (Validasi field lainnya sama seperti store, tapi unique rule diubah) ...
+            'nomor_buku_induk' => ['nullable', 'string', 'max:50', Rule::unique('anggota_jemaat', 'nomor_buku_induk')->ignore($anggotaJemaat->id)->whereNull('deleted_at')],
+            'nomor_kk' => 'nullable|string|max:50',
+            'status_dalam_keluarga' => 'nullable|string|max:50',
             'tempat_lahir' => 'nullable|string|max:100',
             'tanggal_lahir' => 'nullable|date',
             'jenis_kelamin' => 'nullable|in:Laki-laki,Perempuan',
             'golongan_darah' => 'nullable|string|max:10',
+            'disabilitas' => 'nullable|string|max:50',
             'status_pernikahan' => 'nullable|string|max:50',
             'nama_ayah' => 'nullable|string|max:255',
             'nama_ibu' => 'nullable|string|max:255',
@@ -365,7 +341,9 @@ class AnggotaJemaatController extends Controller
             'pekerjaan_utama' => 'nullable|string|max:100',
             'alamat_lengkap' => 'nullable|string',
             'telepon' => 'nullable|string|max:20',
-            'email' => 'nullable|string|email|max:255',
+            'punya_smartphone' => 'nullable|boolean',
+            'akses_internet' => 'nullable|boolean',
+            'email' => ['nullable', 'string', 'email', 'max:255', Rule::unique('anggota_jemaat', 'email')->ignore($anggotaJemaat->id)->whereNull('deleted_at')],
             'sektor_pelayanan' => 'nullable|string|max:50',
             'unit_pelayanan' => 'nullable|string|max:50',
             'tanggal_baptis' => 'nullable|date',
@@ -373,127 +351,211 @@ class AnggotaJemaatController extends Controller
             'tanggal_sidi' => 'nullable|date',
             'tempat_sidi' => 'nullable|string|max:150',
             'tanggal_masuk_jemaat' => 'nullable|date',
-            'status_keanggotaan' => 'required|in:Aktif,Tidak Aktif,Pindah,Meninggal',
+            'tanggal_meninggal' => 'nullable|date|before_or_equal:today',
+            'tempat_pemakaman' => 'nullable|string|max:150',
+            'status_keanggotaan' => 'required|in:Aktif,Tidak Aktif,Pindah,Keluar,Meninggal',
+            'tanggal_pernyataan_keluar' => 'nullable|date|before_or_equal:today',
+            'tanggal_diumumkan_keluar' => 'nullable|date|before_or_equal:today|after_or_equal:tanggal_pernyataan_keluar',
             'asal_gereja_sebelumnya' => 'nullable|string|max:150',
             'nomor_atestasi' => 'nullable|string|max:50',
+            'kategori_keanggotaan' => 'nullable|in:Anggota,Jemaat Tamu,Keluarga Pendeta',
+            'keterangan_kategori' => 'nullable|required_if:kategori_keanggotaan,Jemaat Tamu|string|max:255',
+            'pegawai_id' => ['nullable', 'required_if:kategori_keanggotaan,Keluarga Pendeta', Rule::exists('pegawai', 'id')->where('jenis_pegawai', 'Pendeta')->whereNull('deleted_at')],
             'status_pekerjaan_kk' => 'nullable|string|max:100',
             'status_kepemilikan_rumah' => 'nullable|string|max:100',
+            'kondisi_rumah' => 'nullable|string|max:50',
             'perkiraan_pendapatan_keluarga' => 'nullable|string|max:50',
+            'rentang_pengeluaran' => 'nullable|string|max:50',
+            'aset_ekonomi' => 'nullable|array',
+            'catatan' => 'nullable|string',
+            'jabatan_pelayan_khusus' => 'nullable|string|max:100',
+            'wadah_kategorial' => 'nullable|string|max:100',
+            'keterlibatan_lain' => 'nullable|string',
+            'nama_kepala_keluarga' => 'nullable|string|max:255',
+            'sektor_pekerjaan_kk' => 'nullable|string|max:100',
+            'sumber_penerangan' => 'nullable|string|max:100',
+            'sumber_air_minum' => 'nullable|string|max:100',
+            'ayah_id' => 'nullable|exists:anggota_jemaat,id',
+            'ibu_id' => 'nullable|exists:anggota_jemaat,id',
+        ], [
+            'tanggal_diumumkan_keluar.after_or_equal' => 'Pengumuman dalam Ibadah Minggu dilakukan sesudah pernyataan tertulis diterima.',
         ]);
 
-        // --- Security Check Pindah Jemaat (Diaktifkan) ---
-         // 👇👇👇 Blok ini diaktifkan 👇👇👇
-         if (Auth::check()) {
-             $user = Auth::user();
-             // Jika jemaat_id yang diinput berbeda dengan jemaat_id anggota saat ini
-             // DAN user yang melakukan BUKAN Super Admin atau Admin Bidang 3
-             if ($validatedData['jemaat_id'] != $anggotaJemaat->jemaat_id && !$user->hasAnyRole(['Super Admin', 'Admin Bidang 3'])) {
-                  // Admin Jemaat tidak boleh pindah
-                  if ($user->hasRole('Admin Jemaat')) {
-                      return redirect()->back()->with('error', 'Anda tidak bisa memindahkan anggota ke Jemaat lain.')->withInput();
-                  }
-                  // Admin Klasis hanya boleh pindah dalam klasisnya
-                  elseif ($user->hasRole('Admin Klasis')) {
-                      $adminKlasisId = $user->klasis_id;
-                      $jemaatTujuan = Jemaat::find($validatedData['jemaat_id']);
-                      if (!$adminKlasisId || !$jemaatTujuan || $jemaatTujuan->klasis_id != $adminKlasisId) {
-                           return redirect()->back()->with('error', 'Anda hanya bisa memindahkan anggota antar Jemaat dalam Klasis Anda.')->withInput();
-                      }
-                  }
-             }
-         }
-         // --- Akhir Security Check ---
+        // Keluar atas kemauan sendiri (pindah gereja/agama lain): wajib pernyataan tertulis dan diumumkan
+        // dalam Ibadah Minggu (PP 1 Pasal 2 ayat 2b, Pasal 3 ayat 5). Data lama berstatus Keluar tidak terpengaruh.
+        $kolomKeluar = \Illuminate\Support\Facades\Schema::hasColumn('anggota_jemaat', 'tanggal_pernyataan_keluar');
+        if ($kolomKeluar && $validatedData['status_keanggotaan'] === 'Keluar' && $anggotaJemaat->status_keanggotaan !== 'Keluar') {
+            $kurang = [];
+            if (empty($validatedData['tanggal_pernyataan_keluar'])) {
+                $kurang['tanggal_pernyataan_keluar'] = 'Isi tanggal surat pernyataan tertulis keluar dari keanggotaan GPI Papua.';
+            }
+            if (empty($validatedData['tanggal_diumumkan_keluar'])) {
+                $kurang['tanggal_diumumkan_keluar'] = 'Isi tanggal diumumkan dalam Ibadah Minggu. Bila pindah ke gereja lain dengan atestasi, terbitkan Surat Atestasi lewat menu Pindah & Atestasi.';
+            }
+            if ($kurang) {
+                return redirect()->back()->withInput()->withErrors($kurang);
+            }
+        }
+        if (! $kolomKeluar) {
+            unset($validatedData['tanggal_pernyataan_keluar'], $validatedData['tanggal_diumumkan_keluar']); // sebelum migrate di server
+        } elseif ($validatedData['status_keanggotaan'] !== 'Keluar') {
+            $validatedData['tanggal_pernyataan_keluar'] = null;
+            $validatedData['tanggal_diumumkan_keluar'] = null;
+        } elseif ($anggotaJemaat->status_keanggotaan === 'Keluar') {
+            // Sudah keluar sebelumnya: pertahankan catatan lama bila isian dikosongkan.
+            $validatedData['tanggal_pernyataan_keluar'] ??= $anggotaJemaat->tanggal_pernyataan_keluar;
+            $validatedData['tanggal_diumumkan_keluar'] ??= $anggotaJemaat->tanggal_diumumkan_keluar;
+        }
+
+        if ((int) $validatedData['jemaat_id'] !== (int) $anggotaJemaat->jemaat_id) {
+            // Perpindahan antar jemaat: tingkat jemaat tidak boleh; klasis hanya di dalam klasisnya.
+            if (Wilayah::level() === 'jemaat' || ! Wilayah::bolehJemaat($validatedData['jemaat_id'])) {
+                return redirect()->back()->with('error', 'Anggota tidak dapat dipindahkan ke jemaat di luar wilayah Anda dari formulir ini. Terbitkan surat atestasi lewat tombol "Atestasi" di halaman anggota.')->withInput();
+            }
+        }
+
+        // Status baru "Meninggal" wajib disertai tanggal meninggal (data lama tanpa tanggal tetap bisa disimpan).
+        if ($validatedData['status_keanggotaan'] === 'Meninggal' && $anggotaJemaat->status_keanggotaan !== 'Meninggal' && empty($validatedData['tanggal_meninggal'])) {
+            return redirect()->back()->withInput()->withErrors(['tanggal_meninggal' => 'Isi tanggal meninggal.']);
+        }
+        if ($validatedData['status_keanggotaan'] !== 'Meninggal') {
+            $validatedData['tanggal_meninggal'] = null;
+            $validatedData['tempat_pemakaman'] = null;
+        }
+        if (! \Illuminate\Support\Facades\Schema::hasColumn('anggota_jemaat', 'tanggal_meninggal')) {
+            unset($validatedData['tanggal_meninggal'], $validatedData['tempat_pemakaman']); // sebelum migrate di server
+        }
+
+        // Anggota yang memiliki catatan nikah tidak dapat dikembalikan ke "Belum Menikah" dari formulir ini.
+        if (($validatedData['status_pernikahan'] ?? null) === 'Belum Menikah'
+            && SakramenNikah::where('suami_id', $anggotaJemaat->id)->orWhere('istri_id', $anggotaJemaat->id)->exists()) {
+            return redirect()->back()->withInput()->withErrors(['status_pernikahan' => 'Anggota ini memiliki catatan pernikahan. Pilih "Cerai Hidup" atau "Cerai Mati", atau koreksi catatannya di modul Pernikahan.']);
+        }
 
         try {
-            $anggotaJemaat->update($validatedData);
-            // Redirect ke index anggota jemaat (atau ke show view anggota tersebut)
-             return redirect()->route('admin.anggota-jemaat.index', ['search' => $anggotaJemaat->nik ?? $anggotaJemaat->nomor_buku_induk]) // Redirect ke index & langsung cari yg diupdate
-                              ->with('success', 'Data Anggota Jemaat berhasil diperbarui.');
+            if($request->has('aset_ekonomi')) {
+                $validatedData['aset_ekonomi'] = implode(', ', $request->aset_ekonomi);
+            } else {
+                $validatedData['aset_ekonomi'] = null; 
+            }
 
+            // FIX: Sama seperti di store, pastikan update menangkap teks manual
+            if (empty($validatedData['ayah_id']) && $request->filled('nama_ayah')) {
+                $validatedData['nama_ayah'] = strtoupper($request->nama_ayah);
+            }
+            if (empty($validatedData['ibu_id']) && $request->filled('nama_ibu')) {
+                $validatedData['nama_ibu'] = strtoupper($request->nama_ibu);
+            }
+
+            $anggotaJemaat->update($validatedData);
+             return redirect()->route('admin.anggota-jemaat.show', $anggotaJemaat->id)
+                              ->with('success', 'Data Anggota Jemaat berhasil diperbarui.');
         } catch (\Exception $e) {
-            Log::error('Gagal update data Anggota Jemaat ID: ' . $anggotaJemaat->id . '. Error: ' . $e->getMessage());
-            return redirect()->route('admin.anggota-jemaat.edit', $anggotaJemaat->id)
-                             ->with('error', 'Gagal memperbarui data Anggota Jemaat. Error DB: ' . $e->getMessage())
+            Log::error('Gagal update data: ' . $e->getMessage());
+            return redirect()->back()
+                             ->with('error', 'Gagal memperbarui data. Silakan periksa isian lalu coba lagi.')
                              ->withInput();
         }
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
+    // --- DESTROY ---
     public function destroy(AnggotaJemaat $anggotaJemaat)
     {
-         // --- Scoping & Hak Akses (Diaktifkan) ---
-         // 👇👇👇 Blok ini diaktifkan 👇👇👇
-         if (Auth::check()) {
-             $user = Auth::user();
-             // Check permission sudah di __construct
-
-             // Batasi scope Admin Jemaat & Klasis
-             if ($user->hasRole('Admin Jemaat') && $anggotaJemaat->jemaat_id != $user->jemaat_id) {
-                  abort(403, 'Anda tidak diizinkan menghapus anggota Jemaat lain.');
-             } elseif ($user->hasRole('Admin Klasis')) {
-                 $anggotaJemaat->loadMissing('jemaat');
-                 if (!$anggotaJemaat->jemaat || $anggotaJemaat->jemaat->klasis_id != $user->klasis_id) {
-                     abort(403, 'Anda tidak diizinkan menghapus anggota dari Klasis lain.');
-                 }
-             }
-         } else {
-              abort(401);
-         }
-        // --- Akhir Scoping ---
+        Wilayah::pastikanJemaat($anggotaJemaat->jemaat_id);
 
         try {
-            $namaAnggota = $anggotaJemaat->nama_lengkap; // Simpan nama untuk pesan sukses
-            $jemaatIdRedirect = $anggotaJemaat->jemaat_id; // Simpan ID jemaat untuk redirect
+            $namaAnggota = $anggotaJemaat->nama_lengkap;
+            $nomorKkRedirect = $anggotaJemaat->nomor_kk;
             $anggotaJemaat->delete();
 
-            return redirect()->route('admin.anggota-jemaat.index', ['jemaat_id' => $jemaatIdRedirect]) // Redirect ke index jemaatnya (atau hapus filter)
+            $redirectParams = $nomorKkRedirect ? ['nomor_kk_filter' => $nomorKkRedirect] : [];
+            return redirect()->route('admin.anggota-jemaat.index', $redirectParams)
                              ->with('success', 'Data Anggota Jemaat (' . $namaAnggota . ') berhasil dihapus.');
 
         } catch (\Exception $e) {
-            Log::error('Gagal hapus data Anggota Jemaat ID: ' . $anggotaJemaat->id . '. Error: ' . $e->getMessage());
+            Log::error('Gagal hapus data: ' . $e->getMessage());
             return redirect()->route('admin.anggota-jemaat.index')
-                              ->with('error', 'Gagal menghapus data Anggota Jemaat. Error DB: ' . $e->getMessage());
+                              ->with('error', 'Gagal menghapus data. Data ini mungkin masih dipakai di catatan sakramen.');
         }
     }
 
-    /**
-     * Handle request export data.
-     */
-    public function export(Request $request) // Tambahkan Request
+    // --- IMPORT FORM ---
+    public function showImportForm()
     {
-        // Permission check sudah di __construct
+        $klasisOptions = Wilayah::daftarKlasis();
+        $jemaatOptions = Wilayah::daftarJemaat()->pluck('nama_jemaat', 'id');
 
-         // Cek apakah request meminta template
-         if ($request->has('template') && $request->template == 'yes') {
-             $export = new AnggotaJemaatExport();
-             $headings = $export->headings();
-             $templateCollection = collect([$headings]);
-             $fileName = 'template_import_anggota_jemaat.xlsx';
-             $templateExport = new class($templateCollection) implements FromCollection, \Maatwebsite\Excel\Concerns\WithHeadings {
-                 protected $collection; protected $headingsData;
-                 public function __construct($collection) { $this->collection = $collection; $this->headingsData = $collection->first(); }
-                 public function collection() { return collect([]); }
-                 public function headings(): array { return $this->headingsData ?? []; }
-             };
-             return Excel::download($templateExport, $fileName);
+        return view('admin.anggota_jemaat.import', compact('klasisOptions', 'jemaatOptions'));
+    }
+
+    // --- IMPORT ACTION ---
+    public function import(Request $request)
+    {
+        $request->validate([
+            'import_file' => 'required|file|mimes:xlsx,xls,csv',
+            'jemaat_id'   => 'required|exists:jemaat,id', 
+        ], [
+            'jemaat_id.required' => 'Anda wajib memilih Jemaat tujuan import data.',
+            'import_file.mimes'  => 'Format file harus berupa Excel (.xlsx, .xls) atau CSV.',
+        ]);
+
+        Wilayah::pastikanJemaat($request->jemaat_id);
+
+        try {
+            $targetJemaatId = (int) $request->jemaat_id;
+            $import = new AnggotaJemaatImport($targetJemaatId);
+            Excel::import($import, $request->file('import_file'));
+
+            $pesan = "Impor selesai: {$import->baru} anggota baru, {$import->diperbarui} diperbarui.";
+            $redirect = redirect()->route('admin.anggota-jemaat.index', ['jemaat_id' => $targetJemaatId])->with('success', $pesan);
+            if ($import->dilewati) {
+                $redirect->with('warning', count($import->dilewati).' baris dilewati: '.implode(' ', array_slice($import->dilewati, 0, 8)).(count($import->dilewati) > 8 ? ' …' : ''));
+            }
+
+            return $redirect;
+
+        } catch (ValidationException $e) {
+             return redirect()->back()->with('error', 'Validasi gagal: periksa kolom dan format tanggal pada berkas impor.');
+        } catch (\Exception $e) {
+            Log::error('Impor anggota gagal: ' . $e->getMessage());
+            return redirect()->back()->with('error', 'Impor gagal diproses. Gunakan templat resmi lalu coba lagi.');
+        }
+    }
+
+    // --- EXPORT ---
+    public function export(Request $request)
+    {
+         if ($request->query('template') === 'yes') {
+             // Templat resmi: kolom sama dengan ekspor & impor, dengan lembar Petunjuk.
+             return Excel::download(new \App\Exports\TemplatAnggotaExport(), 'templat_impor_anggota_jemaat.xlsx');
          }
 
-        // Jika bukan template, export data normal
         try {
             $fileName = 'anggota_jemaat_gpi_papua_' . date('YmdHis') . '.xlsx';
-            // TODO: Tambahkan scoping export untuk Admin Klasis/Jemaat
-            // 👇👇👇 Contoh Scoping Export (bisa diaktifkan nanti) 👇👇👇
-             $user = Auth::user();
-             $jemaatId = $user->hasRole('Admin Jemaat') ? $user->jemaat_id : $request->query('jemaat_id'); // Ambil dari user atau filter
-             $klasisId = $user->hasRole('Admin Klasis') ? $user->klasis_id : $request->query('klasis_id'); // Ambil dari user atau filter
-             $search = $request->query('search'); // Ambil search term
+             $jemaatId = $request->query('jemaat_id') ? (int) $request->query('jemaat_id') : null;
+             $klasisId = $request->query('klasis_id') ? (int) $request->query('klasis_id') : null;
+             switch (Wilayah::level()) {
+                 case 'jemaat':
+                     $jemaatId = Wilayah::jemaatId();
+                     $klasisId = null;
+                     break;
+                 case 'klasis':
+                     $klasisId = Wilayah::klasisId();
+                     if ($jemaatId && ! Wilayah::bolehJemaat($jemaatId)) {
+                         abort(403, Wilayah::PESAN_TOLAK);
+                     }
+                     break;
+                 case 'sinode':
+                     break;
+                 default:
+                     abort(403, Wilayah::PESAN_TOLAK);
+             }
+             $search = $request->query('search');
+             $nomorKkFilter = $request->query('nomor_kk_filter'); 
 
-             $export = new AnggotaJemaatExport($search, $klasisId, $jemaatId); // Pass filter ke Export class
+             $status = in_array($request->query('status_keanggotaan'), \App\Support\KolomAnggota::PILIHAN['status_keanggotaan'], true) ? $request->query('status_keanggotaan') : null;
+             $export = new AnggotaJemaatExport($search, $klasisId, $jemaatId, $nomorKkFilter, $status);
              return Excel::download($export, $fileName);
-
-            // return Excel::download(new AnggotaJemaatExport, $fileName); // Kode lama (export semua)
         } catch (\Exception $e) {
              Log::error('Gagal export Anggota Jemaat: ' . $e->getMessage());
              return redirect()->route('admin.anggota-jemaat.index')
@@ -501,70 +563,47 @@ class AnggotaJemaatController extends Controller
         }
     }
 
-    /**
-     * Menampilkan halaman form import.
-     */
-    public function showImportForm()
+    // --- CETAK KK ---
+    public function cetakKartuKeluarga($id)
     {
-        // Permission check sudah di __construct
-         return view('admin.anggota_jemaat.import'); // View import.blade.php
-    }
+        $anggota = AnggotaJemaat::with(['jemaat.klasis'])->findOrFail($id);
+        
+        Wilayah::pastikanJemaat($anggota->jemaat_id);
 
+        $keluarga = collect();
 
-    /**
-     * Handle request import data.
-     */
-    public function import(Request $request)
-    {
-        // Permission check sudah di __construct
-
-        $request->validate([
-            'import_file' => 'required|file|mimes:xlsx,xls,csv', // Hanya izinkan file spreadsheet
-        ]);
-
-        $file = $request->file('import_file');
-
-        try {
-            // TODO: Tambahkan scoping import untuk Admin Klasis/Jemaat
-            // 👇👇👇 Contoh Scoping Import (bisa diaktifkan nanti) 👇👇👇
-            $user = Auth::user();
-            $jemaatIdConstraint = $user->hasRole('Admin Jemaat') ? $user->jemaat_id : null;
-            $klasisIdConstraint = $user->hasRole('Admin Klasis') ? $user->klasis_id : null;
-
-            $import = new AnggotaJemaatImport($jemaatIdConstraint, $klasisIdConstraint); // Pass constraint ke Import class
-            Excel::import($import, $file);
-
-            // $import = new AnggotaJemaatImport(); // Kode lama (tanpa scope)
-            // Excel::import($import, $file);
-
-            // Cek jika ada error validasi selama import (jika pakai SkipsOnError)
-             $failures = $import->failures();
-            if ($failures->isNotEmpty()) {
-                $errorRows = []; $errorCount = count($failures);
-                foreach ($failures as $failure) { $errorRows[] = 'Baris ' . $failure->row() . ': ' . implode(', ', $failure->errors()) . ' (Nilai: ' . implode(', ', array_slice($failure->values(), 0, 5)) . '...)';}
-                $errorMessage = "Import selesai, namun terdapat {$errorCount} kesalahan validasi:\n" . implode("\n", $errorRows);
-                Log::warning($errorMessage);
-                if (count($errorRows) > 10) { $errorMessage = "Import selesai, namun terdapat {$errorCount} kesalahan validasi (ditampilkan 10 error pertama):\n" . implode("\n", array_slice($errorRows, 0, 10)) . "\n... (silakan cek log aplikasi untuk detail)";}
-                return redirect()->route('admin.anggota-jemaat.index')->with('warning', $errorMessage);
-            }
-
-            return redirect()->route('admin.anggota-jemaat.index')->with('success', 'Data Anggota Jemaat berhasil diimpor.');
-
-        } catch (ValidationException $e) {
-            $failures = $e->failures(); $errorRows = []; $errorCount = count($failures);
-            foreach ($failures as $failure) { $errorRows[] = 'Baris ' . $failure->row() . ': ' . implode(', ', $failure->errors()) . ' (Nilai: ' . implode(', ', array_slice($failure->values(), 0, 5)) . '...)'; }
-            $errorMessage = "Gagal import karena {$errorCount} kesalahan validasi:\n" . implode("\n", $errorRows);
-            Log::error($errorMessage);
-            if (count($errorRows) > 10) { $errorMessage = "Gagal import karena {$errorCount} kesalahan validasi (ditampilkan 10 error pertama):\n" . implode("\n", array_slice($errorRows, 0, 10)) . "\n... (silakan cek log aplikasi untuk detail)"; }
-            return redirect()->back()->with('error', $errorMessage);
-
-        } catch (\InvalidArgumentException $e) { // <-- Tangkap error jika import dibatasi scope
-             Log::error('Gagal import Anggota Jemaat karena pembatasan scope: ' . $e->getMessage());
-             return redirect()->back()->with('error', $e->getMessage()); // Tampilkan pesan error dari Import Class
-        } catch (\Exception $e) {
-            Log::error('Gagal import Anggota Jemaat: ' . $e->getMessage());
-            return redirect()->back()->with('error', 'Terjadi kesalahan saat mengimpor data. Silakan periksa format file atau hubungi administrator. Error: ' . $e->getMessage());
+        if ($anggota->nomor_kk) {
+            $keluarga = AnggotaJemaat::where('nomor_kk', $anggota->nomor_kk)
+                        ->where('jemaat_id', $anggota->jemaat_id)
+                        ->orderByRaw("FIELD(status_dalam_keluarga, 'Kepala Keluarga', 'Istri', 'Anak', 'Famili Lain')")
+                        ->orderBy('tanggal_lahir')
+                        ->get();
+        } elseif ($anggota->kode_keluarga_internal) {
+            $keluarga = AnggotaJemaat::where('kode_keluarga_internal', $anggota->kode_keluarga_internal)
+                        ->where('jemaat_id', $anggota->jemaat_id)
+                        ->orderByRaw("FIELD(status_dalam_keluarga, 'Kepala Keluarga', 'Istri', 'Anak', 'Famili Lain')")
+                        ->orderBy('tanggal_lahir')
+                        ->get();
+        } else {
+            $keluarga = collect([$anggota]);
         }
+
+        $setting = Setting::first(); 
+
+        $pdf = Pdf::loadView('admin.anggota_jemaat.cetak-kk', compact('anggota', 'keluarga', 'setting'))
+                  ->setPaper(\App\Support\Kertas::F4, 'landscape'); 
+
+        return $pdf->stream('KK-' . Str::slug($anggota->nama_kepala_keluarga ?? $anggota->nama_lengkap) . '.pdf');
     }
 
-} // Akhir Class
+    // --- CETAK FORMULIR SENSUS KOSONG ---
+    public function cetakFormulirKosong()
+    {
+        $setting = Setting::first();
+        
+        $pdf = Pdf::loadView('admin.anggota_jemaat.formulir-sensus', compact('setting'))
+                  ->setPaper(\App\Support\Kertas::F4, 'portrait');
+
+        return $pdf->stream('Formulir_Sensus_Jemaat_GPI.pdf');
+    }
+}

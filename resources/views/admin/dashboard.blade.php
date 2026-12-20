@@ -1,205 +1,230 @@
-{{-- resources/views/admin/dashboard.blade.php --}}
-@extends('admin.layout') {{-- Mewarisi layout admin --}}
+@extends('layouts.app')
 
-@section('title', 'Dashboard') {{-- Mengisi judul halaman --}}
-@section('header-title', 'Dashboard Utama') {{-- Mengisi judul header --}}
+@section('title', 'Beranda')
+@section('header-title', 'Beranda')
 
-@section('content') {{-- Mulai mengisi konten utama --}}
+@section('content')
+@php
+    $u = Auth::user();
+    $peran = $u->roles->pluck('name')->first() ?? 'Pengguna';
+    $wilayahNama = $u->jemaatTugas->nama_jemaat ?? null
+        ? 'Jemaat ' . $u->jemaatTugas->nama_jemaat
+        : ($u->klasisTugas->nama_klasis ?? null ? 'Klasis ' . $u->klasisTugas->nama_klasis : 'Sinode GPI Papua');
+    $rp = fn ($n) => 'Rp ' . number_format($n ?? 0, 0, ',', '.');
+    $jam = (int) now()->format('H');
+    $salam = $jam < 11 ? 'Selamat pagi' : ($jam < 15 ? 'Selamat siang' : ($jam < 19 ? 'Selamat sore' : 'Selamat malam'));
+@endphp
 
-    {{-- Pesan Selamat Datang & Info User --}}
-    <div class="p-4 md:p-6 bg-white rounded-lg shadow-md mb-6 border-l-4 border-primary">
-        {{-- Gunakan null coalescing operator (??) untuk fallback jika $user null --}}
-        <h2 class="text-xl font-semibold text-gray-800 mb-2">Selamat Datang, {{ $user->name ?? 'Pengguna' }}!</h2>
-        @if ($user) {{-- Hanya tampilkan info role jika user ada --}}
-            <p class="text-gray-600 text-sm mb-1">Anda login sebagai:
-                @forelse ($user->getRoleNames() as $role)
-                    <span class="inline-block bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded dark:bg-blue-900 dark:text-blue-300">{{ $role }}</span>
-                @empty
-                    <span class="text-gray-500 italic">(Tidak ada role)</span>
-                @endforelse
-            </p>
-            {{-- Tampilkan info Klasis/Jemaat jika ada --}}
-            @if ($user->klasisTugas)
-                <p class="text-gray-600 text-sm">Klasis Tugas: <span class="font-medium">{{ $user->klasisTugas->nama_klasis }}</span></p>
+<div class="space-y-6">
+
+    {{-- SAMBUTAN --}}
+    <div class="page-head !mb-0">
+        <div>
+            <p class="text-sm text-slate-500">{{ now()->translatedFormat('l, d F Y') }}</p>
+            <h2 class="page-title mt-1">{{ $salam }}, {{ \Illuminate\Support\Str::of($u->name)->explode(' ')->first() }}</h2>
+            <p class="page-sub">{{ $peran }} &middot; {{ $wilayahNama }}</p>
+        </div>
+    </div>
+
+    @if($level === 'none')
+        <div class="alert alert-warning !mb-0">
+            <i data-lucide="triangle-alert" class="w-5 h-5 mt-0.5"></i>
+            <span>Akun Anda belum dihubungkan ke klasis atau jemaat, sehingga data wilayah belum dapat ditampilkan. Hubungi Super Admin untuk melengkapi penugasan akun.</span>
+        </div>
+    @endif
+
+    {{-- STATISTIK --}}
+    @if($level !== 'none')
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            @if(in_array($level, ['sinode', 'klasis']))
+                <div class="stat">
+                    <p class="stat-label">Klasis</p>
+                    <p class="stat-value">{{ number_format($stats['klasis'], 0, ',', '.') }}</p>
+                </div>
+                <div class="stat">
+                    <p class="stat-label">Jemaat</p>
+                    <p class="stat-value">{{ number_format($stats['jemaat'], 0, ',', '.') }}</p>
+                </div>
             @endif
-            @if ($user->jemaatTugas)
-                <p class="text-gray-600 text-sm">Jemaat Tugas: <span class="font-medium">{{ $user->jemaatTugas->nama_jemaat }}</span></p>
+            <a href="{{ \App\Support\Akses::boleh('anggota') ? route('admin.anggota-jemaat.index') : '#' }}" class="stat group hover:border-brand-200 transition">
+                <p class="stat-label flex items-center justify-between">Jiwa warga <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-brand-600"></i></p>
+                <p class="stat-value">{{ number_format($stats['anggota'], 0, ',', '.') }}</p>
+            </a>
+            @if(\App\Support\Akses::boleh('pegawai_lihat'))
+                <a href="{{ route('admin.kepegawaian.pegawai.index') }}" class="stat group hover:border-brand-200 transition">
+                    <p class="stat-label flex items-center justify-between">Pegawai &amp; pendeta <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-brand-600"></i></p>
+                    <p class="stat-value">{{ number_format($stats['pegawai'], 0, ',', '.') }}</p>
+                </a>
             @endif
-        @endif
-    </div>
+            @if(\App\Support\Akses::boleh('aset') && !in_array($level, ['sinode', 'klasis']))
+                <a href="{{ route('admin.perbendaharaan.aset.index') }}" class="stat group hover:border-brand-200 transition">
+                    <p class="stat-label flex items-center justify-between">Aset tercatat <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-brand-600"></i></p>
+                    <p class="stat-value">{{ number_format($stats['aset'], 0, ',', '.') }}</p>
+                </a>
+            @endif
+        </div>
+    @endif
 
-    {{-- Ringkasan Statistik (Menggunakan data dari $stats) --}}
-    <h2 class="text-xl font-semibold text-gray-800 mb-4">Ringkasan Statistik</h2>
-    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6 mb-8">
-        {{-- Card Anggota Jemaat --}}
-        <div class="bg-white rounded-lg shadow p-6 flex items-center space-x-4 border-l-4 border-primary">
-            <div class="p-3 rounded-full bg-blue-100 text-primary"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M18 18.72a9.094 9.094 0 0 0 3.741-.479 3 3 0 0 0-4.682-2.72m.94 3.198.001.031c0 .225-.012.447-.037.666A11.944 11.944 0 0 1 12 21c-2.17 0-4.207-.576-5.963-1.584A6.062 6.062 0 0 1 6 18.719m12 0a5.971 5.971 0 0 0-.941-3.197m0 0A5.995 5.995 0 0 0 12 12.75a5.995 5.995 0 0 0-5.058 2.772m0 0a3 3 0 0 0-4.681 2.72 8.986 8.986 0 0 0 3.74.477m.94-3.197a5.971 5.971 0 0 0-.94 3.197M15 6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Zm-13.5 0a2.25 2.25 0 1 1-4.5 0 2.25 2.25 0 0 1 4.5 0Z" /></svg></div>
-            <div>
-                <p class="text-sm text-gray-500 font-medium">Total Anggota Aktif</p>
-                {{-- Tampilkan statistik jika ada --}}
-                <p class="text-2xl font-bold text-gray-900">
-                    {{ $stats['total_anggota'] ?? ($stats['total_anggota_di_klasis'] ?? ($stats['total_anggota_di_jemaat'] ?? '-')) }}
-                </p>
-            </div>
-        </div>
-        {{-- Card Gereja Lokal (Jemaat) --}}
-        <div class="bg-white rounded-lg shadow p-6 flex items-center space-x-4 border-l-4 border-accent"> <div class="p-3 rounded-full bg-green-100 text-accent"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21v-8.25M15.75 21v-8.25M8.25 21v-8.25M3 9l9-6 9 6m-1.5 12V10.332A48.36 48.36 0 0 0 12 9.75c-2.551 0-5.056.2-7.5.582V21M3 21h18M12 6.75h.008v.008H12V6.75Z" /></svg></div>
-            <div>
-                <p class="text-sm text-gray-500 font-medium">Total Jemaat</p>
-                <p class="text-2xl font-bold text-gray-900">{{ $stats['total_jemaat'] ?? ($stats['total_jemaat_di_klasis'] ?? '-') }}</p>
-            </div>
-        </div>
-        {{-- Card Pendeta --}}
-         <div class="bg-white rounded-lg shadow p-6 flex items-center space-x-4 border-l-4 border-secondary"> <div class="p-3 rounded-full bg-orange-100 text-secondary"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg></div>
-            <div>
-                <p class="text-sm text-gray-500 font-medium">Total Pendeta Aktif</p>
-                <p class="text-2xl font-bold text-gray-900">{{ $stats['total_pendeta'] ?? '-' }}</p>
-            </div>
-        </div>
-        {{-- Card Klasis --}}
-         <div class="bg-white rounded-lg shadow p-6 flex items-center space-x-4 border-l-4 border-purple-500"> <div class="p-3 rounded-full bg-purple-100 text-purple-600"><svg class="w-6 h-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h6M9 11.25h6m-6 4.5h6M6.75 21v-2.25a2.25 2.25 0 0 1 2.25-2.25h6a2.25 2.25 0 0 1 2.25 2.25V21" /></svg></div>
-            <div>
-                <p class="text-sm text-gray-500 font-medium">Total Klasis</p>
-                <p class="text-2xl font-bold text-gray-900">{{ $stats['total_klasis'] ?? '-' }}</p>
-            </div>
-        </div>
-    </div>
+    <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+        <div class="xl:col-span-2 space-y-6">
 
-    {{-- Panel Aksi Cepat / Informasi per Role --}}
-    <h2 class="text-xl font-semibold text-gray-800 mb-4 mt-8">Akses Cepat & Informasi</h2>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {{-- KEUANGAN --}}
+            @if($keuangan)
+                <div class="card">
+                    <div class="card-head">
+                        <h3 class="card-title">{{ $keuangan['judul'] }}</h3>
+                        <a href="{{ route($keuangan['route']) }}" class="text-sm font-medium text-brand-700 hover:text-brand-900">Buka</a>
+                    </div>
+                    <div class="card-body">
+                        @if(isset($keuangan['saldo']))
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                                <div>
+                                    <p class="stat-label">Saldo kas</p>
+                                    <p class="text-xl font-bold tracking-tight {{ $keuangan['saldo'] < 0 ? 'text-rose-700' : 'text-slate-900' }}">{{ $rp($keuangan['saldo']) }}</p>
+                                </div>
+                                <div>
+                                    <p class="stat-label">Penerimaan bulan ini</p>
+                                    <p class="text-xl font-bold tracking-tight text-emerald-700">{{ $rp($keuangan['masuk_bulan_ini']) }}</p>
+                                </div>
+                                <div>
+                                    <p class="stat-label">Pengeluaran bulan ini</p>
+                                    <p class="text-xl font-bold tracking-tight text-slate-900">{{ $rp($keuangan['keluar_bulan_ini']) }}</p>
+                                </div>
+                            </div>
+                        @else
+                            @php
+                                $pPend = $keuangan['target_pendapatan'] > 0 ? min(100, round($keuangan['realisasi_pendapatan'] / $keuangan['target_pendapatan'] * 100)) : 0;
+                                $pBel = $keuangan['target_belanja'] > 0 ? min(100, round($keuangan['realisasi_belanja'] / $keuangan['target_belanja'] * 100)) : 0;
+                            @endphp
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                @foreach([['Pendapatan', $pPend, 'bg-emerald-600', 'realisasi_pendapatan', 'target_pendapatan'], ['Belanja', $pBel, 'bg-brand-700', 'realisasi_belanja', 'target_belanja']] as [$nama, $persen, $warna, $real, $target])
+                                    <div>
+                                        <div class="flex items-baseline justify-between">
+                                            <span class="text-sm text-slate-600">{{ $nama }}</span>
+                                            <span class="text-lg font-bold text-slate-900">{{ $persen }}%</span>
+                                        </div>
+                                        <div class="h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden"><div class="h-full {{ $warna }} rounded-full" style="width: {{ $persen }}%"></div></div>
+                                        <p class="text-xs text-slate-500 mt-2">{{ $rp($keuangan[$real]) }} dari {{ $rp($keuangan[$target]) }}</p>
+                                    </div>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            @endif
 
-        {{-- === KONTEN KHUSUS SUPER ADMIN === --}}
-        @hasrole('Super Admin')
-        <div class="bg-gradient-to-r from-purple-500 to-indigo-600 p-6 rounded-lg shadow-lg text-white">
-            <h3 class="text-lg font-semibold mb-3 border-b border-purple-300 pb-2">Panel Super Admin</h3>
-            <p class="text-sm mb-4">Akses penuh ke semua modul sistem.</p>
-            <div class="space-y-2 text-sm">
-                <a href="{{ route('admin.users.index') }}" class="block hover:underline">- Manajemen User & Roles</a>
-                <a href="{{ route('admin.settings') }}" class="block hover:underline">- Pengaturan Situs</a>
-                <a href="{{ route('admin.pendeta.index') }}" class="block hover:underline">- Kelola Data Pendeta</a>
-                <a href="{{ route('admin.klasis.index') }}" class="block hover:underline">- Kelola Data Klasis</a>
-            </div>
+            {{-- PETA --}}
+            @if($tampilPeta)
+                <div class="card overflow-hidden">
+                    <div class="card-head">
+                        <h3 class="card-title">Peta pelayanan</h3>
+                        <a href="{{ route('admin.dashboard.peta_widget') }}" target="_blank" class="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-900">Layar penuh <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
+                    </div>
+                    <div class="h-80 w-full relative bg-slate-50">
+                        <iframe src="{{ route('admin.dashboard.peta_widget') }}" class="w-full h-full border-0 absolute inset-0" loading="lazy" title="Peta pelayanan"></iframe>
+                    </div>
+                </div>
+            @endif
         </div>
-        @endhasrole
 
-        {{-- === KONTEN KHUSUS ADMIN BIDANG 3 === --}}
-        @hasrole('Admin Bidang 3')
-        <div class="bg-gradient-to-r from-blue-500 to-cyan-500 p-6 rounded-lg shadow-lg text-white">
-            <h3 class="text-lg font-semibold mb-3 border-b border-blue-300 pb-2">Panel Admin Bidang 3</h3>
-            <p class="text-sm mb-4">Akses ke modul data kepegawaian dan struktur gereja.</p>
-            <div class="space-y-2 text-sm">
-                <a href="{{ route('admin.pendeta.index') }}" class="block hover:underline">- Manajemen Pendeta</a>
-                <a href="{{ route('admin.klasis.index') }}" class="block hover:underline">- Manajemen Klasis</a>
-                <a href="{{ route('admin.jemaat.index') }}" class="block hover:underline">- Manajemen Jemaat</a>
-                <a href="{{ route('admin.anggota-jemaat.index') }}" class="block hover:underline">- Lihat/Ekspor Anggota</a>
-            </div>
-        </div>
-        @endhasrole
+        <div class="space-y-6">
+            {{-- PERLU DITINDAKLANJUTI --}}
+            @if($tugas->isNotEmpty())
+                <div class="card">
+                    <div class="card-head"><h3 class="card-title">Perlu ditindaklanjuti</h3></div>
+                    <ul class="divide-y divide-slate-100">
+                        @foreach($tugas as $t)
+                            <li>
+                                <a href="{{ $t['url'] }}" class="flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50 transition">
+                                    <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 grid place-items-center"><i data-lucide="{{ $t['ikon'] }}" class="w-4 h-4"></i></span>
+                                    <span class="flex-1 text-sm text-slate-700">{{ $t['label'] }}</span>
+                                    <span class="badge-peringatan">{{ $t['jumlah'] }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
-        {{-- === KONTEN KHUSUS ADMIN BIDANG 4 === --}}
-        @hasrole('Admin Bidang 4')
-        <div class="bg-gradient-to-r from-emerald-500 to-green-600 p-6 rounded-lg shadow-lg text-white">
-            <h3 class="text-lg font-semibold mb-3 border-b border-emerald-300 pb-2">Panel Admin Bidang 4</h3>
-            <p class="text-sm mb-4">Akses ke modul konten website dan komunikasi.</p>
-            <div class="space-y-2 text-sm">
-                <a href="{{ route('admin.posts.index') }}" class="block hover:underline">- Manajemen Berita</a>
-                <a href="{{ route('admin.services.index') }}" class="block hover:underline">- Manajemen Layanan</a>
-                <a href="{{ route('admin.messages.index') }}" class="block hover:underline">- Pesan Masuk</a>
-                <a href="{{ route('admin.settings') }}" class="block hover:underline">- Pengaturan Situs</a>
-            </div>
-        </div>
-        @endhasrole
+            {{-- PENGINGAT PELAYANAN (data warga) --}}
+            @if($pengingat->isNotEmpty() || $ulangTahun->isNotEmpty() || $hutNikah->isNotEmpty())
+                <div class="card">
+                    <div class="card-head"><h3 class="card-title">Pengingat</h3></div>
+                    @if($ulangTahun->isNotEmpty() || $hutNikah->isNotEmpty())
+                        <div class="px-5 pt-4 pb-2 space-y-2">
+                            <p class="text-xs font-semibold text-slate-400">7 hari ke depan</p>
+                            @foreach($ulangTahun as $a)
+                                <a href="{{ route('admin.anggota-jemaat.show', $a->id) }}" class="flex items-center gap-2 text-sm hover:text-brand-700">
+                                    <i data-lucide="cake" class="w-4 h-4 text-pink-600"></i>
+                                    <span class="flex-1 truncate">{{ $a->nama_lengkap }}</span>
+                                    <span class="text-xs text-slate-500 whitespace-nowrap">{{ $a->hari->isToday() ? 'hari ini' : $a->hari->locale('id')->isoFormat('ddd, D MMM') }} &middot; {{ $a->usia_baru }} th</span>
+                                </a>
+                            @endforeach
+                            @foreach($hutNikah as $n)
+                                <div class="flex items-center gap-2 text-sm">
+                                    <i data-lucide="heart" class="w-4 h-4 text-rose-600"></i>
+                                    <span class="flex-1 truncate">{{ $n->suami->nama_lengkap ?? '-' }} &amp; {{ $n->istri->nama_lengkap ?? '-' }}</span>
+                                    <span class="text-xs text-slate-500 whitespace-nowrap">HUT ke-{{ $n->tahun_ke }} &middot; {{ $n->tanggal_nikah->locale('id')->isoFormat('D MMM') }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                    @if($pengingat->isNotEmpty())
+                        <ul class="divide-y divide-slate-100 border-t border-slate-100 mt-2">
+                            @foreach($pengingat as $p)
+                                <li>
+                                    <a href="{{ $p['url'] }}" class="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition">
+                                        <span class="w-8 h-8 rounded-lg bg-brand-50 text-brand-700 grid place-items-center"><i data-lucide="{{ $p['ikon'] }}" class="w-4 h-4"></i></span>
+                                        <span class="flex-1 text-sm text-slate-700">{{ $p['label'] }}</span>
+                                        <span class="badge-netral">{{ number_format($p['jumlah'], 0, ',', '.') }}</span>
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ul>
+                    @endif
+                </div>
+            @endif
 
-         {{-- === KONTEN KHUSUS ADMIN KLASIS === --}}
-        @hasrole('Admin Klasis')
-        <div class="bg-gradient-to-r from-sky-500 to-blue-500 p-6 rounded-lg shadow-lg text-white">
-            <h3 class="text-lg font-semibold mb-3 border-b border-sky-300 pb-2">Panel Admin Klasis</h3>
-             @if ($user?->klasisTugas)
-                <p class="mb-1 text-sm">Klasis: <span class="font-medium">{{ $user->klasisTugas->nama_klasis }}</span></p>
-             @else
-                 <p class="mb-1 text-yellow-300 font-semibold text-sm">Peringatan: Akun Anda belum terhubung ke Klasis.</p>
-             @endif
-            <p class="text-sm mb-4">Kelola data Jemaat dan Anggota Jemaat dalam Klasis Anda.</p>
-            <div class="space-y-2 text-sm">
-                <a href="{{ route('admin.jemaat.index') }}" class="block hover:underline">- Manajemen Jemaat</a>
-                <a href="{{ route('admin.anggota-jemaat.index') }}" class="block hover:underline">- Manajemen Anggota Jemaat</a>
-                @if ($user?->klasisTugas)
-                 <a href="{{ route('admin.klasis.edit', $user->klasis_id) }}" class="block hover:underline">- Edit Info Kontak Klasis</a>
-                @endif
-            </div>
-        </div>
-        @endhasrole
+            {{-- AKSI CEPAT --}}
+            @if($aksi->isNotEmpty())
+                <div class="card">
+                    <div class="card-head"><h3 class="card-title">Pintasan</h3></div>
+                    <div class="p-2">
+                        @foreach($aksi as $a)
+                            <a href="{{ route($a['route']) }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 hover:bg-slate-50 group transition">
+                                <i data-lucide="{{ $a['ikon'] }}" class="w-[18px] h-[18px] text-slate-400 group-hover:text-brand-700"></i>
+                                <span class="flex-1">{{ $a['label'] }}</span>
+                                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300"></i>
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
+            @endif
 
-        {{-- === KONTEN KHUSUS ADMIN JEMAAT === --}}
-        @hasrole('Admin Jemaat')
-        <div class="bg-gradient-to-r from-teal-500 to-cyan-600 p-6 rounded-lg shadow-lg text-white">
-            <h3 class="text-lg font-semibold mb-3 border-b border-teal-300 pb-2">Panel Admin Jemaat</h3>
-             @if ($user?->jemaatTugas)
-                <p class="mb-1 text-sm">Jemaat: <span class="font-medium">{{ $user->jemaatTugas->nama_jemaat }}</span></p>
-                @if ($user->jemaatTugas->klasis)
-                 <p class="mb-1 text-xs opacity-90">Klasis: {{ $user->jemaatTugas->klasis->nama_klasis }}</p>
-                @endif
-             @else
-                 <p class="mb-1 text-yellow-300 font-semibold text-sm">Peringatan: Akun Anda belum terhubung ke Jemaat.</p>
-             @endif
-            <p class="text-sm mb-4">Kelola data Anggota Jemaat dalam Jemaat Anda.</p>
-            <div class="space-y-2 text-sm">
-                <a href="{{ route('admin.anggota-jemaat.index') }}" class="block hover:underline">- Manajemen Anggota Jemaat</a>
-                @if ($user?->jemaatTugas)
-                <a href="{{ route('admin.jemaat.edit', $user->jemaat_id) }}" class="block hover:underline">- Edit Data Jemaat Anda</a>
-                @endif
-                <a href="{{ route('admin.anggota-jemaat.create') }}" class="block hover:underline">- Tambah Anggota Baru</a>
-            </div>
-        </div>
-        @endhasrole
-
-        {{-- === KONTEN KHUSUS PENDETA === --}}
-        @hasrole('Pendeta')
-        <div class="bg-gradient-to-r from-gray-700 to-gray-800 p-6 rounded-lg shadow-lg text-white">
-            <h3 class="text-lg font-semibold mb-3 border-b border-gray-600 pb-2">Panel Pendeta</h3>
-            <p class="text-sm mb-4">Akses lihat data dan profil.</p>
-            <div class="space-y-2 text-sm">
-                 @if($user?->pendeta)
-                    <a href="{{ route('admin.pendeta.show', $user->pendeta->id) }}" class="block hover:underline">- Lihat Profil Pendeta Anda</a>
-                 @else
-                     <span class="text-yellow-400 text-sm">Data Pendeta Anda belum terhubung.</span>
-                 @endif
-                 <a href="{{ route('admin.klasis.index') }}" class="block hover:underline">- Lihat Daftar Klasis</a>
-                <a href="{{ route('admin.jemaat.index') }}" class="block hover:underline">- Lihat Daftar Jemaat</a>
-                <a href="{{ route('admin.anggota-jemaat.index') }}" class="block hover:underline">- Lihat Daftar Anggota Jemaat</a>
-            </div>
-        </div>
-        @endhasrole
-
-        {{-- === KONTEN UMUM / FALLBACK JIKA TIDAK ADA ROLE DI ATAS === --}}
-        @if($user && !$user->hasAnyRole(['Super Admin', 'Admin Bidang 3', 'Admin Bidang 4', 'Admin Klasis', 'Admin Jemaat', 'Pendeta']))
-        <div class="bg-white p-6 rounded-lg shadow md:col-span-2 lg:col-span-3">
-            <h3 class="text-lg font-semibold text-gray-700 mb-2">Informasi</h3>
-            <p class="text-gray-600 text-sm">Dashboard Anda sedang dalam pengembangan atau Anda belum memiliki akses ke modul khusus.</p>
-        </div>
-        @endif
-
-    </div> {{-- Akhir Grid Panel Aksi Cepat --}}
-
-    {{-- Kolom Aktivitas & Grafik (placeholder) --}}
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-8">
-         <div class="bg-white rounded-lg shadow p-6">
-            <h3 class="text-lg font-semibold text-gray-800 mb-4">Aktivitas Terbaru</h3>
-            {{-- TODO: Tampilkan log aktivitas sistem jika ada --}}
-            <p class="text-gray-600 text-sm">Belum ada aktivitas terbaru untuk ditampilkan.</p>
-        </div>
-         <div class="bg-white rounded-lg shadow p-6">
-            <h3 class="text-lg font-semibold text-gray-800 mb-4">Grafik Pertumbuhan</h3>
-            {{-- TODO: Tambahkan chart/grafik jika diperlukan --}}
-            <p class="text-gray-600 text-sm">Fitur grafik akan segera hadir.</p>
+            {{-- PENSIUN --}}
+            @if($pensiunAkanDatang->isNotEmpty())
+                <div class="card overflow-hidden">
+                    <div class="card-head"><h3 class="card-title">Pensiun dalam 12 bulan</h3></div>
+                    <ul class="divide-y divide-slate-100">
+                        @foreach($pensiunAkanDatang as $p)
+                            <li>
+                                <a href="{{ route('admin.kepegawaian.pegawai.show', $p->id) }}" class="flex justify-between items-center gap-3 px-5 py-3 hover:bg-slate-50">
+                                    <span class="min-w-0">
+                                        <span class="block text-sm font-medium text-slate-900 truncate">{{ $p->nama_lengkap }}</span>
+                                        <span class="block text-xs text-slate-500">{{ $p->jenis_pegawai }}</span>
+                                    </span>
+                                    <span class="badge-netral shrink-0">{{ \Carbon\Carbon::parse($p->tanggal_pensiun)->translatedFormat('M Y') }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
         </div>
     </div>
+</div>
 
-@endsection {{-- Akhir bagian konten --}}
+{{-- POPUP PENGUMUMAN (bergilir) --}}
+<x-popup-slideshow :popups="\App\Support\Tema::popup('admin')" tempat="admin" />
 
-@push('scripts')
-{{-- Tambahkan script khusus dashboard jika perlu, misal untuk Chart.js --}}
-{{-- <script src="https://cdn.jsdelivr.net/npm/chart.js"></script> --}}
-{{-- <script> /* Logika Chart */ </script> --}}
-@endpush
+@endsection

@@ -1,88 +1,145 @@
-@extends('admin.layout')
+@extends('layouts.app')
 
-@section('title', 'Detail Klasis: ' . $klasis->nama_klasis)
-@section('header-title', 'Detail Data Klasis')
+@section('title', 'Tinjauan Detail Klasis')
 
 @section('content')
-<div class="bg-white shadow rounded-lg p-6 md:p-8">
-    {{-- Header Detail --}}
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 border-b pb-4">
-        <div class="flex items-center space-x-4">
-             @if ($klasis->foto_kantor_path && Storage::disk('public')->exists($klasis->foto_kantor_path))
-                <img src="{{ Storage::url($klasis->foto_kantor_path) }}" alt="Foto {{ $klasis->nama_klasis }}" class="w-20 h-20 rounded-lg object-cover border border-gray-200 shadow-sm">
+<div class="max-w-6xl mx-auto space-y-6" x-data="{ activeTab: 'profil' }">
+
+    {{-- KOP HEADER --}}
+    <div class="bg-white border border-slate-200/80 rounded-2xl shadow-halus p-6 flex flex-col md:flex-row items-center md:items-start gap-6 border-l-8">
+        <div class="h-28 w-28 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
+            @if($klasis->foto_kantor_path)
+                <img src="{{ Storage::url($klasis->foto_kantor_path) }}" class="h-full w-full object-cover">
             @else
-                 <div class="w-20 h-20 rounded-lg bg-gray-200 flex items-center justify-center text-gray-400 border">
-                    <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.75 21h16.5M4.5 3h15M5.25 3v18m13.5-18v18M9 6.75h6M9 11.25h6m-6 4.5h6M6.75 21v-2.25a2.25 2.25 0 0 1 2.25-2.25h6a2.25 2.25 0 0 1 2.25 2.25V21"></path></svg>
-                </div>
+                
             @endif
-            <div>
-                <h2 class="text-2xl font-semibold text-gray-800">{{ $klasis->nama_klasis }}</h2>
-                <p class="text-sm text-gray-500">
-                    Pusat: {{ $klasis->pusat_klasis ?? '-' }} |
-                    Kode: <span class="font-medium">{{ $klasis->kode_klasis ?? '-' }}</span>
-                </p>
-                 <p class="text-sm text-gray-500">
-                    Ketua MPK: {{ $klasis->ketuaMp->nama_lengkap ?? '-' }}
-                </p>
+        </div>
+        
+        <div class="flex-1 text-center md:text-left">
+            <h1 class="text-2xl font-semibold text-slate-900 leading-tight mb-1">{{ $klasis->nama_klasis }}</h1>
+            <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs font-bold text-slate-600 mb-3">
+                <span class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded-lg border border-slate-300 font-mono">KODE: {{ $klasis->kode_klasis }}</span>
+                <span>Pusat: {{ $klasis->pusat_klasis ?? '-' }}</span>
+            </div>
+            
+            <div class="flex flex-wrap justify-center md:justify-start gap-3">
+                <span class="px-3 py-1 bg-brand-50 border border-brand-200 text-brand-800 rounded-lg text-xs font-semibold">
+                    {{ $klasis->jemaat->count() }} Jemaat
+                </span>
+                <span class="px-3 py-1 bg-green-50 border border-green-200 text-green-700 rounded-lg text-xs font-semibold">
+                    Ketua MPK: {{ $klasis->ketuaMp->nama_lengkap ?? 'Belum Ditunjuk' }}
+                </span>
             </div>
         </div>
-        <div class="mt-3 sm:mt-0 flex space-x-2">
-            {{-- Tombol Edit (Sesuaikan hak akses nanti) --}}
-            {{-- @hasanyrole('Super Admin|Admin Bidang 3') --}}
-            <a href="{{ route('admin.klasis.edit', $klasis->id) }}" class="bg-indigo-500 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-md shadow text-sm transition duration-150 ease-in-out whitespace-nowrap">
-                Edit Data
+        
+        <div class="flex flex-col gap-2 shrink-0 w-full md:w-auto mt-4 md:mt-0">
+            <a href="{{ route('admin.klasis.index') }}" class="text-center px-4 py-2 bg-white border border-slate-200/80 text-slate-700 text-xs font-bold rounded-2xl hover:bg-slate-100 transition shadow-halus">
+                <i data-lucide="arrow-left"></i> Indeks Wilayah
             </a>
-            {{-- @endhasanyrole --}}
-            <a href="{{ route('admin.klasis.index') }}" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-md shadow text-sm transition duration-150 ease-in-out whitespace-nowrap">
-                &larr; Kembali
+            @hasanyrole('Super Admin|Admin Bidang 3')
+            <a href="{{ route('admin.klasis.edit', $klasis->id) }}" class="text-center px-4 py-2 bg-brand-800 text-white text-xs font-bold rounded-lg hover:bg-brand-900 transition shadow-sm">
+                <i data-lucide="pencil"></i> Modifikasi
             </a>
+            @endhasanyrole
         </div>
     </div>
 
-    {{-- Grid Detail Data --}}
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-6 text-sm mt-6">
-
-        {{-- Kolom 1: Info Dasar & Kontak --}}
-        <div class="space-y-3 bg-white shadow rounded-lg p-6 border">
-            <h3 class="text-base font-semibold text-gray-700 mb-2 border-b pb-1">Info Dasar & Kontak</h3>
-            <p><strong class="font-medium text-gray-600 w-32 inline-block">Tanggal Bentuk:</strong> {{ optional($klasis->tanggal_pembentukan)->isoFormat('DD MMMM YYYY') ?: '-' }}</p>
-            <p><strong class="font-medium text-gray-600 w-32 inline-block">Nomor SK:</strong> {{ $klasis->nomor_sk_pembentukan ?: '-' }}</p>
-            <p><strong class="font-medium text-gray-600 w-32 inline-block">Klasis Induk:</strong> {{ $klasis->klasis_induk ?: '-' }}</p>
-            <hr class="my-2">
-            <p><strong class="font-medium text-gray-600 w-32 inline-block">Telepon:</strong> {{ $klasis->telepon_kantor ?: '-' }}</p>
-            <p><strong class="font-medium text-gray-600 w-32 inline-block">Email:</strong> {{ $klasis->email_klasis ?: '-' }}</p>
-            <p><strong class="font-medium text-gray-600 w-32 inline-block">Website:</strong> {{ $klasis->website_klasis ?: '-' }}</p>
-            <p><strong class="font-medium text-gray-600 w-32 inline-block">Alamat Kantor:</strong></p>
-            <p class="pl-4 whitespace-pre-line">{{ $klasis->alamat_kantor ?: '-' }}</p>
+    {{-- MENU TAB FORMAL --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-halus overflow-hidden mb-10">
+        <div class="flex border-b border-slate-200 bg-slate-50 overflow-x-auto">
+            <button @click="activeTab = 'profil'" :class="{'border-b border-slate-200 text-brand-800 bg-white': activeTab === 'profil', 'text-slate-600 hover:text-slate-900': activeTab !== 'profil'}" class="px-6 py-4 text-xs font-bold focus:outline-none transition whitespace-nowrap">
+                1. Administrasi & Kontak
+            </button>
+            <button @click="activeTab = 'jemaat'" :class="{'border-b border-slate-200 text-brand-800 bg-white': activeTab === 'jemaat', 'text-slate-600 hover:text-slate-900': activeTab !== 'jemaat'}" class="px-6 py-4 text-xs font-bold focus:outline-none transition whitespace-nowrap">
+                2. Daftar Jemaat ({{ $klasis->jemaat->count() }})
+            </button>
         </div>
 
-        {{-- Kolom 2: Deskripsi & Sejarah --}}
-        <div class="space-y-3 bg-white shadow rounded-lg p-6 border">
-             <h3 class="text-base font-semibold text-gray-700 mb-2 border-b pb-1">Deskripsi & Sejarah</h3>
-             <p><strong class="font-medium text-gray-600 block mb-1">Wilayah Pelayanan:</strong></p>
-             <p class="whitespace-pre-line">{{ $klasis->wilayah_pelayanan ?: '-' }}</p>
-             <hr class="my-2">
-             <p><strong class="font-medium text-gray-600 block mb-1">Sejarah Singkat:</strong></p>
-             <p class="whitespace-pre-line">{{ $klasis->sejarah_singkat ?: '-' }}</p>
-        </div>
+        <div class="p-8 min-h-[350px]">
+            
+            {{-- TAB 1: BIODATA SIPIL --}}
+            <div x-show="activeTab === 'profil'" x-cloak>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Legalitas & Sejarah</h4>
+                        <table class="w-full text-sm text-slate-700">
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">SK Pembentukan</td><td class="py-2.5 font-bold text-slate-900">{{ $klasis->nomor_sk_pembentukan ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Tgl Berdiri</td><td class="py-2.5 font-bold text-slate-900">{{ $klasis->tanggal_pembentukan ? $klasis->tanggal_pembentukan->format('d M Y') : '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Klasis Induk</td><td class="py-2.5 font-bold text-slate-900">{{ $klasis->klasis_induk ?? '-' }}</td></tr>
+                            <tr><td class="py-2.5 font-bold w-1/3 text-xs align-top">Sejarah Singkat</td><td class="py-2.5 text-xs text-slate-600 italic leading-relaxed">{{ $klasis->sejarah_singkat ?? 'Belum ada catatan sejarah.' }}</td></tr>
+                        </table>
+                    </div>
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Kontak & Lokasi Geografis</h4>
+                        <table class="w-full text-sm text-slate-700 mb-4">
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Telepon Kantor</td><td class="py-2.5 font-mono text-xs font-bold text-slate-900">{{ $klasis->telepon_kantor ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Surel (Email)</td><td class="py-2.5 text-xs font-bold text-slate-900">{{ $klasis->email_klasis ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs align-top">Alamat Kantor</td><td class="py-2.5 bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs leading-relaxed">{{ $klasis->alamat_kantor ?? '-' }}</td></tr>
+                        </table>
+                        
+                        {{-- Peta wilayah pelayanan klasis (titik kantor dan/atau arsiran). --}}
+                        @php $sudahDitandai = ($klasis->latitude && $klasis->longitude) || (\App\Support\PetaWilayah::adaKolomArsiran() && $klasis->arsiran_peta) || $klasis->kabupaten_kota; @endphp
+                        @if($sudahDitandai && in_array(\App\Support\Wilayah::level(), ['sinode', 'klasis'], true))
+                            <div class="h-64 rounded-lg border border-slate-200 overflow-hidden relative">
+                                <iframe src="{{ route('admin.dashboard.peta_widget', ['klasis' => $klasis->id]) }}" class="absolute inset-0 w-full h-full border-0" loading="lazy" title="Peta wilayah {{ $klasis->nama_klasis }}"></iframe>
+                            </div>
+                        @else
+                            <div class="h-32 bg-slate-50 rounded-lg border border-slate-200 flex flex-col items-center justify-center gap-2 text-center px-4">
+                                <span class="text-xs font-bold text-slate-400">Wilayah klasis belum ditandai di peta.</span>
+                                @hasanyrole('Super Admin|Admin Bidang 3')
+                                    <a href="{{ route('admin.klasis.edit', $klasis->id) }}" class="btn-light btn-sm">Tandai sekarang</a>
+                                @endhasanyrole
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            </div>
 
-        {{-- Kolom 3: Daftar Jemaat --}}
-        <div class="space-y-3 bg-white shadow rounded-lg p-6 border">
-            <h3 class="text-base font-semibold text-gray-700 mb-2 border-b pb-1">Jemaat di Bawah Klasis ({{ $klasis->jemaat->count() }})</h3>
-            @if($klasis->jemaat->isNotEmpty())
-            <ul class="list-disc list-inside space-y-1 max-h-60 overflow-y-auto">
-                @foreach ($klasis->jemaat as $jemaat)
-                     <li>
-                         <a href="{{ route('admin.jemaat.show', $jemaat->id) }}" class="text-primary hover:underline" title="Lihat Detail Jemaat">
-                             {{ $jemaat->nama_jemaat }}
-                         </a>
-                         <span class="text-xs text-gray-500">({{ $jemaat->status_jemaat }})</span>
-                     </li>
-                @endforeach
-            </ul>
-            @else
-             <p class="text-gray-500 italic">Belum ada data jemaat di klasis ini.</p>
-            @endif
+            {{-- TAB 2: DAFTAR JEMAAT --}}
+            <div x-show="activeTab === 'jemaat'" x-cloak>
+                <div class="overflow-x-auto border border-slate-300 rounded-lg shadow-sm">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-100 border-b border-slate-200 text-xs text-slate-700 font-bold">
+                                <th class="px-5 py-3 text-center w-12">#</th>
+                                <th class="px-5 py-3">Nama Jemaat / Organisasi</th>
+                                <th class="px-5 py-3 text-center">Status</th>
+                                <th class="px-5 py-3">Alamat / Lokasi</th>
+                                <th class="px-5 py-3 text-center">Tindakan</th>
+                            </tr>
+                        </thead>
+                        <tbody class="text-sm divide-y divide-slate-200">
+                            @forelse($klasis->jemaat as $jemaat)
+                            <tr class="hover:bg-slate-50 transition">
+                                <td class="px-5 py-4 text-center font-mono text-xs text-slate-500">{{ $loop->iteration }}</td>
+                                <td class="px-5 py-4 font-bold text-xs text-slate-900">
+                                    {{ $jemaat->nama_jemaat }}
+                                </td>
+                                <td class="px-5 py-4 text-center">
+                                    @php
+                                        $statusClass = $jemaat->status_jemaat == 'Mandiri' 
+                                            ? 'bg-green-100 text-green-800 border-green-300' 
+                                            : 'bg-yellow-100 text-yellow-800 border-yellow-300';
+                                    @endphp
+                                    <span class="text-xs font-bold {{ $statusClass }} border px-2 py-0.5 rounded-lg">{{ $jemaat->status_jemaat ?? '-' }}</span>
+                                </td>
+                                <td class="px-5 py-4 text-xs text-slate-600">
+                                    {{ Str::limit($jemaat->alamat ?? '-', 40) }}
+                                </td>
+                                <td class="px-5 py-4 text-center">
+                                    <a href="{{ route('admin.jemaat.show', $jemaat->id) }}" class="text-slate-400 hover:text-brand-800 transition" title="Lihat Direktori Jemaat">
+                                        <i data-lucide="folder-open" class="text-xs"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            @empty
+                            <tr><td colspan="5" class="px-5 py-8 text-center text-xs text-slate-400 font-bold italic">Belum ada jemaat yang bernaung di wilayah ini.</td></tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
         </div>
     </div>
 </div>

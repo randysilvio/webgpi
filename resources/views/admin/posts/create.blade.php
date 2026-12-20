@@ -1,91 +1,92 @@
-@extends('admin.layout')
+@extends('layouts.app')
 
-@section('title', 'Tambah Berita/Kegiatan Baru')
-@section('header-title', 'Tambah Berita/Kegiatan Baru')
+@section('title', 'Tulis Berita')
 
 @section('content')
-
-    {{-- Display Validation Errors --}}
-     @if ($errors->any())
-        <div class="mb-6 bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-md shadow-sm" role="alert">
-            <p class="font-bold">Oops! Ada kesalahan:</p>
-            <ul class="mt-2 list-disc list-inside text-sm">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+<div class="max-w-4xl mx-auto">
+    <div class="flex items-center gap-3 mb-5">
+        <a href="{{ route('admin.posts.index') }}" class="btn-icon" title="Kembali"><i data-lucide="arrow-left"></i></a>
+        <div>
+            <h2 class="page-title">Tulis Berita</h2>
+            <p class="page-sub">{{ $redaksi ? 'Berita langsung tayang di situs setelah diterbitkan.' : 'Berita akan diperiksa redaksi (Admin Bidang 4) sebelum tayang.' }}</p>
         </div>
-    @endif
+    </div>
 
-    {{-- FORM TAMBAH POST --}}
-    <form action="{{ route('admin.posts.store') }}" method="POST" enctype="multipart/form-data">
-        @csrf {{-- CSRF token Wajib --}}
-
-        <div class="bg-white shadow rounded-lg p-6 border border-gray-200 space-y-6">
-
-            {{-- Judul --}}
-            <div>
-                <label for="title" class="block text-sm font-medium text-gray-700 mb-1">Judul <span class="text-red-600">*</span></label>
-                <input type="text" id="title" name="title" value="{{ old('title') }}" required
-                       class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm @error('title') border-red-500 @enderror">
-                 @error('title') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-            </div>
-
-            {{-- Konten --}}
-            <div>
-                <label for="content" class="block text-sm font-medium text-gray-700 mb-1">Konten <span class="text-red-600">*</span></label>
-                <textarea id="content" name="content" rows="10" required
-                          class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm @error('content') border-red-500 @enderror"
-                >{{ old('content') }}</textarea>
-                 @error('content') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-            </div>
-
-            {{-- Gambar Utama --}}
-            <div>
-                <label for="image" class="block text-sm font-medium text-gray-700 mb-1">Gambar Utama</label>
-                <input type="file" id="image" name="image" accept="image/*"
-                       class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border file:border-gray-300 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 @error('image') border-red-500 @enderror"
-                       onchange="previewImage(event, 'image-preview')">
-                 <p class="mt-1 text-xs text-gray-500">Opsional. JPG, PNG maks 2MB.</p>
-                 @error('image') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                 <img id="image-preview" src="#" alt="Preview Gambar" class="image-preview hidden">
-            </div>
-
-             {{-- Checkbox Publish Sekarang --}}
-            <div class="flex items-center">
-                <input type="checkbox" id="publish_now" name="publish_now" value="1"
-                       {{ old('publish_now') ? 'checked' : '' }}
-                       class="h-4 w-4 text-primary border-gray-300 rounded focus:ring-primary">
-                <label for="publish_now" class="ml-2 block text-sm font-medium text-gray-700">Publish Sekarang?</label>
-            </div>
-
-            {{-- Tanggal & Waktu Publish --}}
-            <div>
-                <label for="published_at_date" class="block text-sm font-medium text-gray-700 mb-1">Jadwalkan Publish (Opsional)</label>
-                <div class="flex flex-col sm:flex-row sm:space-x-2 space-y-2 sm:space-y-0">
-                    {{-- Input Tanggal --}}
-                    <input type="date" id="published_at_date" name="published_at_date" value="{{ old('published_at_date') }}"
-                           class="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm @error('published_at_date') border-red-500 @enderror">
-                     {{-- Input Waktu --}}
-                    <input type="time" id="published_at_time" name="published_at_time" value="{{ old('published_at_time') }}"
-                           class="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm @error('published_at_time') border-red-500 @enderror">
+    <form action="{{ route('admin.posts.store') }}" method="POST" enctype="multipart/form-data"
+          x-data="drafBerita()" x-init="pulihkan()" @input.debounce.800ms="simpan()">
+        @csrf
+        <div class="card overflow-hidden">
+            <div class="p-5 sm:p-6 space-y-5">
+                <div x-show="dipulihkan" x-cloak class="alert alert-info !mb-0 justify-between">
+                    <span>Tulisan yang belum tersimpan sebelumnya dipulihkan.</span>
+                    <button type="button" class="font-semibold underline" @click="buangDraf()">Mulai dari kosong</button>
                 </div>
-                <p class="mt-1 text-xs text-gray-500">Biarkan kosong jika ingin disimpan sebagai Draft atau jika sudah centang "Publish Sekarang".</p>
-                 @error('published_at_date') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                 @error('published_at_time') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+
+                <div>
+                    <label class="label" for="judul">Judul <span class="text-red-600">*</span></label>
+                    <input type="text" id="judul" name="title" x-ref="judul" value="{{ old('title') }}" required maxlength="255" autofocus
+                           class="input w-full text-base" placeholder="mis. Ibadah Syukur HUT Jemaat Imanuel ke-50">
+                    @error('title') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+
+                @include('admin.posts._foto-berita', ['fotoAwal' => $fotoAwal ?? null])
+
+                <div>
+                    <label class="label" for="isi">Isi berita <span class="text-red-600">*</span></label>
+                    <textarea id="isi" name="content" x-ref="isi" rows="10" required class="input w-full leading-relaxed"
+                              placeholder="Apa, siapa, kapan, di mana, dan bagaimana kegiatannya berlangsung...">{{ old('content', $teksAwal ?? '') }}</textarea>
+                    @error('content') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
+
+                @if($redaksi)
+                    <div x-show="jadwal" x-cloak class="grid grid-cols-2 gap-3 max-w-md">
+                        <div>
+                            <label class="label">Tanggal tayang</label>
+                            <input type="date" name="published_at_date" value="{{ old('published_at_date') }}" min="{{ now()->toDateString() }}" class="input w-full" :required="jadwal">
+                        </div>
+                        <div>
+                            <label class="label">Jam (WIT)</label>
+                            <input type="time" name="published_at_time" value="{{ old('published_at_time', '07:00') }}" class="input w-full">
+                        </div>
+                        @error('published_at_date') <p class="field-error col-span-2">{{ $message }}</p> @enderror
+                    </div>
+                @endif
             </div>
 
+            <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">
+                <a href="{{ route('admin.posts.index') }}" class="btn-ghost mr-auto">Batal</a>
+                <button type="submit" name="aksi" value="draf" class="btn-light">Simpan draf</button>
+                @if($redaksi)
+                    <button type="button" class="btn-light" @click="jadwal = ! jadwal" x-text="jadwal ? 'Tayang sekarang saja' : 'Atur jadwal'"></button>
+                    <button type="submit" name="aksi" :value="jadwal ? 'jadwal' : 'terbit'" value="terbit" class="btn-primary">
+                        <i data-lucide="send"></i> <span x-text="jadwal ? 'Jadwalkan' : 'Terbitkan sekarang'">Terbitkan sekarang</span>
+                    </button>
+                @else
+                    <button type="submit" name="aksi" value="kirim" class="btn-primary"><i data-lucide="send"></i> Kirim ke redaksi</button>
+                @endif
+            </div>
         </div>
-
-        {{-- Tombol Aksi --}}
-         <div class="mt-8 flex justify-end space-x-3">
-             <a href="{{ route('admin.posts.index') }}" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                 Batal
-             </a>
-            <button type="submit" class="inline-flex justify-center py-2 px-6 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
-                Simpan
-            </button>
-        </div>
-
     </form>
+</div>
+
+@push('scripts')
+<script>
+// Tulisan disimpan sementara di peramban agar tidak hilang bila sinyal putus atau halaman tertutup.
+function drafBerita() {
+    const KUNCI = 'drafBerita.baru';
+    return {
+        jadwal: @js(old('aksi') === 'jadwal'), dipulihkan: false,
+        pulihkan() {
+            if (this.$refs.judul.value || this.$refs.isi.value) return;
+            try {
+                const d = JSON.parse(localStorage.getItem(KUNCI) || 'null');
+                if (d && (d.judul || d.isi)) { this.$refs.judul.value = d.judul || ''; this.$refs.isi.value = d.isi || ''; this.dipulihkan = true; }
+            } catch (e) {}
+        },
+        simpan() { try { localStorage.setItem(KUNCI, JSON.stringify({ judul: this.$refs.judul.value, isi: this.$refs.isi.value })); } catch (e) {} },
+        buangDraf() { localStorage.removeItem(KUNCI); this.$refs.judul.value = ''; this.$refs.isi.value = ''; this.dipulihkan = false; this.$refs.judul.focus(); },
+    };
+}
+</script>
+@endpush
 @endsection

@@ -1,92 +1,92 @@
-@extends('admin.layout')
+@extends('layouts.app')
 
-@section('title', 'Manajemen Berita & Kegiatan')
-@section('header-title', 'Manajemen Berita & Kegiatan')
+@section('title', 'Berita')
 
 @section('content')
-
-    {{-- Flash Messages --}}
-    @if (session('success'))
-        <div class="flash-message mb-6 bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded-md shadow-sm" role="alert">
-            <p>{{ session('success') }}</p>
+@php
+    $tab = request('status');
+    $tabs = ['' => 'Semua', 'pending' => 'Menunggu redaksi', 'draft' => 'Draf', 'published' => 'Tayang'];
+@endphp
+<x-admin-index
+    title="Berita"
+    :subtitle="$redaksi ? 'Tulis, periksa, dan terbitkan berita ke situs.' : 'Berita yang Anda tulis. Redaksi (Admin Bidang 4) memeriksa sebelum tayang.'"
+    create-route="{{ route('admin.posts.create') }}"
+    create-label="Tulis berita"
+    :pagination="$posts"
+>
+    <x-slot name="sisipan">
+        <div class="flex flex-wrap gap-2">
+            @foreach($tabs as $kunci => $nama)
+                <a href="{{ route('admin.posts.index', array_filter(['status' => $kunci])) }}"
+                   class="px-3.5 py-1.5 rounded-full text-sm font-medium border transition {{ (string) $tab === (string) $kunci ? 'bg-brand-800 text-white border-brand-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
+                    {{ $nama }}
+                    @if($kunci === 'pending' && $redaksi && $pendingCount)
+                        <span class="ml-1 rounded-full bg-emas-100 text-emas-700 text-[11px] font-semibold px-1.5">{{ $pendingCount }}</span>
+                    @endif
+                </a>
+            @endforeach
         </div>
-    @endif
-     @if (session('error'))
-        <div class="flash-message mb-6 bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-md shadow-sm" role="alert">
-            <p>{{ session('error') }}</p>
-        </div>
-    @endif
+    </x-slot>
 
-    {{-- Tombol Tambah --}}
-    <div class="mb-6 flex justify-end">
-        <a href="{{ route('admin.posts.create') }}" class="inline-flex items-center px-4 py-2 bg-primary border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700 active:bg-blue-900 focus:outline-none focus:border-blue-900 focus:ring ring-blue-300 disabled:opacity-25 transition ease-in-out duration-150 shadow hover:shadow-md">
-            <svg class="w-4 h-4 mr-2 -ml-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" /></svg>
-            Tambah Berita/Kegiatan
-        </a>
-    </div>
+    <x-slot name="tableHead">
+        <th class="px-5 py-3">Berita</th>
+        <th class="px-5 py-3 w-44 hidden sm:table-cell">Status</th>
+        <th class="px-5 py-3 sm:w-56 text-right"><span class="hidden sm:inline">Tindakan</span></th>
+    </x-slot>
 
-     {{-- Tabel Daftar Post --}}
-     <div class="bg-white shadow rounded-lg overflow-hidden border border-gray-200">
-         <div class="overflow-x-auto">
-             <table class="min-w-full divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Judul</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tgl Publish</th>
-                        <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    {{-- Loop data posts dari controller --}}
-                    @forelse ($posts as $post)
-                    <tr>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <div class="text-sm font-medium text-gray-900">{{ Str::limit($post->title, 50) }}</div>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            @if($post->published_at && $post->published_at <= now())
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
-                                  Published
-                                </span>
-                            @elseif($post->published_at && $post->published_at > now())
-                                 <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                  Scheduled
-                                </span>
-                            @else
-                                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
-                                  Draft
-                                </span>
-                            @endif
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                            {{ $post->published_at ? $post->published_at->format('d M Y H:i') : '-' }}
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
-                            <a href="{{ route('admin.posts.edit', $post) }}" class="text-indigo-600 hover:text-indigo-900">Edit</a>
-                            {{-- Form Hapus --}}
-                            <form action="{{ route('admin.posts.destroy', $post) }}" method="POST" class="inline" onsubmit="return confirm('Apakah Anda yakin ingin menghapus berita ini?');">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:text-red-900">Hapus</button>
-                            </form>
-                        </td>
-                    </tr>
-                    @empty
-                    {{-- Jika tidak ada post --}}
-                    <tr>
-                        <td colspan="4" class="px-6 py-4 text-center text-sm text-gray-500">
-                            Belum ada berita atau kegiatan.
-                        </td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
-         </div>
-         {{-- Pagination Links --}}
-         <div class="px-6 py-4 border-t">
-             {{ $posts->links('vendor.pagination.tailwind') }} {{-- Gunakan style pagination tailwind jika ada --}}
-         </div>
-    </div>
+    @forelse ($posts as $post)
+        @php $tayang = $post->status === 'published' && $post->published_at && ! $post->published_at->isFuture(); @endphp
+        <tr class="hover:bg-slate-50/60">
+            <td class="px-5 py-3">
+                <a href="{{ route('admin.posts.edit', $post) }}" class="flex items-center gap-4 group">
+                    <div class="h-14 w-20 sm:w-24 shrink-0 rounded-lg overflow-hidden bg-slate-100 grid place-items-center text-slate-300">
+                        @if($post->image_path)
+                            <img src="{{ Storage::url($post->image_path) }}" alt="" loading="lazy" class="h-full w-full object-cover">
+                        @else
+                            <i data-lucide="image" class="w-5 h-5"></i>
+                        @endif
+                    </div>
+                    <div class="min-w-0">
+                        <div class="font-semibold text-slate-900 leading-snug line-clamp-2 group-hover:text-brand-800">{{ $post->title }}</div>
+                        <div class="text-xs text-slate-500 mt-0.5">
+                            {{ $post->author->name ?? 'Sistem' }} · {{ ($post->published_at ?? $post->updated_at)?->translatedFormat('d M Y') }}
+                        </div>
+                        <div class="sm:hidden mt-1">@include('admin.posts._status', ['post' => $post])</div>
+                    </div>
+                </a>
+            </td>
+            <td class="px-5 py-3 hidden sm:table-cell">@include('admin.posts._status', ['post' => $post])</td>
+            <td class="px-3 sm:px-5 py-3">
+                <div class="flex flex-col sm:flex-row items-end sm:items-center justify-end gap-1">
+                    @if($redaksi && $post->status === 'pending')
+                        <form action="{{ route('admin.posts.terbitkan', $post) }}" method="POST">
+                            @csrf
+                            <button class="btn-primary btn-sm" title="Terbitkan sekarang"><i data-lucide="send" class="w-4 h-4"></i> Terbitkan</button>
+                        </form>
+                    @endif
+                    @if($tayang)
+                        <a href="{{ route('posts.public.show', $post->slug) }}" target="_blank" class="btn-icon" title="Lihat di situs"><i data-lucide="external-link"></i></a>
+                    @endif
+                    <a href="{{ route('admin.posts.edit', $post) }}" class="btn-icon" title="Ubah"><i data-lucide="pencil"></i></a>
+                    <form action="{{ route('admin.posts.destroy', $post) }}" method="POST" onsubmit="return confirm('Hapus berita ini?')">
+                        @csrf @method('DELETE')
+                        <button type="submit" class="btn-icon hover:!text-rose-600" title="Hapus"><i data-lucide="trash-2"></i></button>
+                    </form>
+                </div>
+            </td>
+        </tr>
+    @empty
+        <tr>
+            <td colspan="3" class="px-5 py-14 text-center">
+                <p class="text-slate-500 text-sm">Belum ada berita{{ $tab ? ' di daftar ini' : '' }}.</p>
+                <a href="{{ route('admin.posts.create') }}" class="btn-primary btn-sm mt-3"><i data-lucide="plus" class="w-4 h-4"></i> Tulis berita pertama</a>
+            </td>
+        </tr>
+    @endforelse
+</x-admin-index>
 
+@if(session('success'))
+    {{-- Berita berhasil disimpan: hapus salinan tulisan sementara di peramban. --}}
+    <script>try { localStorage.removeItem('drafBerita.baru'); } catch (e) {}</script>
+@endif
 @endsection

@@ -1,198 +1,247 @@
-{{-- resources/views/admin/anggota_jemaat/index.blade.php --}}
-@extends('admin.layout')
+@extends('layouts.app')
 
-@section('title', 'Manajemen Anggota Jemaat')
-@section('header-title', 'Daftar Anggota Jemaat')
+@section('title', 'Buku Induk Anggota Jemaat')
 
 @section('content')
-<div class="bg-white shadow rounded-lg p-6">
-    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
-        <h2 class="text-xl font-semibold text-gray-800">Data Anggota Jemaat</h2>
-        {{-- Tombol Aksi --}}
+<div class="space-y-6">
+
+    {{-- HEADER & TOOLS --}}
+    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-halus flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h2 class="text-lg font-semibold text-slate-900">Buku Induk Anggota Jemaat</h2>
+            <p class="text-xs text-slate-600 mt-1">Pangkalan data registrasi seluruh anggota jemaat (Sidi, Baptis, dan Anak).</p>
+        </div>
         <div class="flex flex-wrap gap-2">
+            {{-- Formulir kosong --}}
+            <a href="{{ route('admin.anggota-jemaat.formulir-kosong') }}" target="_blank" class="bg-white border border-slate-200/80 text-slate-700 px-4 py-2 rounded-2xl text-xs font-bold hover:bg-slate-100 transition flex items-center shadow-halus">
+                <i data-lucide="file-text" class="text-red-600"></i> Unduh Blangko Sensus
+            </a>
+
             @can('import anggota jemaat')
-            <a href="{{ route('admin.anggota-jemaat.import-form') }}" class="bg-yellow-500 hover:bg-yellow-600 text-white font-semibold py-2 px-4 rounded-md shadow text-sm transition duration-150 ease-in-out whitespace-nowrap inline-flex items-center">
-                <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                Import Data
+            <a href="{{ route('admin.anggota-jemaat.import-form') }}" class="bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-100 transition flex items-center">
+                <i data-lucide="file-spreadsheet" class="text-green-700"></i> Import Data
             </a>
             @endcan
             @can('export anggota jemaat')
-            <a href="{{ route('admin.anggota-jemaat.export', request()->query()) }}" class="bg-green-500 hover:bg-green-600 text-white font-semibold py-2 px-4 rounded-md shadow text-sm transition duration-150 ease-in-out whitespace-nowrap inline-flex items-center"> {{-- <-- Tambah request query --}}
-                 <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                 Export Data (.xlsx)
-             </a>
-            @endcan
-            @can('create anggota jemaat')
-            <a href="{{ route('admin.anggota-jemaat.create') }}" class="bg-primary hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-md shadow transition duration-150 ease-in-out whitespace-nowrap inline-flex items-center">
-                <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
-                Tambah Anggota
+            <a href="{{ route('admin.anggota-jemaat.export', request()->query()) }}" class="bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg text-xs font-bold hover:bg-slate-100 transition flex items-center">
+                <i data-lucide="download" class="text-brand-800"></i> Export Data
             </a>
             @endcan
+            <a href="{{ route('admin.anggota-jemaat.create') }}" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition flex items-center">
+                <i data-lucide="user-plus"></i> Registrasi Anggota Baru
+            </a>
         </div>
     </div>
 
-    {{-- Form Filter dan Search --}}
-    {{-- 👇👇👇 Form Filter ditambahkan/diperbarui 👇👇👇 --}}
-    <form method="GET" action="{{ route('admin.anggota-jemaat.index') }}" class="mb-6">
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
-            {{-- Filter Klasis (Hanya untuk Super Admin/Bidang 3) --}}
-            @if(Auth::user()->hasAnyRole(['Super Admin', 'Admin Bidang 3']) && isset($klasisFilterOptions) && $klasisFilterOptions->count() > 0)
-                <div>
-                    <label for="klasis_id" class="block text-sm font-medium text-gray-700 mb-1">Filter Klasis:</label>
-                    <select name="klasis_id" id="klasis_id" class="block w-full border-gray-300 rounded-md shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 text-sm" onchange="this.form.submit()"> {{-- Submit on change --}}
-                        <option value="">-- Semua Klasis --</option>
-                        @foreach($klasisFilterOptions as $id => $nama)
-                            <option value="{{ $id }}" {{ $request->input('klasis_id') == $id ? 'selected' : '' }}>
-                                {{ $nama }}
-                            </option>
-                        @endforeach
-                    </select>
-                </div>
+    {{-- STATISTIK RINGKAS (di aplikasi HP disembunyikan agar daftar langsung terlihat; angka ada di Beranda) --}}
+    <div class="{{ \App\Support\Aplikasi::modeInti() ? 'hidden md:grid' : 'grid' }} grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="stat">
+            <p class="stat-label">Jiwa dihitung</p>
+            <p class="stat-value">{{ number_format($stats->total_dihitung ?? 0) }}</p>
+            <p class="text-xs text-slate-500 mt-1">{{ number_format($stats->total_laki ?? 0) }} laki-laki · {{ number_format($stats->total_perempuan ?? 0) }} perempuan</p>
+        </div>
+        <div class="stat">
+            <p class="stat-label">Kepala keluarga dihitung</p>
+            <p class="stat-value">{{ number_format($stats->total_kk ?? 0) }}</p>
+        </div>
+        <div class="stat">
+            <p class="stat-label">Tercatat, tidak dihitung</p>
+            <p class="stat-value">{{ number_format(($stats->total_tamu ?? 0) + ($stats->total_keluarga_pendeta ?? 0)) }}</p>
+            <p class="text-xs text-slate-500 mt-1">{{ number_format($stats->total_tamu ?? 0) }} tamu · {{ number_format($stats->total_keluarga_pendeta ?? 0) }} keluarga pendeta</p>
+        </div>
+        <div class="stat">
+            <p class="stat-label">Seluruh catatan</p>
+            <p class="stat-value">{{ number_format($stats->total ?? 0) }}</p>
+            <p class="text-xs text-slate-500 mt-1">Termasuk pindah, meninggal, tidak aktif</p>
+        </div>
+    </div>
+
+    @if(($stats->tamu_lama ?? 0) > 0 && ! request()->boolean('tamu_lama'))
+        <div class="alert alert-warning !mb-0 flex flex-wrap items-center justify-between gap-3">
+            <span>{{ number_format($stats->tamu_lama) }} jemaat tamu sudah lebih dari {{ \App\Models\AnggotaJemaat::BATAS_TAMU_BULAN }} bulan tercatat. Warga dari gereja lain didata sebagai anggota paling lama {{ \App\Models\AnggotaJemaat::BATAS_TAMU_BULAN }} bulan (PP No. 1 Pasal 3 ayat 6); ubah kategorinya menjadi Anggota bila sudah menetap.</span>
+            <a href="{{ route('admin.anggota-jemaat.index', ['tamu_lama' => 1]) }}" class="btn-light btn-sm">Tampilkan</a>
+        </div>
+    @elseif(request()->boolean('tamu_lama'))
+        <div class="alert alert-info !mb-0 flex items-center justify-between gap-3">
+            <span>Menampilkan: <strong>jemaat tamu lebih dari {{ \App\Models\AnggotaJemaat::BATAS_TAMU_BULAN }} bulan</strong></span>
+            <a href="{{ route('admin.anggota-jemaat.index') }}" class="btn-light btn-sm">Tampilkan semua</a>
+        </div>
+    @endif
+
+    @if($perlu ?? null)
+        <div class="alert alert-info !mb-0 flex items-center justify-between gap-3">
+            <span><i data-lucide="{{ \App\Support\Pengingat::JENIS[$perlu][1] }}" class="w-4 h-4 inline"></i> Menampilkan: <strong>{{ \App\Support\Pengingat::JENIS[$perlu][0] }}</strong></span>
+            <a href="{{ route('admin.anggota-jemaat.index') }}" class="btn-light btn-sm">Tampilkan semua</a>
+        </div>
+    @endif
+
+    {{-- FILTER SEARCH --}}
+    <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 shadow-sm">
+        <form action="{{ route('admin.anggota-jemaat.index') }}" method="GET" class="grid grid-cols-1 md:grid-cols-3 xl:grid-cols-6 gap-4">
+            @if($perlu ?? null)<input type="hidden" name="perlu" value="{{ $perlu }}">@endif
+            
+            @if(Auth::user()->hasAnyRole(['Super Admin', 'Admin Bidang 3', 'Admin Klasis']))
+                <select name="klasis_id" class="input w-full font-bold" onchange="this.form.submit()">
+                    <option value="">-- Semua Klasis --</option>
+                    @foreach($klasisFilterOptions ?? [] as $id => $nama)
+                        <option value="{{ $id }}" {{ request('klasis_id') == $id ? 'selected' : '' }}>{{ $nama }}</option>
+                    @endforeach
+                </select>
+                
+                <select name="jemaat_id" class="input w-full font-bold" onchange="this.form.submit()">
+                    <option value="">-- Semua Jemaat --</option>
+                    @foreach($jemaatFilterOptions ?? [] as $id => $nama)
+                        <option value="{{ $id }}" {{ request('jemaat_id') == $id ? 'selected' : '' }}>{{ $nama }}</option>
+                    @endforeach
+                </select>
             @endif
 
-             {{-- Filter Jemaat (Untuk Super Admin/Bidang 3/Klasis) --}}
-             @if(Auth::user()->hasAnyRole(['Super Admin', 'Admin Bidang 3', 'Admin Klasis']) && isset($jemaatFilterOptions) && $jemaatFilterOptions->count() > 0)
-                <div>
-                    <label for="jemaat_id" class="block text-sm font-medium text-gray-700 mb-1">Filter Jemaat:</label>
-                    <select name="jemaat_id" id="jemaat_id" class="block w-full border-gray-300 rounded-md shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 text-sm">
-                        <option value="">-- Semua Jemaat {{ Auth::user()->hasRole('Admin Klasis') ? 'di Klasis Ini' : '' }} --</option>
-                        @foreach($jemaatFilterOptions as $id => $nama)
-                            <option value="{{ $id }}" {{ $request->input('jemaat_id') == $id ? 'selected' : '' }}>
-                                {{ $nama }}
-                            </option>
-                        @endforeach
-                    </select>
+            <select name="status_keanggotaan" class="input w-full font-bold" onchange="this.form.submit()">
+                <option value="">-- Semua Status --</option>
+                <option value="Aktif" {{ request('status_keanggotaan') == 'Aktif' ? 'selected' : '' }}>Aktif</option>
+                <option value="Pindah" {{ request('status_keanggotaan') == 'Pindah' ? 'selected' : '' }}>Pindah Wilayah</option>
+                <option value="Keluar" {{ request('status_keanggotaan') == 'Keluar' ? 'selected' : '' }}>Keluar</option>
+                <option value="Meninggal" {{ request('status_keanggotaan') == 'Meninggal' ? 'selected' : '' }}>Meninggal Dunia</option>
+                <option value="Tidak Aktif" {{ request('status_keanggotaan') == 'Tidak Aktif' ? 'selected' : '' }}>Tidak Aktif</option>
+            </select>
+
+            <select name="kategori" class="input w-full" onchange="this.form.submit()">
+                <option value="">Semua kategori</option>
+                @foreach(\App\Models\AnggotaJemaat::KATEGORI as $k)
+                    <option value="{{ $k }}" @selected(request('kategori') === $k)>{{ $k === 'Anggota' ? 'Anggota jemaat' : $k }}</option>
+                @endforeach
+            </select>
+
+            <div class="relative md:col-span-2">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <i data-lucide="search" class="text-slate-400"></i>
                 </div>
-             @endif
-
-            {{-- Input Search --}}
-            <div class="lg:col-span-{{ Auth::user()->hasAnyRole(['Super Admin', 'Admin Bidang 3', 'Admin Klasis']) ? '1' : '3' }}"> {{-- Lebarkan search jika filter tidak ada --}}
-                <label for="search" class="block text-sm font-medium text-gray-700 mb-1">Cari Anggota:</label>
-                <input type="text" name="search" id="search" placeholder="Nama, NIK, No. Induk..." value="{{ $request->input('search') }}" class="block w-full border-gray-300 rounded-md shadow-sm focus:border-primary focus:ring focus:ring-primary focus:ring-opacity-50 text-sm">
+                <input type="text" name="search" value="{{ request('search') }}" 
+                    class="input pl-10 w-full" 
+                    placeholder="Pencarian Nama Anggota atau NIK/Register...">
             </div>
 
-            {{-- Tombol Filter & Reset --}}
-            <div class="flex space-x-2">
-                <button type="submit" class="inline-flex items-center px-4 py-2 bg-primary border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-blue-700 focus:outline-none focus:ring ring-blue-300 disabled:opacity-25 transition ease-in-out duration-150 text-sm h-full"> {{-- Tambah h-full --}}
-                    <svg class="w-4 h-4 mr-2 -ml-1" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
-                    Filter
-                </button>
-                 @if($request->filled('klasis_id') || $request->filled('jemaat_id') || $request->filled('search'))
-                 <a href="{{ route('admin.anggota-jemaat.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-500 border border-transparent rounded-md font-semibold text-xs text-white uppercase tracking-widest hover:bg-gray-600 focus:outline-none focus:ring ring-gray-300 disabled:opacity-25 transition ease-in-out duration-150 text-sm h-full"> {{-- Tambah h-full --}}
-                     Reset
-                 </a>
-                 @endif
-            </div>
+            <button type="submit" class="hidden">Saring</button>
+        </form>
+    </div>
+
+    {{-- DAFTAR KARTU (HP): satu ketukan membuka data anggota, tanpa geser ke samping --}}
+    <div class="md:hidden bg-white border border-slate-200/80 rounded-2xl shadow-halus divide-y divide-slate-100 overflow-hidden">
+        @forelse ($anggotaJemaatData as $anggota)
+            @php
+                $usia = $anggota->tanggal_lahir ? \Carbon\Carbon::parse($anggota->tanggal_lahir)->age.' th' : null;
+                $kelasStatus = match($anggota->status_keanggotaan) { 'Aktif' => 'badge-sukses', 'Pindah', 'Keluar' => 'badge-peringatan', 'Meninggal' => 'badge-netral', default => 'badge-bahaya' };
+            @endphp
+            <a href="{{ route('admin.anggota-jemaat.show', $anggota->id) }}" class="flex items-center gap-3 px-4 py-3 active:bg-slate-50">
+                <span class="w-10 h-10 shrink-0 rounded-full grid place-items-center text-sm font-semibold {{ $anggota->jenis_kelamin == 'Laki-laki' ? 'bg-brand-50 text-brand-800' : 'bg-pink-50 text-pink-700' }}">{{ mb_strtoupper(mb_substr($anggota->nama_lengkap, 0, 1)) }}</span>
+                <span class="min-w-0 flex-1">
+                    <span class="block font-semibold text-slate-900 truncate">{{ $anggota->nama_lengkap }}</span>
+                    <span class="block text-xs text-slate-500 truncate">{{ collect([$anggota->status_dalam_keluarga, $usia, $anggota->sektor_pelayanan])->filter()->implode(' · ') }}</span>
+                </span>
+                @if($anggota->status_keanggotaan !== 'Aktif')<span class="{{ $kelasStatus }}">{{ $anggota->status_keanggotaan }}</span>@endif
+                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300 shrink-0"></i>
+            </a>
+        @empty
+            <p class="px-4 py-10 text-center text-sm text-slate-500">Belum ada anggota yang cocok.</p>
+        @endforelse
+    </div>
+
+    {{-- TABEL DATA --}}
+    <div class="hidden md:block bg-white border border-slate-200/80 rounded-2xl shadow-halus overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-100 border-b border-slate-200 text-xs text-slate-700 font-bold">
+                        <th class="px-5 py-3 w-40 text-center">No. Register / NIK</th>
+                        <th class="px-5 py-3">Identitas Anggota</th>
+                        <th class="px-5 py-3">Organisasi Jemaat</th>
+                        <th class="px-5 py-3 text-center">Usia & Kelamin</th>
+                        <th class="px-5 py-3 text-center">Status</th>
+                        <th class="px-5 py-3 text-center w-24">Tindakan</th>
+                    </tr>
+                </thead>
+                <tbody class="text-sm divide-y divide-slate-200">
+                    @forelse ($anggotaJemaatData as $anggota)
+                        <tr class="hover:bg-slate-50 transition group">
+                            <td class="px-5 py-4 text-center">
+                                <div class="font-mono text-xs font-semibold text-slate-900">{{ $anggota->nomor_buku_induk ?? 'TIDAK TERDAFTAR' }}</div>
+                                <div class="text-xs text-slate-500 font-mono mt-1">NIK: {{ $anggota->nik ?? '-' }}</div>
+                            </td>
+                            <td class="px-5 py-4">
+                                <div class="font-bold text-slate-900 text-xs">
+                                    <a href="{{ route('admin.anggota-jemaat.show', $anggota->id) }}" class="hover:text-brand-800 transition">{{ $anggota->nama_lengkap }}</a>
+                                </div>
+                                <div class="text-xs text-slate-500 font-bold mt-1 bg-slate-100 border border-slate-200 px-1.5 py-0.5 rounded-lg inline-block">
+                                    {{ $anggota->status_dalam_keluarga ?? 'TIDAK DIKETAHUI' }}
+                                </div>
+                                @if(($anggota->kategori_keanggotaan ?? 'Anggota') !== 'Anggota')
+                                    <span class="badge-emas mt-1" title="Tercatat, tidak dihitung dalam jumlah jiwa">{{ $anggota->kategori_keanggotaan }}</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-4">
+                                <span class="text-xs font-bold text-slate-700">{{ $anggota->jemaat->nama_jemaat ?? '-' }}</span>
+                                @if(Auth::user()->hasAnyRole(['Super Admin', 'Admin Bidang 3']))
+                                    <div class="text-xs text-slate-500 mt-1">{{ $anggota->jemaat->klasis->nama_klasis ?? '-' }}</div>
+                                @endif
+                            </td>
+                            <td class="px-5 py-4 text-center">
+                                <div class="text-xs font-semibold text-slate-800">{{ $anggota->tanggal_lahir ? \Carbon\Carbon::parse($anggota->tanggal_lahir)->age . ' THN' : '-' }}</div>
+                                <div class="text-xs font-bold mt-1 {{ $anggota->jenis_kelamin == 'Laki-laki' ? 'text-brand-800' : 'text-pink-700' }}">
+                                    {{ $anggota->jenis_kelamin }}
+                                </div>
+                            </td>
+                            <td class="px-5 py-4 text-center">
+                                @php
+                                    $statusColor = match($anggota->status_keanggotaan) {
+                                        'Aktif' => 'bg-green-100 text-green-800 border-green-300',
+                                        'Pindah' => 'bg-yellow-100 text-yellow-800 border-yellow-300',
+                                        'Keluar' => 'bg-orange-100 text-orange-800 border-orange-300',
+                                        'Meninggal' => 'bg-gray-200 text-gray-600 border-gray-400',
+                                        default => 'bg-red-100 text-red-800 border-red-300'
+                                    };
+                                @endphp
+                                <span class="px-2 py-0.5 text-xs font-bold rounded-lg border {{ $statusColor }}">
+                                    {{ $anggota->status_keanggotaan }}
+                                </span>
+                            </td>
+                            <td class="px-5 py-4 text-center">
+                                <div class="flex justify-center gap-3">
+                                    <a href="{{ route('admin.anggota-jemaat.show', $anggota->id) }}" class="text-slate-400 hover:text-brand-800 transition" title="Buka Detail">
+                                        <i data-lucide="folder-open" class="text-xs"></i>
+                                    </a>
+                                    @can('edit anggota jemaat')
+                                    <a href="{{ route('admin.anggota-jemaat.edit', $anggota->id) }}" class="text-slate-400 hover:text-yellow-600 transition" title="Modifikasi Data">
+                                        <i data-lucide="pencil" class="text-xs"></i>
+                                    </a>
+                                    @endcan
+                                    @can('delete anggota jemaat')
+                                    <form action="{{ route('admin.anggota-jemaat.destroy', $anggota->id) }}" method="POST" onsubmit="return confirm('PERINGATAN: Memusnahkan Data Anggota Jemaat?\n\nSemua riwayat akan hilang. Lanjutkan?');" class="inline">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="text-slate-400 hover:text-red-700 transition" title="Musnahkan Arsip">
+                                            <i data-lucide="trash-2" class="text-xs"></i>
+                                        </button>
+                                    </form>
+                                    @endcan
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="6" class="px-5 py-12 text-center text-slate-500 text-xs italic">
+                                
+                                Pangkalan Data Anggota masih kosong atau tidak ditemukan.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
         </div>
-    </form>
-    {{-- --- Akhir Form Filter --- --}}
-
-    <div class="overflow-x-auto relative shadow-md sm:rounded-lg border border-gray-200">
-        <table class="w-full text-sm text-left text-gray-500">
-             <thead class="text-xs text-gray-700 uppercase bg-gray-100">
-                <tr>
-                    <th scope="col" class="px-6 py-3">Nama Lengkap</th>
-                    <th scope="col" class="px-6 py-3">NIK / No. Induk</th>
-                    <th scope="col" class="px-6 py-3">Jemaat</th>
-                     {{-- Tampilkan kolom Klasis jika user bisa lihat > 1 Klasis --}}
-                     @if(Auth::user()->hasAnyRole(['Super Admin', 'Admin Bidang 3']))
-                     <th scope="col" class="px-6 py-3">Klasis</th>
-                     @endif
-                    <th scope="col" class="px-6 py-3">Tgl Lahir</th>
-                    <th scope="col" class="px-6 py-3">Status</th>
-                    <th scope="col" class="px-6 py-3 text-center">Aksi</th>
-                </tr>
-            </thead>
-            <tbody>
-                @forelse ($anggotaJemaatData as $anggota)
-                    <tr class="bg-white border-b hover:bg-gray-50">
-                        <td class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">
-                            <a href="{{ route('admin.anggota-jemaat.show', $anggota->id) }}" class="text-primary hover:underline" title="Lihat Detail">
-                                {{ $anggota->nama_lengkap }}
-                            </a>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            {{ $anggota->nik ?? $anggota->nomor_buku_induk ?? '-' }}
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap">{{ $anggota->jemaat->nama_jemaat ?? '-' }}</td>
-                         {{-- Tampilkan kolom Klasis jika user bisa lihat > 1 Klasis --}}
-                         @if(Auth::user()->hasAnyRole(['Super Admin', 'Admin Bidang 3']))
-                         <td class="px-6 py-4 whitespace-nowrap text-xs text-gray-500">{{ $anggota->jemaat->klasis->nama_klasis ?? '-' }}</td>
-                         @endif
-                        <td class="px-6 py-4 whitespace-nowrap">{{ optional($anggota->tanggal_lahir)->isoFormat('DD MMM YYYY') ?? '-'}}</td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                             @php /* Logika status class sama */ @endphp
-                              @php
-                                $statusClass = match($anggota->status_keanggotaan) {
-                                    'Aktif' => 'bg-green-100 text-green-800',
-                                    'Pindah', 'Tidak Aktif' => 'bg-yellow-100 text-yellow-800',
-                                    'Meninggal' => 'bg-gray-200 text-gray-600',
-                                    default => 'bg-gray-100 text-gray-800'
-                                };
-                              @endphp
-                            <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full {{ $statusClass }}">
-                                {{ $anggota->status_keanggotaan }}
-                            </span>
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-center space-x-2">
-                             @can('edit anggota jemaat')
-                            <a href="{{ route('admin.anggota-jemaat.edit', $anggota->id) }}" class="text-indigo-600 hover:text-indigo-900 font-medium inline-block" title="Edit">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                            </a>
-                            @endcan
-                            @can('delete anggota jemaat')
-                            <form action="{{ route('admin.anggota-jemaat.destroy', $anggota->id) }}" method="POST" class="inline-block" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data anggota {{ $anggota->nama_lengkap }}?');">
-                                @csrf @method('DELETE')
-                                <button type="submit" class="text-red-600 hover:text-red-900 font-medium" title="Hapus">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                </button>
-                            </form>
-                            @endcan
-                        </td>
-                    </tr>
-                @empty
-                    <tr class="bg-white border-b">
-                        {{-- Sesuaikan colspan berdasarkan kolom klasis --}}
-                        <td colspan="{{ Auth::user()->hasAnyRole(['Super Admin', 'Admin Bidang 3']) ? '7' : '6' }}" class="px-6 py-10 text-center text-gray-500 italic">
-                            Tidak ada data anggota jemaat yang ditemukan
-                            @if(request('search')) untuk pencarian "{{ request('search') }}" @endif
-                            @if(request('jemaat_id')) @php $namaJemaatFilter = $jemaatFilterOptions[request('jemaat_id')] ?? ''; @endphp @if($namaJemaatFilter) di Jemaat "{{ $namaJemaatFilter }}" @endif @endif
-                            @if(request('klasis_id')) @php $namaKlasisFilter = $klasisFilterOptions[request('klasis_id')] ?? ''; @endphp @if($namaKlasisFilter) di Klasis "{{ $namaKlasisFilter }}" @endif @endif.
-                            @can('create anggota jemaat')
-                            <a href="{{ route('admin.anggota-jemaat.create') }}" class="text-primary hover:underline ml-2">Tambah Baru?</a>
-                            @endcan
-                        </td>
-                    </tr>
-                @endforelse
-            </tbody>
-        </table>
     </div>
 
-    {{-- Pagination Links --}}
-    <div class="mt-6">
-        {{ $anggotaJemaatData->appends(request()->query())->links('vendor.pagination.tailwind') }}
-    </div>
+    @if($anggotaJemaatData->hasPages())
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-halus px-5 py-4">
+            {{ $anggotaJemaatData->withQueryString()->links() }}
+        </div>
+    @endif
 </div>
 @endsection
-
-{{-- Script untuk filter Jemaat dinamis berdasarkan Klasis --}}
-@push('scripts')
-<script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const klasisSelect = document.getElementById('klasis_id');
-        const jemaatSelect = document.getElementById('jemaat_id');
-        const searchInput = document.getElementById('search'); // Ambil input search
-
-        // Jika filter klasis berubah, submit form untuk memuat ulang jemaat & data
-        if (klasisSelect) {
-            klasisSelect.addEventListener('change', function() {
-                // Kosongkan search saat ganti klasis agar tidak membingungkan
-                if (searchInput) {
-                    searchInput.value = '';
-                }
-                this.form.submit();
-            });
-        }
-    });
-</script>
-@endpush

@@ -1,0 +1,302 @@
+<?php
+
+namespace App\Support;
+
+use Illuminate\Support\Str;
+
+/**
+ * Buku panduan pengguna per peran, dari sinode sampai jemaat.
+ *
+ * Daftar menu dan wewenang (kelola/baca) setiap peran DIHITUNG dari App\Support\Menu dan
+ * App\Support\Akses, sehingga buku panduan selalu sama dengan hak akses sebenarnya.
+ * Di sini hanya ditulis uraian tugas per peran dan petunjuk singkat per menu.
+ */
+class Panduan
+{
+    public const JENJANG = ['Sinode', 'Klasis', 'Jemaat'];
+
+    /** Uraian peran: jenjang, ringkasan, dan tugas pokok (sesuai Tata Gereja GPI Papua). */
+    public const PERAN = [
+        'Super Admin' => [
+            'jenjang' => 'Sinode',
+            'ringkas' => 'Pengelola sistem. Membuka semua modul, membuat akun pengguna, dan membantu kantor lain saat ada kendala.',
+            'tugas' => [
+                'Membuat, mengubah, dan menonaktifkan akun pengguna sesuai Struktur Organisasi; memberi peran dan wilayah yang tepat.',
+                'Memastikan setiap akun klasis/jemaat terhubung ke klasis/jemaatnya, dan akun pengurus wadah ke jenis wadah serta wilayahnya.',
+                'Memakai “Menyamar sebagai” untuk melihat persis apa yang dilihat pengguna saat membantu menyelesaikan masalah.',
+                'Menjaga data induk: klasis, jemaat, kode akun, dan jenis wadah bersama bidang pemiliknya.',
+            ],
+            'catatan' => 'Gunakan wewenang penuh dengan hati-hati: perubahan langsung berlaku untuk seluruh sinode. Data pokok tetap menjadi tanggung jawab bidang pemiliknya.',
+        ],
+        'Admin Sinode' => [
+            'jenjang' => 'Sinode',
+            'ringkas' => 'Sekretariat umum sinode. Melihat data seluruh wilayah untuk pengawasan dan pelaporan, sebagian besar dalam mode baca.',
+            'tugas' => [
+                'Memantau kelengkapan data jemaat, anggota, sensus, dan laporan dari klasis-klasis.',
+                'Mengelola persuratan (surat masuk/keluar) dan menyiapkan rekap untuk pimpinan MPS.',
+                'Membantu verifikasi sensus di tingkat sinode.',
+            ],
+            'catatan' => 'Pada modul milik bidang lain, Admin Sinode hanya membaca; perubahan dilakukan oleh bidang atau kantor pemiliknya.',
+        ],
+        'Admin Bidang 1' => [
+            'jenjang' => 'Sinode',
+            'ringkas' => 'Bidang Teologi, Pelayanan & Pendidikan. Pemilik modul sakramen, tata gereja, dan pelayanan kategorial di tingkat sinode.',
+            'tugas' => [
+                'Mengawasi pencatatan baptisan, sidi, dan pernikahan di seluruh jemaat.',
+                'Mewakili MPS dalam mengesahkan hasil Persidangan/Rapat Kerja Klasis pada menu Sidang & Keputusan.',
+                'Mengelola data pejabat gerejawi, jenis wadah kategorial, dan memantau program wadah.',
+                'Mengelola katalog tata ibadah dan menyetujui permohonan unduhan.',
+            ],
+        ],
+        'Admin Bidang 2' => [
+            'jenjang' => 'Sinode',
+            'ringkas' => 'Bidang Keuangan & Pembangunan. Pemilik perbendaharaan sinode, kode akun, dan aset.',
+            'tugas' => [
+                'Menyusun Rencana Anggaran (APB) sinode dan mencatat Buku Kas Sinode.',
+                'Mengelola kode akun (ayat/pasal) yang dipakai sinode, klasis, dan jemaat.',
+                'Memantau laporan keuangan bulanan klasis dan jemaat serta mengawasi kas wadah.',
+                'Mencatat pemeriksaan BPP dan inventaris aset gereja.',
+            ],
+        ],
+        'Admin Bidang 3' => [
+            'jenjang' => 'Sinode',
+            'ringkas' => 'Bidang Organisasi & Kepegawaian. Pemilik data pegawai/pendeta, mutasi, serta data klasis dan jemaat.',
+            'tugas' => [
+                'Mengelola buku induk pegawai dan pendeta, riwayat SK, pendidikan, dan keluarga.',
+                'Menetapkan mutasi berdasarkan usulan MPK dan peta sirkulasi pegawai.',
+                'Mendaftarkan dan memperbarui data klasis serta jemaat.',
+                'Menyusun Struktur Organisasi tingkat sinode yang dipakai di kop dan tanda tangan surat.',
+            ],
+        ],
+        'Admin Bidang 4' => [
+            'jenjang' => 'Sinode',
+            'ringkas' => 'Bidang Informasi & Komunikasi. Pengelola situs gpipapua.org, berita, tampilan, dan pengaturan.',
+            'tugas' => [
+                'Memeriksa dan menerbitkan berita kiriman kantor lain (redaksi).',
+                'Mengatur tema musiman, warna, logo tematik, popup pengumuman, dan kop surat di Tampilan & Popup.',
+                'Mengelola daftar layanan, pesan dari situs, dan pengaturan identitas situs.',
+            ],
+        ],
+        'Pengurus Wadah Sinode' => [
+            'jenjang' => 'Sinode',
+            'ringkas' => 'Badan Pengurus / KOMPEL wadah kategorial tingkat sinode (PP No. 6). Hanya membuka modul Kategorial untuk satu jenis wadah.',
+            'tugas' => [
+                'Mencatat pengurus, program kerja, kegiatan, dan anggaran wadah tingkat sinode.',
+                'Memantau program, kegiatan, anggota, dan laporan keuangan wadah yang sama di semua klasis dan jemaat (mode baca).',
+                'Menyusun laporan keuangan wadah tingkat sinode dan menutup buku kas wadah sinode.',
+            ],
+            'catatan' => 'Masa pelayanan pengurus tingkat sinode 5 tahun. Data klasis dan jemaat diubah oleh pengurus/kantor di jenjang itu sendiri.',
+        ],
+        'Admin Klasis' => [
+            'jenjang' => 'Klasis',
+            'ringkas' => 'Kantor klasis / Majelis Pekerja Klasis (MPK). Mengelola data klasis dan jemaat-jemaat di dalamnya.',
+            'tugas' => [
+                'Mengesahkan hasil Persidangan/Rapat Kerja Jemaat (Sidang & Keputusan) dan APB Jemaat.',
+                'Mengajukan hasil Persidangan/Rapat Kerja Klasis kepada MPS paling lambat 1 bulan sesudah sidang; menyusun Buku Rakersis.',
+                'Memverifikasi sensus, data anggota, atestasi, dan laporan triwulan jemaat; melaporkan ke MPS.',
+                'Mencatat Buku Kas dan Rencana Anggaran klasis, mengusulkan mutasi pegawai, dan melakukan visitasi ke jemaat.',
+            ],
+            'catatan' => 'Data jemaat dapat dibuka seluruhnya, tetapi pembukuan kas jemaat tetap dicatat oleh kantor jemaat sendiri.',
+        ],
+        'Pengurus Wadah Klasis' => [
+            'jenjang' => 'Klasis',
+            'ringkas' => 'Badan Pengurus / KOMPEL wadah kategorial tingkat klasis (PP No. 6). Hanya modul Kategorial untuk satu jenis wadah di klasisnya.',
+            'tugas' => [
+                'Mencatat pengurus, program kerja, kegiatan, dan anggaran wadah tingkat klasis.',
+                'Memantau wadah yang sama di jemaat-jemaat dalam klasis (mode baca), termasuk jemaat yang belum memiliki Ketua.',
+                'Menyusun laporan keuangan wadah klasis dan menutup buku kas wadah klasis.',
+            ],
+            'catatan' => 'Masa pelayanan pengurus tingkat klasis 5 tahun. Program klasis dapat menjadi induk program jemaat.',
+        ],
+        'Admin Jemaat' => [
+            'jenjang' => 'Jemaat',
+            'ringkas' => 'Kantor jemaat / sekretariat Majelis Jemaat. Pemilik data anggota, sakramen, dan kas jemaat.',
+            'tugas' => [
+                'Mendaftarkan dan memperbarui data anggota dan keluarga, termasuk lewat sensus (link WhatsApp, pindai KK/KTP).',
+                'Mencatat baptisan, sidi, pernikahan, atestasi/pindah, pejabat gerejawi, sektor dan unit.',
+                'Mencatat Buku Kas Jemaat dan menyusun APB Jemaat untuk ditetapkan Rapat Kerja Jemaat.',
+                'Mencatat hasil sidang/rapat kerja jemaat untuk disahkan MPK serta mengirim laporan triwulan.',
+            ],
+            'catatan' => 'Anggota yang keluar wajib dicatat dengan tanggal pernyataan tertulis dan tanggal diumumkan dalam Ibadah Minggu (PP No. 1 Pasal 3 ayat 5).',
+        ],
+        'Pendeta' => [
+            'jenjang' => 'Jemaat',
+            'ringkas' => 'Pendeta jemaat sebagai Ketua Majelis Jemaat. Menulis jurnal pastoral dan membaca data pelayanan jemaatnya.',
+            'tugas' => [
+                'Menulis Jurnal Pastoral (kunjungan, konseling, pelayanan khusus).',
+                'Menjalankan pemilihan Penatua dan Diaken bersama Majelis Jemaat.',
+                'Memimpin proses penggembalaan dan disiplin gereja tahap jemaat.',
+                'Mengunduh tata ibadah dari katalog resmi sinode.',
+            ],
+            'catatan' => 'Data anggota, sakramen, dan pejabat dapat dibaca; pencatatannya dilakukan kantor jemaat.',
+        ],
+        'Pengurus Wadah Jemaat' => [
+            'jenjang' => 'Jemaat',
+            'ringkas' => 'Badan Pengurus wadah kategorial tingkat jemaat (PP No. 6). Hanya modul Kategorial untuk satu jenis wadah di jemaatnya.',
+            'tugas' => [
+                'Melihat daftar anggota wadah yang otomatis diambil dari data anggota jemaat (usia dan jenis kelamin).',
+                'Mencatat pengurus, program kerja, laporan kegiatan, dan anggaran serta kas wadah jemaat.',
+                'Mencetak laporan keuangan wadah untuk dipertanggungjawabkan kepada Majelis Jemaat.',
+            ],
+            'catatan' => 'Masa pelayanan pengurus tingkat jemaat 3 tahun. Pengurus inti paling banyak 5 orang: Ketua, Wakil Ketua, Sekretaris, Wakil Sekretaris, Bendahara.',
+        ],
+    ];
+
+    /** Petunjuk per menu (kunci = nama route menu). */
+    public const MENU = [
+        'admin.dashboard' => ['Halaman pertama setelah masuk: ringkasan jumlah klasis/jemaat/anggota, keuangan, tugas yang menunggu, aksi cepat, dan pengingat (ulang tahun, HUT nikah).', ['Periksa kotak “Perlu ditindaklanjuti” setiap kali masuk.', 'Gunakan tombol aksi cepat untuk pekerjaan yang paling sering.']],
+        'admin.panduan.index' => ['Buku panduan ini: baca di layar atau unduh PDF untuk peran Anda maupun peran lain.', ['Pilih peran, lalu klik Baca atau PDF.', 'Gunakan “Unduh semua peran” untuk bahan pelatihan.']],
+        'admin.anggota-jemaat.index' => ['Buku induk anggota jemaat beserta keluarganya.', ['Cari dengan nama, NIK, atau No. KK pada kotak cari di atas.', 'Klik “Tambah” untuk anggota baru; isi data pribadi, keluarga, lalu baptis/sidi/nikah bila ada.', 'Ubah status menjadi Pindah/Meninggal/Keluar bila terjadi perubahan. Status Keluar wajib disertai tanggal pernyataan tertulis dan tanggal pengumuman.', 'Gunakan saringan “Jemaat tamu > 6 bulan” untuk mendaftarkan tamu sebagai anggota (PP No. 1 Pasal 3 ayat 6).']],
+        'admin.sensus.index' => ['Pembaruan data keluarga secara berkala.', ['Kirim link pembaruan ke tiap keluarga lewat WhatsApp.', 'Atau pindai Kartu Keluarga / KTP elektronik; foto diproses di perangkat dan tidak diunggah.', 'Periksa usulan perubahan dari warga, koreksi bila perlu, lalu setujui. Data resmi baru berubah setelah disetujui.']],
+        'admin.atestasi.index' => ['Surat pindah keanggotaan.', ['Pilih “Buat”: antar jemaat GPI Papua menghasilkan Surat Keterangan Pindah; ke gereja lain menghasilkan Surat Atestasi (PP No. 1 Pasal 3).', 'Cetak surat (F4) dan serahkan kepada anggota.', 'Jemaat tujuan menerima atau menolak kedatangan pada tab Masuk; data anggota berpindah otomatis setelah diterima.']],
+        'admin.sektor.index' => ['Sektor dan unit pelayanan beserta koordinatornya (PP No. 1 Pasal 22–23).', ['Pilih jemaat, tambahkan sektor dan unit, lalu tetapkan koordinator.', 'Hubungkan keluarga ke sektor/unit agar statistik per sektor terbaca.']],
+        'admin.jemaat.index' => ['Data jemaat: alamat, status (Jemaat Mandiri, Bakal Jemaat, Pos Pelayanan), dan statistik.', ['Buka jemaat untuk melihat profil, statistik, dan peta.', 'Ubah data jemaat bila ada perubahan alamat atau status.']],
+        'admin.klasis.index' => ['Data klasis dan jemaat-jemaat di dalamnya.', ['Buka klasis untuk melihat jemaat, statistik, dan pejabat.']],
+        'admin.struktur.index' => ['Susunan MPS, MPK, Majelis Jemaat, dan Bendahara. Nama di sini otomatis dipakai di kop dan tanda tangan surat.', ['Pilih lingkup (sinode/klasis/jemaat), klik “Siapkan susunan baku” bila masih kosong.', 'Isi setiap jabatan dengan memilih pegawai/pendeta atau anggota jemaat.', 'Bendahara dicatat di bagian Bendahara (pegawai yang diangkat dengan SK), bukan sebagai anggota majelis.']],
+        'admin.sakramen.baptis.index' => ['Catatan baptisan kudus.', ['Klik “Tambah”, pilih anggota, isi tanggal, tempat, pendeta, dan saksi.', 'Cetak surat baptis (A4) dari daftar.']],
+        'admin.sakramen.sidi.index' => ['Catatan peneguhan sidi.', ['Klik “Tambah”, pilih anggota, isi tanggal dan pendeta yang meneguhkan.', 'Cetak surat sidi (A4).']],
+        'admin.sakramen.nikah.index' => ['Catatan peneguhan dan pemberkatan nikah.', ['Klik “Tambah”, pilih kedua mempelai dan saksi, isi tanggal dan tempat.', 'Cetak surat nikah (A4).']],
+        'admin.tata-gereja.pejabat.index' => ['Data Penatua, Diaken, dan Pengajar.', ['Tambah pejabat dengan memilih anggota, jabatan, dan periode.', 'Penatua/Diaken paling lama 2 periode berturut-turut (5 tahun per periode); Pengajar diangkat MPS sehingga tidak dibatasi periode.']],
+        'admin.pemilihan.index' => ['Pemilihan Penatua dan Diaken (Peraturan Khusus No. 5).', ['Buat pemilihan; daftar pemilih tersusun otomatis dari anggota sidi.', 'Umumkan DPS 14 hari, perbarui, lalu minta pengesahan MPK.', 'Catat panitia, calon, hasil suara, sampai pentahbisan.']],
+        'admin.tata-gereja.sidang.index' => ['Hasil Persidangan (5 tahunan), Persidangan Luar Biasa, dan Rapat Kerja (tahunan) beserta pengesahannya.', ['Isi lingkup, jenis, tanggal, judul, nomor keputusan, lalu unggah PDF hasil sidang.', 'Hasil sidang jemaat otomatis diajukan ke MPK; hasil sidang klasis diajukan ke MPS paling lambat 1 bulan sesudah sidang. Keputusan Sidang Sinode langsung berlaku.', 'Pengesah membuka antrean di halaman yang sama lalu memilih Sahkan atau Kembalikan dengan catatan.', 'Bila dikembalikan, perbaiki berkas lalu ajukan ulang. Keputusan klasis boleh dilaksanakan bila 3 bulan belum ada jawaban MPS.']],
+        'admin.buku-sidang.index' => ['Buku hasil Rapat Kerja/Persidangan Klasis yang disusun otomatis.', ['Buat buku, lalu unggah dokumen yang sudah disahkan per bagian (atau pakai templat: tata tertib, peserta, jadwal).', 'Klik Susun untuk menghasilkan satu buku F4 lengkap dengan daftar isi dan nomor halaman.', 'Tetapkan buku: hasilnya otomatis tercatat di Sidang & Keputusan dan diajukan ke MPS.']],
+        'admin.jurnal.index' => ['Jurnal pastoral pendeta.', ['Klik “Tulis”, isi tanggal, jenis pelayanan, dan catatan.', 'Jurnal bersifat pribadi bagi pendeta yang menulisnya.']],
+        'admin.disiplin.index' => ['Penggembalaan dan disiplin gereja (Peraturan Khusus No. 1).', ['Majelis Jemaat mencatat kasus dan menetapkan disiplin sementara setelah mendengar yang bersangkutan.', 'MPK menerima/menolak, MPS mengukuhkan/membatalkan; tenggang 3 bulan – 3 tahun.', 'Catat pemulihan bila masa disiplin berakhir. Data bersifat rahasia.']],
+        'admin.bursa.index' => ['Katalog materi khotbah dan tata ibadah resmi sinode.', ['Cari materi, lalu ajukan unduhan.', 'Bidang 1 mengunggah materi dan menyetujui permohonan.']],
+        'admin.bursa.transaksi.index' => ['Permohonan unduhan tata ibadah.', ['Periksa permohonan masuk, lalu setujui atau tolak.']],
+        'admin.wadah.ringkasan' => ['Ringkasan setiap wadah kategorial (PAR, PP, PERWATA, PERPRI, PERLANSIA) untuk satu tahun.', ['Pilih tahun dan wilayah (klasis/jemaat) bila tersedia.', 'Perhatikan peringatan: pengurus kedaluwarsa dan jemaat yang belum memiliki Ketua.']],
+        'admin.wadah.anggota.index' => ['Anggota wadah, diambil otomatis dari data anggota jemaat menurut usia dan jenis kelamin (tidak diinput ulang).', ['Pilih wadah dan wilayah; unduh CSV bila perlu.', 'Bila ada anggota yang tidak muncul, perbaiki tanggal lahir/jenis kelamin di data anggota jemaat.']],
+        'admin.wadah.pengurus.index' => ['Susunan pengurus wadah per unit (PP No. 6 Pasal 4).', ['Klik “Tambah”, pilih wadah, tingkat, anggota, jabatan, nomor SK, dan periode.', 'Pengurus inti paling banyak 5 orang, masing-masing satu yang aktif per jabatan.', 'Masa pelayanan: jemaat 3 tahun, klasis dan sinode 5 tahun; sistem memberi peringatan bila periode tidak sesuai.']],
+        'admin.wadah.program.index' => ['Program kerja wadah per tahun.', ['Klik “Tambah”, pilih wadah, tahun, tingkat, nama program, dan target anggaran.', 'Program klasis dapat diturunkan dari program sinode, program jemaat dari program klasis.', 'Perbarui status: Direncanakan, Sedang Berjalan, Selesai.']],
+        'admin.wadah.kegiatan.index' => ['Laporan pelaksanaan kegiatan wadah.', ['Catat setelah kegiatan berlangsung: nama, tanggal, tempat, jumlah peserta, ringkasan, dan dokumen.', 'Kaitkan ke program kerja; program yang direncanakan otomatis menjadi sedang berjalan.']],
+        'admin.wadah.anggaran.index' => ['Pos anggaran dan buku kas wadah.', ['Buat pos penerimaan/pengeluaran per tahun.', 'Buka pos untuk mencatat transaksi beserta bukti; realisasi terhitung otomatis.', 'Tutup buku per bulan agar transaksi lama tidak berubah.']],
+        'admin.wadah.laporan.index' => ['Laporan keuangan wadah satu unit untuk satu tahun: target vs realisasi, saldo awal, arus kas bulanan, saldo akhir.', ['Pilih wadah, tahun, dan unit, lalu Cetak (F4).']],
+        'admin.wadah.statistik.index' => ['Statistik demografi anggota wadah.', ['Pilih wilayah; cetak PDF untuk laporan.']],
+        'admin.wadah.jenis.index' => ['Data induk jenis wadah: nama, rentang usia, jenis kelamin, urutan.', ['Ubah dengan hati-hati: rentang usia menentukan siapa yang menjadi anggota wadah.']],
+        'admin.keuangan-jemaat.index' => ['Buku Kas Jemaat: penerimaan dan pengeluaran menurut kode ayat/pasal.', ['Klik “Catat”, pilih jenis, kode akun, tanggal, nominal, uraian, dan bukti.', 'Tutup buku setiap bulan; laporan bulanan dianggap terkirim setelah tutup buku.']],
+        'admin.anggaran-jemaat.index' => ['APB Jemaat: disusun Majelis Jemaat, ditetapkan Rapat Kerja Jemaat, disahkan MPK (PP No. 5 Pasal 2).', ['Susun rancangan per ayat/pasal; APBJ dan realisasi tahun lalu tampil sebagai rujukan.', 'Tetapkan setelah Rapat Kerja Jemaat, lalu ajukan kepada MPK untuk disahkan.', 'Realisasi otomatis diambil dari Buku Kas Jemaat.']],
+        'admin.perbendaharaan.transaksi.index' => ['Buku Kas Sinode/Klasis.', ['Catat transaksi menurut kode akun dan lampirkan bukti.', 'Tutup buku bulanan paling lambat tanggal 10 bulan berikutnya (PP No. 5 Pasal 5).']],
+        'admin.perbendaharaan.anggaran.index' => ['Rencana Anggaran (APB) sinode/klasis.', ['Isi target per ayat/pasal; kosongkan bila tidak dianggarkan.', 'APB klasis disusun MPK, ditetapkan Rakersis, disahkan MPS.']],
+        'admin.perbendaharaan.laporan.pemantauan' => ['Pemantauan laporan keuangan bulanan dari klasis/jemaat.', ['Lihat siapa yang belum menutup buku bulan wajib, lalu tindak lanjuti.']],
+        'admin.bpp.index' => ['Pemeriksaan oleh Badan Pengawas Perbendaharaan (PK 3).', ['Catat permintaan pemeriksaan, periode, dan hasil.', 'Catat temuan dan tindak lanjutnya sampai selesai.']],
+        'admin.perbendaharaan.aset.index' => ['Aset dan inventaris gereja.', ['Tambah aset: nama, jenis, lokasi, nilai, kondisi, dan foto/dokumen.']],
+        'admin.perbendaharaan.mata-anggaran.index' => ['Kode akun (ayat/pasal) penerimaan dan pengeluaran.', ['Tambah atau ubah kode; kode yang sudah dipakai sebaiknya dinonaktifkan, bukan dihapus.']],
+        'admin.kepegawaian.pegawai.index' => ['Buku induk pegawai dan pendeta.', ['Cari pegawai, buka profil untuk riwayat SK, pendidikan, dan keluarga.', 'Bidang 3 menambah dan mengubah data; kantor lain membaca.']],
+        'admin.kepegawaian.sirkulasi' => ['Peta masa tugas, Daftar Urut Golongan, dan usulan mutasi (PP No. 4).', ['Perhatikan pegawai yang sudah 2–4 tahun di penempatan dan yang mendekati pensiun (60 tahun).', 'MPK mengusulkan mutasi; MPS/Bidang 3 menetapkan dengan SK.']],
+        'admin.mutasi.index' => ['Penetapan mutasi pegawai.', ['Buat mutasi dari profil pegawai; cetak SK.']],
+        'admin.e-office.surat-masuk.index' => ['Agenda surat masuk dan disposisi.', ['Catat surat, unggah pindaian, lalu buat disposisi kepada bidang/pejabat.']],
+        'admin.e-office.surat-keluar.index' => ['Agenda surat keluar.', ['Catat nomor, tujuan, perihal, dan unggah arsip surat.']],
+        'admin.triwulan.index' => ['Laporan triwulan: Majelis Jemaat ke MPK, MPK ke MPS (PP No. 1 Pasal 8 ayat 4).', ['Buat laporan triwulan; statistik terisi otomatis dari data anggota, sakramen, atestasi, dan pejabat.', 'Lengkapi uraian pelayanan lalu kirim; penerima memeriksa dan memberi catatan.']],
+        'admin.visitasi.index' => ['Visitasi MPK ke jemaat dan MPS ke klasis.', ['Catat tanggal, tim, temuan, dan rekomendasi; jemaat mencatat tindak lanjutnya.', 'Cetak laporan visitasi (F4).']],
+        'admin.laporan.jiwa.index' => ['Rekap jumlah jiwa dan KK per wilayah (sentralisasi data).', ['Pilih wilayah, lalu cetak atau unduh CSV.']],
+        'admin.laporan.renstra.index' => ['Laporan capaian rencana strategis.', ['Pilih periode dan cetak.']],
+        'admin.perbendaharaan.laporan.gabungan' => ['Laporan keuangan gabungan.', ['Pilih buku kas dan periode, lalu cetak.']],
+        'admin.perbendaharaan.laporan.realisasi' => ['Realisasi anggaran terhadap APB.', ['Pilih tahun dan buku kas; bandingkan target dengan realisasi per ayat/pasal.']],
+        'admin.posts.index' => ['Berita untuk situs gpipapua.org.', ['Tulis berita, unggah foto, lalu kirim.', 'Berita dari kantor lain diperiksa redaksi (Admin Bidang 4) sebelum tayang; redaksi menerbitkan.']],
+        'admin.tampilan' => ['Kop surat, tema musiman, dan popup.', ['Kop: isi lima baris kop resmi; dipakai semua surat dan laporan.', 'Tema: otomatis mengikuti kalender gerejawi, atau pilih sendiri dengan jadwal. Atur ucapan, warna custom, dan unggah logo tematik (mis. logo HUT) yang tampil di samping logo situs.', 'Popup: unggah gambar pengumuman dengan jadwal tayang.']],
+        'admin.services.index' => ['Daftar layanan di halaman depan situs.', ['Tambah, ubah urutan, atau sembunyikan layanan.']],
+        'admin.messages' => ['Pesan yang dikirim pengunjung lewat formulir kontak situs.', ['Baca dan tindak lanjuti; hapus pesan yang sudah selesai.']],
+        'admin.users.index' => ['Akun pengguna dan perannya.', ['Klik “Tambah”, isi nama, email, kata sandi, lalu pilih peran.', 'Isi wilayah sesuai peran: Admin Klasis → klasis; Admin Jemaat/Pendeta → jemaat; Pengurus Wadah → jenis wadah ditambah klasis/jemaat sesuai jenjang.', 'Gunakan “Menyamar” untuk melihat tampilan pengguna saat membantu; kembali lewat tombol di bagian atas.']],
+        'admin.settings' => ['Identitas situs: nama, logo, kontak, media sosial.', ['Ubah dan simpan; perubahan langsung tampil di situs.']],
+    ];
+
+    /** Bab umum yang berlaku untuk semua peran. */
+    public const UMUM = [
+        ['Masuk dan keluar', ['Buka gpipapua.org lalu klik “Masuk”, atau buka aplikasi Android/Windows GPI Papua.', 'Masukkan email dan kata sandi dari admin sinode.', 'Selalu klik nama Anda di kanan atas lalu “Keluar” bila memakai perangkat bersama.']],
+        ['Mengganti kata sandi', ['Klik nama Anda di kanan atas → Profil.', 'Isi kata sandi lama dan kata sandi baru, lalu simpan. Jangan berbagi akun dengan orang lain.']],
+        ['Membaca layar', ['Menu di sebelah kiri hanya menampilkan modul yang boleh Anda buka.', 'Angka merah di menu menandakan pekerjaan yang menunggu.', 'Bila tertulis “mode baca”, data hanya dapat dilihat; perubahan dilakukan pemilik modul.']],
+        ['Mencetak', ['Surat dan laporan dicetak pada kertas F4 (21,59 × 33 cm), margin kiri 4 cm dan sisi lain 3 cm. Surat sakramen memakai A4.', 'Nama penanda tangan diambil otomatis dari Struktur Organisasi.']],
+        ['Bila ada kendala', ['Catat halaman dan pesan yang muncul, lalu hubungi admin sinode.', 'Pesan “di luar wilayah pelayanan Anda” berarti data milik klasis/jemaat lain atau akun belum dihubungkan ke wilayahnya.']],
+    ];
+
+    public static function slug(string $peran): string
+    {
+        return Str::slug($peran);
+    }
+
+    public static function dariSlug(string $slug): ?string
+    {
+        foreach (array_keys(self::PERAN) as $peran) {
+            if (static::slug($peran) === $slug) {
+                return $peran;
+            }
+        }
+
+        return null;
+    }
+
+    /** Peran dikelompokkan per jenjang. */
+    public static function perJenjang(): array
+    {
+        $hasil = array_fill_keys(self::JENJANG, []);
+        foreach (self::PERAN as $peran => $p) {
+            $hasil[$p['jenjang']][] = $peran;
+        }
+
+        return $hasil;
+    }
+
+    /** Apakah peran boleh membuka/mengubah modul (dihitung dari matriks Akses). */
+    public static function boleh(string $peran, ?string $modul): bool
+    {
+        return $modul === null || in_array($peran, Akses::MODUL[$modul] ?? [], true);
+    }
+
+    public static function kelola(string $peran, ?string $modul): bool
+    {
+        if ($modul === null) {
+            return true;
+        }
+
+        // Modul "x_lihat" hanya untuk membuka; hak ubahnya ada di pasangannya (x_kelola / x_ubah).
+        if (str_ends_with($modul, '_lihat')) {
+            $dasar = substr($modul, 0, -6);
+            $ubah = Akses::MODUL[$dasar.'_kelola'] ?? Akses::MODUL[$dasar.'_ubah'] ?? null;
+            if ($ubah !== null) {
+                return in_array($peran, $ubah, true);
+            }
+        }
+
+        return in_array($peran, Akses::KELOLA[$modul] ?? Akses::MODUL[$modul] ?? [], true);
+    }
+
+    /**
+     * Isi buku panduan satu peran: uraian, bab umum, lalu menu yang terbuka (dengan mode kelola/baca).
+     *
+     * @return array{peran:string, info:array, umum:array, bagian:array<int, array{judul:string, item:array}>, jumlah:int}
+     */
+    public static function untuk(string $peran): array
+    {
+        $info = self::PERAN[$peran] ?? abort(404);
+        $wadah = in_array($peran, Akses::PENGURUS_WADAH, true);
+        $bagian = [];
+        $jumlah = 0;
+
+        foreach (Menu::grup() as $grup) {
+            $item = [];
+            foreach ($grup['item'] as $m) {
+                $modul = $m['akses'] ?? null;
+                // Pengurus wadah diarahkan langsung ke Ringkasan Wadah, bukan beranda umum.
+                if ($wadah && $m['route'] === 'admin.dashboard') {
+                    continue;
+                }
+                if (! static::boleh($peran, $modul)) {
+                    continue;
+                }
+                [$tujuan, $langkah] = self::MENU[$m['route']] ?? ['', []];
+                $item[] = [
+                    'label' => $m['label'],
+                    'mode' => static::kelola($peran, $modul) ? 'Kelola' : 'Baca',
+                    'tujuan' => $tujuan,
+                    'langkah' => $langkah,
+                ];
+            }
+            if ($item) {
+                $bagian[] = ['judul' => $grup['judul'] ?? 'Halaman Utama', 'item' => $item];
+                $jumlah += count($item);
+            }
+        }
+
+        return ['peran' => $peran, 'info' => $info, 'umum' => self::UMUM, 'bagian' => $bagian, 'jumlah' => $jumlah];
+    }
+}

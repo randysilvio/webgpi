@@ -17,3 +17,9 @@ yarn-error.log
 /.fleet
 /.idea
 /.vscode
+
+# File khusus server (jangan di-commit)
+/.htaccess
+default.php
+default.php.old.php
+vendor.zip

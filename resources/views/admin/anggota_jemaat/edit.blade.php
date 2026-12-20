@@ -1,294 +1,354 @@
-@extends('admin.layout')
+@extends('layouts.app')
 
-@section('title', 'Edit Anggota Jemaat')
-@section('header-title', 'Edit Data: ' . $anggotaJemaat->nama_lengkap)
+@section('title', 'Pembaruan Buku Induk Anggota')
 
 @section('content')
-<div class="bg-white shadow rounded-lg p-6 md:p-8">
-    <h2 class="text-xl font-semibold text-gray-800 mb-6 border-b pb-3">Formulir Edit Anggota Jemaat</h2>
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 
-    <form action="{{ route('admin.anggota-jemaat.update', $anggotaJemaat->id) }}" method="POST">
-        @csrf
-        @method('PUT') {{-- Method untuk update --}}
+<div class="mb-6 flex flex-col md:flex-row items-start md:items-center justify-between border-b border-slate-200 pb-4">
+    <div>
+        <h2 class="text-xl font-semibold text-slate-900">Modifikasi Buku Induk Anggota</h2>
+        <p class="text-xs text-slate-600 mt-1">Pembaruan data registrasi atas nama: <strong class="text-slate-900">{{ $anggotaJemaat->nama_lengkap }}</strong></p>
+    </div>
+    <a href="{{ route('admin.anggota-jemaat.index') }}" class="text-slate-500 hover:text-brand-800 font-bold text-xs transition flex items-center mt-3 md:mt-0">
+        <i data-lucide="arrow-left"></i> Kembali ke Indeks
+    </a>
+</div>
 
-        {{-- BAGIAN 1: DATA PRIBADI & KONTAK --}}
-        <section class="mb-8 border rounded-lg p-6">
-            <h3 class="text-lg font-semibold text-gray-700 mb-4">1. Data Pribadi & Kontak</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
-                {{-- Nama Lengkap --}}
+{{-- Helper PHP untuk memastikan format tanggal selalu Y-m-d untuk input HTML --}}
+@php
+    if (! function_exists('formatTanggalInput')) {
+        function formatTanggalInput($tanggal) {
+            if (!$tanggal || $tanggal == '0000-00-00') return '';
+            try {
+                return \Carbon\Carbon::parse($tanggal)->format('Y-m-d');
+            } catch (\Exception $e) {
+                return '';
+            }
+        }
+    }
+@endphp
+
+<form action="{{ route('admin.anggota-jemaat.update', $anggotaJemaat->id) }}" method="POST" enctype="multipart/form-data" class="offline-ready">
+    @csrf
+    @method('PUT')
+    <div class="space-y-6 max-w-6xl mx-auto">
+        
+        {{-- SECTION 1: DATA PRIBADI --}}
+        <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
+            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">I. Identitas Diri & Demografi</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div>
-                    <label for="nama_lengkap" class="block text-sm font-medium text-gray-700 mb-1">Nama Lengkap <span class="text-red-600">*</span></label>
-                    <input type="text" id="nama_lengkap" name="nama_lengkap" value="{{ old('nama_lengkap', $anggotaJemaat->nama_lengkap) }}" required class="form-input">
-                    @error('nama_lengkap') <p class="error-message">{{ $message }}</p> @enderror
+                    <label class="label">Nama Lengkap (Sesuai KTP) <span class="text-red-600">*</span></label>
+                    <input type="text" name="nama_lengkap" value="{{ old('nama_lengkap', $anggotaJemaat->nama_lengkap) }}" required class="input w-full bg-slate-50">
                 </div>
-                {{-- NIK --}}
                 <div>
-                    <label for="nik" class="block text-sm font-medium text-gray-700 mb-1">NIK <span class="italic text-gray-500">(Opsional)</span></label>
-                    <input type="text" id="nik" name="nik" value="{{ old('nik', $anggotaJemaat->nik) }}" class="form-input" maxlength="20">
-                    @error('nik') <p class="error-message">{{ $message }}</p> @enderror
+                    <label class="label">Nomor Induk Kependudukan (NIK)</label>
+                    <input type="text" name="nik" value="{{ old('nik', $anggotaJemaat->nik) }}" class="input w-full font-mono">
                 </div>
-                 {{-- No Buku Induk --}}
                 <div>
-                    <label for="nomor_buku_induk" class="block text-sm font-medium text-gray-700 mb-1">No. Buku Induk <span class="italic text-gray-500">(Opsional)</span></label>
-                    <input type="text" id="nomor_buku_induk" name="nomor_buku_induk" value="{{ old('nomor_buku_induk', $anggotaJemaat->nomor_buku_induk) }}" class="form-input" maxlength="50">
-                    @error('nomor_buku_induk') <p class="error-message">{{ $message }}</p> @enderror
+                    <label class="label">Nomor Register Buku Induk Jemaat</label>
+                    <input type="text" name="nomor_buku_induk" value="{{ old('nomor_buku_induk', $anggotaJemaat->nomor_buku_induk) }}" class="input w-full font-mono">
                 </div>
-                 {{-- Tempat Lahir --}}
+                
                 <div>
-                    <label for="tempat_lahir" class="block text-sm font-medium text-gray-700 mb-1">Tempat Lahir</label>
-                    <input type="text" id="tempat_lahir" name="tempat_lahir" value="{{ old('tempat_lahir', $anggotaJemaat->tempat_lahir) }}" class="form-input">
+                    <label class="label">Tempat Kelahiran</label>
+                    <input type="text" name="tempat_lahir" value="{{ old('tempat_lahir', $anggotaJemaat->tempat_lahir) }}" class="input w-full">
                 </div>
-                {{-- Tanggal Lahir --}}
+                
+                {{-- FIX TANGGAL LAHIR --}}
                 <div>
-                    <label for="tanggal_lahir" class="block text-sm font-medium text-gray-700 mb-1">Tanggal Lahir</label>
-                    <input type="date" id="tanggal_lahir" name="tanggal_lahir" value="{{ old('tanggal_lahir', optional($anggotaJemaat->tanggal_lahir)->format('Y-m-d')) }}" class="form-input">
-                    @error('tanggal_lahir') <p class="error-message">{{ $message }}</p> @enderror
+                    <label class="label">Tanggal Kelahiran</label>
+                    <input type="date" name="tanggal_lahir" value="{{ old('tanggal_lahir', formatTanggalInput($anggotaJemaat->tanggal_lahir)) }}" class="input w-full">
                 </div>
-                {{-- Jenis Kelamin --}}
+                
                 <div>
-                    <label for="jenis_kelamin" class="block text-sm font-medium text-gray-700 mb-1">Jenis Kelamin</label>
-                    <select id="jenis_kelamin" name="jenis_kelamin" class="form-select">
-                        <option value="" disabled {{ !old('jenis_kelamin', $anggotaJemaat->jenis_kelamin) ? 'selected' : '' }}>-- Pilih --</option>
-                        <option value="Laki-laki" {{ old('jenis_kelamin', $anggotaJemaat->jenis_kelamin) == 'Laki-laki' ? 'selected' : '' }}>Laki-laki</option>
+                    <label class="label">Jenis Kelamin Sipil <span class="text-red-600">*</span></label>
+                    <select name="jenis_kelamin" required class="input w-full">
+                        <option value="Laki-laki" {{ old('jenis_kelamin', $anggotaJemaat->jenis_kelamin) == 'Laki-laki' ? 'selected' : '' }}>Laki-Laki</option>
                         <option value="Perempuan" {{ old('jenis_kelamin', $anggotaJemaat->jenis_kelamin) == 'Perempuan' ? 'selected' : '' }}>Perempuan</option>
                     </select>
                 </div>
-                {{-- Golongan Darah --}}
-                <div>
-                    <label for="golongan_darah" class="block text-sm font-medium text-gray-700 mb-1">Gol. Darah</label>
-                    <select id="golongan_darah" name="golongan_darah" class="form-select">
-                         <option value="" disabled {{ !old('golongan_darah', $anggotaJemaat->golongan_darah) ? 'selected' : '' }}>-- Pilih --</option>
-                         <option value="A" {{ old('golongan_darah', $anggotaJemaat->golongan_darah) == 'A' ? 'selected' : '' }}>A</option>
-                         <option value="B" {{ old('golongan_darah', $anggotaJemaat->golongan_darah) == 'B' ? 'selected' : '' }}>B</option>
-                         <option value="AB" {{ old('golongan_darah', $anggotaJemaat->golongan_darah) == 'AB' ? 'selected' : '' }}>AB</option>
-                         <option value="O" {{ old('golongan_darah', $anggotaJemaat->golongan_darah) == 'O' ? 'selected' : '' }}>O</option>
-                         <option value="Tidak Tahu" {{ old('golongan_darah', $anggotaJemaat->golongan_darah) == 'Tidak Tahu' ? 'selected' : '' }}>Tidak Tahu</option>
-                    </select>
-                </div>
-                 {{-- Status Pernikahan --}}
-                <div>
-                    <label for="status_pernikahan" class="block text-sm font-medium text-gray-700 mb-1">Status Pernikahan</label>
-                    <select id="status_pernikahan" name="status_pernikahan" class="form-select">
-                        <option value="" disabled {{ !old('status_pernikahan', $anggotaJemaat->status_pernikahan) ? 'selected' : '' }}>-- Pilih --</option>
-                        <option value="Belum Menikah" {{ old('status_pernikahan', $anggotaJemaat->status_pernikahan) == 'Belum Menikah' ? 'selected' : '' }}>Belum Menikah</option>
-                        <option value="Menikah" {{ old('status_pernikahan', $anggotaJemaat->status_pernikahan) == 'Menikah' ? 'selected' : '' }}>Menikah</option>
-                        <option value="Cerai Hidup" {{ old('status_pernikahan', $anggotaJemaat->status_pernikahan) == 'Cerai Hidup' ? 'selected' : '' }}>Cerai Hidup</option>
-                        <option value="Cerai Mati" {{ old('status_pernikahan', $anggotaJemaat->status_pernikahan) == 'Cerai Mati' ? 'selected' : '' }}>Cerai Mati</option>
-                    </select>
-                </div>
-                 {{-- No Telepon --}}
-                <div>
-                    <label for="telepon" class="block text-sm font-medium text-gray-700 mb-1">No. Telepon/HP</label>
-                    <input type="tel" id="telepon" name="telepon" value="{{ old('telepon', $anggotaJemaat->telepon) }}" class="form-input" placeholder="08...">
-                </div>
-                 {{-- Alamat --}}
-                <div class="md:col-span-2 lg:col-span-3">
-                    <label for="alamat_lengkap" class="block text-sm font-medium text-gray-700 mb-1">Alamat Lengkap</label>
-                    <textarea id="alamat_lengkap" name="alamat_lengkap" rows="3" class="form-textarea">{{ old('alamat_lengkap', $anggotaJemaat->alamat_lengkap) }}</textarea>
-                </div>
-                 {{-- Email --}}
-                 <div class="md:col-span-1">
-                    <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email <span class="italic text-gray-500">(Opsional)</span></label>
-                    <input type="email" id="email" name="email" value="{{ old('email', $anggotaJemaat->email) }}" class="form-input">
-                    @error('email') <p class="error-message">{{ $message }}</p> @enderror
-                </div>
-            </div>
-        </section>
 
-        {{-- BAGIAN 2: DATA KEANGGOTAAN GEREJA --}}
-        <section class="mb-8 border rounded-lg p-6">
-            <h3 class="text-lg font-semibold text-gray-700 mb-4">2. Data Keanggotaan Gereja</h3>
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
-                {{-- Jemaat --}}
                 <div>
-                    <label for="jemaat_id" class="block text-sm font-medium text-gray-700 mb-1">Jemaat Terdaftar <span class="text-red-600">*</span></label>
-                    <select id="jemaat_id" name="jemaat_id" required {{ Auth::check() && Auth::user()->hasRole(['Admin Jemaat', 'Admin Klasis']) ? 'disabled' : '' }}
-                            class="form-select {{ Auth::check() && Auth::user()->hasRole(['Admin Jemaat', 'Admin Klasis']) ? 'bg-gray-100 cursor-not-allowed' : '' }}">
-                        <option value="" disabled>-- Pilih Jemaat --</option>
-                        @foreach ($jemaatOptions as $id => $nama)
-                            <option value="{{ $id }}" {{ old('jemaat_id', $anggotaJemaat->jemaat_id) == $id ? 'selected' : '' }}>
-                                {{ $nama }}
-                            </option>
+                    <label class="label">Golongan Darah</label>
+                    <select name="golongan_darah" class="input w-full">
+                        <option value="-">- Kosong / Bebas -</option>
+                        @foreach(['A','B','AB','O'] as $g)
+                            <option value="{{ $g }}" {{ old('golongan_darah', $anggotaJemaat->golongan_darah) == $g ? 'selected' : '' }}>Tipe {{ $g }}</option>
                         @endforeach
                     </select>
-                    {{-- Hidden input jika disabled --}}
-                     @if(Auth::check() && Auth::user()->hasRole(['Admin Jemaat', 'Admin Klasis']))
-                        <input type="hidden" name="jemaat_id" value="{{ $anggotaJemaat->jemaat_id }}">
-                        <p class="mt-1 text-xs text-gray-500 italic">Hanya Super Admin atau Admin Bidang 3 yang dapat memindahkan Jemaat.</p>
-                     @endif
-                    @error('jemaat_id') <p class="error-message">{{ $message }}</p> @enderror
                 </div>
-                 {{-- Status Keanggotaan --}}
+
                 <div>
-                    <label for="status_keanggotaan" class="block text-sm font-medium text-gray-700 mb-1">Status Keanggotaan <span class="text-red-600">*</span></label>
-                    <select id="status_keanggotaan" name="status_keanggotaan" required class="form-select">
-                        <option value="Aktif" {{ old('status_keanggotaan', $anggotaJemaat->status_keanggotaan) == 'Aktif' ? 'selected' : '' }}>Aktif</option>
-                        <option value="Tidak Aktif" {{ old('status_keanggotaan', $anggotaJemaat->status_keanggotaan) == 'Tidak Aktif' ? 'selected' : '' }}>Tidak Aktif</option>
-                        <option value="Pindah" {{ old('status_keanggotaan', $anggotaJemaat->status_keanggotaan) == 'Pindah' ? 'selected' : '' }}>Pindah</option>
-                        <option value="Meninggal" {{ old('status_keanggotaan', $anggotaJemaat->status_keanggotaan) == 'Meninggal' ? 'selected' : '' }}>Meninggal</option>
+                    <label class="label">Status Disabilitas Fisik/Mental</label>
+                    <select name="disabilitas" class="input w-full">
+                        @foreach(['Tidak Ada','Tuna Netra','Tuna Daksa','Tuna Rungu/Wicara','Lainnya'] as $d)
+                            <option value="{{ $d }}" {{ old('disabilitas', $anggotaJemaat->disabilitas) == $d ? 'selected' : '' }}>{{ $d }}</option>
+                        @endforeach
                     </select>
-                    @error('status_keanggotaan') <p class="error-message">{{ $message }}</p> @enderror
                 </div>
-                {{-- Tanggal Baptis --}}
+
                 <div>
-                    <label for="tanggal_baptis" class="block text-sm font-medium text-gray-700 mb-1">Tanggal Baptis</label>
-                    <input type="date" id="tanggal_baptis" name="tanggal_baptis" value="{{ old('tanggal_baptis', optional($anggotaJemaat->tanggal_baptis)->format('Y-m-d')) }}" class="form-input">
+                    <label class="label">Status Perkawinan Sipil/Gereja</label>
+                    <select name="status_pernikahan" class="input w-full">
+                        @foreach(['Belum Menikah','Menikah','Cerai Hidup','Cerai Mati'] as $s)
+                            <option value="{{ $s }}" {{ old('status_pernikahan', $anggotaJemaat->status_pernikahan) == $s ? 'selected' : '' }}>{{ $s }}</option>
+                        @endforeach
+                    </select>
                 </div>
-                {{-- Tempat Baptis --}}
+
+                {{-- FIX: TAMBAHAN PENDIDIKAN TERAKHIR --}}
                 <div>
-                    <label for="tempat_baptis" class="block text-sm font-medium text-gray-700 mb-1">Tempat Baptis</label>
-                    <input type="text" id="tempat_baptis" name="tempat_baptis" value="{{ old('tempat_baptis', $anggotaJemaat->tempat_baptis) }}" class="form-input" placeholder="Nama Gereja/Jemaat">
+                    <label class="label">Pendidikan Terakhir</label>
+                    <select name="pendidikan_terakhir" class="input w-full">
+                        <option value="">-- Pilih --</option>
+                        @foreach(['Tidak/Belum Sekolah', 'SD/Sederajat', 'SMP/Sederajat', 'SMA/Sederajat', 'Diploma (D1-D3)', 'Sarjana (S1)', 'Magister (S2)', 'Doktor (S3)'] as $p)
+                            <option value="{{ $p }}" {{ old('pendidikan_terakhir', $anggotaJemaat->pendidikan_terakhir) == $p ? 'selected' : '' }}>{{ $p }}</option>
+                        @endforeach
+                    </select>
                 </div>
-                {{-- Tanggal Sidi --}}
+
                 <div>
-                    <label for="tanggal_sidi" class="block text-sm font-medium text-gray-700 mb-1">Tanggal Sidi</label>
-                    <input type="date" id="tanggal_sidi" name="tanggal_sidi" value="{{ old('tanggal_sidi', optional($anggotaJemaat->tanggal_sidi)->format('Y-m-d')) }}" class="form-input">
+                    <label class="label">No. Telepon / Ponsel Aktif</label>
+                    <input type="text" name="telepon" value="{{ old('telepon', $anggotaJemaat->telepon) }}" class="input w-full font-mono">
                 </div>
-                 {{-- Tempat Sidi --}}
-                <div>
-                    <label for="tempat_sidi" class="block text-sm font-medium text-gray-700 mb-1">Tempat Sidi</label>
-                    <input type="text" id="tempat_sidi" name="tempat_sidi" value="{{ old('tempat_sidi', $anggotaJemaat->tempat_sidi) }}" class="form-input" placeholder="Nama Gereja/Jemaat">
-                </div>
-                {{-- Tanggal Masuk Jemaat (Jika Pindahan) --}}
-                <div>
-                    <label for="tanggal_masuk_jemaat" class="block text-sm font-medium text-gray-700 mb-1">Tgl Masuk Jemaat Ini <span class="italic text-gray-500">(Jika Pindahan)</span></label>
-                    <input type="date" id="tanggal_masuk_jemaat" name="tanggal_masuk_jemaat" value="{{ old('tanggal_masuk_jemaat', optional($anggotaJemaat->tanggal_masuk_jemaat)->format('Y-m-d')) }}" class="form-input">
-                </div>
-                {{-- Asal Gereja Sebelumnya --}}
-                <div>
-                    <label for="asal_gereja_sebelumnya" class="block text-sm font-medium text-gray-700 mb-1">Asal Gereja Sebelumnya <span class="italic text-gray-500">(Jika Pindahan)</span></label>
-                    <input type="text" id="asal_gereja_sebelumnya" name="asal_gereja_sebelumnya" value="{{ old('asal_gereja_sebelumnya', $anggotaJemaat->asal_gereja_sebelumnya) }}" class="form-input">
-                </div>
-                 {{-- No Atestasi --}}
-                <div>
-                    <label for="nomor_atestasi" class="block text-sm font-medium text-gray-700 mb-1">No. Atestasi <span class="italic text-gray-500">(Jika Pindahan)</span></label>
-                    <input type="text" id="nomor_atestasi" name="nomor_atestasi" value="{{ old('nomor_atestasi', $anggotaJemaat->nomor_atestasi) }}" class="form-input">
-                </div>
-                {{-- Sektor & Unit (Opsional) --}}
-                 <div>
-                    <label for="sektor_pelayanan" class="block text-sm font-medium text-gray-700 mb-1">Sektor Pelayanan</label>
-                    <input type="text" id="sektor_pelayanan" name="sektor_pelayanan" value="{{ old('sektor_pelayanan', $anggotaJemaat->sektor_pelayanan) }}" class="form-input">
-                </div>
-                 <div>
-                    <label for="unit_pelayanan" class="block text-sm font-medium text-gray-700 mb-1">Unit Pelayanan</label>
-                    <input type="text" id="unit_pelayanan" name="unit_pelayanan" value="{{ old('unit_pelayanan', $anggotaJemaat->unit_pelayanan) }}" class="form-input">
+                
+                <div class="md:col-span-2">
+                    <label class="label">Alamat Lengkap / Domisili Domestik</label>
+                    <textarea name="alamat_lengkap" rows="2" class="input w-full bg-slate-50">{{ old('alamat_lengkap', $anggotaJemaat->alamat_lengkap) }}</textarea>
                 </div>
             </div>
-        </section>
+        </div>
 
-         {{-- BAGIAN 3: SENSUS EKONOMI (SEDERHANA) --}}
-         <section class="mb-8 border rounded-lg p-6">
-             <h3 class="text-lg font-semibold text-gray-700 mb-1">3. Gambaran Ekonomi Keluarga</h3>
-             <p class="text-xs text-gray-500 mb-4 italic">Data ini bersifat rahasia dan digunakan secara anonim untuk perencanaan program diakonia.</p>
-             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
-                 {{-- Status Pekerjaan KK --}}
+        {{-- SECTION 2: KEANGGOTAAN GEREJA --}}
+        <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
+            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">II. Administrasi Organisasi Jemaat</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div>
-                    <label for="status_pekerjaan_kk" class="block text-sm font-medium text-gray-700 mb-1">Status Pekerjaan Utama Kepala Keluarga</label>
-                    <select id="status_pekerjaan_kk" name="status_pekerjaan_kk" class="form-select">
-                        <option value="" disabled {{ !old('status_pekerjaan_kk', $anggotaJemaat->status_pekerjaan_kk) ? 'selected' : '' }}>-- Pilih Status --</option>
-                        <option value="Bekerja (PNS/TNI/POLRI)" {{ old('status_pekerjaan_kk', $anggotaJemaat->status_pekerjaan_kk) == 'Bekerja (PNS/TNI/POLRI)' ? 'selected' : '' }}>Bekerja (PNS/TNI/POLRI)</option>
-                        <option value="Bekerja (Swasta/BUMN/Honorer)" {{ old('status_pekerjaan_kk', $anggotaJemaat->status_pekerjaan_kk) == 'Bekerja (Swasta/BUMN/Honorer)' ? 'selected' : '' }}>Bekerja (Swasta/BUMN/Honorer)</option>
-                        <option value="Wiraswasta/Usaha Sendiri" {{ old('status_pekerjaan_kk', $anggotaJemaat->status_pekerjaan_kk) == 'Wiraswasta/Usaha Sendiri' ? 'selected' : '' }}>Wiraswasta/Usaha Sendiri</option>
-                        <option value="Petani/Nelayan/Peternak" {{ old('status_pekerjaan_kk', $anggotaJemaat->status_pekerjaan_kk) == 'Petani/Nelayan/Peternak' ? 'selected' : '' }}>Petani/Nelayan/Peternak</option>
-                        <option value="Buruh Harian Lepas" {{ old('status_pekerjaan_kk', $anggotaJemaat->status_pekerjaan_kk) == 'Buruh Harian Lepas' ? 'selected' : '' }}>Buruh Harian Lepas</option>
-                        <option value="Tidak Bekerja" {{ old('status_pekerjaan_kk', $anggotaJemaat->status_pekerjaan_kk) == 'Tidak Bekerja' ? 'selected' : '' }}>Tidak Bekerja (Termasuk IRT)</option>
-                        <option value="Pelajar/Mahasiswa" {{ old('status_pekerjaan_kk', $anggotaJemaat->status_pekerjaan_kk) == 'Pelajar/Mahasiswa' ? 'selected' : '' }}>Pelajar/Mahasiswa</option>
-                        <option value="Pensiunan" {{ old('status_pekerjaan_kk', $anggotaJemaat->status_pekerjaan_kk) == 'Pensiunan' ? 'selected' : '' }}>Pensiunan</option>
-                        <option value="Lainnya" {{ old('status_pekerjaan_kk', $anggotaJemaat->status_pekerjaan_kk) == 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
+                    <label class="label">Instansi Jemaat Terdaftar <span class="text-red-600">*</span></label>
+                    <select name="jemaat_id" class="w-full border border-slate-300 rounded-lg text-sm shadow-sm font-bold {{ !Auth::user()->hasRole('Super Admin') ? 'bg-slate-100 text-slate-500 cursor-not-allowed pointer-events-none' : 'bg-white focus:ring-brand-800 focus:border-brand-800' }}" {{ !Auth::user()->hasRole('Super Admin') ? 'readonly tabindex="-1"' : '' }}>
+                        @foreach ($jemaatOptions as $id => $nama)
+                            <option value="{{ $id }}" {{ $anggotaJemaat->jemaat_id == $id ? 'selected' : '' }}>{{ $nama }}</option>
+                        @endforeach
+                    </select>
+                    @if(!Auth::user()->hasRole('Super Admin')) <input type="hidden" name="jemaat_id" value="{{ $anggotaJemaat->jemaat_id }}"> @endif
+                </div>
+
+                <div x-data="{ status: @js(old('status_keanggotaan', $anggotaJemaat->status_keanggotaan)) }">
+                    <label class="label">Status Keanggotaan Aktif <span class="text-red-600">*</span></label>
+                    <select name="status_keanggotaan" required class="input w-full" x-model="status">
+                        <option value="Aktif" {{ $anggotaJemaat->status_keanggotaan == 'Aktif' ? 'selected' : '' }}>Aktif Mengikuti</option>
+                        <option value="Tidak Aktif" {{ $anggotaJemaat->status_keanggotaan == 'Tidak Aktif' ? 'selected' : '' }}>Pasif / Tidak Aktif</option>
+                        <option value="Pindah" {{ $anggotaJemaat->status_keanggotaan == 'Pindah' ? 'selected' : '' }}>Pindah Wilayah</option>
+                        <option value="Keluar" {{ $anggotaJemaat->status_keanggotaan == 'Keluar' ? 'selected' : '' }}>Keluar (Pindah Gereja/Agama Lain)</option>
+                        <option value="Meninggal" {{ $anggotaJemaat->status_keanggotaan == 'Meninggal' ? 'selected' : '' }}>Meninggal Dunia</option>
+                    </select>
+                    @if(\Illuminate\Support\Facades\Schema::hasColumn('anggota_jemaat', 'tanggal_pernyataan_keluar'))
+                    <div x-show="status === 'Keluar'" x-cloak class="mt-2">
+                        <div class="grid grid-cols-2 gap-2">
+                            <div><label class="label">Tanggal pernyataan tertulis</label><input type="date" name="tanggal_pernyataan_keluar" value="{{ old('tanggal_pernyataan_keluar', $anggotaJemaat->tanggal_pernyataan_keluar ? \Illuminate\Support\Carbon::parse($anggotaJemaat->tanggal_pernyataan_keluar)->toDateString() : null) }}" class="input w-full" max="{{ now()->toDateString() }}">@error('tanggal_pernyataan_keluar')<p class="field-error">{{ $message }}</p>@enderror</div>
+                            <div><label class="label">Diumumkan dalam Ibadah Minggu</label><input type="date" name="tanggal_diumumkan_keluar" value="{{ old('tanggal_diumumkan_keluar', $anggotaJemaat->tanggal_diumumkan_keluar ? \Illuminate\Support\Carbon::parse($anggotaJemaat->tanggal_diumumkan_keluar)->toDateString() : null) }}" class="input w-full" max="{{ now()->toDateString() }}">@error('tanggal_diumumkan_keluar')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        </div>
+                        <p class="text-xs text-slate-500 mt-1">PP No. 1 Pasal 2 ayat 2b dan Pasal 3 ayat 5. Pindah ke gereja seazas dengan surat? Terbitkan Surat Atestasi lewat menu Pindah &amp; Atestasi.</p>
+                    </div>
+                    @endif
+                    <div x-show="status === 'Meninggal'" x-cloak class="grid grid-cols-2 gap-2 mt-2">
+                        <div><label class="label">Tanggal meninggal</label><input type="date" name="tanggal_meninggal" value="{{ old('tanggal_meninggal', $anggotaJemaat->tanggal_meninggal ? \Illuminate\Support\Carbon::parse($anggotaJemaat->tanggal_meninggal)->toDateString() : null) }}" class="input w-full" max="{{ now()->toDateString() }}">@error('tanggal_meninggal')<p class="field-error">{{ $message }}</p>@enderror</div>
+                        <div><label class="label">Tempat pemakaman</label><input type="text" name="tempat_pemakaman" value="{{ old('tempat_pemakaman', $anggotaJemaat->tempat_pemakaman) }}" class="input w-full" maxlength="150"></div>
+                    </div>
+                </div>
+
+                @include('admin.anggota_jemaat._kategori', ['anggota' => $anggotaJemaat])
+
+                <div class="bg-brand-50 border border-brand-200 px-3 py-2 rounded-lg">
+                    <label class="label text-brand-900">Nomor Registrasi Kartu Keluarga (KK)</label>
+                    <input type="text" name="nomor_kk" value="{{ old('nomor_kk', $anggotaJemaat->nomor_kk) }}" class="input w-full font-mono">
+                </div>
+
+                <div>
+                    <label class="label">Sektor Wilayah Pelayanan</label>
+                    @php
+                        $baku = \App\Models\SektorUnit::pilihan($anggotaJemaat->jemaat_id);
+                    @endphp
+                    <input type="text" name="sektor_pelayanan" list="daftar-sektor" value="{{ old('sektor_pelayanan', $anggotaJemaat->sektor_pelayanan) }}" class="input w-full">
+                    <datalist id="daftar-sektor">@foreach($baku['sektor'] as $n)<option value="{{ $n }}">@endforeach</datalist>
+                </div>
+                <div>
+                    <label class="label">Unit Pembinaan Khusus</label>
+                    <input type="text" name="unit_pelayanan" list="daftar-unit" value="{{ old('unit_pelayanan', $anggotaJemaat->unit_pelayanan) }}" class="input w-full">
+                    <datalist id="daftar-unit">@foreach($baku['unit'] as $n)<option value="{{ $n }}">@endforeach</datalist>
+                </div>
+
+                <div class="lg:col-span-3 border-t border-slate-200 pt-4 mt-2">
+                    <h5 class="text-xs font-bold text-slate-500 mb-4">Baptis &amp; sidi</h5>
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        {{-- Catatan di modul sakramen adalah sumber data. Data lama (tanpa akta) masih boleh dikoreksi di sini. --}}
+                        @foreach([['Baptis', 'baptis', $anggotaJemaat->dataBaptis], ['Sidi', 'sidi', $anggotaJemaat->dataSidi]] as [$judul, $kunci, $catatan])
+                            @if($catatan && ! $catatan->data_lama)
+                                <div class="md:col-span-2 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm">
+                                    <p class="text-slate-500">{{ $judul }}</p>
+                                    <p class="font-medium text-slate-800">{{ $catatan->{'tanggal_'.$kunci}?->translatedFormat('d F Y') }} &middot; {{ $catatan->{'tempat_'.$kunci} ?? '-' }}</p>
+                                    <a href="{{ route('admin.sakramen.'.$kunci.'.edit', $catatan->id) }}" class="text-xs font-medium text-brand-700 hover:underline">Ubah di modul {{ $judul }}</a>
+                                </div>
+                            @else
+                                <div><label class="label">Tanggal {{ strtolower($judul) }}</label><input type="date" name="tanggal_{{ $kunci }}" value="{{ old('tanggal_'.$kunci, formatTanggalInput($anggotaJemaat->{'tanggal_'.$kunci})) }}" class="input"></div>
+                                <div><label class="label">Tempat {{ strtolower($judul) }}</label><input type="text" name="tempat_{{ $kunci }}" value="{{ old('tempat_'.$kunci, $anggotaJemaat->{'tempat_'.$kunci}) }}" class="input"></div>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        {{-- SECTION 3: HUBUNGAN KELUARGA --}}
+        <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
+            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">III. Struktur Silsilah & Kartu Keluarga</h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-slate-50 p-4 border border-slate-200 rounded-lg">
+                    <label class="label">Tautan Data Biologis Ayah</label>
+                    <select name="ayah_id" id="select-ayah" class="input w-full"></select>
+                    <input type="text" name="nama_ayah" value="{{ old('nama_ayah', $anggotaJemaat->nama_ayah) }}" class="input w-full mt-3" placeholder="Atau ketik nama ayah secara manual jika tidak terdata...">
+                </div>
+                <div class="bg-slate-50 p-4 border border-slate-200 rounded-lg">
+                    <label class="label">Tautan Data Biologis Ibu</label>
+                    <select name="ibu_id" id="select-ibu" class="input w-full"></select>
+                    <input type="text" name="nama_ibu" value="{{ old('nama_ibu', $anggotaJemaat->nama_ibu) }}" class="input w-full mt-3" placeholder="Atau ketik nama ibu secara manual jika tidak terdata...">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="label">Kedudukan & Status Dalam Kartu Keluarga (KK) <span class="text-red-600">*</span></label>
+                    <select name="status_dalam_keluarga" required class="input w-full font-bold">
+                        @foreach(['Kepala Keluarga','Istri','Anak','Famili Lain'] as $s)
+                            <option value="{{ $s }}" {{ old('status_dalam_keluarga', $anggotaJemaat->status_dalam_keluarga) == $s ? 'selected' : '' }}>{{ strtoupper($s) }}</option>
+                        @endforeach
                     </select>
                 </div>
-                 {{-- Status Kepemilikan Rumah --}}
+            </div>
+        </div>
+
+        {{-- SECTION 4: ANALISIS RENSTRA --}}
+        <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
+            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">IV. Analisis Kesejahteraan & Kapabilitas Digital (Renstra)</h4>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                 <div>
-                    <label for="status_kepemilikan_rumah" class="block text-sm font-medium text-gray-700 mb-1">Status Kepemilikan Rumah</label>
-                    <select id="status_kepemilikan_rumah" name="status_kepemilikan_rumah" class="form-select">
-                        <option value="" disabled {{ !old('status_kepemilikan_rumah', $anggotaJemaat->status_kepemilikan_rumah) ? 'selected' : '' }}>-- Pilih Status --</option>
-                        <option value="Milik Sendiri" {{ old('status_kepemilikan_rumah', $anggotaJemaat->status_kepemilikan_rumah) == 'Milik Sendiri' ? 'selected' : '' }}>Milik Sendiri</option>
-                        <option value="Sewa/Kontrak" {{ old('status_kepemilikan_rumah', $anggotaJemaat->status_kepemilikan_rumah) == 'Sewa/Kontrak' ? 'selected' : '' }}>Sewa/Kontrak</option>
-                        <option value="Menumpang" {{ old('status_kepemilikan_rumah', $anggotaJemaat->status_kepemilikan_rumah) == 'Menumpang' ? 'selected' : '' }}>Menumpang</option>
-                        <option value="Rumah Dinas" {{ old('status_kepemilikan_rumah', $anggotaJemaat->status_kepemilikan_rumah) == 'Rumah Dinas' ? 'selected' : '' }}>Rumah Dinas</option>
-                        <option value="Bebas Sewa" {{ old('status_kepemilikan_rumah', $anggotaJemaat->status_kepemilikan_rumah) == 'Bebas Sewa' ? 'selected' : '' }}>Bebas Sewa</option>
-                        <option value="Lainnya" {{ old('status_kepemilikan_rumah', $anggotaJemaat->status_kepemilikan_rumah) == 'Lainnya' ? 'selected' : '' }}>Lainnya</option>
+                    <label class="label">Status Konstruksi Rumah</label>
+                    <select name="kondisi_rumah" class="input w-full">
+                        <option value="">-- Pilih --</option>
+                        @foreach(['Permanen','Semi-Permanen','Darurat/Kayu'] as $kr)
+                            <option value="{{ $kr }}" {{ old('kondisi_rumah', $anggotaJemaat->kondisi_rumah) == $kr ? 'selected' : '' }}>{{ strtoupper($kr) }}</option>
+                        @endforeach
                     </select>
                 </div>
-                {{-- Perkiraan Pendapatan (Opsional) --}}
                 <div>
-                    <label for="perkiraan_pendapatan_keluarga" class="block text-sm font-medium text-gray-700 mb-1">Perkiraan Pendapatan Keluarga/Bulan <span class="italic text-gray-500">(Opsional)</span></label>
-                    <select id="perkiraan_pendapatan_keluarga" name="perkiraan_pendapatan_keluarga" class="form-select">
-                        <option value="" {{ !old('perkiraan_pendapatan_keluarga', $anggotaJemaat->perkiraan_pendapatan_keluarga) ? 'selected' : '' }}>-- Pilih Rentang --</option>
-                        <option value="Di bawah UMR" {{ old('perkiraan_pendapatan_keluarga', $anggotaJemaat->perkiraan_pendapatan_keluarga) == 'Di bawah UMR' ? 'selected' : '' }}>Di bawah UMR</option>
-                        <option value="UMR - 5 Juta" {{ old('perkiraan_pendapatan_keluarga', $anggotaJemaat->perkiraan_pendapatan_keluarga) == 'UMR - 5 Juta' ? 'selected' : '' }}>UMR - Rp 5 Juta</option>
-                        <option value="5 - 10 Juta" {{ old('perkiraan_pendapatan_keluarga', $anggotaJemaat->perkiraan_pendapatan_keluarga) == '5 - 10 Juta' ? 'selected' : '' }}>Rp 5 Juta - Rp 10 Juta</option>
-                        <option value="Di atas 10 Juta" {{ old('perkiraan_pendapatan_keluarga', $anggotaJemaat->perkiraan_pendapatan_keluarga) == 'Di atas 10 Juta' ? 'selected' : '' }}>Di atas Rp 10 Juta</option>
-                        <option value="Tidak menjawab" {{ old('perkiraan_pendapatan_keluarga', $anggotaJemaat->perkiraan_pendapatan_keluarga) == 'Tidak menjawab' ? 'selected' : '' }}>Tidak ingin menjawab</option>
+                    <label class="label">Legalitas Kepemilikan Rumah</label>
+                    <select name="status_kepemilikan_rumah" class="input w-full">
+                        <option value="">-- Pilih --</option>
+                        @foreach(['Milik Sendiri','Sewa','Menumpang','Dinas'] as $sr)
+                            <option value="{{ $sr }}" {{ old('status_kepemilikan_rumah', $anggotaJemaat->status_kepemilikan_rumah) == $sr ? 'selected' : '' }}>{{ strtoupper($sr) }}</option>
+                        @endforeach
                     </select>
                 </div>
-             </div>
-         </section>
+                <div>
+                    <label class="label">Estimasi Pengeluaran Rutin</label>
+                    <select name="rentang_pengeluaran" class="input w-full">
+                        <option value="">-- Pilih --</option>
+                        @foreach(['< 1jt','1jt - 3jt','> 3jt'] as $rp)
+                            <option value="{{ $rp }}" {{ old('rentang_pengeluaran', $anggotaJemaat->rentang_pengeluaran) == $rp ? 'selected' : '' }}>{{ strtoupper($rp) }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            </div>
 
-         {{-- BAGIAN 4: LAIN-LAIN (jika ada) --}}
-         {{-- ... (Tambahkan section lain jika perlu, misal Keterlibatan Pelayanan, dll.) ... --}}
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div>
+                    <label class="label">Pekerjaan / Mata Pencaharian</label>
+                    <input type="text" name="pekerjaan_utama" value="{{ old('pekerjaan_utama', $anggotaJemaat->pekerjaan_utama) }}" class="input w-full">
+                </div>
+                <div>
+                    <label class="label">Kepemilikan Perangkat Cerdas (Smartphone)</label>
+                    <select name="punya_smartphone" class="input w-full">
+                        <option value="0" {{ old('punya_smartphone', $anggotaJemaat->punya_smartphone) == 0 ? 'selected' : '' }}>TIDAK MEMILIKI</option>
+                        <option value="1" {{ old('punya_smartphone', $anggotaJemaat->punya_smartphone) == 1 ? 'selected' : '' }}>YA, MEMILIKI</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="label">Akses Jaringan Internet Domestik</label>
+                    <select name="akses_internet" class="input w-full">
+                        <option value="0" {{ old('akses_internet', $anggotaJemaat->akses_internet) == 0 ? 'selected' : '' }}>TIDAK TERSEDIA</option>
+                        <option value="1" {{ old('akses_internet', $anggotaJemaat->akses_internet) == 1 ? 'selected' : '' }}>YA, TERSEDIA</option>
+                    </select>
+                </div>
+            </div>
 
+            {{-- Aset Ekonomi --}}
+            <div class="mt-4 p-4 bg-white border border-slate-300 rounded-lg">
+                <label class="label border-b border-slate-100 pb-2">Potensi Ekonomi Produktif & Aset Alam</label>
+                <div class="flex flex-wrap gap-4">
+                    @php 
+                        $asetArray = $anggotaJemaat->aset_ekonomi ? explode(', ', $anggotaJemaat->aset_ekonomi) : [];
+                    @endphp
+                    @foreach(['Perkebunan', 'Peternakan', 'Perikanan', 'Kehutanan', 'Usaha Mikro', 'Transportasi'] as $aset)
+                    <label class="inline-flex items-center cursor-pointer p-2 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition">
+                        <input type="checkbox" name="aset_ekonomi[]" value="{{ $aset }}" class="rounded-lg border-slate-400 text-slate-800 focus:ring-slate-800 h-4 w-4" {{ in_array($aset, $asetArray) ? 'checked' : '' }}>
+                        <span class="ml-2 text-xs font-bold text-slate-700">{{ $aset }}</span>
+                    </label>
+                    @endforeach
+                </div>
+            </div>
+        </div>
 
-        {{-- Tombol Aksi --}}
-        <div class="mt-8 flex justify-end space-x-3 border-t pt-6">
-            <a href="{{ route('admin.anggota-jemaat.index') }}" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-md shadow transition duration-150 ease-in-out">
-                Batal
-            </a>
-            <button type="submit" class="bg-primary hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-md shadow hover:shadow-md transition duration-150 ease-in-out">
-                Simpan Perubahan
+        <div class="flex justify-end pt-4 pb-10">
+            <button type="submit" class="px-8 py-3 bg-brand-800 text-white text-xs font-bold rounded-lg shadow-sm hover:bg-brand-900 transition flex items-center">
+                <i data-lucide="save"></i> Perbarui Pangkalan Data
             </button>
         </div>
-    </form>
-</div>
 
-{{-- Helper CSS untuk form (sama seperti di create.blade.php) --}}
+    </div>
+</form>
+
+{{-- SCRIPTS SELECT2 --}}
+@push('scripts')
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+    $(document).ready(function() {
+        function initSelect2(id, initialData) {
+            $(id).select2({
+                placeholder: '-- Pencarian Biodata Pangkalan Data --',
+                ajax: {
+                    url: "{{ route('admin.anggota-jemaat.search') }}",
+                    dataType: 'json',
+                    delay: 350,
+                    data: function (params) { return { q: params.term }; },
+                    processResults: function (data) { return { results: data }; },
+                    cache: true
+                }
+            });
+            if(initialData) {
+                var option = new Option(initialData.text, initialData.id, true, true);
+                $(id).append(option).trigger('change');
+            }
+        }
+
+        @if($anggotaJemaat->ayah_id)
+            initSelect2('#select-ayah', { id: '{{ $anggotaJemaat->ayah_id }}', text: '{{ $anggotaJemaat->ayah->nama_lengkap }}' });
+        @else
+            initSelect2('#select-ayah');
+        @endif
+
+        @if($anggotaJemaat->ibu_id)
+            initSelect2('#select-ibu', { id: '{{ $anggotaJemaat->ibu_id }}', text: '{{ $anggotaJemaat->ibu->nama_lengkap }}' });
+        @else
+            initSelect2('#select-ibu');
+        @endif
+    });
+</script>
+@endpush
 @push('styles')
 <style>
-    .form-input, .form-select, .form-textarea {
-        display: block;
-        width: 100%;
-        padding: 0.5rem 0.75rem;
-        font-size: 0.875rem; /* text-sm */
-        line-height: 1.25rem;
-        border: 1px solid #D1D5DB; /* border-gray-300 */
-        border-radius: 0.375rem; /* rounded-md */
-        box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); /* shadow-sm */
-        transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
-    }
-    .form-input:focus, .form-select:focus, .form-textarea:focus {
-        border-color: #1e40af; /* primary color */
-        outline: 0;
-        box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.2); /* ring-primary focus:ring-2 */
-    }
-    .form-select {
-        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%236b7280' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
-        background-position: right 0.5rem center;
-        background-repeat: no-repeat;
-        background-size: 1.5em 1.5em;
-        padding-right: 2.5rem;
-        -webkit-appearance: none;
-           -moz-appearance: none;
-                appearance: none;
-    }
-     select:disabled, select[readonly] {
-         background-color: #F3F4F6; /* bg-gray-100 */
-         cursor: not-allowed;
-         color: #6B7280; /* text-gray-500 */
-         /* Hapus background image arrow jika disabled */
-         background-image: none;
-     }
-    .error-message {
-        margin-top: 0.25rem;
-        font-size: 0.75rem; /* text-xs */
-        color: #DC2626; /* text-red-600 */
-    }
-    input.border-red-500, select.border-red-500, textarea.border-red-500 {
-        border-color: #EF4444; /* border-red-500 */
-    }
-    input.border-red-500:focus, select.border-red-500:focus, textarea.border-red-500:focus {
-        box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
-    }
+    .select2-container .select2-selection--single { height: 42px !important; border-color: #d1d5db !important; border-radius: 0.25rem !important; display: flex; align-items: center; background-color: #f9fafb;}
+    .select2-container--default .select2-selection--single .select2-selection__arrow { height: 40px !important; }
 </style>
 @endpush
-
 @endsection

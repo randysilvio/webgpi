@@ -1,110 +1,104 @@
-@extends('admin.layout')
+@extends('layouts.app')
 
-@section('title', 'Edit Berita/Kegiatan')
-@section('header-title', 'Edit Berita/Kegiatan')
+@section('title', 'Ubah Berita')
 
 @section('content')
+@php
+    $terjadwal = $post->status === 'published' && $post->published_at && $post->published_at->isFuture();
+    $tayang = $post->status === 'published' && ! $terjadwal;
+@endphp
+<div class="max-w-4xl mx-auto" x-data="{ kembalikan: false }">
+    <div class="flex flex-wrap items-center gap-3 mb-5">
+        <a href="{{ route('admin.posts.index') }}" class="btn-icon" title="Kembali"><i data-lucide="arrow-left"></i></a>
+        <h2 class="page-title">Ubah Berita</h2>
+        @include('admin.posts._status', ['post' => $post])
+        @if($tayang)
+            <a href="{{ route('posts.public.show', $post->slug) }}" target="_blank" class="btn-light btn-sm ml-auto"><i data-lucide="external-link" class="w-4 h-4"></i> Lihat di situs</a>
+        @endif
+    </div>
 
-    {{-- Display Validation Errors --}}
-     @if ($errors->any())
-        <div class="mb-6 bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded-md shadow-sm" role="alert">
-            <p class="font-bold">Oops! Ada kesalahan:</p>
-            <ul class="mt-2 list-disc list-inside text-sm">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
+    @if($post->status === 'draft' && $post->rejection_note)
+        <div class="alert alert-warning">
+            <i data-lucide="message-square-warning" class="w-5 h-5 shrink-0"></i>
+            <div><b>Catatan redaksi:</b> {{ $post->rejection_note }}<br><span class="text-xs">Perbaiki lalu tekan "Kirim ke redaksi".</span></div>
+        </div>
+    @elseif($post->status === 'pending' && $redaksi)
+        <div class="alert alert-info">
+            <i data-lucide="inbox" class="w-5 h-5 shrink-0"></i>
+            <div>Dikirim oleh <b>{{ $post->author->name ?? 'pengguna' }}</b>. Periksa isinya, lalu terbitkan atau kembalikan dengan catatan.</div>
+        </div>
+    @elseif($post->status === 'published' && ! $redaksi)
+        <div class="alert alert-info">
+            <i data-lucide="info" class="w-5 h-5 shrink-0"></i>
+            <div>Berita ini sudah tayang. Perubahan akan diperiksa redaksi dulu, dan berita tidak tampil sampai diterbitkan lagi.</div>
         </div>
     @endif
 
-    {{-- FORM EDIT POST --}}
     <form action="{{ route('admin.posts.update', $post) }}" method="POST" enctype="multipart/form-data">
-        @csrf
-        @method('PUT')
+        @csrf @method('PUT')
+        <div class="card overflow-hidden">
+            <div class="p-5 sm:p-6 space-y-5">
+                <div>
+                    <label class="label" for="judul">Judul <span class="text-red-600">*</span></label>
+                    <input type="text" id="judul" name="title" value="{{ old('title', $post->title) }}" required maxlength="255" class="input w-full text-base">
+                    @error('title') <p class="field-error">{{ $message }}</p> @enderror
+                </div>
 
-        <div class="bg-white shadow rounded-lg p-6 border border-gray-200 space-y-6">
-
-            {{-- Judul --}}
-            <div>
-                <label for="title" class="block text-sm font-medium text-gray-700 mb-1">Judul <span class="text-red-600">*</span></label>
-                <input type="text" id="title" name="title" value="{{ old('title', $post->title) }}" required
-                       class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm @error('title') border-red-500 @enderror">
-                 @error('title') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-            </div>
-
-            {{-- Konten --}}
-            <div>
-                <label for="content" class="block text-sm font-medium text-gray-700 mb-1">Konten <span class="text-red-600">*</span></label>
-                <textarea id="content" name="content" rows="10" required
-                          class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm @error('content') border-red-500 @enderror"
-                >{{ old('content', $post->content) }}</textarea>
-                 @error('content') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-            </div>
-
-            {{-- Gambar Utama --}}
-            <div>
-                <label for="image" class="block text-sm font-medium text-gray-700 mb-1">Gambar Utama</label>
-                <input type="file" id="image" name="image" accept="image/*"
-                       class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border file:border-gray-300 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200 @error('image') border-red-500 @enderror"
-                       onchange="previewImage(event, 'image-preview')">
-                 <p class="mt-1 text-xs text-gray-500">Opsional. JPG, PNG maks 2MB. Kosongkan jika tidak ingin mengubah gambar.</p>
-                 @error('image') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                 
-                 {{-- Tampilkan Gambar Saat Ini --}}
-                 @if($post->image_path && Storage::disk('public')->exists($post->image_path))
-                    <div class="mt-2">
-                        <p class="text-xs text-gray-600 mb-1">Gambar saat ini:</p>
-                        <img src="{{ Storage::url($post->image_path) }}" alt="Gambar {{ $post->title }}" class="image-preview !max-h-40">
-                        {{-- Checkbox Hapus Gambar --}}
-                        <div class="flex items-center mt-2">
-                            <input type="checkbox" id="remove_image" name="remove_image" value="1" class="h-4 w-4 text-red-600 border-gray-300 rounded focus:ring-red-500">
-                            <label for="remove_image" class="ml-2 block text-sm font-medium text-red-700">Hapus gambar saat ini</label>
+                @if($post->image_path)
+                    <div class="flex items-start gap-4">
+                        <img src="{{ Storage::url($post->image_path) }}" alt="" class="w-48 aspect-video object-cover rounded-lg border border-slate-200">
+                        <div class="text-sm">
+                            <p class="font-medium text-slate-700">Gambar saat ini</p>
+                            <p class="hint">Pilih foto baru di bawah untuk menggantinya.</p>
+                            <label class="mt-2 inline-flex items-center gap-2 text-xs font-semibold text-red-600 cursor-pointer">
+                                <input type="checkbox" name="remove_image" value="1" class="rounded border-slate-300 text-red-600"> Hapus gambar
+                            </label>
                         </div>
                     </div>
-                 @endif
-                 
-                 {{-- Image Preview untuk gambar baru --}}
-                <img id="image-preview" src="#" alt="Preview Gambar Baru" class="image-preview hidden">
-            </div>
+                @endif
 
-             {{-- Checkbox Publish Sekarang --}}
-            <div class="flex items-center">
-                 {{-- Cek apakah post sudah dipublish DAN tanggalnya sudah lewat --}}
-                <input type="checkbox" id="publish_now" name="publish_now" value="1"
-                       {{ old('publish_now', ($post->published_at && $post->published_at <= now()) ? 'checked' : '') }}
-                       class="h-4 w-4 text-primary border-gray-300 rounded focus:ring-primary">
-                <label for="publish_now" class="ml-2 block text-sm font-medium text-gray-700">Publish Sekarang?</label>
-            </div>
+                @include('admin.posts._foto-berita')
 
-            {{-- Tanggal & Waktu Publish --}}
-            <div>
-                <label for="published_at_date" class="block text-sm font-medium text-gray-700 mb-1">Jadwalkan Publish (Opsional)</label>
-                <div class="flex flex-col sm:flex-row sm:space-x-2 space-y-2 sm:space-y-0">
-                    {{-- Format tanggal untuk input date --}}
-                    <input type="date" id="published_at_date" name="published_at_date" 
-                           value="{{ old('published_at_date', $post->published_at ? $post->published_at->format('Y-m-d') : '') }}"
-                           class="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm @error('published_at_date') border-red-500 @enderror">
-                     {{-- Format waktu untuk input time --}}
-                    <input type="time" id="published_at_time" name="published_at_time" 
-                           value="{{ old('published_at_time', $post->published_at ? $post->published_at->format('H:i') : '') }}"
-                           class="w-full sm:w-auto px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm @error('published_at_time') border-red-500 @enderror">
+                <div>
+                    <label class="label" for="isi">Isi berita <span class="text-red-600">*</span></label>
+                    <textarea id="isi" name="content" rows="12" required class="input w-full leading-relaxed">{{ old('content', $post->content) }}</textarea>
+                    @error('content') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
-                <p class="mt-1 text-xs text-gray-500">Ubah untuk menjadwalkan ulang. Kosongkan tanggal/waktu untuk menjadikannya Draft (jika "Publish Sekarang" tidak dicentang).</p>
-                 @error('published_at_date') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                 @error('published_at_time') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+
+                @if($redaksi && $post->status === 'pending')
+                    <div x-show="kembalikan" x-cloak>
+                        <label class="label">Catatan untuk penulis</label>
+                        <textarea name="catatan_redaksi" rows="2" class="input w-full" placeholder="mis. Mohon lengkapi tanggal dan tempat kegiatan." :disabled="! kembalikan"></textarea>
+                    </div>
+                @endif
             </div>
 
-        </div>
+            <div class="px-5 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2">
+                <a href="{{ route('admin.posts.index') }}" class="btn-ghost mr-auto">Batal</a>
 
-        {{-- Tombol Aksi --}}
-         <div class="mt-8 flex justify-end space-x-3">
-             <a href="{{ route('admin.posts.index') }}" class="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
-                 Batal
-             </a>
-            <button type="submit" class="inline-flex justify-center py-2 px-6 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
-                Update
-            </button>
+                @if($redaksi)
+                    @if($post->status === 'pending')
+                        <button type="button" x-show="! kembalikan" @click="kembalikan = true" class="btn-light">Kembalikan ke penulis</button>
+                        <button type="submit" x-show="kembalikan" x-cloak name="action_type" value="draft" class="btn-danger">Kirim catatan &amp; kembalikan</button>
+                    @elseif($post->status === 'published')
+                        <button type="submit" name="action_type" value="draft" class="btn-light" onclick="return confirm('Turunkan berita ini dari situs?')">Turunkan dari situs</button>
+                    @endif
+                    <button type="submit" class="btn-light">Simpan</button>
+                    @if($post->status !== 'published')
+                        <button type="submit" name="action_type" value="publish" class="btn-primary"><i data-lucide="send"></i> Terbitkan</button>
+                    @endif
+                @else
+                    @if($post->status === 'draft')
+                        <button type="submit" class="btn-light">Simpan draf</button>
+                        <button type="submit" name="action_type" value="pending" class="btn-primary"><i data-lucide="send"></i> Kirim ke redaksi</button>
+                    @elseif($post->status === 'published')
+                        <button type="submit" class="btn-primary"><i data-lucide="send"></i> Kirim perubahan ke redaksi</button>
+                    @else
+                        <button type="submit" class="btn-primary"><i data-lucide="check"></i> Simpan</button>
+                    @endif
+                @endif
+            </div>
         </div>
-
     </form>
+</div>
 @endsection

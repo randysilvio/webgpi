@@ -2,112 +2,69 @@
 
 namespace App\Imports;
 
+use App\Exports\KlasisExport;
 use App\Models\Klasis;
-use App\Models\Pendeta; // Untuk validasi ketua_mpk_pendeta_id
-use Maatwebsite\Excel\Concerns\ToModel;
+use App\Models\Pegawai;
+use App\Support\KolomAnggota;
+use Illuminate\Support\Collection;
+use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
-use Maatwebsite\Excel\Concerns\WithValidation;
-use Maatwebsite\Excel\Concerns\WithBatchInserts;
-use Maatwebsite\Excel\Concerns\WithChunkReading;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\Rule;
-use Maatwebsite\Excel\Concerns\SkipsOnError;
-use Maatwebsite\Excel\Concerns\SkipsErrors;
-use Throwable;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 
-class KlasisImport implements
-    ToModel,
-    WithHeadingRow,
-    WithValidation,
-    WithBatchInserts,
-    WithChunkReading,
-    SkipsOnError // Implementasi SkipsOnError
+/**
+ * Impor klasis. Klasis yang sudah ada (kode atau nama sama) diperbarui; kolom kosong tidak menimpa.
+ */
+class KlasisImport implements ToCollection, WithHeadingRow, WithMultipleSheets
 {
-    use SkipsErrors; // Gunakan trait SkipsErrors
+    public int $baru = 0;
 
-    /**
-     * Proses satu baris data dari file import.
-     * Untuk saat ini hanya menambahkan data baru.
-     *
-     * @param array $row
-     * @return \Illuminate\Database\Eloquent\Model|null
-     */
-    public function model(array $row)
+    public int $diperbarui = 0;
+
+    public array $dilewati = [];
+
+    public function sheets(): array
     {
-        // TODO: Tambahkan logic conditional upsert jika diperlukan (misal berdasarkan kode_klasis)
-
-        Log::info('Importing new Klasis: ' . ($row['nama_klasis_wajib'] ?? 'N/A'));
-        return new Klasis([
-            'nama_klasis'           => $row['nama_klasis_wajib'] ?? null,
-            'kode_klasis'           => $row['kode_klasis_unik_opsional'] ?? null,
-            'pusat_klasis'          => $row['pusat_klasis'] ?? null,
-            'alamat_kantor'         => $row['alamat_kantor'] ?? null,
-            'telepon_kantor'        => $row['telepon_kantor'] ?? null,
-            'email_klasis'          => $row['email_klasis_unik_opsional'] ?? null,
-            'website_klasis'        => $row['website_klasis_opsional'] ?? null,
-            'tanggal_pembentukan'   => $this->transformDate($row['tanggal_pembentukan_yyyymmdd'] ?? null),
-            'nomor_sk_pembentukan'  => $row['nomor_sk_pembentukan'] ?? null,
-            'klasis_induk'          => $row['klasis_induk_jika_pemekaran'] ?? null,
-            'wilayah_pelayanan'     => $row['wilayah_pelayanan_deskripsi'] ?? null,
-            'sejarah_singkat'       => $row['sejarah_singkat'] ?? null,
-            'ketua_mpk_pendeta_id'  => $row['id_ketua_mpk_pendeta_id_wajib_jika_ada'] ?? null,
-        ]);
+        return [0 => $this];
     }
 
-    /**
-     * Aturan validasi per baris.
-     * Sesuaikan key array dengan header di file Excel/CSV (lowercase, underscore).
-     */
-    public function rules(): array
+    public function collection(Collection $baris): void
     {
-        return [
-            '*.nama_klasis_wajib' => ['required', 'string', 'max:255'],
-            // Pastikan kode klasis unik jika diisi
-            '*.kode_klasis_unik_opsional' => ['nullable', 'string', 'max:50', Rule::unique('klasis', 'kode_klasis')],
-            // Pastikan email unik jika diisi
-            '*.email_klasis_unik_opsional' => ['nullable', 'email', 'max:255', Rule::unique('klasis', 'email_klasis')],
-            // Pastikan ID Pendeta valid jika diisi
-            '*.id_ketua_mpk_pendeta_id_wajib_jika_ada' => ['nullable', 'integer', Rule::exists('pendeta', 'id')],
-            '*.website_klasis_opsional' => ['nullable', 'url'],
-            '*.tanggal_pembentukan_yyyymmdd' => ['nullable'], // Validasi format di transformDate
-        ];
+        foreach ($baris as $i => $row) {
+            $row = $row->toArray();
+            $nama = trim((string) ($row['nama_klasis'] ?? $row['nama_klasis_wajib'] ?? ''));
+            $kode = trim((string) ($row['kode_klasis'] ?? $row['kode_klasis_unik_opsional'] ?? ''));
+            if ($nama === '' || str_starts_with(strtoupper($nama), 'CONTOH:')) {
+                continue;
+            }
+
+            try {
+                $klasis = ($kode !== '' ? Klasis::where('kode_klasis', $kode)->first() : null)
+                    ?? Klasis::where('nama_klasis', $nama)->first()
+                    ?? new Klasis();
+                $baru = ! $klasis->exists;
+                $klasis->nama_klasis = $nama;
+                if ($kode !== '') {
+                    $klasis->kode_klasis = $kode;
+                }
+                foreach (array_keys(KlasisExport::KOLOM) as $k) {
+                    if (in_array($k, ['nama_klasis', 'kode_klasis', 'nipg_ketua_mpk', 'nama_ketua_mpk'], true)) {
+                        continue;
+                    }
+                    $v = $row[$k] ?? null;
+                    if ($v === null || (is_string($v) && trim($v) === '')) {
+                        continue;
+                    }
+                    $klasis->{$k} = $k === 'tanggal_pembentukan' ? KolomAnggota::tanggal($v) : (is_string($v) ? trim($v) : $v);
+                }
+                $nipg = trim((string) ($row['nipg_ketua_mpk'] ?? ''));
+                if ($nipg !== '' && ($p = Pegawai::where('nipg', $nipg)->first())) {
+                    $klasis->ketua_mpk_pendeta_id = $p->id;
+                }
+                $klasis->save();
+                $baru ? $this->baru++ : $this->diperbarui++;
+            } catch (\Throwable $e) {
+                $this->dilewati[] = 'Baris '.($i + 2)." ($nama): ".(str_contains($e->getMessage(), 'Duplicate') ? 'kode atau email klasis sudah dipakai.' : 'data tidak dapat disimpan.');
+            }
+        }
     }
-
-    /**
-     * Pesan error custom untuk validasi.
-     */
-    public function customValidationMessages()
-    {
-        return [
-            '*.nama_klasis_wajib.required' => 'Kolom Nama Klasis wajib diisi.',
-            '*.kode_klasis_unik_opsional.unique' => 'Kode Klasis sudah digunakan.',
-            '*.email_klasis_unik_opsional.unique' => 'Email Klasis sudah digunakan.',
-            '*.id_ketua_mpk_pendeta_id_wajib_jika_ada.exists' => 'ID Ketua MPK (Pendeta) tidak ditemukan.',
-            '*.website_klasis_opsional.url' => 'Format URL Website Klasis tidak valid.',
-        ];
-    }
-
-    /**
-     * Helper untuk mengubah format tanggal Excel/String ke YYYY-MM-DD.
-     */
-    private function transformDate($value): ?string
-    {
-         if (empty($value)) return null;
-         try {
-             if (is_numeric($value)) {
-                 // Angka serial Excel
-                 return \Carbon\Carbon::instance(\PhpOffice\PhpSpreadsheet\Shared\Date::excelToDateTimeObject($value))->format('Y-m-d');
-             }
-             // Coba parse format umum
-             return \Carbon\Carbon::parse($value)->format('Y-m-d');
-         } catch (\Exception $e) {
-             Log::error("Failed to parse date (Klasis Import): " . $value . " Error: " . $e->getMessage());
-             return null; // Gagal parse
-         }
-    }
-
-    public function batchSize(): int { return 50; } // Sesuaikan
-    public function chunkSize(): int { return 500; } // Sesuaikan
-
-    // public function onError(Throwable $e) { Log::error("Error importing row (Klasis): " . $e->getMessage()); }
 }

@@ -1,167 +1,125 @@
-@extends('admin.layout')
+@extends('layouts.app')
 
-@section('title', 'Edit Jemaat')
-@section('header-title', 'Edit Data Jemaat: ' . $jemaat->nama_jemaat)
+@section('title', 'Modifikasi Arsip Jemaat')
 
 @section('content')
-<div class="bg-white shadow rounded-lg p-6 md:p-8">
-    <h2 class="text-xl font-semibold text-gray-800 mb-6 border-b pb-3">Formulir Edit Jemaat</h2>
+<div class="mb-6 flex items-center justify-between border-b border-slate-200 pb-4">
+    <div>
+        <h2 class="text-xl font-semibold text-slate-900">Modifikasi Buku Jemaat: {{ $jemaat->nama_jemaat }}</h2>
+        <p class="text-xs text-slate-600 mt-1">Sistem Pembaruan Data Registrasi Wilayah Jemaat.</p>
+    </div>
+    <a href="{{ route('admin.jemaat.index') }}" class="text-slate-500 hover:text-brand-800 font-bold text-xs transition flex items-center">
+        <i data-lucide="arrow-left"></i> Kembali ke Indeks
+    </a>
+</div>
 
-    <form action="{{ route('admin.jemaat.update', $jemaat->id) }}" method="POST" enctype="multipart/form-data">
-        @csrf
-        @method('PUT') {{-- Method untuk update --}}
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
+<form action="{{ route('admin.jemaat.update', $jemaat->id) }}" method="POST" enctype="multipart/form-data" class="offline-ready">
+    @csrf
+    @method('PUT')
+    <div class="space-y-6 max-w-5xl mx-auto">
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            {{-- PANEL KIRI: INFO UTAMA --}}
+            <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus h-full">
+                <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">I. Identitas & Legalitas Jemaat</h4>
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="label">Nama Jemaat Resmi <span class="text-red-600">*</span></label>
+                        <input type="text" name="nama_jemaat" value="{{ old('nama_jemaat', $jemaat->nama_jemaat) }}" required 
+                            class="input w-full bg-slate-50">
+                        @error('nama_jemaat') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
+                    </div>
 
-            {{-- Kolom Kiri --}}
-            <div class="space-y-4">
-                 <h3 class="text-lg font-medium text-gray-700 mb-3">Informasi Utama</h3>
-                {{-- Nama Jemaat --}}
-                <div>
-                    <label for="nama_jemaat" class="block text-sm font-medium text-gray-700 mb-1">Nama Jemaat <span class="text-red-600">*</span></label>
-                    <input type="text" id="nama_jemaat" name="nama_jemaat" value="{{ old('nama_jemaat', $jemaat->nama_jemaat) }}" required
-                           class="w-full px-4 py-2 border @error('nama_jemaat') border-red-500 @else border-gray-300 @enderror rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    @error('nama_jemaat') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    <div>
+                        <label class="label">Kode Identitas Jemaat</label>
+                        <input type="text" name="kode_jemaat" value="{{ old('kode_jemaat', $jemaat->kode_jemaat) }}" 
+                            class="input w-full bg-slate-50 font-mono">
+                    </div>
+
+                    <div>
+                        <label class="label">Otoritas Wilayah Klasis <span class="text-red-600">*</span></label>
+                        {{-- FIX: Sinode bisa mengganti dropdown ini, Klasis terkunci --}}
+                        <select name="klasis_id" class="w-full border border-slate-300 rounded-lg text-sm shadow-sm font-bold {{ Auth::user()->hasAnyRole(['Super Admin', 'Admin Sinode', 'Admin Bidang 3']) ? 'bg-white text-slate-900 focus:ring-brand-800 focus:border-brand-800' : 'bg-slate-100 text-slate-600 pointer-events-none' }}" 
+                            {{ !Auth::user()->hasAnyRole(['Super Admin', 'Admin Sinode', 'Admin Bidang 3']) ? 'readonly tabindex="-1"' : '' }}>
+                            @foreach($klasisOptions as $id => $nama)
+                                <option value="{{ $id }}" {{ $jemaat->klasis_id == $id ? 'selected' : '' }}>{{ $nama }}</option>
+                            @endforeach
+                        </select>
+                        @if(!Auth::user()->hasAnyRole(['Super Admin', 'Admin Sinode', 'Admin Bidang 3']))
+                            <input type="hidden" name="klasis_id" value="{{ $jemaat->klasis_id }}">
+                            <p class="text-xs text-red-600 italic mt-1 font-bold">Pemindahan Jemaat ke Klasis lain hanya dapat dilakukan oleh Admin Sinode.</p>
+                        @endif
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="label">Status Kelembagaan <span class="text-red-600">*</span></label>
+                            <select name="status_jemaat" required class="input w-full">
+                                <option value="Mandiri" {{ $jemaat->status_jemaat == 'Mandiri' ? 'selected' : '' }}>Jemaat Mandiri</option>
+                                <option value="Bakal Jemaat" {{ $jemaat->status_jemaat == 'Bakal Jemaat' ? 'selected' : '' }}>Bakal Jemaat</option>
+                                <option value="Pos Pelayanan" {{ $jemaat->status_jemaat == 'Pos Pelayanan' ? 'selected' : '' }}>Pos Pelayanan</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="label">Jenis Pelayanan <span class="text-red-600">*</span></label>
+                            <select name="jenis_jemaat" required class="input w-full">
+                                <option value="Umum" {{ $jemaat->jenis_jemaat == 'Umum' ? 'selected' : '' }}>Umum / Terbuka</option>
+                                <option value="Kategorial" {{ $jemaat->jenis_jemaat == 'Kategorial' ? 'selected' : '' }}>Kategorial Khusus</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-200 pt-3">
+                        <label class="label">Alamat Domisili Gereja</label>
+                        <textarea name="alamat_gereja" rows="3" class="input w-full bg-slate-50">{{ old('alamat_gereja', $jemaat->alamat_gereja) }}</textarea>
+                    </div>
                 </div>
-
-                {{-- Kode Jemaat --}}
-                <div>
-                    <label for="kode_jemaat" class="block text-sm font-medium text-gray-700 mb-1">Kode Jemaat <span class="italic text-gray-500">(Opsional, jika ada)</span></label>
-                    <input type="text" id="kode_jemaat" name="kode_jemaat" value="{{ old('kode_jemaat', $jemaat->kode_jemaat) }}"
-                           class="w-full px-4 py-2 border @error('kode_jemaat') border-red-500 @else border-gray-300 @enderror rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm" placeholder="Contoh: FAK01">
-                    @error('kode_jemaat') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                </div>
-
-                {{-- Klasis --}}
-                <div>
-                    <label for="klasis_id" class="block text-sm font-medium text-gray-700 mb-1">Klasis <span class="text-red-600">*</span></label>
-                    <select id="klasis_id" name="klasis_id" required {{ Auth::user()->hasRole(['Admin Klasis', 'Admin Jemaat']) ? 'disabled' : '' }}
-                            class="w-full px-4 py-2 border @error('klasis_id') border-red-500 @else border-gray-300 @enderror rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm bg-white disabled:bg-gray-100 disabled:text-gray-500 cursor-not-allowed">
-                        {{-- <option value="" disabled>-- Pilih Klasis --</option> --}}
-                        @foreach ($klasisOptions as $id => $nama)
-                            <option value="{{ $id }}" {{ old('klasis_id', $jemaat->klasis_id) == $id ? 'selected' : '' }}>{{ $nama }}</option>
-                        @endforeach
-                    </select>
-                    {{-- Hidden input jika disabled untuk memastikan value terkirim --}}
-                     @if(Auth::user()->hasRole(['Admin Klasis', 'Admin Jemaat']))
-                        <input type="hidden" name="klasis_id" value="{{ $jemaat->klasis_id }}">
-                        <p class="mt-1 text-xs text-gray-500 italic">Hanya Super Admin atau Admin Bidang 3 yang dapat mengubah Klasis.</p>
-                     @endif
-                    @error('klasis_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                </div>
-
-                {{-- Alamat Gereja --}}
-                <div>
-                    <label for="alamat_gereja" class="block text-sm font-medium text-gray-700 mb-1">Alamat Gereja</label>
-                    <textarea id="alamat_gereja" name="alamat_gereja" rows="3"
-                              class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">{{ old('alamat_gereja', $jemaat->alamat_gereja) }}</textarea>
-                </div>
-
-                {{-- Tanggal Berdiri --}}
-                <div>
-                    <label for="tanggal_berdiri" class="block text-sm font-medium text-gray-700 mb-1">Tanggal Berdiri/Peresmian</label>
-                    <input type="date" id="tanggal_berdiri" name="tanggal_berdiri" value="{{ old('tanggal_berdiri', optional($jemaat->tanggal_berdiri)->format('Y-m-d')) }}"
-                           class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    @error('tanggal_berdiri') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                </div>
-
-                {{-- Status Jemaat --}}
-                <div>
-                    <label for="status_jemaat" class="block text-sm font-medium text-gray-700 mb-1">Status Jemaat <span class="text-red-600">*</span></label>
-                    <select id="status_jemaat" name="status_jemaat" required
-                            class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm bg-white">
-                        <option value="Mandiri" {{ old('status_jemaat', $jemaat->status_jemaat) == 'Mandiri' ? 'selected' : '' }}>Mandiri</option>
-                        <option value="Bakal Jemaat" {{ old('status_jemaat', $jemaat->status_jemaat) == 'Bakal Jemaat' ? 'selected' : '' }}>Bakal Jemaat</option>
-                        <option value="Pos Pelayanan" {{ old('status_jemaat', $jemaat->status_jemaat) == 'Pos Pelayanan' ? 'selected' : '' }}>Pos Pelayanan</option>
-                    </select>
-                     @error('status_jemaat') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                </div>
-
-                 {{-- Jenis Jemaat --}}
-                <div>
-                    <label for="jenis_jemaat" class="block text-sm font-medium text-gray-700 mb-1">Jenis Jemaat <span class="text-red-600">*</span></label>
-                    <select id="jenis_jemaat" name="jenis_jemaat" required
-                            class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm bg-white">
-                        <option value="Umum" {{ old('jenis_jemaat', $jemaat->jenis_jemaat) == 'Umum' ? 'selected' : '' }}>Umum</option>
-                        <option value="Kategorial" {{ old('jenis_jemaat', $jemaat->jenis_jemaat) == 'Kategorial' ? 'selected' : '' }}>Kategorial</option>
-                    </select>
-                     @error('jenis_jemaat') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                </div>
-
             </div>
 
-            {{-- Kolom Kanan --}}
-            <div class="space-y-4">
-                 <h3 class="text-lg font-medium text-gray-700 mb-3">Data Statistik & Kontak</h3>
-
-                {{-- Jumlah KK --}}
-                <div>
-                    <label for="jumlah_kk" class="block text-sm font-medium text-gray-700 mb-1">Jumlah Kepala Keluarga (KK)</label>
-                    <input type="number" id="jumlah_kk" name="jumlah_kk" value="{{ old('jumlah_kk', $jemaat->jumlah_kk ?? 0) }}" min="0"
-                           class="w-full px-4 py-2 border @error('jumlah_kk') border-red-500 @else border-gray-300 @enderror rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    @error('jumlah_kk') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+            {{-- PANEL KANAN: KONTAK & MEDIA --}}
+            <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus h-full flex flex-col">
+                <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">II. Kontak & Media Dokumentasi</h4>
+                
+                <div class="space-y-4 flex-grow">
+                    <div>
+                        <label class="label">Tanggal Pendirian / Est</label>
+                        <input type="date" name="tanggal_berdiri" value="{{ old('tanggal_berdiri', $jemaat->tanggal_berdiri?->format('Y-m-d')) }}" 
+                            class="input w-full bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="label">Telepon Sekretariat</label>
+                        <input type="text" name="telepon_kantor" value="{{ old('telepon_kantor', $jemaat->telepon_kantor) }}" 
+                            class="input w-full bg-slate-50">
+                    </div>
+                    <div>
+                        <label class="label">Surat Elektronik (Email)</label>
+                        <input type="email" name="email_jemaat" value="{{ old('email_jemaat', $jemaat->email_jemaat) }}" 
+                            class="input w-full bg-slate-50">
+                    </div>
                 </div>
 
-                 {{-- Jumlah Jiwa --}}
-                <div>
-                    <label for="jumlah_total_jiwa" class="block text-sm font-medium text-gray-700 mb-1">Jumlah Total Jiwa</label>
-                    <input type="number" id="jumlah_total_jiwa" name="jumlah_total_jiwa" value="{{ old('jumlah_total_jiwa', $jemaat->jumlah_total_jiwa ?? 0) }}" min="0"
-                           class="w-full px-4 py-2 border @error('jumlah_total_jiwa') border-red-500 @else border-gray-300 @enderror rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                     @error('jumlah_total_jiwa') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                </div>
-
-                 {{-- Tanggal Update Statistik --}}
-                <div>
-                    <label for="tanggal_update_statistik" class="block text-sm font-medium text-gray-700 mb-1">Tanggal Update Statistik</label>
-                    <input type="date" id="tanggal_update_statistik" name="tanggal_update_statistik" value="{{ old('tanggal_update_statistik', optional($jemaat->tanggal_update_statistik)->format('Y-m-d') ?? date('Y-m-d')) }}"
-                           class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                     @error('tanggal_update_statistik') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                </div>
-
-                 <div>
-                    <label for="telepon_kantor" class="block text-sm font-medium text-gray-700 mb-1">Telepon Kantor/Kontak</label>
-                    <input type="text" id="telepon_kantor" name="telepon_kantor" value="{{ old('telepon_kantor', $jemaat->telepon_kantor) }}" placeholder="09XX-XXXXXX"
-                           class="w-full px-4 py-2 border border-gray-300 rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                </div>
-
-                <div>
-                    <label for="email_jemaat" class="block text-sm font-medium text-gray-700 mb-1">Email Jemaat <span class="italic text-gray-500">(Opsional)</span></label>
-                    <input type="email" id="email_jemaat" name="email_jemaat" value="{{ old('email_jemaat', $jemaat->email_jemaat) }}" placeholder="jemaat.contoh@email.com"
-                           class="w-full px-4 py-2 border @error('email_jemaat') border-red-500 @else border-gray-300 @enderror rounded-md focus:ring-primary focus:border-primary shadow-sm text-sm">
-                    @error('email_jemaat') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
-                </div>
-
-                {{-- Foto Gereja --}}
-                <div class="pt-2">
-                    <label for="foto_gereja_path" class="block text-sm font-medium text-gray-700 mb-1">Ganti Foto Gedung Gereja <span class="italic text-gray-500">(Opsional)</span></label>
-                    <input type="file" id="foto_gereja_path" name="foto_gereja_path" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border file:border-gray-300 file:text-sm file:font-semibold file:bg-gray-100 file:text-gray-700 hover:file:bg-gray-200" onchange="previewImage(event, 'foto-preview')">
-                    <p class="mt-1 text-xs text-gray-500">Format: JPG, PNG. Maks: 2MB. Biarkan kosong jika tidak ingin mengubah.</p>
-                     @if ($jemaat->foto_gereja_path && Storage::disk('public')->exists($jemaat->foto_gereja_path))
-                        <img src="{{ Storage::url($jemaat->foto_gereja_path) }}" alt="Foto Saat Ini" class="image-preview mt-2 block">
-                    @else
-                         <span class="text-xs text-gray-500 italic mt-2 block">Belum ada foto.</span>
+                <div class="bg-brand-50 border border-brand-200 p-4 rounded-lg mt-4 text-center">
+                    <label class="label text-brand-800 border-b border-brand-200 pb-2">Foto Fisik Gedung</label>
+                    
+                    @if($jemaat->foto_gereja_path)
+                        <div class="mb-3 inline-block border-2 border-white shadow-md rounded-lg overflow-hidden">
+                            <img src="{{ Storage::url($jemaat->foto_gereja_path) }}" class="h-24 w-auto object-cover">
+                        </div>
                     @endif
-                    <img id="foto-preview" src="#" alt="Preview Foto Gereja Baru" class="image-preview mt-2 hidden">
-                    @error('foto_gereja_path') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                    
+                    <input type="file" name="foto_gereja_path" accept="image/*" class="w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:uppercase file:bg-slate-800 file:text-white hover:file:bg-slate-900 cursor-pointer bg-white border border-brand-300 p-1 rounded-2xl shadow-halus">
                 </div>
-
-                {{-- Tambahkan field edit lain sesuai kebutuhan --}}
-
             </div>
+
         </div>
 
-        {{-- Tombol Aksi --}}
-        <div class="mt-8 flex justify-end space-x-3 border-t pt-6">
-            <a href="{{ route('admin.jemaat.index') }}" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-md shadow transition duration-150 ease-in-out">
-                Batal
-            </a>
-            <button type="submit" class="bg-primary hover:bg-blue-700 text-white font-semibold py-2 px-6 rounded-md shadow hover:shadow-md transition duration-150 ease-in-out">
-                Simpan Perubahan
+        <div class="flex justify-end pt-2 pb-10">
+            <button type="submit" class="bg-brand-800 hover:bg-brand-900 text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition flex items-center">
+                <i data-lucide="save"></i> Perbarui Data Jemaat
             </button>
         </div>
-    </form>
-</div>
+    </div>
+</form>
 @endsection
-
-@push('scripts')
-{{-- Tambahkan skrip JS jika perlu, misal untuk filter dropdown jemaat berdasarkan klasis --}}
-@endpush

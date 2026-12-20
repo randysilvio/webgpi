@@ -1,0 +1,73 @@
+import groovy.json.JsonSlurper
+
+plugins {
+    id 'com.android.application'
+}
+
+// Versi & alamat diambil dari aplikasi/versi.json (satu sumber untuk APK, EXE, dan web).
+def info = new JsonSlurper().parse(file('../../versi.json'))
+def host = new URI(info.url).host
+
+// Kunci tanda tangan TIDAK disimpan di repo: lihat aplikasi/android/kunci.properties (dibuat saat build pertama).
+def kunciProps = new Properties()
+def kunciFile = rootProject.file('kunci.properties')
+if (kunciFile.exists()) { kunciFile.withInputStream { kunciProps.load(it) } }
+
+android {
+    namespace 'org.gpipapua.sim'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId info.paket_android
+        minSdk 21
+        targetSdk 35
+        versionCode info.kode as int
+        versionName info.versi
+
+        resValue 'string', 'app_name', info.nama
+        resValue 'string', 'launcherName', info.nama
+        resValue 'string', 'hostName', host
+        // Penanda aplikasi untuk web (pemberitahuan versi baru) + mode inti: langsung ke beranda pendataan.
+        // Belum masuk → web mengarahkan ke halaman login, lalu kembali ke sini.
+        resValue 'string', 'launchUrl', "${info.url}/admin/aplikasi?aplikasi=android-${info.versi}"
+        resValue 'string', 'providerAuthority', "${info.paket_android}.fileprovider"
+        // Pintasan ikon (tekan lama) dan sasaran "Bagikan" (foto dari galeri/WhatsApp → Tulis berita).
+        def penanda = "aplikasi=android-${info.versi}"
+        resValue 'string', 'paketAplikasi', info.paket_android
+        resValue 'string', 'urlPindai', "${info.url}/admin/sensus/pindai-kk?${penanda}"
+        resValue 'string', 'urlBerita', "${info.url}/admin/posts/create?${penanda}"
+        resValue 'string', 'urlAnggota', "${info.url}/admin/anggota-jemaat/create?${penanda}"
+        resValue 'string', 'shareTarget',
+            "{\\\"action\\\": \\\"${info.url}/admin/posts/bagikan\\\", \\\"method\\\": \\\"POST\\\", \\\"enctype\\\": \\\"multipart/form-data\\\", \\\"params\\\": {\\\"title\\\": \\\"title\\\", \\\"text\\\": \\\"text\\\", \\\"files\\\": [{\\\"name\\\": \\\"foto\\\", \\\"accept\\\": [\\\"image/*\\\"]}]}}"
+        resValue 'string', 'assetStatements',
+            "[{ \\\"relation\\\": [\\\"delegate_permission/common.handle_all_urls\\\"], \\\"target\\\": {\\\"namespace\\\": \\\"web\\\", \\\"site\\\": \\\"${info.url}\\\"}}]"
+        manifestPlaceholders = [hostName: host]
+    }
+
+    signingConfigs {
+        rilis {
+            if (kunciProps['storeFile']) {
+                storeFile file(kunciProps['storeFile'])
+                storePassword kunciProps['storePassword']
+                keyAlias kunciProps['keyAlias']
+                keyPassword kunciProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.rilis
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0'
+}
