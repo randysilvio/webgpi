@@ -56,20 +56,20 @@
                     <label class="label">Cari</label>
                     <input type="search" name="search" value="{{ request('search') }}" placeholder="Uraian atau nomor bukti" class="input">
                 </div>
-                <button type="submit" class="btn-light"><i data-lucide="search"></i> Terapkan</button>
+                <button type="submit" class="btn-light">Terapkan</button>
             </form>
             @unless($bisaMencatat)
-                <p class="mt-3 text-xs text-slate-500"><i data-lucide="eye"></i> Mode baca: transaksi hanya dapat dicatat oleh kantor pemilik buku ini.</p>
+                <p class="mt-3 text-xs text-slate-500">Mode baca: transaksi hanya dapat dicatat oleh kantor pemilik buku ini.</p>
             @endunless
         </x-slot>
 
         {{-- SLOT TABLE HEAD --}}
         <x-slot name="tableHead">
-            <th class="px-6 py-4 w-32">Tanggal</th>
-            <th class="px-6 py-4">Kode & Uraian</th>
-            <th class="px-6 py-4 text-right">Penerimaan (Rp)</th>
-            <th class="px-6 py-4 text-right">Pengeluaran (Rp)</th>
-            <th class="px-6 py-4 text-center">Bukti & Aksi</th>
+            <th class="px-6 py-2.5 w-32">Tanggal</th>
+            <th class="px-6 py-2.5">Kode & Uraian</th>
+            <th class="px-6 py-2.5 text-right">Penerimaan (Rp)</th>
+            <th class="px-6 py-2.5 text-right">Pengeluaran (Rp)</th>
+            <th class="px-6 py-2.5 text-left">Bukti & Aksi</th>
         </x-slot>
 
         {{-- LOOP DATA --}}
@@ -115,21 +115,21 @@
                 <x-td class="text-center">
                     <div class="flex justify-center gap-2">
                         @if($trx->file_bukti_path)
-                            <a href="{{ Storage::url($trx->file_bukti_path) }}" target="_blank" class="text-brand-600 hover:text-brand-800 p-1" title="Lihat Bukti Lampiran">
-                                <i data-lucide="receipt"></i>
+                            <a href="{{ Storage::url($trx->file_bukti_path) }}" target="_blank" class="aksi" title="Lihat Bukti Lampiran">
+                                Bukti
                             </a>
                         @endif
                         
                         @if($bisaMencatat && $terkunciSampai && $trx->tanggal_transaksi->lte($terkunciSampai))
-                            <span class="text-slate-400 p-1" title="Periode sudah ditutup"><i data-lucide="lock"></i></span>
+                            <span class="text-slate-400 p-1" title="Periode sudah ditutup">Ditutup</span>
                         @elseif($bisaMencatat)
-                        <a href="{{ route('admin.perbendaharaan.transaksi.edit', $trx->id) }}" class="text-slate-400 hover:text-brand-700 p-1" title="Ubah">
-                            <i data-lucide="pencil"></i>
+                        <a href="{{ route('admin.perbendaharaan.transaksi.edit', $trx->id) }}" class="aksi" title="Ubah">
+                            Ubah
                         </a>
                         <form action="{{ route('admin.perbendaharaan.transaksi.destroy', $trx->id) }}" method="POST" class="inline" onsubmit="return confirm('Batalkan transaksi ini? Saldo akan disesuaikan kembali.');">
                             @csrf @method('DELETE')
-                            <button type="submit" class="text-slate-400 hover:text-red-600 p-1 transition" title="Batalkan Transaksi">
-                                <i data-lucide="trash-2"></i>
+                            <button type="submit" class="aksi-hapus" title="Batalkan Transaksi">
+                                Hapus
                             </button>
                         </form>
                         @endif
@@ -138,7 +138,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="5" class="px-6 py-12 text-center text-slate-400 italic">
+                <td colspan="5" class="px-6 py-12 text-center text-slate-400">
                     Belum ada transaksi pada periode ini.
                 </td>
             </tr>

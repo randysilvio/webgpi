@@ -92,6 +92,91 @@ class Tema
         return Carbon::create($tahun, $bulan, $hari)->startOfDay();
     }
 
+    /** Warna liturgis dan maknanya (Tata Gereja GPI Papua, Pasal 12), menurut urutan pada stola. */
+    public const LITURGIS = [
+        'hijau' => ['Hijau', '#0b7a3e', 'rasa syukur dan puji-pujian'],
+        'merah' => ['Merah', '#c8102e', 'keperwiraan, keberanian, kesatria, dan kepahlawanan'],
+        'putih' => ['Putih', '#ffffff', 'kemurnian, kesucian, kekudusan, kedamaian, dan kesederhanaan'],
+        'hitam' => ['Hitam', '#15171c', 'dukacita dan kematian'],
+        'ungu' => ['Ungu', '#5e2a8c', 'penyesalan dan pertobatan'],
+        'merah_muda' => ['Merah muda', '#f4a9c0', 'pengharapan dan kesukaan'],
+    ];
+
+    /**
+     * Warna liturgis dan nama masa yang berlaku menurut Tata Gereja GPI Papua, Pasal 12.
+     * Warna hari Minggu berlaku sampai Sabtu; hari raya di tengah minggu hanya pada harinya.
+     * Minggu Sengsara dihitung tujuh minggu sebelum Paskah (I = 49 hari sebelumnya, V = 21 hari).
+     *
+     * @return array{0: string, 1: string}
+     */
+    public static function masaGerejawi(?Carbon $tgl = null): array
+    {
+        $t = ($tgl ?? now())->copy()->startOfDay();
+        $minggu = $t->copy()->subDays($t->dayOfWeek);
+        $p = static::paskah($t->year);
+        $adven = Carbon::create($t->year, 12, 24)->startOfDay();
+        $adven->subDays($adven->dayOfWeek + 21);   // Minggu Adven I
+        $epifani = Carbon::create($t->year, 1, 6)->startOfDay();
+        $epifani->addDays((7 - $epifani->dayOfWeek) % 7);   // Minggu Epifania pertama
+        $hari = fn (int $n) => $p->copy()->addDays($n);
+
+        return match (true) {
+            // Hari raya pada tanggalnya
+            $t->equalTo($hari(-2)) => ['hitam', 'Jumat Agung'],
+            $t->equalTo($hari(39)) => ['putih', 'Kenaikan Tuhan Yesus'],
+            $t->format('m-d') === '02-05' => ['merah', 'Hari Masuknya Injil di Papua'],
+            $t->format('m-d') === '05-25' => ['merah', 'HUT GPI Papua dan HUT PGI'],   // GPI Papua berdiri 25 Mei 1985
+            // Masa gerejawi
+            $t->format('m-d') >= '12-24', $minggu->lessThanOrEqualTo($epifani) => ['putih', 'Natal dan Epifania'],
+            $minggu->equalTo($adven->copy()->addDays(14)) => ['merah_muda', 'Minggu Advent III'],
+            $minggu->equalTo($hari(-21)) => ['merah_muda', 'Minggu Sengsara V'],
+            $minggu->greaterThanOrEqualTo($adven) => ['ungu', 'Minggu-minggu Advent'],
+            $minggu->lessThan($hari(-49)) => ['hijau', 'Minggu-minggu sesudah Epifania'],
+            $minggu->lessThan($p) => ['ungu', 'Minggu-minggu Sengsara'],
+            $minggu->equalTo($p) => ['putih', 'Paskah'],
+            $minggu->lessThan($hari(49)) => ['hijau', 'Minggu-minggu sesudah Paskah'],
+            $minggu->equalTo($hari(49)) => ['merah', 'Pentakosta'],
+            default => ['hijau', 'Minggu-minggu Trinitas'],
+        };
+    }
+
+    public static function warnaLiturgis(?Carbon $tgl = null): string
+    {
+        return static::masaGerejawi($tgl)[0];
+    }
+
+    /**
+     * Satu tahun gerejawi (Advent I sampai sebelum Advent I berikutnya) sebagai deretan masa yang berurutan.
+     *
+     * @return array<int, array{warna: string, nama: string, mulai: Carbon, selesai: Carbon, hari: int, kini: bool}>
+     */
+    public static function tahunGerejawi(?Carbon $tgl = null): array
+    {
+        $kini = ($tgl ?? now())->copy()->startOfDay();
+        $adven = function (int $tahun) {
+            $n = Carbon::create($tahun, 12, 24)->startOfDay();
+
+            return $n->subDays($n->dayOfWeek + 21);
+        };
+        $mulai = $kini->lessThan($adven($kini->year)) ? $adven($kini->year - 1) : $adven($kini->year);
+        $akhir = $adven($mulai->year + 1);
+
+        $masa = [];
+        for ($t = $mulai->copy(); $t->lessThan($akhir); $t->addDay()) {
+            [$warna, $nama] = static::masaGerejawi($t);
+            $n = count($masa) - 1;
+            if ($n < 0 || $masa[$n]['nama'] !== $nama) {
+                $masa[] = ['warna' => $warna, 'nama' => $nama, 'mulai' => $t->copy(), 'selesai' => $t->copy(), 'hari' => 0, 'kini' => false];
+                $n++;
+            }
+            $masa[$n]['selesai'] = $t->copy();
+            $masa[$n]['hari']++;
+            $masa[$n]['kini'] = $masa[$n]['kini'] || $t->equalTo($kini);
+        }
+
+        return $masa;
+    }
+
     /** Tema menurut kalender gerejawi untuk tanggal tertentu (mode otomatis). */
     public static function menurutKalender(?Carbon $tgl = null): ?string
     {

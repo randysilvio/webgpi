@@ -32,7 +32,7 @@
 
     <div class="md:col-span-4" x-show="sumber === 'pegawai'">
         <select name="pegawai_id" class="input" :disabled="sumber !== 'pegawai'">
-            <option value="">— pilih pendeta / pegawai —</option>
+            <option value="">Pilih pendeta / pegawai</option>
             @foreach($opsiPegawai as $o)<option value="{{ $o['id'] }}" @selected(old('pegawai_id', $s?->pegawai_id) == $o['id'])>{{ $o['teks'] }}</option>@endforeach
         </select>
         @error('pegawai_id')<p class="field-error">{{ $message }}</p>@enderror
@@ -71,7 +71,7 @@
 
     <div class="md:col-span-2 flex items-center justify-between gap-2">
         <label class="inline-flex items-center gap-1.5 text-sm"><input type="hidden" name="aktif" value="0"><input type="checkbox" name="aktif" value="1" @checked(old('aktif', $s?->aktif ?? true))> Aktif</label>
-        <button class="btn-primary btn-sm"><i data-lucide="save"></i> Simpan</button>
+        <button class="btn-primary btn-sm">Simpan</button>
     </div>
 </form>
 

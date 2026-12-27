@@ -101,6 +101,18 @@ class TampilanTest extends TestCase
         $this->assertSame('Dirgahayu Republik Indonesia ke-81', Tema::ucapanBawaan('kemerdekaan', Carbon::parse('2026-08-17')));
     }
 
+    public function test_warna_liturgis_menurut_tata_gereja_pasal_12(): void
+    {
+        foreach ([
+            '2026-11-28' => 'hijau', '2026-11-29' => 'ungu', '2026-12-13' => 'merah_muda', '2026-12-19' => 'merah_muda', '2026-12-20' => 'ungu', '2026-12-23' => 'ungu',
+            '2026-12-24' => 'putih', '2026-12-26' => 'putih', '2027-01-10' => 'putih', '2027-01-16' => 'putih', '2027-01-17' => 'hijau',
+            '2027-02-05' => 'merah', '2027-02-06' => 'hijau', '2027-02-07' => 'ungu', '2027-03-07' => 'merah_muda', '2027-03-14' => 'ungu', '2027-03-26' => 'hitam', '2027-03-27' => 'ungu',
+            '2027-03-28' => 'putih', '2027-04-04' => 'hijau', '2027-05-06' => 'putih', '2027-05-07' => 'hijau', '2027-05-16' => 'merah', '2027-05-23' => 'hijau', '2027-05-25' => 'merah',
+        ] as $tgl => $warna) {
+            $this->assertSame($warna, Tema::warnaLiturgis(\Carbon\Carbon::parse($tgl)), $tgl);
+        }
+    }
+
     public function test_tema_tampil_di_situs_dan_bisa_diatur(): void
     {
         Carbon::setTestNow('2026-12-20 10:00');

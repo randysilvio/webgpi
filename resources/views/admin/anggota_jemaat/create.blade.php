@@ -3,30 +3,30 @@
 @section('title', 'Pendaftaran Anggota Baru')
 
 @section('content')
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="{{ asset('aset/css/select2-4.1.0.min.css') }}" rel="stylesheet" />
 
 <div class="mb-6 flex flex-col md:flex-row items-start md:items-center justify-between border-b border-slate-200 pb-4">
     <div>
-        <h2 class="text-xl font-semibold text-slate-900">Formulir Registrasi Anggota Baru</h2>
+        <h2 class="page-title">Formulir Registrasi Anggota Baru</h2>
         <p class="text-xs text-slate-600 mt-1">Sistem Pendaftaran Buku Induk Anggota Jemaat & Kartu Keluarga (KK).</p>
     </div>
     <a href="{{ route('admin.anggota-jemaat.index') }}" class="text-slate-500 hover:text-brand-800 font-bold text-xs transition flex items-center mt-3 md:mt-0">
-        <i data-lucide="arrow-left"></i> Kembali ke Indeks
+        Kembali ke Indeks
     </a>
 </div>
 
 {{-- PENAMBAHAN CLASS OFFLINE-READY --}}
-<form action="{{ route('admin.anggota-jemaat.store') }}" method="POST" enctype="multipart/form-data" class="offline-ready">
+<form action="{{ route('admin.anggota-jemaat.store') }}" method="POST" enctype="multipart/form-data" class="offline-ready" data-draf="anggota-baru">
     @csrf
     <div class="space-y-6 max-w-6xl mx-auto">
         
         {{-- SECTION 1: DATA PRIBADI --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">I. Identitas Diri & Demografi</h4>
+            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Identitas Diri & Demografi</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div>
                     <label class="label">Nama Lengkap (Sesuai KTP) <span class="text-red-600">*</span></label>
-                    <input type="text" name="nama_lengkap" value="{{ old('nama_lengkap') }}" required class="input w-full bg-slate-50">
+                    <input type="text" name="nama_lengkap" value="{{ old('nama_lengkap') }}" required class="input w-full">
                 </div>
                 <div>
                     <label class="label">Nomor Induk Kependudukan (NIK)</label>
@@ -86,7 +86,7 @@
                 <div>
                     <label class="label">Pendidikan Terakhir</label>
                     <select name="pendidikan_terakhir" class="input w-full">
-                        <option value="">-- Pilih --</option>
+                        <option value="">Pilih</option>
                         @foreach(['Tidak/Belum Sekolah', 'SD/Sederajat', 'SMP/Sederajat', 'SMA/Sederajat', 'Diploma (D1-D3)', 'Sarjana (S1)', 'Magister (S2)', 'Doktor (S3)'] as $p)
                             <option value="{{ $p }}" {{ old('pendidikan_terakhir') == $p ? 'selected' : '' }}>{{ $p }}</option>
                         @endforeach
@@ -100,19 +100,19 @@
                 
                 <div class="md:col-span-2">
                     <label class="label">Alamat Lengkap / Domisili Domestik</label>
-                    <textarea name="alamat_lengkap" rows="2" class="input w-full bg-slate-50">{{ $prefillData['alamat_lengkap'] ?? old('alamat_lengkap') }}</textarea>
+                    <textarea name="alamat_lengkap" rows="2" class="input w-full">{{ $prefillData['alamat_lengkap'] ?? old('alamat_lengkap') }}</textarea>
                 </div>
             </div>
         </div>
 
         {{-- SECTION 2: KEANGGOTAAN GEREJA --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">II. Administrasi Organisasi Jemaat</h4>
+            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">II. Administrasi Organisasi Jemaat</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div>
                     <label class="label">Instansi Jemaat <span class="text-red-600">*</span></label>
-                    <select name="jemaat_id" required class="input w-full bg-slate-50">
-                        <option value="">-- Validasi Pilihan Jemaat --</option>
+                    <select name="jemaat_id" required class="input w-full">
+                        <option value="">Validasi Pilihan Jemaat</option>
                         @foreach ($jemaatOptions as $id => $nama)
                             <option value="{{ $id }}" {{ (old('jemaat_id', $prefillData['jemaat_id'] ?? '')) == $id ? 'selected' : '' }}>{{ $nama }}</option>
                         @endforeach
@@ -157,7 +157,7 @@
                 </div>
 
                 <div class="lg:col-span-3 border-t border-slate-200 pt-4 mt-2">
-                    <h5 class="text-xs font-bold text-slate-500 mb-4">Baptis &amp; Sidi (Opsional)</h5>
+                    <h5 class="text-[13px] font-medium text-slate-700 mb-4">Baptis &amp; Sidi (Opsional)</h5>
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div>
                             <label class="label">Tgl Baptis Air</label>
@@ -182,7 +182,7 @@
 
         {{-- SECTION 3: HUBUNGAN KELUARGA --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">III. Struktur Silsilah & Kartu Keluarga</h4>
+            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">III. Struktur Silsilah & Kartu Keluarga</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-slate-50 p-4 border border-slate-200 rounded-lg">
                     <label class="label">Tautan Data Biologis Ayah</label>
@@ -196,7 +196,7 @@
                 </div>
                 <div class="md:col-span-2">
                     <label class="label">Kedudukan & Status Dalam Kartu Keluarga (KK) <span class="text-red-600">*</span></label>
-                    <select name="status_dalam_keluarga" required class="input w-full font-bold">
+                    <select name="status_dalam_keluarga" required class="input">
                         @foreach(['Kepala Keluarga','Istri','Anak','Famili Lain'] as $s)
                             <option value="{{ $s }}" {{ old('status_dalam_keluarga') == $s ? 'selected' : '' }}>{{ strtoupper($s) }}</option>
                         @endforeach
@@ -207,7 +207,7 @@
 
         {{-- SECTION 4: ANALISIS RENSTRA --}}
         <div class="bg-slate-100 border border-slate-300 p-5 rounded-lg shadow-sm">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-300 pb-2 mb-4">IV. Analisis Kesejahteraan & Kapabilitas Digital (Renstra)</h4>
+            <h4 class="font-bold text-slate-800 text-sm border-b border-slate-300 pb-2 mb-4">IV. Analisis Kesejahteraan & Kapabilitas Digital (Renstra)</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                 <div>
@@ -265,7 +265,7 @@
                     @foreach(['Perkebunan', 'Peternakan', 'Perikanan', 'Kehutanan', 'Usaha Mikro', 'Transportasi'] as $aset)
                     <label class="inline-flex items-center cursor-pointer p-2 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition">
                         <input type="checkbox" name="aset_ekonomi[]" value="{{ $aset }}" class="rounded-lg border-slate-400 text-slate-800 focus:ring-slate-800 h-4 w-4">
-                        <span class="ml-2 text-xs font-bold text-slate-700">{{ $aset }}</span>
+                        <span class="ml-2 text-sm font-medium text-slate-700">{{ $aset }}</span>
                     </label>
                     @endforeach
                 </div>
@@ -274,11 +274,11 @@
 
         {{-- Tombol Eksekusi Multi-Form --}}
         <div class="flex justify-end pt-4 pb-10 gap-3">
-            <button type="submit" name="save_and_add_another" value="1" class="px-6 py-3 bg-white border border-slate-800 text-slate-800 text-xs font-bold rounded-2xl shadow-halus hover:bg-slate-50 transition">
+            <button type="submit" name="save_and_add_another" value="1" class="btn-light">
                 Simpan & Tambah Keluarga
             </button>
-            <button type="submit" class="px-8 py-3 bg-brand-800 text-white text-xs font-bold rounded-lg shadow-sm hover:bg-brand-900 transition flex items-center">
-                <i data-lucide="save"></i> Daftarkan Ke Pangkalan Data
+            <button type="submit" class="btn-primary">
+                Daftarkan Ke Pangkalan Data
             </button>
         </div>
 
@@ -287,13 +287,14 @@
 
 {{-- SCRIPTS SELECT2 --}}
 @push('scripts')
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="{{ asset('aset/js/jquery-3.6.0.min.js') }}"></script>
+<script src="{{ asset('aset/js/select2-4.1.0.min.js') }}"></script>
 <script>
     $(document).ready(function() {
         function initSelect2(id) {
             $(id).select2({
-                placeholder: '-- Pencarian Biodata Pangkalan Data --',
+                width: '100%',
+                placeholder: 'Pencarian Biodata Pangkalan Data',
                 ajax: {
                     url: "{{ route('admin.anggota-jemaat.search') }}",
                     dataType: 'json',

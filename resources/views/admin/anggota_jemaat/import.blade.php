@@ -3,7 +3,7 @@
 @section('title', 'Migrasi Pangkalan Data Anggota Jemaat')
 
 @section('content')
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="{{ asset('aset/css/select2-4.1.0.min.css') }}" rel="stylesheet" />
 
 <div class="max-w-2xl mx-auto mt-8">
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-halus overflow-hidden">
@@ -11,7 +11,7 @@
         <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
             <div>
                 <h2 class="font-semibold text-slate-900 text-sm">Import Buku Induk Anggota</h2>
-                <p class="text-xs font-bold text-slate-500 mt-1">Sistem migrasi massal menggunakan format Excel / CSV.</p>
+                <p class="text-[13px] font-medium text-slate-700 mt-1">Sistem migrasi massal menggunakan format Excel / CSV.</p>
             </div>
             <a href="{{ route('admin.anggota-jemaat.index') }}" class="text-slate-400 hover:text-red-700 transition" title="Batal & Tutup"><i data-lucide="x" class="text-lg"></i></a>
         </div>
@@ -26,13 +26,12 @@
                     <div class="bg-slate-50 p-5 rounded-lg border border-slate-300 shadow-sm">
                         <label class="label">Tentukan Target Jemaat Induk <span class="text-red-600">*</span></label>
                         <select name="jemaat_id" id="select-jemaat" class="input w-full" required>
-                            <option value="">-- Ketik untuk Mencari Institusi Jemaat --</option>
+                            <option value="">Ketik untuk Mencari Institusi Jemaat</option>
                             @foreach($jemaatOptions as $id => $nama)
                                 <option value="{{ $id }}">{{ $nama }}</option>
                             @endforeach
                         </select>
                         <p class="text-xs text-slate-500 mt-2 font-bold">
-                            <i data-lucide="info" class="text-brand-800"></i> 
                             Semua baris data dari file Excel akan didaftarkan ke dalam jemaat ini.
                         </p>
                     </div>
@@ -40,19 +39,15 @@
                     {{-- Form Upload --}}
                     <div>
                         <label class="label">Dokumen Migrasi (.XLSX / .CSV)</label>
-                        <div class="p-6 border-2 border-dashed border-slate-300 rounded-lg bg-white text-center hover:bg-slate-50 transition cursor-pointer relative">
-                            <i data-lucide="file-spreadsheet" class="text-4xl text-green-700 mb-3 block pointer-events-none"></i>
-                            <input type="file" name="import_file" required accept=".xlsx, .xls, .csv" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
-                            <div class="text-xs font-semibold text-slate-700 pointer-events-none">Pilih Atau Seret Dokumen Kesini</div>
-                        </div>
+                        <input type="file" name="import_file" required accept=".xlsx, .xls, .csv" class="block w-full">
                     </div>
                 </div>
 
                 <div class="flex flex-col sm:flex-row justify-between items-center pt-6 border-t border-slate-200 mt-8 gap-4">
-                    <a href="{{ route('admin.anggota-jemaat.export', ['template' => 'yes']) }}" class="text-xs font-semibold text-brand-800 hover:text-brand-700 transition flex items-center bg-brand-50 px-4 py-2 rounded-lg border border-brand-200">
-                        <i data-lucide="download"></i> Unduh Format Template (Wajib)
+                    <a href="{{ route('admin.anggota-jemaat.export', ['template' => 'yes']) }}" class="btn-light">
+                        Unduh Format Template (Wajib)
                     </a>
-                    <button type="submit" class="w-full sm:w-auto bg-brand-800 hover:bg-brand-900 text-white font-bold py-3 px-8 rounded-lg text-xs transition shadow-md flex items-center justify-center">
+                    <button type="submit" class="btn-primary w-full sm:w-auto">
                         Eksekusi Migrasi Data
                     </button>
                 </div>
@@ -63,12 +58,12 @@
 
 {{-- Script Select2 --}}
 @push('scripts')
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="{{ asset('aset/js/jquery-3.6.0.min.js') }}"></script>
+<script src="{{ asset('aset/js/select2-4.1.0.min.js') }}"></script>
 <script>
     $(document).ready(function() {
         $('#select-jemaat').select2({
-            placeholder: "-- KETIK NAMA JEMAAT --",
+            placeholder: "Ketik nama jemaat",
             allowClear: true,
             width: '100%'
         });
@@ -92,7 +87,6 @@
     }
     .select2-container--default .select2-selection--single .select2-selection__placeholder {
         font-size: 10px;
-        text-transform: uppercase;
         font-weight: bold;
         letter-spacing: 0.05em;
         color: #9ca3af;

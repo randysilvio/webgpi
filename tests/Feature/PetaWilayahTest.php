@@ -43,6 +43,25 @@ class PetaWilayahTest extends TestCase
         $this->assertNull(PetaWilayah::bersihkan(json_encode(['type' => 'FeatureCollection', 'features' => []])));
     }
 
+    public function test_klasis_tanpa_pilihan_warna_mendapat_warna_berbeda(): void
+    {
+        foreach (range(1, 8) as $i) {
+            Klasis::create(['nama_klasis' => 'Klasis '.$i, 'kode_klasis' => 'W0'.$i] + ($i === 3 ? ['warna_peta' => '#1d4e89'] : []));
+        }
+
+        $semua = collect(PetaWilayah::data(Klasis::orderBy('nama_klasis')->get()))->pluck('warna', 'id');
+        $this->assertCount(8, $semua->unique(), 'Tiap klasis punya warna sendiri');
+        $this->assertNotContains(PetaWilayah::WARNA_BAWAAN, $semua->all());
+
+        $ketiga = Klasis::where('kode_klasis', 'W03')->first();
+        $this->assertSame('#1D4E89', $semua[$ketiga->id], 'Warna pilihan pengguna dipertahankan');
+
+        // Warna sama saat satu klasis dilihat sendiri, dan data tidak diubah.
+        $kelima = Klasis::where('kode_klasis', 'W05')->first();
+        $this->assertSame($semua[$kelima->id], PetaWilayah::data(collect([$kelima]))[0]['warna']);
+        $this->assertSame(PetaWilayah::WARNA_BAWAAN, $kelima->warna_peta);
+    }
+
     public function test_tandai_wilayah_dan_cetak(): void
     {
         Wilayah::reset();
@@ -77,6 +96,11 @@ class PetaWilayahTest extends TestCase
         $this->get(route('admin.dashboard.peta_widget', ['print' => 1]))->assertOk()
             ->assertSee('size: 33cm 21.59cm', false)->assertSee('margin: 3cm 3cm 3cm 4cm', false)
             ->assertSee('Majelis Pekerja Sinode')->assertSee('Peta Wilayah Pelayanan')->assertSee('Klasis Kaimana');
+
+        // Pilihan latar hanya ada di layar, tidak di cetakan.
+        $this->get(route('admin.dashboard.peta_widget', ['print' => 1]))->assertSee('Jumlah (2 klasis)')->assertDontSee('data-latar="satelit"', false);
+        $this->get(route('admin.dashboard.peta_widget'))->assertSee('data-latar="satelit"', false)->assertSee('data-latar="jalan"', false)
+            ->assertSee('Contains modified Copernicus Sentinel data 2025');
 
         // Satu klasis saja (halaman detail klasis).
         $this->get(route('admin.klasis.show', $fakfak))->assertOk()->assertSee('peta-widget?klasis='.$fakfak->id, false);

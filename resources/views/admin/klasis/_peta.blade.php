@@ -18,8 +18,8 @@
 @endphp
 
 @push('styles')
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-    <link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
+    <link rel="stylesheet" href="{{ asset('aset/leaflet/leaflet-1.9.4.css') }}">
+    <link rel="stylesheet" href="{{ asset('aset/leaflet/geoman-2.17.0.css') }}">
     <style>
         .peta-klasis .leaflet-container { font-family: inherit; }
         .peta-klasis .label-lain { background: rgba(255,255,255,.85); border: 0; box-shadow: none; font-size: 11px; font-weight: 600; color: #334155; padding: 1px 5px; }
@@ -31,23 +31,23 @@
 <div x-data="petaKlasis(@js($awal))" x-init="mulai()" class="peta-klasis space-y-3">
     <div class="flex flex-wrap items-center gap-2">
         <button type="button" class="btn-sm" :class="mode === 'titik' ? 'btn-primary' : 'btn-light'" @click="pilihMode('titik')">
-            <i data-lucide="map-pin" class="w-4 h-4"></i> Titik kantor
+            Titik kantor
         </button>
         <button type="button" class="btn-sm" :class="mode === 'kabupaten' ? 'btn-primary' : 'btn-light'" @click="pilihMode('kabupaten')">
-            <i data-lucide="mouse-pointer-click" class="w-4 h-4"></i> Pilih kabupaten
+            Pilih kabupaten
         </button>
         <button type="button" class="btn-sm" :class="mode === 'arsir' ? 'btn-primary' : 'btn-light'" @click="pilihMode('arsir')">
-            <i data-lucide="pen-line" class="w-4 h-4"></i> Arsir sendiri
+            Arsir sendiri
         </button>
         <button type="button" class="btn-sm" :class="mode === 'ubah' ? 'btn-primary' : 'btn-light'" @click="pilihMode('ubah')" x-show="jumlahGambar > 0">
-            <i data-lucide="move" class="w-4 h-4"></i> Ubah bentuk
+            Ubah bentuk
         </button>
         <button type="button" class="btn-sm" :class="mode === 'hapus' ? 'btn-danger' : 'btn-light'" @click="pilihMode('hapus')" x-show="jumlahArsiran > 0">
-            <i data-lucide="eraser" class="w-4 h-4"></i> Hapus arsiran
+            Hapus arsiran
         </button>
         <label class="ml-auto inline-flex items-center gap-2 text-sm text-slate-600">
             Warna
-            <input type="color" name="warna_peta" x-model="warna" @input="warnai()" class="h-9 w-12 p-1 border border-slate-300 rounded-lg cursor-pointer">
+            <input type="color" name="warna_peta" x-model="warna" @input="warnai()" title="Bila tidak diganti, peta memberi warna pembeda otomatis" class="h-9 w-12 p-1 border border-slate-300 rounded-lg cursor-pointer">
         </label>
     </div>
 
@@ -77,8 +77,8 @@
 </div>
 
 @push('scripts')
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.js"></script>
+<script src="{{ asset('aset/leaflet/leaflet-1.9.4.js') }}"></script>
+<script src="{{ asset('aset/leaflet/geoman-2.17.0.js') }}"></script>
 <script>
 function petaKlasis(awal) {
     // Objek Leaflet disimpan di luar data Alpine (proxy reaktif merusak Leaflet).

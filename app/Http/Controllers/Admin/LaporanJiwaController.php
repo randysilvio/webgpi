@@ -146,9 +146,9 @@ class LaporanJiwaController extends Controller
 
         $perKlasis = $baris->groupBy('klasis')->map(fn ($rows) => ['baris' => $rows, 'jumlah' => $jumlah($rows)]);
         $total = $jumlah($baris);
-        $filterInfo = $klasisId ? 'Klasis '.(Klasis::whereKey($klasisId)->value('nama_klasis') ?? '-')
-            : (Wilayah::level() === 'klasis' ? 'Klasis '.(Klasis::whereKey(Wilayah::klasisId())->value('nama_klasis') ?? '-')
-            : (Wilayah::level() === 'jemaat' ? 'Jemaat '.($jemaats->first()->nama_jemaat ?? '-') : 'Seluruh wilayah'));
+        $filterInfo = $klasisId ? 'Klasis '.preg_replace('/^Klasis\s+/i', '', Klasis::whereKey($klasisId)->value('nama_klasis') ?? '-')
+            : (Wilayah::level() === 'klasis' ? 'Klasis '.preg_replace('/^Klasis\s+/i', '', Klasis::whereKey(Wilayah::klasisId())->value('nama_klasis') ?? '-')
+            : (Wilayah::level() === 'jemaat' ? 'Jemaat '.preg_replace('/^Jemaat\s+/i', '', $jemaats->first()->nama_jemaat ?? '-') : 'Seluruh wilayah'));
 
         $tahunMutasi = (int) $request->get('tahun', now()->year);
         $tahunMutasi = ($tahunMutasi >= 1900 && $tahunMutasi <= now()->year) ? $tahunMutasi : now()->year;

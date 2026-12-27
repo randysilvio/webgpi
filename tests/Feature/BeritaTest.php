@@ -27,6 +27,28 @@ class BeritaTest extends TestCase
         return $u;
     }
 
+    public function test_visi_dan_misi_ditata_terpisah_di_beranda(): void
+    {
+        $s = \App\Models\Setting::utama();
+        $s->update(['vision' => "Visi\r\n\r\nMenjadi berkat.\r\n\r\nMisi\r\n\r\n1. Pembinaan Umat: Meningkatkan persekutuan.\r\n2. Merawat ciptaan\r\nsetiap hari."]);
+        $this->assertSame(['visi' => 'Menjadi berkat.', 'misi' => [['judul' => 'Pembinaan Umat', 'isi' => 'Meningkatkan persekutuan.'], ['judul' => null, 'isi' => 'Merawat ciptaan setiap hari.']]], $s->visiMisi());
+        $this->get('/')->assertOk()->assertSee('>Misi</h2>', false)->assertSee('>Pembinaan Umat</h3>', false)->assertDontSee('1. Pembinaan');
+
+        // Peta beranda: wilayah klasis dari kabupatennya, titik dari koordinatnya; yang tak dikenal dilewati.
+        $k = Klasis::create(['nama_klasis' => 'Klasis Uji', 'kabupaten_kota' => 'Kabupaten Fakfak', 'latitude' => '-2.925', 'longitude' => '132.298']);
+        $tanpa = Klasis::create(['nama_klasis' => 'Klasis Tanpa Letak']);
+        $peta = \App\Support\PetaWilayah::siluet(Klasis::all());
+        $this->assertStringStartsWith('M', $peta['klasis'][$k->id]['d']);
+        $this->assertGreaterThan(0, $peta['klasis'][$k->id]['x']);
+        $this->assertArrayNotHasKey($tanpa->id, $peta['klasis']);
+
+        // Hanya kalimat visi, atau kosong: bagian misi tidak tampil.
+        $s->update(['vision' => 'Jemaat yang bersaksi.']);
+        $this->assertSame(['visi' => 'Jemaat yang bersaksi.', 'misi' => []], $s->visiMisi());
+        $this->get('/')->assertOk()->assertSee('Jemaat yang bersaksi.')->assertDontSee('>Misi</h2>', false);
+        $this->assertSame(['visi' => '', 'misi' => []], (new \App\Models\Setting)->visiMisi());
+    }
+
     public function test_alur_kontributor_redaksi_dan_foto(): void
     {
         Wilayah::reset();
@@ -89,6 +111,16 @@ class BeritaTest extends TestCase
         $this->assertCount(1, Storage::disk('public')->files('bagikan'));
         $form->assertSee('storage\\/bagikan', false);
         $this->get(route('admin.posts.create'))->assertDontSee('storage\\/bagikan', false); // hanya sekali
+
+        // Isi lama berbentuk HTML tampil sebagai paragraf, bukan tag; skrip dibuang dan teks biasa tetap apa adanya.
+        $lama = new Post(['content' => '<p>Satu &amp; dua</p><p><em>Tiga</em><br>empat <a href="https://contoh.test/a">tautan</a></p><script>alert(1)</script>']);
+        $this->assertSame("Satu & dua\n\nTiga\nempat tautan (https://contoh.test/a)", $lama->isiTeks());
+        $this->assertSame('<p>Satu &amp; dua</p>', Str::before((string) $lama->isiHtml(), "\n"));
+        $biasa = new Post(['content' => "Usia < 17 tahun\r\nbaris dua\r\n\r\nParagraf"]);
+        $this->assertSame("Usia < 17 tahun\nbaris dua\n\nParagraf", $biasa->isiTeks());
+        $this->assertStringContainsString('Usia &lt; 17', (string) $biasa->isiHtml());
+        $p1->update(['content' => '<p>Isi berita lama.</p>', 'status' => 'published', 'published_at' => now()->subHour()]);
+        $this->get(route('posts.public.show', $p1->slug))->assertOk()->assertSee('<p>Isi berita lama.</p>', false)->assertDontSee('&lt;p&gt;', false);
 
         // Simpan draf.
         $this->actingAs($redaksi);

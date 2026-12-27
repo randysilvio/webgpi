@@ -1,7 +1,7 @@
 @php
     $setting = $setting ?? \App\Models\Setting::first();
     $namaSitus = $setting->site_name ?? 'Sinode GPI Papua';
-    $logo = ($setting->logo_path ?? null) && Storage::disk('public')->exists($setting->logo_path) ? Storage::url($setting->logo_path) : null;
+    $logo = ($setting->logo_path ?? null) && Storage::disk('public')->exists($setting->logo_path) ? Storage::url($setting->logo_path) : asset('aplikasi/ikon-192.png');
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -10,44 +10,37 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="theme-color" content="#14306e">
-    <title>Masuk · {{ $namaSitus }}</title>
-    @if($logo)<link rel="icon" href="{{ $logo }}">@endif
+    <title>Masuk | {{ $namaSitus }}</title>
+    <link rel="icon" href="{{ $logo }}">
     @include('layouts.partials.tema')
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,700..900&display=swap" rel="stylesheet">
+    <link rel="preload" href="{{ asset('aset/huruf/marcellus-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <style>main :is(h1, h2) { font-family: Marcellus, serif; font-weight: 400 !important; font-size: 34px !important; }</style>
+    @include('layouts.partials.gerak-publik', ['bagian' => 'gaya'])
+    @include('layouts.partials.gaya-utama')
 </head>
 <body class="min-h-screen bg-white font-sans text-slate-700 antialiased">
-    <div class="min-h-screen grid lg:grid-cols-2">
-        {{-- Panel identitas --}}
-        <aside class="relative hidden lg:flex flex-col justify-between overflow-hidden p-12 text-white" style="background: #14306e">
-            @if($background)
-                <img src="{{ $background }}" alt="" class="absolute inset-0 h-full w-full object-cover">
-                <div class="absolute inset-0" style="background: linear-gradient(0deg, rgba(8,20,52,.92), rgba(8,20,52,.35))"></div>
-            @else
-                <div class="absolute inset-0" style="background: radial-gradient(110% 80% at 90% 0%, #23479a 0%, #14306e 50%, #0b1838 100%)"></div>
-                <div class="absolute inset-x-0 bottom-0 h-1" style="background: #c8102e"></div>
-            @endif
-            <a href="{{ route('home') }}" class="relative flex items-center gap-3">
-                @if($logo)<img src="{{ $logo }}" alt="" class="h-10 w-10 rounded-full bg-white object-contain">@endif
-                <span class="font-semibold">{{ $namaSitus }}</span>
+    <div class="min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        {{-- Identitas: kain stola yang mengalir --}}
+        <aside class="relative overflow-hidden text-brand-800 px-6 py-6 sm:px-14 lg:px-14 lg:py-12 flex lg:flex-col lg:justify-between" style="background: #f0f3fa">
+            <canvas data-kain="masuk" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none" aria-hidden="true"></canvas>
+            @include('layouts.partials.kain-stola')
+            <a href="{{ route('home') }}" class="relative flex items-center gap-4">
+                <img src="{{ $logo }}" alt="" class="h-12 w-12 lg:h-16 lg:w-16 rounded-full bg-white object-contain">
+                <span class="leading-snug text-xl" style="font-family: Marcellus, serif">{{ $namaSitus }}</span>
             </a>
-            <div class="relative max-w-md">
-                <p class="text-[44px] font-black leading-[1.05] tracking-[-0.02em]" style="font-family: Archivo, sans-serif; font-stretch: 88%">Sistem informasi manajemen gereja</p>
-                <p class="mt-4 text-white/70 leading-relaxed">Pendataan jemaat, sakramen, perbendaharaan, kepegawaian, dan administrasi persuratan dalam satu tempat.</p>
+            <div class="relative hidden lg:block max-w-sm">
+                <p class="text-[42px] leading-[1.12]" style="font-family: Marcellus, serif">Sistem informasi manajemen gereja</p>
+                <p class="mt-4 text-slate-600 leading-relaxed">Pendataan jemaat, sakramen, perbendaharaan, kepegawaian, dan persuratan untuk pelayan di jemaat, klasis, dan sinode.</p>
             </div>
-            <p class="relative text-xs text-white/50">&copy; {{ date('Y') }} {{ $namaSitus }}</p>
         </aside>
 
-        {{-- Formulir --}}
-        <main class="flex items-center justify-center px-6 py-12">
+        <main class="flex items-start lg:items-center px-6 py-10 sm:px-14 lg:px-24">
             <div class="w-full max-w-sm">
-                <a href="{{ route('home') }}" class="lg:hidden mb-10 flex items-center gap-3">
-                    @if($logo)<img src="{{ $logo }}" alt="" class="h-10 w-10 rounded-full object-contain">@endif
-                    <span class="font-semibold text-slate-900">{{ $namaSitus }}</span>
-                </a>
                 {{ $slot }}
             </div>
         </main>
     </div>
+    <span id="isi-siap" hidden></span>
     @include('layouts.partials.ikon')
 </body>
 </html>

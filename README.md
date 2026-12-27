@@ -64,3 +64,18 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+## Gaya dan ikon
+
+Gaya, huruf, ikon, dan pustaka tampilan disimpan di `public/aset`, tidak diambil dari server luar.
+Setelah menambah kelas Tailwind atau ikon baru di tampilan, bangun ulang lalu ikutkan hasilnya:
+
+    npm install          # sekali saja
+    npm run aset         # atau: npm run aset:pantau selama mengubah tampilan
+
+Server tidak memerlukan Node.js karena hasil bangun ikut disimpan di repositori.
+
+## Data contoh (hanya lokal)
+
+    php artisan db:seed --class=TampilanContohSeeder   # memuat
+    php artisan db:seed --class=HapusContohSeeder      # menghapus

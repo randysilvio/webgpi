@@ -31,7 +31,13 @@
             android:label="@string/launcherName">
             <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="@string/launchUrl" />
             <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/warnaUtama" />
-            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/warnaUtama" />
+            <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR_DARK" android:resource="@color/warnaUtama" />
+            <!-- Bilah tombol HP putih, menyatu dengan menu bawah aplikasi (juga saat HP memakai mode gelap).
+                 "androix" memang ejaan yang dibaca androidbrowserhelper 2.5.0. -->
+            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/navigasi" />
+            <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR_DARK" android:resource="@color/navigasi" />
+            <meta-data android:name="androix.browser.trusted.NAVIGATION_BAR_DIVIDER_COLOR" android:resource="@color/garisNavigasi" />
+            <meta-data android:name="androix.browser.trusted.NAVIGATION_BAR_DIVIDER_COLOR_DARK" android:resource="@color/garisNavigasi" />
             <meta-data android:name="android.support.customtabs.trusted.SPLASH_IMAGE_DRAWABLE" android:resource="@drawable/splash" />
             <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_BACKGROUND_COLOR" android:resource="@color/latar" />
             <meta-data android:name="android.support.customtabs.trusted.SPLASH_SCREEN_FADE_OUT_DURATION" android:value="300" />
@@ -39,7 +45,7 @@
             <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs" />
             <!-- Bagikan foto/teks dari galeri atau WhatsApp ke aplikasi → formulir Tulis Berita sudah berisi foto itu. -->
             <meta-data android:name="android.support.customtabs.trusted.METADATA_SHARE_TARGET" android:resource="@string/shareTarget" />
-            <!-- Tekan lama ikon aplikasi: Pindai KK, Tulis berita, Tambah anggota. -->
+            <!-- Tekan lama ikon aplikasi: Pindai KK, Tulis berita, Tambah anggota, Sensus. -->
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/pintasan" />
 
             <intent-filter>

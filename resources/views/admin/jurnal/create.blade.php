@@ -7,14 +7,13 @@
     <div id="offline-draft-panel" class="hidden mb-6 bg-yellow-50 border border-yellow-300 p-5 rounded-lg shadow-sm">
         <div class="flex flex-col md:flex-row items-center justify-between gap-4">
             <div class="flex items-center">
-                <i data-lucide="hard-drive" class="text-yellow-600 text-3xl mr-4"></i>
                 <div>
                     <h4 class="font-semibold text-yellow-900 text-sm">Terdapat Dokumen Belum Disinkronisasi</h4>
                     <p class="text-xs text-yellow-700 mt-1">Sistem mendeteksi ada <b id="draft-count" class="text-yellow-900 text-sm">0</b> jurnal yang ditulis saat offline dan belum masuk ke Pangkalan Data Sinode.</p>
                 </div>
             </div>
-            <button type="button" onclick="syncOfflineData()" id="btn-sync" class="bg-yellow-700 hover:bg-yellow-800 text-white px-5 py-2.5 rounded-lg text-xs font-bold shadow transition flex items-center">
-                <i data-lucide="upload"></i> Sinkronisasi Sekarang
+            <button type="button" onclick="syncOfflineData()" id="btn-sync" class="btn-primary">
+                Sinkronisasi Sekarang
             </button>
         </div>
     </div>
@@ -28,18 +27,18 @@
         <div class="space-y-6" id="form-container" x-data="{ kategori: @js($kategoriAwal ?? old('kategori', $dipilih ? 'Penggembalaan: Perkunjungan' : '')), rahasia: @js((bool) old('rahasia')) }">
             {{-- PANEL INFORMASI OTORISASI --}}
             <div class="bg-slate-50 border border-slate-200 p-4 rounded-lg shadow-sm">
-                <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-3"><i data-lucide="info" class="text-brand-800"></i> Informasi Identifikasi Dokumen</h4>
+                <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-3">Informasi Identifikasi Dokumen</h4>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
-                        <span class="block text-xs font-bold text-slate-500">Lokasi Penugasan (Pemilik Dokumen)</span>
+                        <span class="block text-[13px] font-medium text-slate-700">Lokasi Penugasan (Pemilik Dokumen)</span>
                         <span class="font-bold text-slate-900">{{ $jemaat->nama_jemaat ?? 'N/A' }}</span>
                     </div>
                     <div>
-                        <span class="block text-xs font-bold text-slate-500">Penanggung Jawab (Penulis)</span>
+                        <span class="block text-[13px] font-medium text-slate-700">Penanggung Jawab (Penulis)</span>
                         <span class="font-bold text-slate-900">{{ auth()->user()->pegawai->nama_lengkap ?? auth()->user()->name }}</span>
                     </div>
                 </div>
-                <p class="text-xs text-slate-500 mt-3 italic">Formulir ini telah dilengkapi teknologi <b>PWA Offline Storage</b>. Anda dapat menulis dan menyimpan jurnal meski berada di pedalaman tanpa sinyal internet.</p>
+                <p class="text-xs text-slate-500 mt-3">Formulir ini telah dilengkapi teknologi <b>PWA Offline Storage</b>. Anda dapat menulis dan menyimpan jurnal meski berada di pedalaman tanpa sinyal internet.</p>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -58,7 +57,7 @@
                         $kategoriAwal = old('kategori', $dipilih ? 'Penggembalaan: Perkunjungan' : '');
                     @endphp
                     <select id="input_kategori" name="kategori" required class="input w-full" x-model="kategori">
-                        <option value="">-- Pilih Klasifikasi Kategori --</option>
+                        <option value="">Pilih Klasifikasi Kategori</option>
                         <optgroup label="Pelayanan umum">
                             @foreach(\App\Models\JurnalPelayanan::KATEGORI as $nilai => $teks)
                                 <option value="{{ $nilai }}" @selected($kategoriAwal === $nilai)>{{ $teks }}</option>
@@ -81,7 +80,7 @@
                     <div>
                         <label class="label">Anggota yang digembalakan <span class="text-red-600" x-show="kategori.startsWith('Penggembalaan')">*</span></label>
                         <select id="input_anggota" name="anggota_jemaat_id" class="input w-full" :required="kategori.startsWith('Penggembalaan')">
-                            <option value="">— Tidak terkait anggota tertentu —</option>
+                            <option value="">Tidak terkait anggota tertentu</option>
                             @foreach($anggotas as $a)
                                 <option value="{{ $a->id }}" @selected((int) old('anggota_jemaat_id', $dipilih) === $a->id)>{{ $a->nama_lengkap }}{{ $a->sektor_pelayanan ? ' · '.$a->sektor_pelayanan : '' }}</option>
                             @endforeach
@@ -118,7 +117,7 @@
             </div>
 
             <div class="mt-8 border-t border-slate-200 pt-5">
-                <p class="text-xs text-slate-600 font-bold mb-4"><i data-lucide="triangle-alert" class="text-yellow-600"></i> Pernyataan Integritas:</p>
+                <p class="text-xs text-slate-600 font-bold mb-4">Pernyataan Integritas:</p>
                 <p class="text-xs text-slate-500 leading-relaxed">Dengan menyimpan dokumen ini, saya menyatakan bahwa laporan yang disusun adalah benar, objektif, dan dapat dipertanggungjawabkan di hadapan Majelis Pekerja Sinode GPI Papua sebagai bahan penyusunan Rencana Strategis (Renstra).</p>
             </div>
         </div>
@@ -211,7 +210,7 @@
             }
 
             const btnSync = document.getElementById('btn-sync');
-            btnSync.innerHTML = '<i data-lucide="loader-circle" class="animate-spin"></i> Mengunggah...';
+            btnSync.innerHTML = ' Mengunggah...';
             btnSync.disabled = true;
 
             const transaction = db.transaction([storeName], "readwrite");
@@ -258,7 +257,7 @@
                                 alert("Sinkronisasi Berhasil! Seluruh draf offline telah masuk ke Pangkalan Data Sinode.");
                             }
                             checkOfflineDrafts();
-                            btnSync.innerHTML = '<i data-lucide="upload"></i> Sinkronisasi Sekarang';
+                            btnSync.innerHTML = ' Sinkronisasi Sekarang';
                             btnSync.disabled = false;
                             
                             // Muat ulang halaman untuk memperbarui daftar indeks jika diperlukan

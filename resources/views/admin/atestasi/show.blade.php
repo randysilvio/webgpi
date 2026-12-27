@@ -8,21 +8,21 @@
 <div class="max-w-4xl space-y-6" x-data="{ tolak: false }">
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-            <a href="{{ route('admin.atestasi.index', ['arah' => $pihakTujuan && ! $pihakAsal ? 'masuk' : 'keluar']) }}" class="text-sm text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left"></i> Pindah &amp; Atestasi</a>
+            <a href="{{ route('admin.atestasi.index', ['arah' => $pihakTujuan && ! $pihakAsal ? 'masuk' : 'keluar']) }}" class="text-sm text-slate-500 hover:text-slate-800">Pindah &amp; Atestasi</a>
             <h1 class="mt-2 text-xl font-semibold text-slate-900">{{ $atestasi->jenis_surat }} {{ $atestasi->nomor_surat }}</h1>
             <p class="mt-1 text-sm text-slate-500">Diterbitkan {{ $atestasi->tanggal_surat->translatedFormat('d F Y') }}{{ $atestasi->pembuat ? ' oleh '.$atestasi->pembuat->name : '' }}</p>
         </div>
         <div class="flex items-center gap-2">
             <span class="{{ $atestasi->status_kelas }}">{{ $atestasi->status_label }}</span>
-            <a href="{{ route('admin.atestasi.cetak', $atestasi->id) }}" target="_blank" class="btn-light"><i data-lucide="printer"></i> Cetak surat</a>
+            <a href="{{ route('admin.atestasi.cetak', $atestasi->id) }}" target="_blank" class="btn-light">Cetak surat</a>
             @php
-                $pesanWa = 'Syalom. Surat atestasi '.$atestasi->nomor_surat.' dari Jemaat '.($atestasi->jemaatAsal->nama_jemaat ?? '-')
-                    .($atestasi->jemaatTujuan ? ' ke Jemaat '.$atestasi->jemaatTujuan->nama_jemaat : ' ke '.$atestasi->gereja_tujuan)
+                $pesanWa = 'Syalom. Surat atestasi '.$atestasi->nomor_surat.' dari Jemaat '.preg_replace('/^Jemaat\s+/i', '', $atestasi->jemaatAsal->nama_jemaat ?? '-')
+                    .($atestasi->jemaatTujuan ? ' ke Jemaat '.preg_replace('/^Jemaat\s+/i', '', $atestasi->jemaatTujuan->nama_jemaat) : ' ke '.$atestasi->gereja_tujuan)
                     .' atas nama '.$atestasi->anggota->pluck('nama_lengkap')->join(', ', ' dan ').'.'
                     .($menunggu && $atestasi->jemaatTujuan ? ' Mohon diperiksa dan diterima melalui sistem: '.route('admin.atestasi.show', $atestasi->id) : '')
                     .' Tuhan memberkati.';
             @endphp
-            <a href="https://wa.me/?text={{ rawurlencode($pesanWa) }}" target="_blank" rel="noopener" class="btn-light" title="Kirim kabar lewat WhatsApp"><i data-lucide="message-circle"></i> WhatsApp</a>
+            <a href="https://wa.me/?text={{ rawurlencode($pesanWa) }}" target="_blank" rel="noopener" class="btn-light" title="Kirim kabar lewat WhatsApp">WhatsApp</a>
         </div>
     </div>
 
@@ -34,7 +34,7 @@
             <div class="mt-4 flex flex-wrap gap-2">
                 <form method="POST" action="{{ route('admin.atestasi.terima', $atestasi->id) }}" onsubmit="return confirm('Terima atestasi dan pindahkan anggota ke jemaat Anda?')">
                     @csrf
-                    <button type="submit" class="btn-primary"><i data-lucide="check"></i> Terima</button>
+                    <button type="submit" class="btn-primary">Terima</button>
                 </form>
                 <button type="button" class="btn-light" @click="tolak = !tolak">Tolak</button>
             </div>
@@ -66,13 +66,13 @@
     <div class="grid md:grid-cols-2 gap-4">
         <div class="card card-body">
             <p class="text-xs text-slate-500">Dari</p>
-            <p class="mt-1 font-medium text-slate-900">Jemaat {{ $atestasi->jemaatAsal->nama_jemaat ?? '-' }}</p>
+            <p class="mt-1 font-medium text-slate-900">Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $atestasi->jemaatAsal->nama_jemaat ?? '-') }}</p>
             <p class="text-sm text-slate-500">{{ $atestasi->jemaatAsal->klasis->nama_klasis ?? '' }}</p>
         </div>
         <div class="card card-body">
             <p class="text-xs text-slate-500">Ke</p>
             @if($atestasi->jenis === 'antar_jemaat')
-                <p class="mt-1 font-medium text-slate-900">Jemaat {{ $atestasi->jemaatTujuan->nama_jemaat ?? '-' }}</p>
+                <p class="mt-1 font-medium text-slate-900">Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $atestasi->jemaatTujuan->nama_jemaat ?? '-') }}</p>
                 <p class="text-sm text-slate-500">{{ $atestasi->jemaatTujuan->klasis->nama_klasis ?? '' }}</p>
             @else
                 <p class="mt-1 font-medium text-slate-900">{{ $atestasi->gereja_tujuan }}</p>
@@ -94,7 +94,7 @@
                         @endif
                         <p class="text-xs text-slate-500">{{ $a->status_dalam_keluarga ?: '' }}{{ $a->tanggal_lahir ? ' · lahir '.\Carbon\Carbon::parse($a->tanggal_lahir)->translatedFormat('d M Y') : '' }}</p>
                     </div>
-                    <span class="text-xs text-slate-500">Kini: Jemaat {{ $a->jemaat->nama_jemaat ?? '-' }} · {{ $a->status_keanggotaan }}</span>
+                    <span class="text-xs text-slate-500">Kini: Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $a->jemaat->nama_jemaat ?? '-') }} · {{ $a->status_keanggotaan }}</span>
                 </li>
             @endforeach
         </ul>

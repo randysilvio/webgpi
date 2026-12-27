@@ -17,6 +17,12 @@ class PetaWilayah
 {
     public const WARNA_BAWAAN = '#3B82F6';
 
+    /** Warna pembeda bagi klasis yang warnanya belum dipilih (masih warna bawaan). */
+    private const WARNA_PEMBEDA = [
+        '#1D4E89', '#B3392F', '#2F7D4F', '#C98A1B', '#6B3F87', '#1C8C93', '#A8497A', '#7A5230',
+        '#7E9A2B', '#4C5B6B', '#D9703A', '#5A7FC0', '#7C1F3A', '#4FA88A', '#A79BC9', '#C9B458',
+    ];
+
     private const MAKS_BIDANG = 200;
 
     public static function adaKolomArsiran(): bool
@@ -116,21 +122,130 @@ class PetaWilayah
         return is_string($warna) && preg_match('/^#[0-9a-fA-F]{6}$/', $warna) ? $warna : self::WARNA_BAWAAN;
     }
 
+    /**
+     * Warna tampilan tiap klasis [id => warna]. Klasis yang belum dipilihkan warna diberi warna pembeda
+     * agar daftar dan peta (terutama cetakan) dapat dicocokkan; data klasis tidak diubah.
+     * Dihitung dari semua klasis supaya warnanya sama di peta sinode, klasis, dan cetakan.
+     */
+    private static function warnaTampilan(): array
+    {
+        $warna = Klasis::orderBy('id')->pluck('warna_peta', 'id')->map(fn ($w) => strtoupper(self::warna($w)));
+        $belum = $warna->filter(fn ($w) => $w === self::WARNA_BAWAAN);
+        $terpakai = $warna->diff([self::WARNA_BAWAAN])->all();
+        $sisa = array_values(array_diff(self::WARNA_PEMBEDA, $terpakai)) ?: self::WARNA_PEMBEDA;
+
+        foreach ($belum->keys() as $i => $id) {
+            $warna[$id] = $sisa[$i % count($sisa)];
+        }
+
+        return $warna->all();
+    }
+
+    /**
+     * Peta siluet Tanah Papua untuk beranda publik (SVG, tanpa peta luar): daratan serta wilayah dan titik tiap klasis.
+     * Wilayah diambil dari arsiran klasis, atau dari kabupaten/kota yang tercatat bila belum diarsir.
+     *
+     * @return array{lebar: int, tinggi: int, daratan: string, klasis: array<int, array{d: ?string, x: ?float, y: ?float}>}|null
+     */
+    public static function siluet(Collection $klasis): ?array
+    {
+        $berkas = public_path('peta/papua-kab.geojson');
+        $fitur = is_file($berkas) ? (json_decode((string) file_get_contents($berkas), true)['features'] ?? []) : [];
+        if (! $fitur) {
+            return null;
+        }
+
+        [$barat, $utara, $timur, $selatan, $lebar] = [128.7, 1.3, 141.1, -9.3, 1000];
+        $skala = $lebar / ($timur - $barat);
+        $titik = fn ($t) => [round(($t[0] - $barat) * $skala, 1), round(($utara - $t[1]) * $skala, 1)];
+        $jalur = function (array $geo) use ($titik): string {
+            $d = '';
+            foreach ($geo['type'] === 'Polygon' ? [$geo['coordinates']] : $geo['coordinates'] as $poligon) {
+                $cincin = self::sederhanakan(array_map($titik, $poligon[0] ?? []), 1.1);
+                $x = array_column($cincin, 0);
+                // Pulau yang terlalu kecil untuk terlihat dilewati.
+                if (count($cincin) >= 4 && max($x) - min($x) > 2.5) {
+                    $d .= 'M'.implode('L', array_map(fn ($t) => $t[0].' '.$t[1], array_slice($cincin, 0, -1))).'Z';
+                }
+            }
+
+            return $d;
+        };
+
+        $kabupaten = [];
+        foreach ($fitur as $f) {
+            $kabupaten[self::kunciKabupaten($f['properties']['NAME_2'])] = $jalur($f['geometry']);
+        }
+
+        $hasil = [];
+        foreach ($klasis as $k) {
+            $arsiran = self::adaKolomArsiran() && $k->arsiran_peta ? json_decode($k->arsiran_peta, true) : null;
+            $d = implode('', array_map(fn ($f) => $jalur($f['geometry']), $arsiran['features'] ?? []))
+                ?: ($kabupaten[self::kunciKabupaten((string) $k->kabupaten_kota)] ?? null);
+            [$lat, $lng] = [self::angka($k->latitude), self::angka($k->longitude)];
+            $diPeta = $lat !== null && $lng !== null && $lng > $barat && $lng < $timur && $lat < $utara && $lat > $selatan;
+            [$x, $y] = $diPeta ? $titik([$lng, $lat]) : [null, null];
+            if ($d || $diPeta) {
+                $hasil[$k->id] = ['d' => $d, 'x' => $x, 'y' => $y];
+            }
+        }
+
+        return ['lebar' => $lebar, 'tinggi' => (int) round(($utara - $selatan) * $skala), 'daratan' => implode('', $kabupaten), 'klasis' => $hasil];
+    }
+
+    /** "Kab. Fakfak", "Kota Sorong", dan "Fakfak" dicocokkan menurut namanya saja, sama seperti peta di panel admin. */
+    private static function kunciKabupaten(string $nama): string
+    {
+        return preg_replace('/[^a-z]/', '', preg_replace('/^(kabupaten|kab\.?|kotamadya|kota)\s+/', '', mb_strtolower(trim($nama))));
+    }
+
+    /** Douglas-Peucker: buang titik yang menyimpang kurang dari $batas satuan gambar. */
+    private static function sederhanakan(array $t, float $batas): array
+    {
+        $n = count($t);
+        if ($n < 5) {
+            return $t;
+        }
+        $simpan = [0 => true, $n - 1 => true];
+        $tumpuk = [[0, $n - 1]];
+        while ($tumpuk) {
+            [$a, $b] = array_pop($tumpuk);
+            [$dx, $dy] = [$t[$b][0] - $t[$a][0], $t[$b][1] - $t[$a][1]];
+            $panjang = hypot($dx, $dy);
+            [$jauh, $di] = [0.0, 0];
+            for ($i = $a + 1; $i < $b; $i++) {
+                [$px, $py] = [$t[$i][0] - $t[$a][0], $t[$i][1] - $t[$a][1]];
+                $jarak = $panjang > 0 ? abs($px * $dy - $py * $dx) / $panjang : hypot($px, $py);
+                if ($jarak > $jauh) {
+                    [$jauh, $di] = [$jarak, $i];
+                }
+            }
+            if ($jauh > $batas) {
+                $simpan[$di] = true;
+                array_push($tumpuk, [$a, $di], [$di, $b]);
+            }
+        }
+        ksort($simpan);
+
+        return array_values(array_intersect_key($t, $simpan));
+    }
+
     /** Data klasis siap pakai di peta (JS). */
     public static function data(Collection $klasis, bool $bisaAtur = false): array
     {
-        return $klasis->values()->map(function (Klasis $k, $i) use ($bisaAtur) {
+        $warna = $klasis->isEmpty() ? [] : self::warnaTampilan();
+
+        return $klasis->values()->map(function (Klasis $k) use ($bisaAtur, $warna) {
             $lat = self::angka($k->latitude);
             $lng = self::angka($k->longitude);
             $arsiran = self::adaKolomArsiran() && $k->arsiran_peta ? json_decode($k->arsiran_peta, true) : null;
 
             return [
-                'no' => $i + 1,
                 'id' => $k->id,
                 'nama' => $k->nama_klasis,
                 'pusat' => $k->pusat_klasis,
                 'kabupaten' => $k->kabupaten_kota,
-                'warna' => self::warna($k->warna_peta),
+                'warna' => $warna[$k->id] ?? self::warna($k->warna_peta),
                 'lat' => $lat !== null && abs($lat) <= 90 ? $lat : null,
                 'lng' => $lng !== null && abs($lng) <= 180 ? $lng : null,
                 'arsiran' => is_array($arsiran) ? $arsiran : null,

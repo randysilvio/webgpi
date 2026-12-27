@@ -49,8 +49,8 @@ class WadahKategorialKegiatan extends Model
     public function getUnitAttribute(): string
     {
         return match ($this->tingkat) {
-            'jemaat' => 'Jemaat '.($this->jemaat->nama_jemaat ?? '-'),
-            'klasis' => 'Klasis '.($this->klasis->nama_klasis ?? '-'),
+            'jemaat' => 'Jemaat '.preg_replace('/^Jemaat\s+/i', '', $this->jemaat->nama_jemaat ?? '-'),
+            'klasis' => 'Klasis '.preg_replace('/^Klasis\s+/i', '', $this->klasis->nama_klasis ?? '-'),
             default => 'Sinode',
         };
     }

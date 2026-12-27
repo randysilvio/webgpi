@@ -5,11 +5,11 @@
 @section('content')
 <div class="mb-6 flex flex-col md:flex-row items-start md:items-center justify-between border-b border-slate-200 pb-4">
     <div>
-        <h2 class="text-xl font-semibold text-slate-900">Registrasi Pos Anggaran</h2>
+        <h2 class="page-title">Registrasi Pos Anggaran</h2>
         <p class="text-xs text-slate-600 mt-1">Sistem Perencanaan dan Pembuatan Matriks Anggaran Kategorial.</p>
     </div>
     <a href="{{ route('admin.wadah.anggaran.index') }}" class="text-slate-500 hover:text-brand-800 font-bold text-xs transition flex items-center mt-3 md:mt-0">
-        <i data-lucide="arrow-left"></i> Kembali ke Indeks
+        Kembali ke Indeks
     </a>
 </div>
 
@@ -19,12 +19,12 @@
         
         {{-- KELOMPOK I: KONTEKS STRUKTURAL --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">I. Parameter & Konteks Pelaksanaan</h4>
+            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Parameter & Konteks Pelaksanaan</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
                     <label class="label">Tahun Anggaran Berjalan <span class="text-red-600">*</span></label>
-                    <select id="tahun_anggaran" name="tahun_anggaran" onchange="loadPrograms()" class="input w-full bg-slate-50 font-mono font-bold">
+                    <select id="tahun_anggaran" name="tahun_anggaran" onchange="loadPrograms()" class="input w-full font-mono font-bold">
                         @for($i = date('Y') + 1; $i >= 2020; $i--)
                             <option value="{{ $i }}" {{ old('tahun_anggaran', date('Y')) == $i ? 'selected' : '' }}>Tahun {{ $i }}</option>
                         @endfor
@@ -34,7 +34,7 @@
                 <div>
                     <label class="label">Wadah Kategorial Penyelenggara <span class="text-red-600">*</span></label>
                     <select id="jenis_wadah_id" name="jenis_wadah_id" required onchange="loadPrograms()" class="input w-full">
-                        <option value="">-- Pilihan Wadah Kategorial --</option>
+                        <option value="">Pilihan Wadah Kategorial</option>
                         @foreach($jenisWadahs as $wadah)
                             <option value="{{ $wadah->id }}" {{ old('jenis_wadah_id') == $wadah->id ? 'selected' : '' }}>{{ strtoupper($wadah->nama_wadah) }}</option>
                         @endforeach
@@ -55,7 +55,7 @@
                 <div id="div_klasis" class="hidden">
                     <label class="label">Teritorial Klasis <span class="text-red-600">*</span></label>
                     <select id="klasis_id" name="klasis_id" class="input w-full" onchange="loadJemaat(this.value); loadPrograms();">
-                        <option value="">-- Lokasi Klasis Terpilih --</option>
+                        <option value="">Lokasi Klasis Terpilih</option>
                         @foreach($klasisList as $klasis)
                             <option value="{{ $klasis->id }}" {{ old('klasis_id') == $klasis->id ? 'selected' : '' }}>{{ strtoupper($klasis->nama_klasis) }}</option>
                         @endforeach
@@ -64,7 +64,7 @@
                 <div id="div_jemaat" class="hidden">
                     <label class="label">Teritorial Jemaat <span class="text-red-600">*</span></label>
                     <select id="jemaat_id" name="jemaat_id" class="input w-full" onchange="loadPrograms();">
-                        <option value="">-- Menunggu Data Klasis --</option>
+                        <option value="">Menunggu Data Klasis</option>
                         @foreach($jemaatList as $jemaat)
                             <option value="{{ $jemaat->id }}" {{ old('jemaat_id') == $jemaat->id ? 'selected' : '' }}>{{ strtoupper($jemaat->nama_jemaat) }}</option>
                         @endforeach
@@ -75,21 +75,21 @@
 
         {{-- KELOMPOK II: DESKRIPSI KEUANGAN --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">II. Rincian & Target Anggaran</h4>
+            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">II. Rincian & Target Anggaran</h4>
             
             <div class="bg-brand-50 border border-brand-200 p-4 rounded-lg mb-6">
                 <label class="label text-brand-900">Tautan Program Kerja (Opsional)</label>
-                <select id="program_kerja_id" name="program_kerja_id" class="input w-full font-bold">
-                    <option value="">-- Bukan Anggaran Program (Anggaran Rutin) --</option>
+                <select id="program_kerja_id" name="program_kerja_id" class="input">
+                    <option value="">Bukan Anggaran Program (Anggaran Rutin)</option>
                 </select>
-                <p class="text-xs text-brand-800 mt-1.5 font-bold"><i data-lucide="info"></i> Tautkan jika pos anggaran ini dirancang untuk mendanai program spesifik.</p>
+                <p class="text-xs text-brand-800 mt-1.5 font-bold">Tautkan jika pos anggaran ini dirancang untuk mendanai program spesifik.</p>
             </div>
 
             <div class="space-y-6">
                 <div>
                     <label class="label">Nomenklatur Pos Anggaran <span class="text-red-600">*</span></label>
                     <input type="text" name="nama_pos_anggaran" value="{{ old('nama_pos_anggaran') }}" required placeholder="Contoh: Belanja Konsumsi Ibadah Padang" 
-                        class="input w-full bg-slate-50">
+                        class="input w-full">
                     @error('nama_pos_anggaran') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
 
@@ -106,7 +106,7 @@
                         <div class="relative">
                             <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-500 font-bold text-xs">Rp</span>
                             <input type="number" name="jumlah_target" value="{{ old('jumlah_target') }}" required placeholder="0" 
-                                class="input w-full pl-9 pr-3 font-mono text-right bg-slate-50 font-bold">
+                                class="input w-full pl-9 pr-3 font-mono text-right font-bold">
                         </div>
                     </div>
                 </div>
@@ -120,8 +120,8 @@
         </div>
 
         <div class="flex justify-end pt-4 pb-10">
-            <button type="submit" class="bg-brand-800 hover:bg-brand-900 text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition flex items-center">
-                <i data-lucide="save"></i> Daftarkan Pos Anggaran
+            <button type="submit" class="btn-primary">
+                Daftarkan Pos Anggaran
             </button>
         </div>
 
@@ -151,14 +151,14 @@
         const jemaatSelect = document.getElementById('jemaat_id');
         jemaatSelect.innerHTML = '<option value="">Memuat Pangkalan Data...</option>';
         if(!klasisId) {
-            jemaatSelect.innerHTML = '<option value="">-- Menunggu Data Klasis --</option>';
+            jemaatSelect.innerHTML = '<option value="">Menunggu Data Klasis</option>';
             return;
         }
 
         fetch(`/api/jemaat-by-klasis/${klasisId}`)
             .then(response => response.json())
             .then(data => {
-                jemaatSelect.innerHTML = '<option value="">-- Tentukan Lokal Jemaat --</option>';
+                jemaatSelect.innerHTML = '<option value="">Tentukan Lokal Jemaat</option>';
                 data.forEach(jemaat => {
                     jemaatSelect.innerHTML += `<option value="${jemaat.id}">${jemaat.nama_jemaat}</option>`;
                 });
@@ -174,7 +174,7 @@
         const progSelect = document.getElementById('program_kerja_id');
 
         if(!tahun || !wadah || !tingkat) {
-            progSelect.innerHTML = '<option value="">-- Bukan Anggaran Program (Anggaran Rutin) --</option>';
+            progSelect.innerHTML = '<option value="">Bukan Anggaran Program (Anggaran Rutin)</option>';
             return;
         }
 
@@ -187,7 +187,7 @@
         fetch(url)
             .then(response => response.json())
             .then(data => {
-                progSelect.innerHTML = '<option value="">-- Bukan Anggaran Program (Anggaran Rutin) --</option>';
+                progSelect.innerHTML = '<option value="">Bukan Anggaran Program (Anggaran Rutin)</option>';
                 if (data.length > 0) {
                     data.forEach(program => {
                         progSelect.innerHTML += `<option value="${program.id}">${program.nama_program}</option>`;

@@ -9,8 +9,8 @@
         <p class="page-sub">{{ $d->subjek === 'pegawai' ? 'Pegawai gereja' : 'Anggota jemaat' }} · {{ $d->jemaat->nama_jemaat ?? '' }} {{ $d->klasis ? '· '.$d->klasis->nama_klasis : '' }}</p>
     </div>
     <div class="flex gap-2">
-        <a href="{{ route('admin.disiplin.cetak', $d) }}" target="_blank" class="btn-light"><i data-lucide="printer"></i> Cetak keputusan</a>
-        <a href="{{ route('admin.disiplin.index') }}" class="btn-light"><i data-lucide="arrow-left"></i> Kembali</a>
+        <a href="{{ route('admin.disiplin.cetak', $d) }}" target="_blank" class="btn-light">Cetak keputusan</a>
+        <a href="{{ route('admin.disiplin.index') }}" class="btn-light">Kembali</a>
     </div>
 </div>
 
@@ -33,7 +33,7 @@
                 <input type="text" name="catatan" class="input md:col-span-2" :required="tolak" placeholder="Catatan / alasan (wajib bila menolak)">
             </div>
             <div class="flex gap-2 mt-3">
-                <button name="keputusan" value="terima" class="btn-primary" @click="tolak = false"><i data-lucide="check"></i> {{ $bolehMpk ? 'Terima' : 'Kukuhkan' }}</button>
+                <button name="keputusan" value="terima" class="btn-primary" @click="tolak = false">{{ $bolehMpk ? 'Terima' : 'Kukuhkan' }}</button>
                 <button name="keputusan" value="tolak" class="btn-light" @click="tolak = true"><i data-lucide="x"></i> {{ $bolehMpk ? 'Tolak' : 'Batalkan' }}</button>
             </div>
         </div>
@@ -65,7 +65,7 @@
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="font-semibold text-slate-900">Penggembalaan (Jurnal Pastoral)</h3>
                         @if($bolehTulisJurnal)
-                            <a href="{{ route('admin.jurnal.create', ['anggota' => $d->anggota_jemaat_id]) }}" class="btn-primary btn-sm"><i data-lucide="notebook-pen"></i> Catat penggembalaan</a>
+                            <a href="{{ route('admin.jurnal.create', ['anggota' => $d->anggota_jemaat_id]) }}" class="btn-primary btn-sm">Catat penggembalaan</a>
                         @endif
                     </div>
                     <p class="hint mb-3">Selama masa disiplin yang bersangkutan tetap mendapat penggembalaan (Pasal 4 ayat 4). Isi catatan rahasia hanya terbaca oleh pendeta jemaat.</p>
@@ -75,7 +75,7 @@
                                 <span class="font-medium">{{ $j->tanggal_kegiatan->translatedFormat('d M Y') }}</span> · {{ $j->kategori }}
                                 @if($j->bolehDibaca())<div class="text-slate-600">{{ \Illuminate\Support\Str::limit($j->konteks_situasi, 140) }}</div>@endif
                             </div>
-                            @if($j->bolehDibaca())<a href="{{ route('admin.jurnal.show', $j) }}" class="btn-ghost btn-sm"><i data-lucide="eye"></i></a>@endif
+                            @if($j->bolehDibaca())<a href="{{ route('admin.jurnal.show', $j) }}" class="btn-ghost btn-sm">Lihat</a>@endif
                         </div>
                     @empty
                         <p class="text-sm text-slate-400">Belum ada catatan penggembalaan untuk anggota ini.</p>
@@ -91,8 +91,8 @@
                 <div class="card-body space-y-3">
                     <h3 class="font-semibold text-slate-900">Evaluasi</h3>
                     <div class="flex gap-2">
-                        <button type="button" class="btn-light btn-sm" @click="mode = 'pulih'"><i data-lucide="heart-handshake"></i> Pulihkan</button>
-                        <button type="button" class="btn-light btn-sm" @click="mode = 'panjang'"><i data-lucide="calendar-plus"></i> Perpanjang</button>
+                        <button type="button" class="btn-light btn-sm" @click="mode = 'pulih'">Pulihkan</button>
+                        <button type="button" class="btn-light btn-sm" @click="mode = 'panjang'">Perpanjang</button>
                     </div>
                     <form x-show="mode === 'pulih'" x-cloak method="POST" action="{{ route('admin.disiplin.pulihkan', $d) }}" class="space-y-2">
                         @csrf

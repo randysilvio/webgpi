@@ -5,7 +5,7 @@
  *    sehingga Pindai KK/KTP tetap jalan tanpa sinyal setelah pernah dibuka sekali saat online.
  *  - Data yang dikirim saat offline diantre oleh /js/offlineManager.js (bukan di sini).
  */
-const HALAMAN = 'simgpi-halaman-v4';
+const HALAMAN = 'simgpi-halaman-v5';
 const PUSTAKA = 'simgpi-pustaka-v1';
 const SIMPAN = [HALAMAN, PUSTAKA];
 
@@ -33,8 +33,21 @@ self.addEventListener('activate', event => {
     })());
 });
 
+// Halaman publik yang tautannya baru disentuh diambil lebih dulu, lalu dipakai sekali saat dibuka.
+const siap = new Map();
+const SIAP_MS = 30000;
+
 // Saat keluar akun, salinan halaman (berisi data jemaat) dihapus dari perangkat.
 self.addEventListener('message', event => {
+    const alamat = event.data && event.data.siapkan;
+    if (alamat) {
+        const u = new URL(alamat);
+        if (u.origin !== self.location.origin || u.pathname.startsWith('/admin')) return;
+        const hasil = fetch(u.href, { credentials: 'same-origin', headers: { Accept: 'text/html' } })
+            .then(res => (res.ok && ! res.redirected ? res : null)).catch(() => null);
+        siap.set(u.href, { hasil, waktu: Date.now() });
+        event.waitUntil(hasil);
+    }
     if (event.data === 'keluar') event.waitUntil(caches.delete(HALAMAN));
 });
 
@@ -59,6 +72,24 @@ self.addEventListener('fetch', event => {
         return;
     }
 
+    // Gaya, huruf, dan pustaka bersama: alamatnya berversi (?v= atau nomor versi), jadi cukup diunduh sekali.
+    if (p.startsWith('/aset/')) {
+        event.respondWith(pustaka(req));
+        return;
+    }
+
+    // Foto unggahan: nama berkasnya unik, jadi salinan di perangkat langsung dipakai dan diperbarui di belakang.
+    if (p.startsWith('/storage/') && /\.(png|jpe?g|webp|gif)$/i.test(p)) {
+        event.respondWith(caches.open(HALAMAN).then(async c => {
+            const salinan = await c.match(req);
+            const baru = jaringanDulu(req, req);
+            if (! salinan) return baru;
+            event.waitUntil(baru.catch(() => {}));
+            return salinan;
+        }));
+        return;
+    }
+
     // Berkas statis situs ini (js/css/gambar), termasuk yang memakai ?v=…
     if (/\.(js|mjs|css|png|jpe?g|webp|svg|ico|woff2?|json)$/i.test(p)) {
         event.respondWith(jaringanDulu(req, req));
@@ -77,6 +108,17 @@ function kunciHalaman(url) {
 async function halaman(req, url) {
     const kunci = kunciHalaman(url);
     const cache = await caches.open(HALAMAN);
+
+    const awal = siap.get(kunci);
+    siap.delete(kunci);
+    if (awal && Date.now() - awal.waktu < SIAP_MS && req.cache === 'default') {
+        const res = await awal.hasil;
+        if (res) {
+            cache.put(kunci, res.clone());
+            return res;
+        }
+    }
+
     const salinan = await cache.match(kunci);
 
     const jaringan = fetch(req).then(res => {
@@ -126,8 +168,8 @@ async function pustaka(req) {
 function halamanOffline() {
     const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tidak ada sinyal</title><style>body{font-family:system-ui,sans-serif;background:#f8fafc;color:#334155;display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center}
-.k{max-width:340px}h1{font-size:18px;color:#1b2f51}button{margin-top:16px;background:#1b2f51;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:15px}</style></head>
+.k{max-width:340px}h1{font-size:18px;color:#14306e}button{margin-top:16px;background:#14306e;color:#fff;border:0;border-radius:3px;padding:14px 22px;font-size:16px;font-weight:600;width:100%}a{display:block;margin-top:16px;color:#14306e}</style></head>
 <body><div class="k"><h1>Tidak ada sinyal</h1><p>Halaman ini belum pernah dibuka di perangkat ini, jadi belum tersimpan. Coba lagi saat sinyal kembali.</p>
-<button onclick="location.reload()">Coba lagi</button></div></body></html>`;
+<button onclick="location.reload()">Coba lagi</button><a href="/admin/aplikasi">Ke beranda aplikasi</a></div><script>addEventListener('online',()=>location.reload())<\/script></body></html>`;
     return new Response(html, { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }

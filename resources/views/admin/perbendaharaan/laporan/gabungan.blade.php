@@ -12,8 +12,8 @@
             <p class="text-xs text-slate-600 mt-1">Gabungan Kas Umum (Induk) & Program Wadah Kategorial.</p>
         </div>
         
-        <div class="flex items-center gap-3">
-            <form method="GET" class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-3">
+            <form method="GET" class="flex flex-wrap items-center gap-2">
             @if($pilihanBuku = \App\Support\BukuKas::pilihan())
                 <select name="klasis_id" onchange="this.form.submit()" class="input w-48">
                     @foreach($pilihanBuku as $id => $nama)
@@ -27,8 +27,8 @@
                     @endfor
                 </select>
             </form>
-            <a href="{{ route('admin.perbendaharaan.laporan.gabungan', ['tahun' => $tahun, 'export' => 'pdf', 'klasis_id' => request('klasis_id')]) }}" target="_blank" class="bg-brand-800 text-white px-4 py-2 rounded-lg text-xs font-bold hover:bg-brand-900 transition shadow-sm flex items-center">
-                <i data-lucide="printer"></i> Ekspor PDF
+            <a href="{{ route('admin.perbendaharaan.laporan.gabungan', ['tahun' => $tahun, 'export' => 'pdf', 'klasis_id' => request('klasis_id')]) }}" target="_blank" class="btn-primary">
+                Ekspor PDF
             </a>
         </div>
     </div>
@@ -55,13 +55,12 @@
 
         <div class="bg-brand-800 p-6 rounded-lg shadow-sm border border-slate-900 text-white relative overflow-hidden">
             <div class="relative z-10">
-                <h4 class="text-xs font-bold text-slate-400">Saldo Kas Bersih</h4>
+                <h4 class="text-sm font-medium text-white/85">Saldo Kas Bersih</h4>
                 <p class="text-3xl font-mono font-semibold mt-2">Rp {{ number_format($totals['saldo_bersih'], 0, ',', '.') }}</p>
-                <p class="text-xs text-slate-400 mt-4 font-bold border-t border-slate-700 pt-2">
+                <p class="text-sm text-white/80 mt-4 border-t border-white/25 pt-2">
                     {{ $namaBuku }} · Posisi Akhir Tahun {{ $tahun }}
                 </p>
             </div>
-            <i data-lucide="wallet" class="absolute -right-2 -bottom-4 text-7xl text-slate-700 opacity-30"></i>
         </div>
     </div>
 
@@ -78,25 +77,25 @@
                     <tr class="bg-slate-50"><td colspan="2" class="px-5 py-2 font-bold text-xs text-slate-500 border-b border-slate-200">A. Pemasukan Umum (Induk)</td></tr>
                     @foreach($data['induk_masuk'] as $item)
                     <tr class="hover:bg-slate-50 border-b border-slate-100">
-                        <td class="px-5 py-3 text-slate-800 font-bold">{{ $item->mataAnggaran->nama_mata_anggaran }}</td>
-                        <td class="px-5 py-3 text-right font-mono font-bold">{{ number_format($item->jumlah_realisasi, 0, ',', '.') }}</td>
+                        <td class="px-5 py-2.5 text-slate-800 font-bold">{{ $item->mataAnggaran->nama_mata_anggaran }}</td>
+                        <td class="px-5 py-2.5 text-right font-mono font-bold">{{ number_format($item->jumlah_realisasi, 0, ',', '.') }}</td>
                     </tr>
                     @endforeach
                     
                     <tr class="bg-slate-50"><td colspan="2" class="px-5 py-2 font-bold text-xs text-slate-500 border-y border-slate-200">B. Pemasukan Wadah Kategorial</td></tr>
                     @foreach($data['wadah_masuk'] as $item)
                     <tr class="hover:bg-slate-50 border-b border-slate-100">
-                        <td class="px-5 py-3 text-slate-800">
-                            <span class="font-bold text-[8px] bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded-lg mr-1">{{ $item->jenisWadah->nama_wadah }}</span> 
+                        <td class="px-5 py-2.5 text-slate-800">
+                            <span class="font-bold text-xs bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded-lg mr-1">{{ $item->jenisWadah->nama_wadah }}</span> 
                             <span class="font-bold">{{ $item->nama_pos_anggaran }}</span>
                         </td>
-                        <td class="px-5 py-3 text-right font-mono font-bold">{{ number_format($item->jumlah_realisasi, 0, ',', '.') }}</td>
+                        <td class="px-5 py-2.5 text-right font-mono font-bold">{{ number_format($item->jumlah_realisasi, 0, ',', '.') }}</td>
                     </tr>
                     @endforeach
                     
                     <tr class="bg-slate-100 border-t border-slate-200">
-                        <td class="px-5 py-4 text-right font-semibold text-xs">Total Pendapatan</td>
-                        <td class="px-5 py-4 text-right font-mono font-semibold text-sm">Rp {{ number_format($totals['induk_masuk'] + $totals['wadah_masuk'], 0, ',', '.') }}</td>
+                        <td class="px-5 py-2.5 text-right font-semibold text-xs">Total Pendapatan</td>
+                        <td class="px-5 py-2.5 text-right font-mono font-semibold text-sm">Rp {{ number_format($totals['induk_masuk'] + $totals['wadah_masuk'], 0, ',', '.') }}</td>
                     </tr>
                 </table>
             </div>
@@ -112,25 +111,25 @@
                     <tr class="bg-slate-50"><td colspan="2" class="px-5 py-2 font-bold text-xs text-slate-500 border-b border-slate-200">A. Belanja Rutin (Induk)</td></tr>
                     @foreach($data['induk_keluar'] as $item)
                     <tr class="hover:bg-slate-50 border-b border-slate-100">
-                        <td class="px-5 py-3 text-slate-800 font-bold">{{ $item->mataAnggaran->nama_mata_anggaran }}</td>
-                        <td class="px-5 py-3 text-right font-mono font-bold">{{ number_format($item->jumlah_realisasi, 0, ',', '.') }}</td>
+                        <td class="px-5 py-2.5 text-slate-800 font-bold">{{ $item->mataAnggaran->nama_mata_anggaran }}</td>
+                        <td class="px-5 py-2.5 text-right font-mono font-bold">{{ number_format($item->jumlah_realisasi, 0, ',', '.') }}</td>
                     </tr>
                     @endforeach
                     
                     <tr class="bg-slate-50"><td colspan="2" class="px-5 py-2 font-bold text-xs text-slate-500 border-y border-slate-200">B. Belanja Program Wadah</td></tr>
                     @foreach($data['wadah_keluar'] as $item)
                     <tr class="hover:bg-slate-50 border-b border-slate-100">
-                        <td class="px-5 py-3 text-slate-800">
-                            <span class="font-bold text-[8px] bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded-lg mr-1">{{ $item->jenisWadah->nama_wadah }}</span> 
+                        <td class="px-5 py-2.5 text-slate-800">
+                            <span class="font-bold text-xs bg-slate-200 text-slate-800 px-1.5 py-0.5 rounded-lg mr-1">{{ $item->jenisWadah->nama_wadah }}</span> 
                             <span class="font-bold">{{ $item->nama_pos_anggaran }}</span>
                         </td>
-                        <td class="px-5 py-3 text-right font-mono font-bold">{{ number_format($item->jumlah_realisasi, 0, ',', '.') }}</td>
+                        <td class="px-5 py-2.5 text-right font-mono font-bold">{{ number_format($item->jumlah_realisasi, 0, ',', '.') }}</td>
                     </tr>
                     @endforeach
                     
                     <tr class="bg-slate-100 border-t border-slate-200">
-                        <td class="px-5 py-4 text-right font-semibold text-xs">Total Belanja</td>
-                        <td class="px-5 py-4 text-right font-mono font-semibold text-sm">Rp {{ number_format($totals['induk_keluar'] + $totals['wadah_keluar'], 0, ',', '.') }}</td>
+                        <td class="px-5 py-2.5 text-right font-semibold text-xs">Total Belanja</td>
+                        <td class="px-5 py-2.5 text-right font-mono font-semibold text-sm">Rp {{ number_format($totals['induk_keluar'] + $totals['wadah_keluar'], 0, ',', '.') }}</td>
                     </tr>
                 </table>
             </div>
@@ -152,34 +151,34 @@
             <h3 class="font-semibold text-slate-800 text-xs">Analisa Kesehatan Rasio Keuangan</h3>
         </div>
         <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
+            <div class="min-w-0 overflow-x-auto">
                 <table class="w-full text-xs">
                     <thead class="text-slate-500 text-xs font-bold border-b border-slate-300">
                         <tr>
                             <th class="py-2 text-left">Indikator</th>
                             <th class="py-2 text-right">Nilai / Persentase</th>
-                            <th class="py-2 text-center">Status</th>
+                            <th class="py-2 text-left">Status</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
                         <tr>
-                            <td class="py-3 font-bold text-slate-800">Rasio Belanja vs Pendapatan</td>
-                            <td class="py-3 text-right font-mono font-bold">{{ number_format($rasioBelanja, 1) }}%</td>
-                            <td class="py-3 text-center">
+                            <td class="py-2.5 font-bold text-slate-800">Rasio Belanja vs Pendapatan</td>
+                            <td class="py-2.5 text-right font-mono font-bold">{{ number_format($rasioBelanja, 1) }}%</td>
+                            <td class="py-2.5 text-left">
                                 @if($rasioBelanja > 100) <span class="bg-red-100 text-red-800 border border-red-200 text-xs font-bold px-2 py-0.5 rounded-lg">DEFISIT</span>
                                 @elseif($rasioBelanja > 90) <span class="bg-yellow-100 text-yellow-800 border border-yellow-200 text-xs font-bold px-2 py-0.5 rounded-lg">WASPADA</span>
                                 @else <span class="bg-green-100 text-green-800 border border-green-200 text-xs font-bold px-2 py-0.5 rounded-lg">SEHAT</span> @endif
                             </td>
                         </tr>
                         <tr>
-                            <td class="py-3 font-bold text-slate-800">Kontribusi Wadah Kategorial</td>
-                            <td class="py-3 text-right font-mono font-bold">{{ number_format($kontribusiWadah, 1) }}%</td>
-                            <td class="py-3 text-center"><span class="bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold px-2 py-0.5 rounded-lg">INFOMASI</span></td>
+                            <td class="py-2.5 font-bold text-slate-800">Kontribusi Wadah Kategorial</td>
+                            <td class="py-2.5 text-right font-mono font-bold">{{ number_format($kontribusiWadah, 1) }}%</td>
+                            <td class="py-2.5 text-left"><span class="bg-slate-100 text-slate-600 border border-slate-300 text-xs font-bold px-2 py-0.5 rounded-lg">INFORMASI</span></td>
                         </tr>
                         <tr>
-                            <td class="py-3 font-bold text-slate-800">Posisi Neraca Akhir</td>
-                            <td class="py-3 text-right font-mono font-semibold {{ $totals['saldo_bersih'] < 0 ? 'text-red-700' : 'text-slate-900' }}">Rp {{ number_format($totals['saldo_bersih'], 0, ',', '.') }}</td>
-                            <td class="py-3 text-center">
+                            <td class="py-2.5 font-bold text-slate-800">Posisi Neraca Akhir</td>
+                            <td class="py-2.5 text-right font-mono font-semibold {{ $totals['saldo_bersih'] < 0 ? 'text-red-700' : 'text-slate-900' }}">Rp {{ number_format($totals['saldo_bersih'], 0, ',', '.') }}</td>
+                            <td class="py-2.5 text-left">
                                 @if($totals['saldo_bersih'] >= 0) <span class="bg-green-100 text-green-800 border border-green-200 text-xs font-bold px-2 py-0.5 rounded-lg">SURPLUS</span>
                                 @else <span class="bg-red-100 text-red-800 border border-red-200 text-xs font-bold px-2 py-0.5 rounded-lg">DEFISIT</span> @endif
                             </td>

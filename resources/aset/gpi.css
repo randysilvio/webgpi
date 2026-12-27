@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+    body { font-variant-numeric: tabular-nums; }
+    h1, h2, h3, h4 { text-wrap: balance; }
+    /* Judul halaman memakai huruf yang sama dengan situs publik. Marcellus hanya punya satu ketebalan. */
+    main h1, .page-title { font-family: Marcellus, 'Times New Roman', serif; font-synthesis: none; }
+    main .dokumen h1 { font-family: inherit; font-synthesis: weight; }
+    input:not([type]), [type='text'], [type='email'], [type='url'], [type='password'], [type='number'], [type='date'], [type='datetime-local'], [type='month'], [type='search'], [type='tel'], [type='time'], select, textarea {
+        @apply rounded-[3px] border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:ring-1 focus:ring-brand-700;
+    }
+    [type='checkbox'], [type='radio'] { @apply border-slate-400 text-brand-800 focus:ring-brand-700; }
+    [type='checkbox'] { @apply rounded-[2px]; }
+    [type='file'] { @apply text-sm text-slate-600 file:mr-3 file:rounded-[3px] file:border file:border-solid file:border-slate-300 file:bg-white file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-800 hover:file:bg-slate-50; }
+    input:disabled, select:disabled, textarea:disabled, input[readonly] { @apply bg-slate-100 text-slate-500; }
+    :where(a, button, summary, [tabindex]):focus-visible { outline: 2px solid #23479a; outline-offset: 2px; }
+}
+@layer components {
+    /* Bidang & struktur halaman */
+    .card        { @apply bg-white rounded border border-slate-200; }
+    .card-head   { @apply flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200; }
+    .card-title  { @apply text-base font-semibold text-slate-900; }
+    .card-body   { @apply p-5; }
+    .page-head   { @apply flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6; }
+    .page-title  { @apply text-[26px] sm:text-[30px] leading-tight font-normal text-brand-800; }
+    .page-sub    { @apply text-sm text-slate-500 mt-1 max-w-[70ch]; }
+    .section-label { @apply text-sm font-semibold text-slate-600; }
+
+    /* Formulir */
+    .label       { @apply block text-sm font-medium text-slate-800 mb-1.5; }
+    .hint        { @apply mt-1 text-xs text-slate-500; }
+    .input       { @apply w-full; }
+    .field-error { @apply mt-1 text-xs text-rose-600; }
+
+    /* Tombol */
+    .btn         { @apply inline-flex items-center justify-center gap-2 rounded-[3px] px-4 h-10 text-sm font-semibold transition-colors whitespace-nowrap disabled:opacity-50 disabled:pointer-events-none; }
+    .btn-primary { @apply btn bg-brand-800 text-white hover:bg-brand-900; }
+    .btn-light   { @apply btn bg-white text-slate-800 border border-slate-300 hover:border-slate-500; }
+    .btn-ghost   { @apply btn text-brand-700 hover:bg-brand-50; }
+    .btn-danger  { @apply btn bg-white text-rose-600 border border-rose-300 hover:bg-rose-50; }
+    .btn-sm      { @apply h-8 px-3 text-[13px]; }
+    .btn-icon    { @apply inline-grid place-items-center w-8 h-8 rounded-[3px] text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors; }
+    /* Tindakan pada baris tabel: kata kerja, bukan gambar. */
+    .aksi        { @apply inline-flex items-center text-[13px] font-medium text-brand-700 hover:underline underline-offset-4 whitespace-nowrap; }
+    .aksi-hapus  { @apply aksi text-rose-600; }
+
+    /* Status */
+    .badge          { @apply inline-flex items-center gap-1 rounded-[3px] px-2 py-0.5 text-xs font-medium whitespace-nowrap; }
+    .badge-netral   { @apply badge bg-slate-100 text-slate-700; }
+    .badge-brand    { @apply badge bg-brand-100 text-brand-800; }
+    .badge-sukses   { @apply badge bg-emerald-100 text-emerald-800; }
+    .badge-peringatan { @apply badge bg-amber-100 text-amber-800; }
+    .badge-bahaya   { @apply badge bg-rose-100 text-rose-800; }
+    .badge-emas     { @apply badge bg-amber-100 text-amber-800; }
+
+    /* Tabel */
+    .table-wrap  { @apply overflow-x-auto; }
+    .table-base  { @apply w-full text-sm text-left; }
+    .table-base thead th { @apply px-4 py-2.5 text-[13px] font-semibold text-slate-700 border-b border-slate-300 whitespace-nowrap; }
+    .table-base tbody td { @apply px-4 py-2.5 border-b border-slate-200 align-middle; }
+    .table-base tbody tr:last-child td { @apply border-b-0; }
+    .table-base tbody tr { @apply hover:bg-slate-50; }
+
+    /* Angka ringkas */
+    .stat        { @apply card px-5 py-4; }
+    .stat-label  { @apply text-sm text-slate-600; }
+    .stat-value  { @apply mt-0.5 text-2xl font-bold text-slate-900; font-stretch: 88%; }
+
+    /* Pemberitahuan */
+    .alert          { @apply mb-5 flex items-start gap-3 rounded-[3px] border border-l-4 px-4 py-3 text-sm; }
+    .alert-success  { @apply border-emerald-200 border-l-emerald-600 bg-emerald-50 text-emerald-900; }
+    .alert-danger   { @apply border-rose-200 border-l-rose-500 bg-rose-50 text-rose-900; }
+    .alert-warning  { @apply border-amber-200 border-l-amber-400 bg-amber-50 text-amber-900; }
+    .alert-info     { @apply border-brand-200 border-l-brand-700 bg-brand-50 text-brand-900; }
+
+    /* Keadaan kosong & tab */
+    .empty       { @apply py-12 text-center text-sm text-slate-600; }
+    .tabs        { @apply flex gap-6 border-b border-slate-300 mb-5 overflow-x-auto; }
+    .tab         { @apply -mb-px py-2.5 text-sm font-medium text-slate-600 border-b-[3px] border-transparent hover:text-slate-900 whitespace-nowrap; }
+    .tab-aktif   { @apply font-semibold text-brand-800 border-brand-800; }
+}

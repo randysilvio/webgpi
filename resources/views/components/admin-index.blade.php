@@ -13,7 +13,7 @@
                 {{ $actions }}
             @endisset
             @if($createRoute)
-                <a href="{{ $createRoute }}" class="btn-primary"><i data-lucide="plus"></i> {{ $createLabel }}</a>
+                <a href="{{ $createRoute }}" class="btn-primary">{{ $createLabel }}</a>
             @endif
         </div>
     </div>
@@ -29,7 +29,7 @@
     @endisset
 
     @isset($filters)
-        <div class="card card-body">
+        <div class="border-y border-slate-200 py-4">
             {{ $filters }}
         </div>
     @endisset
@@ -38,11 +38,11 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm">
                 <thead>
-                    <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500">
+                    <tr class="bg-slate-50 border-b border-slate-300 text-[13px] font-semibold text-slate-700">
                         {{ $tableHead }}
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 bg-white">
+                <tbody class="divide-y divide-slate-200 bg-white">
                     {{ $slot }}
                 </tbody>
             </table>

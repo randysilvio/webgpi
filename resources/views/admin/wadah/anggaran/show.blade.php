@@ -10,8 +10,8 @@
     $bolehUbah = \App\Support\Wadah::bolehUbahRekaman($anggaran);
     $ubahId = old('edit_id');
     $unit = match ($anggaran->tingkat) {
-        'jemaat' => 'Jemaat '.($anggaran->jemaat->nama_jemaat ?? '-'),
-        'klasis' => 'Klasis '.($anggaran->klasis->nama_klasis ?? '-'),
+        'jemaat' => 'Jemaat '.preg_replace('/^Jemaat\s+/i', '', $anggaran->jemaat->nama_jemaat ?? '-'),
+        'klasis' => 'Klasis '.preg_replace('/^Klasis\s+/i', '', $anggaran->klasis->nama_klasis ?? '-'),
         default => 'Sinode',
     };
 @endphp
@@ -19,13 +19,13 @@
 
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-            <a href="{{ route('admin.wadah.anggaran.index') }}" class="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1"><i data-lucide="arrow-left"></i> Anggaran wadah</a>
+            <a href="{{ route('admin.wadah.anggaran.index') }}" class="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1">Anggaran wadah</a>
             <h1 class="text-xl font-semibold text-slate-900 mt-2">{{ $anggaran->nama_pos_anggaran }}</h1>
             <p class="text-sm text-slate-500 mt-1">{{ $anggaran->jenisWadah->nama_wadah ?? '-' }} · {{ $unit }} · Tahun {{ $anggaran->tahun_anggaran }}</p>
         </div>
         <div class="flex flex-wrap gap-2">
             <span class="{{ $penerimaan ? 'badge-sukses' : 'badge-bahaya' }}">{{ $penerimaan ? 'Pos penerimaan' : 'Pos pengeluaran' }}</span>
-            <a href="{{ route('admin.wadah.laporan.index', ['jenis_wadah_id' => $anggaran->jenis_wadah_id, 'tahun' => $anggaran->tahun_anggaran, 'klasis_id' => $anggaran->klasis_id, 'jemaat_id' => $anggaran->jemaat_id, 'tingkat' => $anggaran->tingkat]) }}" class="btn-light"><i data-lucide="file-text"></i> Laporan keuangan wadah</a>
+            <a href="{{ route('admin.wadah.laporan.index', ['jenis_wadah_id' => $anggaran->jenis_wadah_id, 'tahun' => $anggaran->tahun_anggaran, 'klasis_id' => $anggaran->klasis_id, 'jemaat_id' => $anggaran->jemaat_id, 'tingkat' => $anggaran->tingkat]) }}" class="btn-light">Laporan keuangan wadah</a>
         </div>
     </div>
 
@@ -92,7 +92,7 @@
                 <div class="mt-3 text-sm text-rose-700">@foreach($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div>
             @endif
             <div class="mt-4 flex justify-end">
-                <button type="submit" class="btn-primary"><i data-lucide="save"></i> <span x-text="id ? 'Simpan koreksi' : 'Simpan transaksi'"></span></button>
+                <button type="submit" class="btn-primary"><span x-text="id ? 'Simpan koreksi' : 'Simpan transaksi'"></span></button>
             </div>
         </form>
     @endif
@@ -102,11 +102,11 @@
             <table class="w-full text-left text-sm">
                 <thead>
                     <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500">
-                        <th class="px-5 py-3 w-28">Tanggal</th>
-                        <th class="px-5 py-3">Uraian</th>
-                        <th class="px-5 py-3 text-right w-40">Nominal</th>
-                        <th class="px-5 py-3 text-right w-40">Kumulatif</th>
-                        <th class="px-5 py-3 text-right w-28"></th>
+                        <th class="px-5 py-2.5 w-28">Tanggal</th>
+                        <th class="px-5 py-2.5">Uraian</th>
+                        <th class="px-5 py-2.5 text-right w-40">Nominal</th>
+                        <th class="px-5 py-2.5 text-right w-40">Kumulatif</th>
+                        <th class="px-5 py-2.5 text-right w-28"></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
@@ -117,26 +117,26 @@
                             $kunci = $terkunciSampai && $t->tanggal_transaksi->lte($terkunciSampai);
                         @endphp
                         <tr>
-                            <td class="px-5 py-3 tabular-nums text-slate-700">{{ $t->tanggal_transaksi->format('d/m/Y') }}</td>
-                            <td class="px-5 py-3">
+                            <td class="px-5 py-2.5 tabular-nums text-slate-700">{{ $t->tanggal_transaksi->format('d/m/Y') }}</td>
+                            <td class="px-5 py-2.5">
                                 <p class="text-slate-900">{{ $t->uraian }}</p>
                                 @if($t->bukti_transaksi)
-                                    <a href="{{ Storage::url($t->bukti_transaksi) }}" target="_blank" rel="noopener" class="text-xs text-brand-700 hover:underline inline-flex items-center gap-1"><i data-lucide="paperclip"></i> Bukti</a>
+                                    <a href="{{ Storage::url($t->bukti_transaksi) }}" target="_blank" rel="noopener" class="text-xs text-brand-700 hover:underline inline-flex items-center gap-1">Bukti</a>
                                 @endif
                             </td>
-                            <td class="px-5 py-3 text-right tabular-nums font-medium">Rp {{ $rp($t->jumlah) }}</td>
-                            <td class="px-5 py-3 text-right tabular-nums text-slate-500">Rp {{ $rp($kumulatif) }}</td>
-                            <td class="px-5 py-3 text-right whitespace-nowrap">
+                            <td class="px-5 py-2.5 text-right tabular-nums font-medium">Rp {{ $rp($t->jumlah) }}</td>
+                            <td class="px-5 py-2.5 text-right tabular-nums text-slate-500">Rp {{ $rp($kumulatif) }}</td>
+                            <td class="px-5 py-2.5 text-right whitespace-nowrap">
                                 @if($kunci)
-                                    <span class="text-slate-400" title="Periode sudah ditutup"><i data-lucide="lock"></i></span>
+                                    <span class="text-slate-400" title="Periode sudah ditutup">Ditutup</span>
                                 @elseif($bolehUbah)
                                     <button type="button" class="btn-ghost btn-sm" title="Koreksi"
                                             @click="$dispatch('ubah-transaksi', { id: {{ $t->id }}, f: { tanggal_transaksi: @js($t->tanggal_transaksi->toDateString()), uraian: @js($t->uraian), jumlah: @js((int) $t->jumlah) } })">
-                                        <i data-lucide="pencil"></i>
+                                        Ubah
                                     </button>
                                     <form action="{{ route('admin.wadah.transaksi.destroy', $t->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus transaksi ini? Realisasi pos akan berkurang.')">
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="btn-ghost btn-sm text-rose-700" title="Hapus"><i data-lucide="trash-2"></i></button>
+                                        <button type="submit" class="btn-ghost btn-sm text-rose-700" title="Hapus">Hapus</button>
                                     </form>
                                 @endif
                             </td>

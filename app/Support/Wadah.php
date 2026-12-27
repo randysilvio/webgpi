@@ -199,10 +199,10 @@ class Wadah
     public static function namaWilayah(?int $klasisId, ?int $jemaatId): string
     {
         if ($jemaatId) {
-            return 'Jemaat '.(Jemaat::whereKey($jemaatId)->value('nama_jemaat') ?? '-');
+            return 'Jemaat '.preg_replace('/^Jemaat\s+/i', '', Jemaat::whereKey($jemaatId)->value('nama_jemaat') ?? '-');
         }
         if ($klasisId) {
-            return 'Klasis '.(Klasis::whereKey($klasisId)->value('nama_klasis') ?? '-');
+            return 'Klasis '.preg_replace('/^Klasis\s+/i', '', Klasis::whereKey($klasisId)->value('nama_klasis') ?? '-');
         }
 
         return 'Seluruh wilayah';

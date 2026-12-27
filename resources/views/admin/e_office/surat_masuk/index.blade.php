@@ -14,7 +14,6 @@
             <p class="page-sub">Catat surat yang diterima, lalu teruskan (disposisi) ke pihak yang menangani.</p>
         </div>
         <button type="button" class="btn-primary" @click="formBaru = !formBaru">
-            <span x-show="formBaru" x-cloak><i data-lucide="x"></i></span><span x-show="!formBaru"><i data-lucide="plus"></i></span>
             <span x-text="formBaru ? 'Tutup formulir' : 'Catat surat masuk'"></span>
         </button>
     </div>
@@ -57,11 +56,11 @@
             </div>
             <div class="md:col-span-2">
                 <label class="label">Pindaian surat (PDF/foto, maks 5 MB)</label>
-                <input type="file" name="file_surat" accept=".pdf,.jpg,.jpeg,.png" class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold hover:file:bg-slate-200">
+                <input type="file" name="file_surat" accept=".pdf,.jpg,.jpeg,.png" class="block w-full">
             </div>
             <div class="md:col-span-6 flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button type="button" class="btn-light" @click="formBaru = false">Batal</button>
-                <button type="submit" class="btn-primary"><i data-lucide="save"></i> Simpan & beri nomor agenda</button>
+                <button type="submit" class="btn-primary">Simpan & beri nomor agenda</button>
             </div>
         </form>
     </div>
@@ -78,7 +77,7 @@
             <form method="GET" class="flex gap-2">
                 <input type="hidden" name="status" value="{{ request('status') }}">
                 <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nomor, pengirim, perihal" class="input md:w-72">
-                <button class="btn-light"><i data-lucide="search"></i></button>
+                <button class="btn-light">Cari</button>
             </form>
         </div>
 
@@ -111,7 +110,7 @@
                         </td>
                         <td class="min-w-[12rem]">
                             @if($s->status_disposisi)
-                                <span class="badge bg-emerald-100 text-emerald-800"><i data-lucide="check"></i> {{ $s->disposisi_kepada ?? 'Sudah' }}</span>
+                                <span class="badge bg-emerald-100 text-emerald-800">{{ $s->disposisi_kepada ?? 'Sudah' }}</span>
                                 @if($s->disposisi_catatan)<div class="text-xs text-slate-600 mt-1">"{{ $s->disposisi_catatan }}"</div>@endif
                                 @if($s->disposisi_at)<div class="text-xs text-slate-400 mt-0.5">{{ optional($s->pendisposisi)->name }} · {{ $s->disposisi_at->translatedFormat('d M Y H:i') }}</div>@endif
                             @else
@@ -120,15 +119,15 @@
                         </td>
                         <td class="text-right whitespace-nowrap">
                             @if($s->file_path)
-                                <a href="{{ Storage::url($s->file_path) }}" target="_blank" class="btn-light btn-sm" title="Buka berkas"><i data-lucide="paperclip"></i></a>
+                                <a href="{{ Storage::url($s->file_path) }}" target="_blank" class="btn-light btn-sm" title="Buka berkas">Berkas</a>
                             @endif
                             <button type="button" class="btn-light btn-sm"
                                     @click="disposisi = { id: {{ $s->id }}, agenda: @js($s->no_agenda), perihal: @js($s->perihal), kepada: @js($s->disposisi_kepada), catatan: @js($s->disposisi_catatan) }">
-                                <i data-lucide="share-2"></i> Disposisi
+                                Disposisi
                             </button>
                             <form action="{{ route('admin.e-office.surat-masuk.destroy', $s->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus arsip surat {{ $s->no_agenda }}? Tindakan ini tidak dapat dibatalkan.');">
                                 @csrf @method('DELETE')
-                                <button class="btn-danger btn-sm" title="Hapus"><i data-lucide="trash-2"></i></button>
+                                <button class="btn-danger btn-sm" title="Hapus">Hapus</button>
                             </form>
                         </td>
                     </tr>
@@ -170,7 +169,7 @@
                 </div>
                 <div class="flex justify-end gap-2">
                     <button type="button" class="btn-light" @click="disposisi = null">Batal</button>
-                    <button type="submit" class="btn-primary"><i data-lucide="share-2"></i> Teruskan</button>
+                    <button type="submit" class="btn-primary">Teruskan</button>
                 </div>
             </form>
         </div>

@@ -2,6 +2,10 @@
 
 @section('title', 'Realisasi Anggaran')
 
+@push('styles')
+    @include('layouts.partials.gaya-dokumen')
+@endpush
+
 @section('content')
 @php
     $rp = fn ($n) => number_format((float) $n, 0, ',', '.');
@@ -48,17 +52,17 @@
             </label>
         </form>
         <div class="flex gap-2">
-            <a href="{{ route('admin.perbendaharaan.laporan.realisasi', $param + ['export' => 'excel']) }}" class="btn-light"><i data-lucide="file-spreadsheet"></i> Excel</a>
-            <button onclick="window.print()" class="btn-primary"><i data-lucide="printer"></i> Cetak</button>
+            <a href="{{ route('admin.perbendaharaan.laporan.realisasi', $param + ['export' => 'excel']) }}" class="btn-light">Excel</a>
+            <button onclick="window.print()" class="btn-primary">Cetak</button>
         </div>
     </div>
 
     @if($lra['peringatan'])
-        <div class="alert alert-warning print:hidden"><i data-lucide="triangle-alert"></i><div>@foreach($lra['peringatan'] as $p)<p>{{ $p }}</p>@endforeach</div></div>
+        <div class="alert alert-warning print:hidden"><div>@foreach($lra['peringatan'] as $p)<p>{{ $p }}</p>@endforeach</div></div>
     @endif
 
     {{-- Dokumen --}}
-    <div class="bg-white p-8 md:p-12 border border-slate-200 rounded-lg report-document text-black">
+    <div class="dokumen overflow-x-auto print:overflow-visible bg-white p-4 md:p-12 print:p-8 border border-slate-200 rounded-lg report-document text-black">
         <div class="mb-6"><x-kop-surat :kop="\App\Support\Kop::untuk(null, $klasisBuku)" /></div>
 
         <div class="text-center mb-6 font-serif">

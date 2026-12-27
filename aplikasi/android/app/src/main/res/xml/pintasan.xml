@@ -16,4 +16,9 @@
         <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/paketAplikasi"
             android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="@string/urlAnggota" />
     </shortcut>
+    <shortcut android:shortcutId="sensus" android:enabled="true" android:icon="@drawable/pintas_sensus"
+        android:shortcutShortLabel="@string/pintasSensus" android:shortcutLongLabel="@string/pintasSensus">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="@string/paketAplikasi"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity" android:data="@string/urlSensus" />
+    </shortcut>
 </shortcuts>

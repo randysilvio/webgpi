@@ -29,7 +29,7 @@
         @foreach($tabs as $kunci => [$nama, $ikon])
             <a href="{{ route('admin.tampilan', ['tab' => $kunci]) }}"
                class="inline-flex items-center gap-2 whitespace-nowrap px-4 py-2.5 text-sm font-semibold border-b-2 -mb-px {{ $tab === $kunci ? 'border-brand-700 text-brand-800' : 'border-transparent text-slate-500 hover:text-slate-800' }}">
-                <i data-lucide="{{ $ikon }}" class="w-4 h-4"></i> {{ $nama }}
+                {{ $nama }}
             </a>
         @endforeach
     </nav>
@@ -41,7 +41,7 @@
             $contohJemaat = $contohKop['jemaat'] ?? ['badan' => 'Majelis Jemaat (nama jemaat)', 'sub' => 'Klasis (nama klasis)', 'alamat' => 'Alamat gereja', 'kontak' => 'Email: (email jemaat)'];
             $logoKop = \App\Support\Kop::logo();
         @endphp
-        <div class="grid gap-6 lg:grid-cols-5" x-data="{
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-5" x-data="{
                 jenjang: 'sinode',
                 f: @js(collect($kopIsian)->map(fn ($v, $k) => old($k, $v))->all()),
                 contoh: { klasis: @js($contohKlasis), jemaat: @js($contohJemaat) },
@@ -83,12 +83,12 @@
                     <input name="tambahan" x-model="f.tambahan" class="input" maxlength="150" placeholder="mis. Telp. 0812… · www.gpipapua.org">
                 </div>
                 <div class="flex flex-wrap gap-2 pt-2">
-                    <button class="btn-primary" @disabled(! $siap)><i data-lucide="save" class="w-4 h-4"></i> Simpan kop</button>
+                    <button class="btn-primary" @disabled(! $siap)>Simpan kop</button>
                     <button class="btn-ghost" name="aksi" value="bawaan" formnovalidate onclick="return confirm('Kembalikan kop ke bentuk resmi bawaan?')" @disabled(! $siap)>Kembalikan bawaan</button>
                 </div>
             </form>
 
-            <div class="lg:col-span-3 space-y-3">
+            <div class="lg:col-span-3 min-w-0 space-y-3">
                 <div class="flex flex-wrap items-center gap-2">
                     <span class="text-sm font-semibold text-slate-600">Pratinjau jenjang:</span>
                     @foreach(['sinode' => 'Sinode', 'klasis' => 'Klasis', 'jemaat' => 'Jemaat'] as $j => $n)
@@ -129,7 +129,7 @@
                     <p class="text-sm text-slate-500">Tema yang tampil di situs saat ini</p>
                     <p class="font-semibold text-slate-900">{{ $temaAktif['nama'] }} · <span class="font-normal">“{{ $temaAktif['ucapan'] }}”</span></p>
                 </div>
-                <a href="{{ route('home') }}" target="_blank" class="btn-light btn-sm ml-auto"><i data-lucide="external-link" class="w-4 h-4"></i> Lihat situs</a>
+                <a href="{{ route('home') }}" target="_blank" class="btn-light btn-sm ml-auto">Lihat situs</a>
             @else
                 <span class="h-12 w-12 rounded-full shrink-0 bg-slate-200"></span>
                 <div><p class="text-sm text-slate-500">Tema yang tampil di situs saat ini</p><p class="font-semibold text-slate-900">Tampilan biasa (tidak ada hari raya)</p></div>
@@ -237,7 +237,6 @@
                                         <label class="inline-flex items-center gap-1 text-xs text-slate-500"><input type="checkbox" name="hapus_logo[{{ $kunci }}]" value="1"> Hapus</label>
                                     @endif
                                     <label class="btn-light btn-sm cursor-pointer" title="PNG/JPG/WebP, maks. {{ Tema::LOGO_MAKS_KB }} KB. Latar transparan paling rapi.">
-                                        <i data-lucide="image-plus" class="w-4 h-4"></i>
                                         <span x-data="{ nama: '' }"><span x-text="nama || @js($logoTema ? 'Ganti logo' : 'Logo tematik')"></span>
                                             <input type="file" name="logo[{{ $kunci }}]" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="nama = $event.target.files[0]?.name || ''"></span>
                                     </label>
@@ -249,7 +248,7 @@
             </div>
 
             <div class="flex justify-end">
-                <button class="btn-primary" @disabled(! $siap)><i data-lucide="save" class="w-4 h-4"></i> Simpan tema</button>
+                <button class="btn-primary" @disabled(! $siap)>Simpan tema</button>
             </div>
         </form>
     @endif
@@ -270,7 +269,7 @@
                 <div class="flex items-center gap-2"><input type="number" name="popup_jeda" min="3" max="30" value="{{ $tema['popup_jeda'] }}" class="input w-24"> <span class="text-sm text-slate-500">detik</span></div>
             </div>
             <button class="btn-light" @disabled(! $siap)>Simpan</button>
-            <a href="{{ route('home', ['pratinjau_popup' => 1]) }}" target="_blank" class="btn-ghost ml-auto"><i data-lucide="eye" class="w-4 h-4"></i> Pratinjau di situs</a>
+            <a href="{{ route('home', ['pratinjau_popup' => 1]) }}" target="_blank" class="btn-ghost ml-auto">Pratinjau di situs</a>
         </form>
 
         <div class="grid gap-6 lg:grid-cols-3">
@@ -288,7 +287,7 @@
                     <label class="block cursor-pointer rounded-xl border-2 border-dashed border-slate-200 p-3 text-center hover:bg-slate-50">
                         <input type="file" name="gambar" accept="image/png,image/jpeg,image/webp" class="sr-only" required
                                @change="pratinjau = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null">
-                        <div x-show="! pratinjau" class="py-6 text-sm text-slate-500"><i data-lucide="image-up" class="mx-auto mb-2 h-6 w-6"></i>Pilih gambar (JPG, PNG, WebP; maks. 5 MB)</div>
+                        <div x-show="! pratinjau" class="py-6 text-sm text-slate-500">Pilih gambar (JPG, PNG, WebP; maks. 5 MB)</div>
                         <div x-show="pratinjau" class="papan-catur rounded-lg"><img :src="pratinjau" class="mx-auto max-h-48 object-contain"></div>
                     </label>
                     <p class="hint">PNG/WebP <b>transparan</b> didukung: tampil tanpa kotak, melayang dengan bayangan mengikuti bentuknya.</p>
@@ -308,7 +307,7 @@
                     <label class="label">Tampil di</label>
                     <select name="tampil_di" class="input">@foreach($tempatPopup as $k => $n)<option value="{{ $k }}" @selected(old('tampil_di', 'semua') === $k)>{{ $n }}</option>@endforeach</select>
                 </div>
-                <button class="btn-primary w-full justify-center"><i data-lucide="send" class="w-4 h-4"></i> Tayangkan</button>
+                <button class="btn-primary w-full justify-center">Tayangkan</button>
             </form>
 
             <div class="lg:col-span-2 space-y-3">
@@ -341,10 +340,10 @@
                                 <p class="text-sm text-slate-500 mt-1">{{ $mulai->translatedFormat('j M') }} – {{ $selesai->translatedFormat('j M Y') }} · {{ $tempatPopup[$p->tampil_di ?? 'semua'] ?? 'Situs & panel admin' }}</p>
                                 @if($p->tautan ?? null)<p class="text-xs text-brand-700 truncate mt-0.5">{{ $p->tautan }}</p>@endif
                                 <div class="mt-2 flex flex-wrap gap-2">
-                                    <button type="button" class="btn-light btn-sm" @click="ubah = ! ubah"><i data-lucide="pencil" class="w-3.5 h-3.5"></i> Ubah</button>
+                                    <button type="button" class="btn-light btn-sm" @click="ubah = ! ubah">Ubah</button>
                                     @if($latarPutih)
                                         <form method="POST" action="{{ route('admin.popup.bening', $p) }}">@csrf
-                                            <button class="btn-light btn-sm" title="Latar putih di sekeliling gambar dijadikan bening"><i data-lucide="wand-sparkles" class="w-3.5 h-3.5"></i> Jadikan latar bening</button>
+                                            <button class="btn-light btn-sm" title="Latar putih di sekeliling gambar dijadikan bening">Jadikan latar bening</button>
                                         </form>
                                     @endif
                                     <form method="POST" action="{{ route('admin.popup.toggle', $p) }}">@csrf @method('PATCH')

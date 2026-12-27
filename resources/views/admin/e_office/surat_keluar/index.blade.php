@@ -14,7 +14,6 @@
             <p class="page-sub">Simpan salinan setiap surat yang dikirim kantor Anda.</p>
         </div>
         <button type="button" class="btn-primary" @click="formBaru = !formBaru">
-            <span x-show="formBaru" x-cloak><i data-lucide="x"></i></span><span x-show="!formBaru"><i data-lucide="plus"></i></span>
             <span x-text="formBaru ? 'Tutup formulir' : 'Catat surat keluar'"></span>
         </button>
     </div>
@@ -52,11 +51,11 @@
             </div>
             <div class="md:col-span-2">
                 <label class="label">Salinan surat (PDF/foto, maks 5 MB)</label>
-                <input type="file" name="file_surat" accept=".pdf,.jpg,.jpeg,.png" class="block w-full text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold hover:file:bg-slate-200">
+                <input type="file" name="file_surat" accept=".pdf,.jpg,.jpeg,.png" class="block w-full">
             </div>
             <div class="md:col-span-6 flex justify-end gap-2 pt-2 border-t border-slate-100">
                 <button type="button" class="btn-light" @click="formBaru = false">Batal</button>
-                <button type="submit" class="btn-primary"><i data-lucide="save"></i> Simpan</button>
+                <button type="submit" class="btn-primary">Simpan</button>
             </div>
         </form>
     </div>
@@ -65,7 +64,7 @@
         <div class="flex justify-end p-4 border-b border-slate-200">
             <form method="GET" class="flex gap-2 w-full md:w-auto">
                 <input type="search" name="search" value="{{ request('search') }}" placeholder="Cari nomor, tujuan, perihal" class="input md:w-72">
-                <button class="btn-light"><i data-lucide="search"></i></button>
+                <button class="btn-light">Cari</button>
             </form>
         </div>
         <div class="overflow-x-auto">
@@ -90,16 +89,16 @@
                         </td>
                         <td class="text-right whitespace-nowrap">
                             @if($s->file_path)
-                                <a href="{{ Storage::url($s->file_path) }}" target="_blank" class="btn-light btn-sm" title="Buka berkas"><i data-lucide="paperclip"></i></a>
+                                <a href="{{ Storage::url($s->file_path) }}" target="_blank" class="btn-light btn-sm" title="Buka berkas">Berkas</a>
                             @endif
                             <form action="{{ route('admin.e-office.surat-keluar.destroy', $s->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus arsip surat {{ $s->no_surat }}?');">
                                 @csrf @method('DELETE')
-                                <button class="btn-danger btn-sm" title="Hapus"><i data-lucide="trash-2"></i></button>
+                                <button class="btn-danger btn-sm" title="Hapus">Hapus</button>
                             </form>
                         </td>
                     </tr>
                     @empty
-                    <tr><td colspan="4" class="py-12 text-center text-slate-500"><i data-lucide="send" class="text-3xl text-slate-300 mb-2 block"></i>Belum ada surat keluar.</td></tr>
+                    <tr><td colspan="4" class="py-12 text-center text-slate-500">Belum ada surat keluar.</td></tr>
                     @endforelse
                 </tbody>
             </table>

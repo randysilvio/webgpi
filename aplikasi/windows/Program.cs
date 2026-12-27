@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Windows.Forms;
 
 namespace SimGpiPapua
@@ -27,16 +28,26 @@ namespace SimGpiPapua
         [STAThread]
         private static void Main()
         {
+            // Satu jendela saja: membuka .exe lagi memunculkan jendela yang sudah ada.
+            using (var tanda = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\SIM-GPI-Papua", out var pertama))
+            {
+                if (!pertama) { tanda.Set(); return; }
+                Mulai(tanda);
+            }
+        }
+
+        private static void Mulai(EventWaitHandle tanda)
+        {
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             AppDomain.CurrentDomain.AssemblyResolve += MuatDariResource;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             SetProcessDPIAware(); // tulisan tajam di layar resolusi tinggi
-            Jalankan();
+            Jalankan(tanda);
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]
-        private static void Jalankan()
+        private static void Jalankan(EventWaitHandle tanda)
         {
             // Pustaka bawaan (native) WebView2Loader.dll diekstrak sekali per versi aplikasi.
             var folderBin = Path.Combine(FolderData, "bin", Versi);
@@ -51,7 +62,13 @@ namespace SimGpiPapua
                 }
             }
             Jendela.AturLoader(folderBin);
-            Application.Run(new Jendela());
+            var jendela = new Jendela();
+            var tunggu = ThreadPool.RegisterWaitForSingleObject(tanda, (s, habis) =>
+            {
+                if (jendela.IsHandleCreated && !jendela.IsDisposed) jendela.BeginInvoke(new Action(jendela.Tampilkan));
+            }, null, Timeout.Infinite, false);
+            Application.Run(jendela);
+            tunggu.Unregister(null);
         }
 
         private static Assembly MuatDariResource(object sender, ResolveEventArgs args)

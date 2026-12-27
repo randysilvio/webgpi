@@ -22,7 +22,7 @@
             <h1 class="page-title">{{ $usulan ? 'Tetapkan Usulan Mutasi' : 'Catat Surat Mutasi' }}</h1>
             <p class="page-sub">Atas nama <b>{{ $pegawai->nama_lengkap }}</b>. Mutasi diatur dan ditetapkan Majelis Pekerja Sinode (Peraturan Pokok No. 3 dan No. 4 Pasal 10).</p>
         </div>
-        <a href="{{ route('admin.kepegawaian.pegawai.show', $pegawai->id) }}" class="btn-light"><i data-lucide="arrow-left"></i> Kembali</a>
+        <a href="{{ route('admin.kepegawaian.pegawai.show', $pegawai->id) }}" class="btn-light">Kembali</a>
     </div>
 
     {{-- Status sirkulasi --}}
@@ -30,7 +30,7 @@
         <div>
             <div class="text-xs text-slate-500">Penempatan sekarang</div>
             <div class="font-medium">{{ $pegawai->jemaat?->nama_jemaat ?? ($pegawai->klasis ? 'Kantor Klasis' : 'Kantor Sinode') }}</div>
-            @if($pegawai->klasis)<div class="text-xs text-slate-500">Klasis {{ $pegawai->klasis->nama_klasis }}</div>@endif
+            @if($pegawai->klasis)<div class="text-xs text-slate-500">Klasis {{ preg_replace('/^Klasis\s+/i', '', $pegawai->klasis->nama_klasis) }}</div>@endif
         </div>
         <div>
             <div class="text-xs text-slate-500">Sejak · masa tugas</div>
@@ -49,7 +49,6 @@
 
     @if($usulan)
         <div class="alert alert-info">
-            <i data-lucide="inbox" class="w-5 h-5 shrink-0"></i>
             <div>Usulan {{ $usulan->pengusul?->name ?? 'MPK' }} ({{ $usulan->created_at->format('d/m/Y') }}): mutasi {{ strtolower($usulan->jenis) }} ke <b>{{ $usulan->tujuanTeks() }}</b>.
                 @if($usulan->pertimbangan)<div class="text-sm mt-1 whitespace-pre-line">{{ $usulan->pertimbangan }}</div>@endif</div>
         </div>
@@ -82,7 +81,7 @@
                 <div x-show="jenis === 'Khusus'" x-cloak class="md:col-span-2">
                     <label class="label">Alasan mutasi khusus <span class="text-rose-600">*</span></label>
                     <select name="alasan_khusus" class="input" :required="jenis === 'Khusus' && @js($siap)">
-                        <option value="">— pilih alasan (Penjelasan Pasal 10 ayat 4) —</option>
+                        <option value="">Pilih alasan (Penjelasan Pasal 10 ayat 4)</option>
                         @foreach(config('kepegawaian.alasan_mutasi_khusus') as $al)<option @selected(old('alasan_khusus', $usulan?->alasan_khusus) === $al)>{{ $al }}</option>@endforeach
                     </select>
                     @error('alasan_khusus')<p class="field-error">{{ $message }}</p>@enderror
@@ -112,7 +111,7 @@
                 <div>
                     <label class="label">Jemaat tujuan</label>
                     <select name="tujuan_jemaat_id" class="input" x-model="jemaat">
-                        <option value="">— kantor klasis / tanpa jemaat —</option>
+                        <option value="">Kantor klasis / tanpa jemaat</option>
                         <template x-for="j in pilihan" :key="j.id">
                             <option :value="String(j.id)" x-text="j.nama_jemaat + (kosong.includes(j.id) ? '  · belum ada pendeta' : '')" :selected="String(j.id) === jemaat"></option>
                         </template>
@@ -129,7 +128,7 @@
         </div>
 
         <div class="flex justify-end pb-6">
-            <button type="submit" class="btn-primary"><i data-lucide="save"></i> Simpan &amp; terapkan mutasi</button>
+            <button type="submit" class="btn-primary">Simpan &amp; terapkan mutasi</button>
         </div>
     </form>
 </div>

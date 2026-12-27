@@ -17,10 +17,10 @@
         <p class="page-sub">{{ $p->jemaat->nama_jemaat ?? '' }} · {{ $p->klasis->nama_klasis ?? '' }} · dipilih {{ $p->kuota_penatua }} Penatua dan {{ $p->kuota_diaken }} Diaken</p>
     </div>
     <div class="flex flex-wrap gap-2">
-        <a href="{{ route('admin.pemilihan.cetak', [$p, 'dpt']) }}" target="_blank" class="btn-light btn-sm"><i data-lucide="printer"></i> Daftar pemilih</a>
-        @if($calon->isNotEmpty())<a href="{{ route('admin.pemilihan.cetak', [$p, 'calon']) }}" target="_blank" class="btn-light btn-sm"><i data-lucide="printer"></i> Daftar calon</a>@endif
-        @if($p->sudah('selesai'))<a href="{{ route('admin.pemilihan.cetak', [$p, 'laporan']) }}" target="_blank" class="btn-light btn-sm"><i data-lucide="printer"></i> Laporan hasil</a>@endif
-        <a href="{{ route('admin.pemilihan.index') }}" class="btn-light btn-sm"><i data-lucide="arrow-left"></i></a>
+        <a href="{{ route('admin.pemilihan.cetak', [$p, 'dpt']) }}" target="_blank" class="btn-light btn-sm">Daftar pemilih</a>
+        @if($calon->isNotEmpty())<a href="{{ route('admin.pemilihan.cetak', [$p, 'calon']) }}" target="_blank" class="btn-light btn-sm">Daftar calon</a>@endif
+        @if($p->sudah('selesai'))<a href="{{ route('admin.pemilihan.cetak', [$p, 'laporan']) }}" target="_blank" class="btn-light btn-sm">Laporan hasil</a>@endif
+        <a href="{{ route('admin.pemilihan.index') }}" class="btn-light btn-sm">Kembali</a>
     </div>
 </div>
 
@@ -48,7 +48,7 @@
                             <form method="POST" action="{{ route('admin.pemilihan.langkah', $p) }}" class="flex flex-wrap gap-2 items-end">
                                 @csrf <input type="hidden" name="aksi" value="umumkan_dps">
                                 <div><label class="label">Tanggal diumumkan</label><input type="date" name="tanggal" value="{{ now()->toDateString() }}" class="input"></div>
-                                <button class="btn-primary"><i data-lucide="megaphone"></i> Catat pengumuman DPS</button>
+                                <button class="btn-primary">Catat pengumuman DPS</button>
                                 <a href="{{ route('admin.pemilihan.cetak', [$p, 'dpt']) }}" target="_blank" class="btn-light">Cetak untuk ditempel</a>
                             </form>
                         @else
@@ -56,7 +56,7 @@
                             <p class="text-sm mb-3">Diumumkan {{ $p->dps_diumumkan->translatedFormat('d F Y') }}; masa keberatan sampai {{ $bisa->translatedFormat('d F Y') }}.</p>
                             <form method="POST" action="{{ route('admin.pemilihan.langkah', $p) }}" class="flex gap-2">
                                 @csrf <input type="hidden" name="aksi" value="ajukan_dpt">
-                                <button class="btn-primary" @disabled(now()->startOfDay()->lt($bisa))><i data-lucide="send"></i> Tetapkan DPT & kirim ke MPK</button>
+                                <button class="btn-primary" @disabled(now()->startOfDay()->lt($bisa))>Tetapkan DPT & kirim ke MPK</button>
                             </form>
                             <form method="POST" action="{{ route('admin.pemilihan.dps', $p) }}" class="mt-2">@csrf<button class="text-xs text-brand-800 hover:underline">Perbarui dari data anggota terbaru</button></form>
                         @endif
@@ -68,7 +68,7 @@
                     @if($mpkBoleh)
                         <form method="POST" action="{{ route('admin.pemilihan.langkah', $p) }}" class="flex flex-wrap gap-2 items-center" x-data="{ balik: false }">
                             @csrf
-                            <button name="aksi" value="sahkan_dpt" class="btn-primary"><i data-lucide="badge-check"></i> Sahkan DPT</button>
+                            <button name="aksi" value="sahkan_dpt" class="btn-primary">Sahkan DPT</button>
                             <button type="button" class="btn-light" @click="balik = ! balik">Kembalikan</button>
                             <div x-show="balik" x-cloak class="flex gap-2 w-full mt-2">
                                 <input name="catatan" class="input flex-1" placeholder="Alasan dikembalikan">
@@ -84,7 +84,7 @@
                         <form method="POST" action="{{ route('admin.pemilihan.langkah', $p) }}" class="flex flex-wrap gap-2 items-end">
                             @csrf <input type="hidden" name="aksi" value="umumkan_calon">
                             <div><label class="label">Tanggal nama calon diumumkan</label><input type="date" name="tanggal" value="{{ now()->toDateString() }}" class="input"></div>
-                            <button class="btn-primary" @disabled($calon->where('status', 'diajukan')->isEmpty())><i data-lucide="megaphone"></i> Umumkan calon ({{ $calon->where('status', 'diajukan')->count() }})</button>
+                            <button class="btn-primary" @disabled($calon->where('status', 'diajukan')->isEmpty())>Umumkan calon ({{ $calon->where('status', 'diajukan')->count() }})</button>
                         </form>
                     @endif
                     @break
@@ -95,7 +95,7 @@
                     @if($jemaatBoleh)
                         <form method="POST" action="{{ route('admin.pemilihan.langkah', $p) }}">
                             @csrf <input type="hidden" name="aksi" value="tetapkan_calon">
-                            <button class="btn-primary" @disabled(now()->startOfDay()->lt($bisa))><i data-lucide="list-checks"></i> Tetapkan daftar calon tetap</button>
+                            <button class="btn-primary" @disabled(now()->startOfDay()->lt($bisa))>Tetapkan daftar calon tetap</button>
                         </form>
                     @endif
                     @break
@@ -105,7 +105,7 @@
                     @if($jemaatBoleh)
                         <form method="POST" action="{{ route('admin.pemilihan.langkah', $p) }}">
                             @csrf <input type="hidden" name="aksi" value="tetapkan_hasil">
-                            <button class="btn-primary" @disabled(! $p->tanggal_pemilihan)><i data-lucide="trophy"></i> Tetapkan hasil</button>
+                            <button class="btn-primary" @disabled(! $p->tanggal_pemilihan)>Tetapkan hasil</button>
                         </form>
                     @endif
                     @break
@@ -116,7 +116,7 @@
                         <form method="POST" action="{{ route('admin.pemilihan.langkah', $p) }}" class="flex flex-wrap gap-2 items-end" onsubmit="return confirm('Pejabat baru masuk register Pejabat Gerejawi dan majelis lama menjadi demisioner. Lanjutkan?')">
                             @csrf <input type="hidden" name="aksi" value="tahbiskan">
                             <div><label class="label">Tanggal pentahbisan</label><input type="date" name="tanggal" value="{{ now()->toDateString() }}" class="input"></div>
-                            <button class="btn-primary"><i data-lucide="church"></i> Catat pentahbisan</button>
+                            <button class="btn-primary">Catat pentahbisan</button>
                         </form>
                     @endif
                     @break
@@ -191,7 +191,7 @@
                     <div class="md:col-span-2">
                         <label class="label">Calon (dari DPT)</label>
                         <select name="anggota_jemaat_id" class="input w-full" required>
-                            <option value="">— pilih —</option>
+                            <option value="">Pilih</option>
                             @foreach($calonPilihan as $r)<option value="{{ $r->anggota_jemaat_id }}">{{ $r->nama }}{{ $r->sektor ? ' · '.$r->sektor : '' }}</option>@endforeach
                         </select>
                     </div>
@@ -199,7 +199,7 @@
                     <div><label class="label">Jumlah tanda tangan pengusul</label><input type="number" name="jumlah_pengusul" min="{{ $minPengusul }}" value="{{ $minPengusul }}" class="input w-full" required></div>
                     <div>
                         <label class="flex items-center gap-2 text-sm mb-2"><input type="checkbox" name="bersedia" value="1" required> Surat kesediaan ada</label>
-                        <button class="btn-primary w-full"><i data-lucide="user-plus"></i> Catat calon</button>
+                        <button class="btn-primary w-full">Catat calon</button>
                     </div>
                 </div>
             </form>
@@ -253,10 +253,10 @@
                                                 <span x-show="t" x-cloak><input form="tolak-{{ $c->id }}" name="alasan" class="input" placeholder="Alasan (Pasal 7 ayat 6)"><button form="tolak-{{ $c->id }}" class="btn-light btn-sm">Tolak</button></span>
                                             </span>
                                         @elseif($c->status === 'ditolak')
-                                            <button form="terima-{{ $c->id }}" class="btn-ghost btn-sm" title="Terima kembali"><i data-lucide="undo-2"></i></button>
+                                            <button form="terima-{{ $c->id }}" class="btn-ghost btn-sm" title="Terima kembali">Batalkan</button>
                                         @endif
                                         @if($p->tahap === 'pencalonan')
-                                            <button form="hapus-{{ $c->id }}" class="btn-ghost btn-sm" title="Hapus (salah input)" onclick="return confirm('Hapus calon ini?')"><i data-lucide="trash-2"></i></button>
+                                            <button form="hapus-{{ $c->id }}" class="btn-ghost !text-rose-600 btn-sm" title="Hapus (salah input)" onclick="return confirm('Hapus calon ini?')">Hapus</button>
                                         @endif
                                     @endif
                                 </td>
@@ -268,7 +268,7 @@
                 </table>
             </div>
             @if($isiSuara)
-                <div class="px-6 py-3 border-t border-slate-200 flex justify-end"><button class="btn-primary"><i data-lucide="save"></i> Simpan perolehan suara</button></div>
+                <div class="px-6 py-3 border-t border-slate-200 flex justify-end"><button class="btn-primary">Simpan perolehan suara</button></div>
             @endif
         </form>
 

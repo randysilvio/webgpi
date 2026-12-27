@@ -13,7 +13,7 @@
             ? 'Keputusan bersifat sementara dan langsung diteruskan ke MPK (PK 1 Pasal 6 ayat 1–2).'
             : 'Keputusan MPK bersifat sementara sambil menunggu MPS; selama itu pegawai dilarang berfungsi pada jabatannya (Pasal 6 ayat 2c–d).' }}</p>
     </div>
-    <a href="{{ route('admin.disiplin.index') }}" class="btn-light"><i data-lucide="arrow-left"></i> Kembali</a>
+    <a href="{{ route('admin.disiplin.index') }}" class="btn-light">Kembali</a>
 </div>
 
 @if($bolehAnggota && $bolehPegawai)
@@ -31,7 +31,7 @@
             <div>
                 <label class="label">{{ $subjek === 'anggota' ? 'Anggota jemaat' : 'Pegawai' }} <span class="text-red-600">*</span></label>
                 <select name="subjek_id" class="input w-full" required>
-                    <option value="">— pilih —</option>
+                    <option value="">Pilih</option>
                     @foreach($pilihan as $p)
                         <option value="{{ $p['id'] }}" @selected((int) old('subjek_id', $dipilih) === $p['id'])>{{ $p['label'] }}</option>
                     @endforeach
@@ -101,7 +101,7 @@
         </div>
     </div>
     <div class="px-6 py-4 border-t border-slate-200 flex justify-end">
-        <button class="btn-primary"><i data-lucide="save"></i> Simpan & teruskan ke {{ $subjek === 'anggota' ? 'MPK' : 'MPS' }}</button>
+        <button class="btn-primary">Simpan & teruskan ke {{ $subjek === 'anggota' ? 'MPK' : 'MPS' }}</button>
     </div>
 </form>
 @endsection

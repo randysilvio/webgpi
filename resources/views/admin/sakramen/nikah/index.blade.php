@@ -14,10 +14,10 @@
         </x-slot>
 
         <x-slot name="tableHead">
-            <th class="px-5 py-3">Pasangan</th>
-            <th class="px-5 py-3">Tanggal &amp; akta</th>
-            <th class="px-5 py-3">Pelayanan</th>
-            <th class="px-5 py-3 text-right">Aksi</th>
+            <th class="px-5 py-2.5">Pasangan</th>
+            <th class="px-5 py-2.5">Tanggal &amp; akta</th>
+            <th class="px-5 py-2.5">Pelayanan</th>
+            <th class="px-5 py-2.5 text-right">Aksi</th>
         </x-slot>
 
         @forelse($nikahs as $n)
@@ -39,12 +39,12 @@
                     <p class="text-xs text-slate-500">{{ $n->pendeta_pelayan ?: '' }}</p>
                 </x-td>
                 <x-td class="text-right whitespace-nowrap">
-                    <a href="{{ route('admin.sakramen.nikah.cetak', $n->id) }}" target="_blank" class="btn-icon" title="{{ $n->tanpa_akta ? 'Cetak surat keterangan' : 'Cetak surat nikah' }}"><i data-lucide="printer" class="w-4 h-4"></i></a>
-                    <a href="{{ route('admin.sakramen.nikah.edit', $n->id) }}" class="btn-icon" title="{{ $n->tanpa_akta ? 'Lengkapi' : 'Ubah' }}"><i data-lucide="pencil" class="w-4 h-4"></i></a>
+                    <a href="{{ route('admin.sakramen.nikah.cetak', $n->id) }}" target="_blank" class="aksi" title="{{ $n->tanpa_akta ? 'Cetak surat keterangan' : 'Cetak surat nikah' }}">Cetak</a>
+                    <a href="{{ route('admin.sakramen.nikah.edit', $n->id) }}" class="aksi" title="{{ $n->tanpa_akta ? 'Lengkapi' : 'Ubah' }}">Ubah</a>
                     <form action="{{ route('admin.sakramen.nikah.destroy', $n->id) }}" method="POST" class="inline"
                           onsubmit="return confirm('{{ $n->data_lama ? 'Hapus catatan data lama ini? Status pernikahan tidak diubah.' : 'Hapus catatan nikah ini? Status kedua pihak akan dikembalikan ke Belum Menikah.' }}')">
                         @csrf @method('DELETE')
-                        <button type="submit" class="btn-icon hover:!text-rose-600" title="Hapus"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                        <button type="submit" class="aksi-hapus" title="Hapus">Hapus</button>
                     </form>
                 </x-td>
             </tr>

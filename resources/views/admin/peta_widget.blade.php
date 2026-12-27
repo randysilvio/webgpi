@@ -4,16 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Peta Wilayah Pelayanan{{ $satuKlasis ? ' · '.$satuKlasis->nama_klasis : '' }} - GPI Papua</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <link rel="stylesheet" href="{{ asset('aset/leaflet/leaflet-1.9.4.css') }}">
     <style>
         * { box-sizing: border-box; }
         html, body { margin: 0; padding: 0; }
         body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
-        .pin { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.45); color: #fff; font: 700 11px/22px system-ui, sans-serif; text-align: center; }
-        .label-angka { font: 700 12px system-ui, sans-serif; color: #0f172a; background: rgba(255,255,255,.9); border: 1px solid #334155; border-radius: 999px; width: 22px; height: 22px; line-height: 20px; text-align: center; }
-        .label-kab { background: transparent; border: 0; box-shadow: none; color: #475569; font: 600 10px system-ui, sans-serif; text-transform: uppercase; letter-spacing: .5px; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
-        .label-kab::before { display: none; }
+        .titik-klasis { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(21,23,28,.55); }
         .swatch { display: inline-block; width: 14px; height: 14px; border-radius: 3px; border: 1px solid rgba(0,0,0,.25); vertical-align: middle; }
         .leaflet-popup-content { font-size: 13px; line-height: 1.5; }
         .leaflet-popup-content a { color: #1d4ed8; font-weight: 600; text-decoration: none; }
@@ -21,7 +18,13 @@
     @if(! $isPrint)
         /* ---------- Tampilan layar (dasbor / layar penuh) ---------- */
         html, body { height: 100%; overflow: hidden; }
-        #map { position: absolute; inset: 0; background: #eef2f6; }
+        #map { position: absolute; inset: 0; background: #0d2238; }
+        #map.latar-jalan { background: #aad3df; }
+        .pilih-latar { display: inline-flex; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.15); overflow: hidden; }
+        .pilih-latar button { border: 0; background: none; padding: 7px 12px; font: 600 13px system-ui, sans-serif; color: #475569; cursor: pointer; }
+        .pilih-latar button:hover { background: #f1f5f9; }
+        .pilih-latar button[aria-pressed="true"] { background: #15171c; color: #fff; }
+        .pilih-latar button:focus-visible, .tombol:focus-visible { outline: 2px solid #1d4ed8; outline-offset: -2px; }
         .aksi { position: absolute; top: 10px; right: 10px; z-index: 1000; display: flex; gap: 6px; }
         .tombol { background: #fff; border: 1px solid #cbd5e1; padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: #0f172a; text-decoration: none; box-shadow: 0 1px 3px rgba(0,0,0,.15); cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
         .tombol:hover { background: #f1f5f9; }
@@ -30,6 +33,13 @@
         .legenda summary::-webkit-details-marker { display: none; }
         .legenda ul { list-style: none; margin: 0; padding: 0 10px 8px; max-height: 180px; overflow: auto; }
         .legenda li { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+        /* Nama klasis tersembunyi; muncul saat kursor di atas warna wilayah atau titik kantornya. */
+        .nama-klasis { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); opacity: 0; pointer-events: none; white-space: nowrap; font: 700 18px/1.2 system-ui, sans-serif; color: #fff; text-shadow: 0 0 2px #000, 0 0 3px #000, 0 1px 5px #000, 0 0 8px rgba(0,0,0,.8); transition: opacity .15s ease-out; }
+        .latar-jalan .nama-klasis { color: #15171c; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff; }
+        .titik-klasis + .nama-klasis { top: 20px; }
+        .sorot-klasis .nama-klasis { opacity: 1; }
+        @media (prefers-reduced-motion: reduce) { .nama-klasis { transition: none; } }
+        @media (max-width: 640px) { .legenda { bottom: 44px; } .leaflet-container .leaflet-control-attribution { font-size: 10px; } }
         .kosong { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1000; background: #fff; padding: 12px 16px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.2); font-size: 13px; text-align: center; max-width: 320px; }
     @else
         /* ---------- Cetak: F4 mendatar (33 x 21,59 cm), margin kiri 4 cm, sisi lain 3 cm ---------- */
@@ -38,17 +48,39 @@
         .alat { position: sticky; top: 0; z-index: 2000; background: #0f172a; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; font: 14px system-ui, sans-serif; }
         .alat button { background: #fff; color: #0f172a; border: 0; border-radius: 6px; padding: 7px 14px; font-weight: 700; cursor: pointer; }
         .kertas { width: 33cm; min-height: 21.59cm; margin: 20px auto; background: #fff; padding: 3cm 3cm 3cm 4cm; box-shadow: 0 2px 10px rgba(0,0,0,.2); }
-        .judul { text-align: center; font-weight: bold; text-transform: uppercase; font-size: 13pt; margin: 0 0 8px; }
-        .judul small { display: block; font-size: 11pt; }
+        /* Kepala mendatar: kop di kiri, judul peta di kanan, agar lebar kertas terpakai dan peta bisa lebih tinggi. */
+        .kepala { display: flex; align-items: center; gap: .45cm; min-height: 2.5cm; padding-bottom: .25cm; margin-bottom: .3cm; border-bottom: 3px double #000; color: #000; line-height: 1.22; }
+        .kepala img { width: 2.1cm; height: auto; flex: none; }
+        .kop { flex: 1; }
+        .kop b { display: block; text-transform: uppercase; }
+        .kop .gereja { font-size: 14pt; }
+        .kop .anggota { font-size: 8pt; }
+        .kop .badan { font-size: 12pt; margin-top: 1px; }
+        .kop span { display: block; font-size: 9.5pt; }
+        .judul { flex: none; max-width: 10cm; margin: 0; padding-left: .5cm; border-left: 1px solid #000; text-align: right; }
+        .judul b { display: block; font-size: 17pt; line-height: 1.1; }
+        .judul span { display: block; font-size: 11pt; margin-top: 4px; }
         .isi { display: flex; gap: .5cm; align-items: flex-start; }
-        #map { width: 17cm; height: 10.6cm; border: 1px solid #000; background: #eef2f6; flex: none; }
-        .daftar { flex: 1; font-size: 9.5pt; }
+        .bingkai { position: relative; flex: none; }
+        #map { width: 15.2cm; height: 12.2cm; border: 1px solid #000; background: #fff; }
+        .utara { position: absolute; right: .3cm; top: .3cm; z-index: 1000; width: .8cm; height: 1.2cm; }
+        .leaflet-control-scale-line { background: #fff; border: 1px solid #000; border-top: 0; color: #000; font: 9pt 'Times New Roman', Times, serif; text-shadow: none; }
+        .daftar { flex: 1; min-height: 12.2cm; display: flex; flex-direction: column; gap: .4cm; font-size: 11pt; color: #000; }
         .daftar table { width: 100%; border-collapse: collapse; }
-        .daftar th, .daftar td { border: 1px solid #000; padding: 2px 4px; text-align: left; vertical-align: middle; }
-        .daftar th { background: #f1f5f9; font-size: 9pt; }
+        .daftar thead { display: table-header-group; }
+        .daftar tr { break-inside: avoid; }
+        .daftar th, .daftar td { border: 1px solid #000; height: var(--baris); padding: 1px 7px; text-align: left; vertical-align: middle; }
+        .daftar th { background: #f1f5f9; }
+        .daftar .swatch { width: 1cm; height: calc(var(--baris) * .5); border-radius: 2px; }
         .daftar td.angka, .daftar th.angka { text-align: center; }
-        .catatan { margin-top: 6px; font-size: 8.5pt; font-style: italic; }
-        .leaflet-control-container { display: none; }
+        .daftar .jumlah td { font-weight: bold; }
+        .keterangan { margin-top: auto; border: 1px solid #000; padding: .2cm .3cm .25cm; font-size: 10pt; break-inside: avoid; }
+        .keterangan b { display: block; margin-bottom: 3px; }
+        .keterangan div { display: flex; align-items: center; gap: .3cm; line-height: 1.55; }
+        .keterangan svg { flex: none; width: .9cm; height: .4cm; }
+        .letak { margin: 0; break-inside: avoid; }
+        .letak figcaption { font-weight: bold; margin-bottom: 3px; }
+        #sisipan { width: 100%; height: 6cm; border: 1px solid #000; background: #fff; }
         @media print {
             body { background: #fff; }
             .alat { display: none; }
@@ -65,37 +97,66 @@
         <span style="margin-left:auto; opacity:.7">Kertas F4 mendatar</span>
     </div>
     <div class="kertas">
-        <x-kop-surat :kop="$kop" ukuran="kecil" />
-        <p class="judul">Peta Wilayah Pelayanan
-            <small>{{ $satuKlasis ? $satuKlasis->nama_klasis : ($kop['badan'] === 'Majelis Pekerja Sinode' ? 'Gereja Protestan Indonesia di Papua' : preg_replace('/^Majelis Pekerja /', '', $kop['badan'])) }}</small>
-        </p>
+        <div class="kepala">
+            @if($kop['logo'])<img src="{{ $kop['logo'] }}" alt="Logo GPI Papua">@endif
+            <div class="kop">
+                <b class="gereja">{{ $kop['gereja'] }}</b>
+                <b class="anggota">{{ $kop['keanggotaan'] ?? \App\Support\Kop::KEANGGOTAAN }}</b>
+                <b class="badan">{{ $kop['badan'] }}</b>
+                @if(! empty($kop['sub']))<b class="badan">{{ $kop['sub'] }}</b>@endif
+                @if(! empty($kop['alamat']))<span>{{ $kop['alamat'] }}</span>@endif
+                @if(! empty($kop['kontak']))<span>{{ $kop['kontak'] }}</span>@endif
+            </div>
+            <div class="judul">
+                <b>Peta Wilayah Pelayanan</b>
+                <span>{{ $satuKlasis ? $satuKlasis->nama_klasis : ($kop['badan'] === 'Majelis Pekerja Sinode' ? count($petaKlasis).' klasis, '.collect($petaKlasis)->sum('jemaat').' jemaat' : preg_replace('/^Majelis Pekerja /', '', $kop['badan'])) }}</span>
+                <span>{{ now()->translatedFormat('d F Y') }}</span>
+            </div>
+        </div>
         <div class="isi">
-            <div id="map"></div>
-            <div class="daftar">
+            <div class="bingkai">
+                <div id="map"></div>
+                <svg class="utara" viewBox="0 0 28 42" aria-label="Arah utara"><text x="14" y="11" text-anchor="middle" font-size="12" font-weight="bold" font-family="Times New Roman, serif">U</text><path d="M14 14 22 40 14 34Z" fill="#000"/><path d="M14 14 6 40 14 34Z" fill="#fff" stroke="#000" stroke-linejoin="round"/></svg>
+            </div>
+            {{-- Baris dilonggarkan bila klasis sedikit dan dirapatkan bila banyak, supaya kolom kanan setinggi peta. --}}
+            <div class="daftar" style="--baris: {{ round(max(.5, min(1.05, 8.4 / (count($petaKlasis) + 2))), 2) }}cm">
                 <table>
-                    <thead><tr><th class="angka">No</th><th class="angka">Warna</th><th>Klasis</th><th>Pusat</th><th class="angka">Jemaat</th></tr></thead>
+                    <thead><tr><th class="angka">Warna</th><th>Klasis</th><th>Pusat</th><th class="angka">Jemaat</th></tr></thead>
                     <tbody>
                     @forelse($petaKlasis as $k)
                         <tr>
-                            <td class="angka">{{ $k['no'] }}</td>
                             <td class="angka"><span class="swatch" style="background: {{ $k['warna'] }}"></span></td>
-                            <td>{{ $k['nama'] }}</td>
+                            <td>{{ preg_replace('/^Klasis\s+/i', '', $k['nama']) }}</td>
                             <td>{{ $k['pusat'] ?: '–' }}</td>
                             <td class="angka">{{ $k['jemaat'] ?? '–' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" style="text-align:center">Belum ada data klasis.</td></tr>
+                        <tr><td colspan="4" style="text-align:center">Belum ada data klasis.</td></tr>
                     @endforelse
+                    @if(count($petaKlasis) > 1)
+                        <tr class="jumlah"><td colspan="3">Jumlah ({{ count($petaKlasis) }} klasis)</td><td class="angka">{{ collect($petaKlasis)->sum('jemaat') }}</td></tr>
+                    @endif
                     </tbody>
                 </table>
-                <p class="catatan">Nomor pada peta menunjukkan kantor klasis; bidang berwarna menunjukkan wilayah pelayanan.
-                    Dicetak {{ now()->translatedFormat('d F Y') }}. Peta dasar &copy; kontributor OpenStreetMap; batas kabupaten: GADM.</p>
+                @if($satuKlasis)
+                    <figure class="letak"><figcaption>Letak di Tanah Papua</figcaption><div id="sisipan"></div></figure>
+                @endif
+                <div class="keterangan">
+                    <b>Keterangan</b>
+                    <div><svg viewBox="0 0 36 16"><circle cx="18" cy="8" r="6.5" fill="#fff" stroke="#000"/><circle cx="18" cy="8" r="3.6"/></svg> Kantor klasis</div>
+                    <div><svg viewBox="0 0 36 16"><rect x="1" y="1" width="34" height="14" fill="#eceae4" stroke="#8a8f98"/></svg> {{ $satuKlasis ? 'Di luar wilayah klasis ini' : 'Belum masuk wilayah klasis' }}</div>
+                    <div><svg viewBox="0 0 36 16"><path d="M1 8h34" stroke="#8a8f98" stroke-width="1.5"/></svg> Batas kabupaten (sumber: GADM)</div>
+                </div>
             </div>
         </div>
     </div>
 @else
     <div id="map"></div>
     <div class="aksi">
+        <div class="pilih-latar" role="group" aria-label="Latar peta">
+            <button type="button" data-latar="satelit" aria-pressed="true">Satelit</button>
+            <button type="button" data-latar="jalan" aria-pressed="false">Jalan</button>
+        </div>
         <a class="tombol" href="{{ route('admin.dashboard.peta_widget', array_filter(['print' => 1, 'klasis' => $satuKlasis?->id])) }}" target="_blank" rel="noopener">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
             Cetak
@@ -106,7 +167,7 @@
             <summary>Daftar klasis ({{ count($petaKlasis) }})</summary>
             <ul>
                 @foreach($petaKlasis as $k)
-                    <li><span class="swatch" style="background: {{ $k['warna'] }}"></span> {{ $k['no'] }}. {{ $k['nama'] }}</li>
+                    <li><span class="swatch" style="background: {{ $k['warna'] }}"></span> {{ $k['nama'] }}</li>
                 @endforeach
             </ul>
         </details>
@@ -122,7 +183,7 @@
     @endif
 @endif
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="{{ asset('aset/leaflet/leaflet-1.9.4.js') }}"></script>
 <script>
 (function () {
     const CETAK = @json($isPrint);
@@ -130,29 +191,73 @@
     const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     const rata = (s) => String(s || '').toUpperCase().replace(/^(KABUPATEN|KAB\.?|KOTA)\s+/, '').replace(/[^A-Z]/g, '');
 
-    const map = L.map('map', { zoomSnap: 0.25, zoomControl: ! CETAK, attributionControl: ! CETAK, center: [-4.2, 137.5], zoom: 6 });
+    const map = L.map('map', { zoomSnap: CETAK ? 0 : 0.25, zoomControl: ! CETAK, attributionControl: ! CETAK, center: [-4.2, 137.5], zoom: 6 });
     if (! CETAK) map.attributionControl.setPrefix(false);
-    const dasar = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(map);
+
+    // Latar peta hanya di layar. Cetakan digambar dari garis wilayah saja: tajam, hemat tinta, tanpa menunggu jaringan luar.
+    const LATAR = {
+        satelit: L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg', { maxNativeZoom: 14, maxZoom: 18,
+            attribution: '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2025)' }),
+        jalan: L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }),
+    };
+    let latar = 'satelit';
+    let lapisKab = null;
 
     const sorot = L.featureGroup().addTo(map); // semua tanda klasis, untuk menyesuaikan pandangan
-    const popup = (k) => `<b>${k.no}. ${esc(k.nama)}</b>` + (k.pusat ? `<br>Pusat: ${esc(k.pusat)}` : '')
+    const popup = (k) => `<b>${esc(k.nama)}</b>` + (k.pusat ? `<br>Pusat: ${esc(k.pusat)}` : '')
         + (k.jemaat !== null ? `<br>${k.jemaat} jemaat` : '')
         + `<br><a href="${k.lihat}" target="_top">Lihat klasis</a>` + (k.atur ? ` · <a href="${k.atur}" target="_top">Atur wilayah</a>` : '');
-    const gaya = (k) => ({ color: k.warna, weight: 2, opacity: .9, fillColor: k.warna, fillOpacity: CETAK ? .45 : .4 });
+    // Di atas foto satelit garis tepi putih; di peta jalan dan cetakan garis tepi sewarna wilayahnya.
+    const gaya = (k) => CETAK ? { color: '#000', weight: .8, opacity: .85, fillColor: k.warna, fillOpacity: 1 }
+        : latar === 'satelit' ? { color: '#fff', weight: 1.5, opacity: .95, fillColor: k.warna, fillOpacity: .62 }
+        : { color: k.warna, weight: 2, opacity: .9, fillColor: k.warna, fillOpacity: .4 };
+    const gayaKab = () => CETAK ? { color: '#8a8f98', weight: .5, opacity: 1, fillColor: '#eceae4', fillOpacity: 1 }
+        : latar === 'satelit' ? { color: '#fff', weight: 1, opacity: .4, dashArray: '3', fillOpacity: 0 }
+        : { color: '#64748b', weight: 1, opacity: .7, dashArray: '3', fillOpacity: 0 };
+
+    const pasangLatar = (nama) => {
+        latar = nama;
+        Object.entries(LATAR).forEach(([n, l]) => n === nama ? l.addTo(map) : l.remove());
+        map.getContainer().classList.toggle('latar-jalan', nama === 'jalan');
+        document.querySelectorAll('[data-latar]').forEach(b => b.setAttribute('aria-pressed', b.dataset.latar === nama));
+        data.forEach(k => k.arsiran && k.lapis?.setStyle(gaya(k)));
+        lapisKab?.setStyle(lapisKab.options.style);
+    };
+    if (! CETAK) {
+        const ingat = (n) => { try { localStorage.setItem('latar-peta', n); } catch (e) { /* penyimpanan ditutup */ } };
+        let awal = null;
+        try { awal = localStorage.getItem('latar-peta'); } catch (e) { /* penyimpanan ditutup */ }
+        document.querySelectorAll('[data-latar]').forEach(b => b.addEventListener('click', () => { pasangLatar(b.dataset.latar); ingat(b.dataset.latar); }));
+        // Foto satelit tidak terjangkau sama sekali: pindah ke peta jalan.
+        let dapat = false, gagal = 0;
+        LATAR.satelit.on('tileload', () => { dapat = true; }).on('tileerror', () => { if (! dapat && ++gagal === 4 && latar === 'satelit') pasangLatar('jalan'); });
+        pasangLatar(awal === 'jalan' ? 'jalan' : 'satelit');
+    }
+
+    // Titik kantor dan nama klasis; nama hanya ada di layar, cetakan dibaca lewat warna pada daftar.
+    const ikonNama = (k, titik) => L.divIcon({ className: '', iconSize: [0, 0],
+        html: (titik ? `<div class="titik-klasis" style="background:${k.warna}"></div>` : '') + (CETAK ? '' : `<div class="nama-klasis">${esc(k.nama)}</div>`) });
+    const sorotNama = (k, ya) => {
+        if (! k.tanda) return;
+        k.tanda.getElement()?.classList.toggle('sorot-klasis', ya);
+        k.tanda.setZIndexOffset(ya ? 5000 : 1000);
+    };
+    const ikutiKursor = (l, k) => { if (! CETAK) l.on('mouseover', () => sorotNama(k, true)).on('mouseout', () => sorotNama(k, false)); };
 
     // 1. Arsiran wilayah yang ditandai sendiri (kabupaten terpilih / bidang gambar).
     data.forEach(k => {
         if (! k.arsiran) return;
-        k.lapis = L.geoJSON(k.arsiran, { style: () => gaya(k) }).bindPopup(popup(k)).bindTooltip(esc(k.nama), { sticky: true });
+        k.lapis = L.geoJSON(k.arsiran, { style: () => gaya(k) }).bindPopup(popup(k));
+        ikutiKursor(k.lapis, k);
         k.lapis.addTo(map); sorot.addLayer(k.lapis);
     });
 
-    // 2. Titik kantor klasis (bernomor sesuai daftar).
+    // 2. Titik kantor klasis (namanya muncul saat disorot).
     data.forEach(k => {
         if (k.lat === null || k.lng === null) return;
-        const ikon = L.divIcon({ className: '', html: `<div class="pin" style="background:${k.warna}">${k.no}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] });
-        const m = L.marker([k.lat, k.lng], { icon: ikon, zIndexOffset: 1000 }).bindPopup(popup(k)).addTo(map);
-        if (! CETAK) m.bindTooltip(esc(k.nama), { direction: 'top', offset: [0, -12] });
+        const m = L.marker([k.lat, k.lng], { icon: ikonNama(k, true), zIndexOffset: 1000 }).bindPopup(popup(k)).addTo(map);
+        k.tanda = m;
+        ikutiKursor(m, k);
         sorot.addLayer(m);
     });
 
@@ -161,49 +266,66 @@
         .then(r => { if (! r.ok) throw new Error('peta ' + r.status); return r.json(); })
         .then(geo => {
             const cadangan = data.filter(k => ! k.arsiran && k.kabupaten);
-            const lapisKab = L.geoJSON(geo, {
+            lapisKab = L.geoJSON(geo, {
+                smoothFactor: CETAK ? .3 : 1,
                 style: (f) => {
                     const nama = rata(f.properties.NAME_2);
                     const k = cadangan.find(c => { const d = rata(c.kabupaten); return d && nama && (nama.includes(d) || d.includes(nama)); });
-                    return k ? gaya(k) : { color: '#64748b', weight: 1, opacity: .7, dashArray: '3', fillOpacity: 0 };
+                    return k ? gaya(k) : gayaKab();
                 },
                 onEachFeature: (f, l) => {
                     const nama = rata(f.properties.NAME_2);
                     const k = cadangan.find(c => { const d = rata(c.kabupaten); return d && nama && (nama.includes(d) || d.includes(nama)); });
-                    if (k) { l.bindPopup(popup(k)); if (! k.lapis) { k.lapis = l; sorot.addLayer(l); } }
-                    l.bindTooltip(f.properties.NAME_2, CETAK ? { permanent: true, direction: 'center', className: 'label-kab' } : { sticky: true });
+                    if (k) { l.bindPopup(popup(k)); ikutiKursor(l, k); if (! k.lapis) { k.lapis = l; sorot.addLayer(l); } }
                 },
             }).addTo(map);
             lapisKab.bringToBack();
+            if (CETAK) data.forEach(k => k.lapis?.bringToFront()); // garis tepi klasis utuh di atas batas kabupaten
+            return geo;
         })
-        .catch(() => { /* batas kabupaten gagal dimuat: arsiran dan titik klasis tetap tampil */ });
+        .catch(() => null); // batas kabupaten gagal dimuat: arsiran dan titik klasis tetap tampil
 
-    // 4. Nomor di tengah arsiran untuk klasis yang tidak punya titik kantor.
-    const nomorArsiran = () => data.forEach(k => {
-        if (k.lat !== null || ! k.lapis) return;
-        const ikon = L.divIcon({ className: '', html: `<div class="label-angka">${k.no}</div>`, iconSize: [22, 22], iconAnchor: [11, 11] });
-        L.marker(k.lapis.getBounds().getCenter(), { icon: ikon, interactive: false }).addTo(map);
+    // 4. Nama di tengah arsiran untuk klasis yang tidak punya titik kantor (layar saja, muncul saat disorot).
+    const namaArsiran = () => data.forEach(k => {
+        if (CETAK || k.lat !== null || ! k.lapis) return;
+        k.tanda = L.marker(k.lapis.getBounds().getCenter(), { icon: ikonNama(k, false), interactive: false, zIndexOffset: 1000 }).addTo(map);
     });
 
     const pas = () => {
+        // Cetakan seluruh klasis menampilkan Papua utuh, termasuk wilayah yang belum diwarnai.
+        if (CETAK && lapisKab && ! document.getElementById('sisipan')) {
+            const semua = lapisKab.getBounds();
+            if (sorot.getLayers().length) semua.extend(sorot.getBounds());
+            map.fitBounds(semua, { padding: [12, 12], animate: false });
+            return;
+        }
         if (sorot.getLayers().length) map.fitBounds(sorot.getBounds(), { padding: CETAK ? [20, 20] : [40, 40], maxZoom: data.length === 1 ? 10 : 9, animate: false });
     };
     pas();
 
-    kab.then(() => {
-        nomorArsiran();
+    // Cetakan satu klasis: peta kecil Papua yang menunjukkan letak klasis itu.
+    const gambarSisipan = (geo) => {
+        const wadah = document.getElementById('sisipan');
+        if (! wadah) return;
+        if (! geo || ! sorot.getLayers().length) { wadah.parentElement.remove(); return; }
+        const kecil = L.map(wadah, { zoomSnap: 0, zoomControl: false, attributionControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false });
+        const tanah = L.geoJSON(geo, { interactive: false, style: { color: '#b4b7bd', weight: .4, fillColor: '#eceae4', fillOpacity: 1 } });
+        kecil.fitBounds(tanah.getBounds(), { padding: [4, 4], animate: false });
+        tanah.addTo(kecil);
+        L.rectangle(map.getBounds(), { interactive: false, color: '#c8102e', weight: 1.5, fill: false }).addTo(kecil);
+    };
+
+    kab.then((geo) => {
+        namaArsiran();
         pas();
-        if (! CETAK) {
-            const leg = document.getElementById('legenda');
-            if (leg && window.innerWidth >= 700) leg.open = true;
-            return;
-        }
-        // Cetak otomatis setelah ubin peta selesai dimuat (cadangan 10 detik bila jaringan lambat).
-        let sudah = false;
+        if (! CETAK) return;
+        L.control.scale({ imperial: false, maxWidth: 110 }).addTo(map);
+        gambarSisipan(geo);
         const status = document.getElementById('status');
-        const cetak = () => { if (sudah) return; sudah = true; status.textContent = 'Siap dicetak.'; setTimeout(() => window.print(), 300); };
-        setTimeout(() => { dasar.isLoading() ? dasar.once('load', cetak) : cetak(); }, 400);
-        setTimeout(cetak, 10000);
+        if (! geo) { status.textContent = 'Garis wilayah gagal dimuat. Muat ulang halaman sebelum mencetak.'; return; }
+        // Cetak otomatis setelah kop dan peta siap.
+        const cetak = () => { status.textContent = 'Siap dicetak.'; setTimeout(() => window.print(), 300); };
+        document.readyState === 'complete' ? cetak() : window.addEventListener('load', cetak, { once: true });
     });
 })();
 </script>

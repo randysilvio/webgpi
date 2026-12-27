@@ -3,7 +3,7 @@
 @section('title', 'Pusat Analisis Rencana Strategis')
 
 @section('content')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ asset('aset/js/chart-4.6.4.min.js') }}"></script>
 
 <div class="space-y-6">
 
@@ -11,10 +11,10 @@
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-halus overflow-hidden">
         <div class="bg-slate-100 px-6 py-4 flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 gap-4">
             <h2 class="text-slate-900 font-semibold text-sm">
-                <i data-lucide="filter" class="text-slate-500"></i> Pusat Analisis Rencana Strategis (RENSTRA)
+                Pusat Analisis Rencana Strategis (RENSTRA)
             </h2>
-            <a href="{{ route('admin.laporan.renstra.print', request()->all()) }}" target="_blank" class="bg-red-700 hover:bg-red-800 text-white text-xs font-bold px-6 py-2.5 rounded-lg transition flex items-center shadow-sm">
-                <i data-lucide="file-text"></i> Ekspor Dokumen Resmi
+            <a href="{{ route('admin.laporan.renstra.print', request()->all()) }}" target="_blank" class="btn-primary">
+                Ekspor Dokumen Resmi
             </a>
         </div>
 
@@ -26,7 +26,7 @@
                     <h3 class="text-xs font-semibold text-slate-800 mb-3 border-b border-slate-100 pb-1">Lokasi Pelayanan</h3>
                     <div>
                         <label class="label">Teritorial Klasis</label>
-                        <select name="klasis_id" class="input w-full bg-slate-50" onchange="this.form.submit()">
+                        <select name="klasis_id" class="input w-full" onchange="this.form.submit()">
                             <option value="">Semua Teritorial</option>
                             @foreach($filterOptions['klasis'] as $id => $val) 
                                 <option value="{{ $id }}" {{ request('klasis_id') == $id ? 'selected' : '' }}>{{ strtoupper($val) }}</option> 
@@ -35,7 +35,7 @@
                     </div>
                     <div>
                         <label class="label">Unit Jemaat</label>
-                        <select name="jemaat_id" class="input w-full bg-slate-50" onchange="this.form.submit()">
+                        <select name="jemaat_id" class="input w-full" onchange="this.form.submit()">
                             <option value="">Semua Jemaat</option>
                             @foreach($filterOptions['jemaat'] as $id => $val) 
                                 <option value="{{ $id }}" {{ request('jemaat_id') == $id ? 'selected' : '' }}>{{ strtoupper($val) }}</option> 
@@ -50,7 +50,7 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="label">Gender</label>
-                            <select name="gender" class="input w-full bg-slate-50">
+                            <select name="gender" class="input w-full">
                                 <option value="">Semua</option>
                                 <option value="Laki-laki" {{ request('gender') == 'Laki-laki' ? 'selected' : '' }}>Pria</option>
                                 <option value="Perempuan" {{ request('gender') == 'Perempuan' ? 'selected' : '' }}>Wanita</option>
@@ -58,7 +58,7 @@
                         </div>
                         <div>
                             <label class="label">Status KK</label>
-                            <select name="status_keluarga" class="input w-full bg-slate-50">
+                            <select name="status_keluarga" class="input w-full">
                                 <option value="">Semua</option>
                                 <option value="Kepala Keluarga" {{ request('status_keluarga') == 'Kepala Keluarga' ? 'selected' : '' }}>K. Keluarga</option>
                                 <option value="Istri" {{ request('status_keluarga') == 'Istri' ? 'selected' : '' }}>Istri</option>
@@ -68,11 +68,11 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label class="label">Usia Minimal</label>
-                            <input type="number" name="usia_min" value="{{ request('usia_min') }}" class="input w-full bg-slate-50" placeholder="0">
+                            <input type="number" name="usia_min" value="{{ request('usia_min') }}" class="input w-full" placeholder="0">
                         </div>
                         <div>
                             <label class="label">Usia Maksimal</label>
-                            <input type="number" name="usia_max" value="{{ request('usia_max') }}" class="input w-full bg-slate-50" placeholder="100">
+                            <input type="number" name="usia_max" value="{{ request('usia_max') }}" class="input w-full" placeholder="100">
                         </div>
                     </div>
                 </div>
@@ -82,7 +82,7 @@
                     <h3 class="text-xs font-semibold text-slate-800 mb-3 border-b border-slate-100 pb-1">Kesejahteraan & Profesi</h3>
                     <div>
                         <label class="label">Profesi Utama</label>
-                        <select name="pekerjaan" class="input w-full bg-slate-50">
+                        <select name="pekerjaan" class="input w-full">
                             <option value="">Semua Kategori Pekerjaan</option>
                             @foreach($filterOptions['pekerjaan'] as $val) 
                                 <option value="{{ $val }}" {{ request('pekerjaan') == $val ? 'selected' : '' }}>{{ strtoupper($val) }}</option> 
@@ -91,7 +91,7 @@
                     </div>
                     <div>
                         <label class="label">Estimasi Pengeluaran / Bulan</label>
-                        <select name="penghasilan" class="input w-full bg-slate-50">
+                        <select name="penghasilan" class="input w-full">
                             <option value="">Semua Rentang Ekonomi</option>
                             @foreach($filterOptions['penghasilan'] as $val) 
                                 <option value="{{ $val }}" {{ request('penghasilan') == $val ? 'selected' : '' }}>{{ strtoupper($val) }}</option> 
@@ -105,7 +105,7 @@
                     <h3 class="text-xs font-semibold text-slate-800 mb-3 border-b border-slate-100 pb-1">Infrastruktur & Kapabilitas Digital</h3>
                     <div>
                         <label class="label">Konstruksi Rumah Tinggal</label>
-                        <select name="kondisi_rumah" class="input w-full bg-slate-50">
+                        <select name="kondisi_rumah" class="input w-full">
                             <option value="">Semua Kondisi Fisik</option>
                             <option value="Permanen" {{ request('kondisi_rumah') == 'Permanen' ? 'selected' : '' }}>Permanen (Layak)</option>
                             <option value="Semi-Permanen" {{ request('kondisi_rumah') == 'Semi-Permanen' ? 'selected' : '' }}>Semi-Permanen</option>
@@ -115,13 +115,13 @@
                     <div>
                         <label class="label">Variabel Khusus</label>
                         <div class="grid grid-cols-2 gap-3">
-                            <select name="digital" class="input w-full bg-slate-50">
-                                <option value="">- Status Digital -</option>
+                            <select name="digital" class="input w-full">
+                                <option value="">Status Digital</option>
                                 <option value="HP" {{ request('digital') == 'HP' ? 'selected' : '' }}>Punya Smartphone</option>
                                 <option value="Gaptek" {{ request('digital') == 'Gaptek' ? 'selected' : '' }}>Tanpa Gadget</option>
                             </select>
-                            <select name="disabilitas" class="input w-full bg-slate-50">
-                                <option value="">- Disabilitas -</option>
+                            <select name="disabilitas" class="input w-full">
+                                <option value="">Disabilitas</option>
                                 <option value="Ya" {{ request('disabilitas') == 'Ya' ? 'selected' : '' }}>Disabilitas Fisik/Mental</option>
                             </select>
                         </div>
@@ -132,12 +132,12 @@
             {{-- Tombol Aksi --}}
             <div class="mt-8 pt-4 border-t border-slate-200 flex justify-end gap-3">
                 @if(count(request()->all()) > 0)
-                    <a href="{{ route('admin.laporan.renstra.index') }}" class="px-6 py-2.5 bg-white border border-slate-200/80 text-slate-600 text-xs font-bold rounded-2xl hover:bg-slate-100 transition shadow-halus">
+                    <a href="{{ route('admin.laporan.renstra.index') }}" class="btn-light">
                         Reset Matriks
                     </a>
                 @endif
-                <button type="submit" class="px-8 py-2.5 bg-brand-800 text-white text-xs font-bold rounded-lg hover:bg-brand-900 transition shadow-sm flex items-center">
-                    <i data-lucide="check-check"></i> Kalkulasi Data
+                <button type="submit" class="btn-primary">
+                    Kalkulasi Data
                 </button>
             </div>
         </form>
@@ -147,31 +147,27 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus flex items-center justify-between">
             <div>
-                <p class="text-xs font-bold text-slate-500">Total Sensus Jiwa</p>
+                <p class="text-[13px] font-medium text-slate-700">Total Sensus Jiwa</p>
                 <h3 class="text-3xl font-semibold text-slate-900 mt-1">{{ number_format($totalJiwa) }}</h3>
             </div>
-            <i data-lucide="users" class="text-3xl text-slate-300"></i>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus flex items-center justify-between">
             <div>
-                <p class="text-xs font-bold text-slate-500">Total Kepala Keluarga</p>
+                <p class="text-[13px] font-medium text-slate-700">Total Kepala Keluarga</p>
                 <h3 class="text-3xl font-semibold text-slate-900 mt-1">{{ number_format($totalKK) }}</h3>
             </div>
-            <i data-lucide="home" class="text-3xl text-slate-300"></i>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus flex items-center justify-between">
             <div>
-                <p class="text-xs font-bold text-slate-500">Hunian Permanen (Layak)</p>
+                <p class="text-[13px] font-medium text-slate-700">Hunian Permanen (Layak)</p>
                 <h3 class="text-3xl font-semibold text-green-800 mt-1">{{ number_format($statsRumah['Permanen'] ?? 0) }}</h3>
             </div>
-            <i data-lucide="circle-check" class="text-3xl text-green-200"></i>
         </div>
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus flex items-center justify-between">
             <div>
-                <p class="text-xs font-bold text-slate-500">Hunian Darurat / Kayu</p>
+                <p class="text-[13px] font-medium text-slate-700">Hunian Darurat / Kayu</p>
                 <h3 class="text-3xl font-semibold text-red-800 mt-1">{{ number_format($statsRumah['Darurat/Kayu'] ?? 0) }}</h3>
             </div>
-            <i data-lucide="triangle-alert" class="text-3xl text-red-200"></i>
         </div>
     </div>
 
@@ -210,7 +206,7 @@
                     </div>
                 </div>
                 @endforeach
-                @if(empty($statsAset)) <p class="text-xs font-bold text-slate-400 italic text-center py-10">Data aset tidak ditemukan pada parameter ini.</p> @endif
+                @if(empty($statsAset)) <p class="text-xs font-bold text-slate-400 text-center py-10">Data aset tidak ditemukan pada parameter ini.</p> @endif
             </div>
         </div>
     </div>
@@ -231,7 +227,7 @@ document.addEventListener("DOMContentLoaded", function() {
             datasets: [{
                 label: 'Jumlah Penduduk (Jiwa)',
                 data: @json($statsUsia->values()),
-                backgroundColor: '#1e3a8a', // blue-900
+                backgroundColor: '#14306e',
                 borderRadius: 2
             }]
         },
@@ -246,7 +242,7 @@ document.addEventListener("DOMContentLoaded", function() {
             datasets: [{
                 label: 'Jumlah Populasi',
                 data: @json($statsPendidikan->values()),
-                backgroundColor: '#374151', // gray-700
+                backgroundColor: '#434956',
                 borderRadius: 2
             }]
         },
@@ -260,7 +256,7 @@ document.addEventListener("DOMContentLoaded", function() {
             labels: @json($statsRumah->keys()),
             datasets: [{
                 data: @json($statsRumah->values()),
-                backgroundColor: ['#15803d', '#ca8a04', '#b91c1c', '#9ca3af'], // green, yellow, red, gray
+                backgroundColor: ['#195435', '#cda41c', '#c8102e', '#bcc1cc'],
                 borderWidth: 1,
                 borderColor: '#ffffff'
             }]

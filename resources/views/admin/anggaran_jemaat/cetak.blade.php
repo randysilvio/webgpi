@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=860">
     <title>{{ $mode === 'raker' ? 'Bahan Rapat Kerja Jemaat' : 'Perhitungan Anggaran' }} {{ $tahun }} - {{ $jemaat->nama_jemaat }}</title>
     <style>
         @page { size: 21.59cm 33cm; margin: 3cm 3cm 3cm 4cm; }

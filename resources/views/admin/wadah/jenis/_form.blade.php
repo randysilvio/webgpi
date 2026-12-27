@@ -7,7 +7,7 @@
 <div class="grid sm:grid-cols-2 lg:grid-cols-6 gap-4">
     <div>
         <label class="label">Singkatan</label>
-        <input type="text" name="nama_wadah" value="{{ $nilai('nama_wadah') }}" maxlength="50" required class="input uppercase" placeholder="PAR">
+        <input type="text" name="nama_wadah" value="{{ $nilai('nama_wadah') }}" maxlength="50" required class="input" placeholder="PAR">
     </div>
     <div class="lg:col-span-2">
         <label class="label">Nama lengkap</label>

@@ -16,14 +16,14 @@
                 
                 {{-- Filter Jabatan --}}
                 <x-form-select name="jabatan" onchange="this.form.submit()">
-                    <option value="">- Semua Jabatan -</option>
+                    <option value="">Semua Jabatan</option>
                     <option value="Penatua" {{ request('jabatan') == 'Penatua' ? 'selected' : '' }}>Penatua</option>
                     <option value="Diaken" {{ request('jabatan') == 'Diaken' ? 'selected' : '' }}>Diaken</option>
                 </x-form-select>
 
                 {{-- Filter Status --}}
                 <x-form-select name="status" onchange="this.form.submit()">
-                    <option value="">- Semua Status -</option>
+                    <option value="">Semua Status</option>
                     <option value="Aktif" {{ request('status') == 'Aktif' ? 'selected' : '' }}>Aktif</option>
                     <option value="Demisioner" {{ request('status') == 'Demisioner' ? 'selected' : '' }}>Demisioner</option>
                     <option value="Emeritus" {{ request('status') == 'Emeritus' ? 'selected' : '' }}>Emeritus</option>
@@ -41,11 +41,11 @@
 
         {{-- SLOT TABLE HEAD --}}
         <x-slot name="tableHead">
-            <th class="px-6 py-4">Nama Pejabat</th>
-            <th class="px-6 py-4">Jabatan</th>
-            <th class="px-6 py-4">Periode Pelayanan</th>
-            <th class="px-6 py-4 text-center">Status</th>
-            <th class="px-6 py-4 text-center">Aksi</th>
+            <th class="px-6 py-2.5">Nama Pejabat</th>
+            <th class="px-6 py-2.5">Jabatan</th>
+            <th class="px-6 py-2.5">Periode Pelayanan</th>
+            <th class="px-6 py-2.5 text-left">Status</th>
+            <th class="px-6 py-2.5 text-left">Aksi</th>
         </x-slot>
 
         {{-- LOOP DATA --}}
@@ -58,7 +58,7 @@
                         </div>
                         <div>
                             <div class="font-bold text-slate-800 text-sm">{{ $p->anggotaJemaat->nama_lengkap ?? 'Data Terhapus' }}</div>
-                            <div class="text-xs text-slate-500 tracking-wide">{{ $p->anggotaJemaat->jemaat->nama_jemaat ?? '-' }}</div>
+                            <div class="text-xs text-slate-500">{{ $p->anggotaJemaat->jemaat->nama_jemaat ?? '-' }}</div>
                         </div>
                     </div>
                 </x-td>
@@ -87,7 +87,7 @@
                             default => 'bg-red-100 text-red-700'
                         };
                     @endphp
-                    <span class="{{ $statusColor }} px-2 py-1 rounded-full text-xs font-semibold">
+                    <span class="badge {{ $statusColor }}">
                         {{ $p->status_aktif }}
                     </span>
                     @if($p->status_aktif === 'Aktif')
@@ -102,18 +102,18 @@
                     <div class="flex justify-center gap-2">
                         
                         {{-- TOMBOL BARU: LIHAT RIWAYAT --}}
-                        <a href="{{ route('admin.tata-gereja.pejabat.show', $p->id) }}" class="text-slate-400 hover:text-brand-700 transition" title="Lihat Riwayat Pelayanan">
-                            <i data-lucide="folder-open"></i>
+                        <a href="{{ route('admin.tata-gereja.pejabat.show', $p->id) }}" class="aksi" title="Lihat Riwayat Pelayanan">
+                            Buka
                         </a>
 
-                        <a href="{{ route('admin.tata-gereja.pejabat.edit', $p->id) }}" class="text-slate-400 hover:text-yellow-600 transition" title="Edit Data">
-                            <i data-lucide="pencil"></i>
+                        <a href="{{ route('admin.tata-gereja.pejabat.edit', $p->id) }}" class="aksi" title="Edit Data">
+                            Ubah
                         </a>
                         
                         <form action="{{ route('admin.tata-gereja.pejabat.destroy', $p->id) }}" method="POST" onsubmit="return confirm('Hapus data pejabat ini?')" class="inline">
                             @csrf @method('DELETE')
-                            <button type="submit" class="text-slate-400 hover:text-red-600 transition" title="Hapus">
-                                <i data-lucide="trash-2"></i>
+                            <button type="submit" class="aksi-hapus" title="Hapus">
+                                Hapus
                             </button>
                         </form>
                     </div>
@@ -121,7 +121,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="5" class="px-6 py-12 text-center text-slate-400 italic text-sm">
+                <td colspan="5" class="px-6 py-12 text-center text-slate-400 text-sm">
                     Belum ada data pejabat gerejawi.
                 </td>
             </tr>

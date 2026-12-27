@@ -5,11 +5,11 @@
 @section('content')
 <div class="mb-6 flex flex-col md:flex-row items-start md:items-center justify-between border-b border-slate-200 pb-4">
     <div>
-        <h2 class="text-xl font-semibold text-slate-900">Pembaruan Buku Register</h2>
+        <h2 class="page-title">Pembaruan Buku Register</h2>
         <p class="text-xs text-slate-600 mt-1">Penyuntingan data inventaris kode: <span class="font-mono font-bold">{{ $aset->kode_aset }}</span></p>
     </div>
     <a href="{{ route('admin.perbendaharaan.aset.index') }}" class="text-slate-500 hover:text-brand-800 font-bold text-xs transition flex items-center mt-3 md:mt-0">
-        <i data-lucide="arrow-left"></i> Kembali ke Indeks
+        Kembali ke Indeks
     </a>
 </div>
 
@@ -20,18 +20,18 @@
         
         {{-- KELOMPOK 1: INFORMASI IDENTITAS ASET --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">I. Identitas & Klasifikasi Barang</h4>
+            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Identitas & Klasifikasi Barang</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="label">Nama / Uraian Aset <span class="text-red-600">*</span></label>
                     <input type="text" name="nama_aset" value="{{ old('nama_aset', $aset->nama_aset) }}" required 
-                        class="input w-full bg-slate-50">
+                        class="input w-full">
                 </div>
                 <div>
                     <label class="label">Nomor Registrasi / Kode Aset</label>
                     <input type="text" name="kode_aset" value="{{ $aset->kode_aset }}" readonly
-                        class="input w-full bg-slate-100 font-mono cursor-not-allowed">
+                        class="input w-full font-mono cursor-not-allowed">
                     <p class="text-xs text-slate-500 mt-1 font-bold">Kode yang diterbitkan sistem bersifat permanen.</p>
                 </div>
                 
@@ -56,13 +56,13 @@
 
         {{-- KELOMPOK 2: NILAI & LEGALITAS --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">II. Dokumen Legalitas & Nilai Kapital</h4>
+            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">II. Dokumen Legalitas & Nilai Kapital</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="label">Tanggal Akuisisi / Pembelian</label>
                     <input type="date" name="tanggal_perolehan" value="{{ old('tanggal_perolehan', optional($aset->tanggal_perolehan)->format('Y-m-d')) }}" 
-                        class="input w-full bg-slate-50">
+                        class="input w-full">
                 </div>
                 <div>
                     <label class="label">Nilai Perolehan Historis (IDR)</label>
@@ -91,7 +91,7 @@
 
         {{-- KELOMPOK 3: FISIK & LAMPIRAN --}}
         <div class="bg-slate-100 border border-slate-300 p-5 rounded-lg shadow-sm">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-300 pb-2 mb-4">III. Penempatan & Bukti Fisik</h4>
+            <h4 class="font-bold text-slate-800 text-sm border-b border-slate-300 pb-2 mb-4">III. Penempatan & Bukti Fisik</h4>
             
             <div class="mb-6">
                 <label class="label">Lokasi Keberadaan Barang</label>
@@ -103,15 +103,15 @@
                 <div>
                     <label class="label border-b border-slate-100 pb-1">Pembaruan Dokumen Legal (PDF)</label>
                     <input type="file" name="file_dokumen" accept=".pdf" 
-                        class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:uppercase file:bg-slate-800 file:text-white hover:file:bg-slate-900 cursor-pointer">
+                        class="w-full cursor-pointer">
                     @if($aset->file_dokumen_path)
-                        <p class="text-xs text-green-700 font-bold mt-2"><i data-lucide="circle-check"></i> Arsip Elektronik Tersedia</p>
+                        <p class="text-xs text-green-700 font-bold mt-2">Arsip Elektronik Tersedia</p>
                     @endif
                 </div>
                 <div>
                     <label class="label border-b border-slate-100 pb-1">Pembaruan Dokumentasi Foto</label>
                     <input type="file" name="foto_aset" accept="image/*" onchange="previewImage(event, 'preview-edit')" 
-                        class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:uppercase file:bg-slate-800 file:text-white hover:file:bg-slate-900 cursor-pointer">
+                        class="w-full cursor-pointer">
                     <div class="mt-3">
                         <img id="preview-edit" src="{{ $aset->foto_aset_path ? Storage::url($aset->foto_aset_path) : '#' }}" 
                             class="h-24 rounded-lg border border-slate-300 shadow-sm object-cover bg-slate-50 p-1 {{ $aset->foto_aset_path ? '' : 'hidden' }}">
@@ -121,8 +121,8 @@
         </div>
 
         <div class="flex justify-end pt-4 pb-10">
-            <button type="submit" class="bg-brand-800 hover:bg-brand-900 text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition flex items-center">
-                <i data-lucide="save"></i> Simpan Perubahan Register
+            <button type="submit" class="btn-primary">
+                Simpan Perubahan Register
             </button>
         </div>
 

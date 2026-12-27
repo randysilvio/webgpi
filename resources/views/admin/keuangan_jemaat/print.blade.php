@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Buku Kas Jemaat - {{ $jemaatAktif->nama_jemaat }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <style>
         @media print {
             @page { size: 21.59cm 33cm; margin: 3cm 3cm 3cm 4cm; }
@@ -23,6 +22,7 @@
         .font-bold { font-weight: bold; }
         .font-black { font-weight: 900; }
     </style>
+    <link href="{{ \App\Support\Aset::url('css/cetak.css') }}" rel="stylesheet">
 </head>
 <body class="p-8 max-w-7xl mx-auto bg-white min-h-screen shadow-xl my-8 print:my-0 print:shadow-none">
 

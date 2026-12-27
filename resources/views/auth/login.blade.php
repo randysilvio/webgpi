@@ -1,11 +1,6 @@
-@php
-    $gambarLatar = optional(\App\Models\Post::where('status', 'published')->whereNotNull('image_path')->latest('published_at')->first(), function ($p) {
-        return Storage::disk('public')->exists($p->image_path) ? Storage::url($p->image_path) : null;
-    });
-@endphp
-<x-guest-layout :background="$gambarLatar">
-    <h1 class="text-2xl font-bold tracking-tight text-slate-900">Selamat datang</h1>
-    <p class="mt-1 text-sm text-slate-500">Masuk dengan akun yang diberikan oleh sekretariat.</p>
+<x-guest-layout>
+    <h1 class="page-title">Masuk ke sistem</h1>
+    <p class="page-sub">Gunakan akun yang diberikan oleh sekretariat.</p>
 
     <x-auth-session-status class="mt-6 alert alert-success" :status="session('status')" />
 
@@ -21,15 +16,12 @@
             <div class="flex items-center justify-between">
                 <x-input-label for="password" value="Kata sandi" class="!mb-0" />
                 @if (Route::has('password.request'))
-                    <a class="text-xs font-medium hover:underline" style="color: #c8102e" href="{{ route('password.request') }}">Lupa kata sandi?</a>
+                    <a class="text-sm font-medium text-brand-700 hover:underline underline-offset-4" href="{{ route('password.request') }}">Lupa kata sandi?</a>
                 @endif
             </div>
             <div class="relative mt-1.5">
-                <input id="password" :type="lihat ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password" class="input pr-10">
-                <button type="button" @click="lihat = !lihat" class="absolute inset-y-0 right-0 px-3 text-slate-400 hover:text-slate-600" :aria-label="lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'">
-                    <i data-lucide="eye" class="w-4 h-4" x-show="!lihat"></i>
-                    <i data-lucide="eye-off" class="w-4 h-4" x-show="lihat" x-cloak></i>
-                </button>
+                <input id="password" :type="lihat ? 'text' : 'password'" type="password" name="password" required autocomplete="current-password" class="input pr-16">
+                <button type="button" @click="lihat = !lihat" class="absolute inset-y-0 right-0 px-3 text-[13px] font-medium text-brand-700 hover:underline" :aria-label="lihat ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'" x-text="lihat ? 'Tutup' : 'Lihat'">Lihat</button>
             </div>
             <x-input-error :messages="$errors->get('password')" class="mt-1" />
         </div>
@@ -38,14 +30,13 @@
             <input id="remember_me" type="checkbox" name="remember"> Ingat saya di perangkat ini
         </label>
 
-        <button type="submit" class="btn w-full h-11 rounded-full text-white" style="background: #c8102e">Masuk</button>
+        <button type="submit" class="btn-primary w-full h-11">Masuk</button>
     </form>
 
-    <p class="mt-10 text-center text-sm text-slate-500">
-        <a href="{{ route('home') }}" class="hover:text-slate-800">&larr; Kembali ke situs</a>
+    <div class="mt-10 pt-6 border-t border-slate-200 flex flex-col gap-2 text-sm">
+        <a href="{{ route('home') }}" class="text-brand-700 hover:underline underline-offset-4">Kembali ke situs sinode</a>
         @unless(\App\Support\Aplikasi::dipakai())
-            <span class="mx-2 text-slate-300">·</span>
-            <a href="{{ route('aplikasi.unduh') }}" class="hover:text-slate-800">Unduh aplikasi Android / Windows</a>
+            <a href="{{ route('aplikasi.unduh') }}" class="text-brand-700 hover:underline underline-offset-4">Unduh aplikasi Android / Windows</a>
         @endunless
-    </p>
+    </div>
 </x-guest-layout>

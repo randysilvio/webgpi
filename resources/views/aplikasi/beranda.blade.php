@@ -4,36 +4,47 @@
 
 @php
     $keterangan = [
-        'admin.sensus.index' => 'Progres per keluarga, kirim link WhatsApp, tandai sudah benar',
-        'admin.sensus.pindai' => 'Foto / PDF Kartu Keluarga → data seisi rumah',
-        'admin.sensus.ktp' => 'Foto / PDF KTP → perbarui atau tambah anggota',
-        'admin.sensus.antrean' => 'Perubahan kiriman warga yang menunggu persetujuan',
-        'admin.anggota-jemaat.index' => 'Cari, lihat, dan ubah data anggota',
-        'admin.posts.index' => 'Tulis, ubah, dan setujui berita',
+        'admin.sensus.index' => 'Progres dan link WhatsApp',
+        'admin.sensus.pindai' => 'Isi data seisi rumah',
+        'admin.sensus.ktp' => 'Perbarui satu orang',
+        'admin.sensus.antrean' => 'Kiriman dari warga',
+        'admin.anggota-jemaat.index' => 'Cari dan ubah data',
+        'admin.posts.index' => 'Tulis dan periksa',
     ];
+    if ($bolehTambah) {
+        $menu = $menu->push(['label' => 'Tambah Anggota', 'ikon' => 'user-plus', 'route' => 'admin.anggota-jemaat.create']);
+        $keterangan['admin.anggota-jemaat.create'] = 'Isi tanpa KK atau KTP';
+    }
+    // Akun tanpa tugas pendataan (mis. pegawai): langsung diarahkan ke menu lengkapnya.
+    if ($menu->isEmpty()) {
+        $menu = $menu->push(['label' => 'Buka versi lengkap', 'ikon' => 'layout-grid', 'route' => 'admin.aplikasi.mode', 'param' => 'lengkap']);
+        $keterangan['admin.aplikasi.mode'] = 'Semua menu akun Anda';
+    }
+    $menu = $menu->push(['label' => 'Akun dan Aplikasi', 'ikon' => 'settings', 'route' => 'admin.aplikasi.setelan']);
+    $keterangan['admin.aplikasi.setelan'] = 'Ukuran tulisan, tanpa sinyal';
 @endphp
 
 @section('content')
 <div class="max-w-2xl mx-auto space-y-5" x-data="berandaAplikasi()" x-init="muat()">
     {{-- Sapaan --}}
-    <div class="rounded-2xl bg-brand-800 text-white p-5">
+    <div class="relative bg-brand-800 text-white p-5 pl-10">
+        <span class="stola absolute inset-y-0 left-3 w-3" aria-hidden="true"></span>
         <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
                 <p class="text-sm text-white/70">Selamat melayani,</p>
                 <p class="text-lg font-bold truncate">{{ auth()->user()->name }}</p>
                 <p class="text-sm text-white/80 truncate">{{ $wilayah }}</p>
             </div>
-            <span class="shrink-0 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold"
-                  :class="online ? 'bg-emerald-400/20 text-emerald-100' : 'bg-rose-400/25 text-rose-100'">
-                <span class="w-2 h-2 rounded-full" :class="online ? 'bg-emerald-300' : 'bg-rose-300'"></span>
-                <span x-text="online ? 'Online' : 'Tanpa sinyal'"></span>
+            <span class="shrink-0 inline-flex items-center gap-1.5 rounded-[3px] px-2 py-1 text-xs font-semibold"
+                  :class="online ? 'bg-white/15 text-white' : 'bg-rose-500 text-white'">
+                <span x-text="online ? 'Tersambung' : 'Tanpa sinyal'"></span>
             </span>
         </div>
 
         @if($total)
             <div class="mt-4">
-                <div class="flex justify-between text-sm"><span>Sensus {{ now()->year }}</span><span><b>{{ $total->sudah }}</b> / {{ $total->kk }} KK · {{ $total->persen }}%</span></div>
-                <div class="mt-1.5 h-2 rounded-full bg-white/20 overflow-hidden"><div class="h-full bg-emas-400" style="width: {{ $total->persen }}%"></div></div>
+                <div class="flex justify-between text-sm"><span>Sensus {{ now()->year }}</span><span><b>{{ $total->sudah }}</b> / {{ $total->kk }} KK, {{ $total->persen }}%</span></div>
+                <div class="mt-1.5 h-2 bg-white/25 overflow-hidden"><div class="h-full bg-white" style="width: {{ $total->persen }}%"></div></div>
             </div>
         @endif
     </div>
@@ -52,7 +63,7 @@
         <div class="card">
             <div class="card-head flex items-center justify-between gap-2">
                 <h2 class="card-title">Data tersimpan di perangkat (<span x-text="antrean.length"></span>)</h2>
-                <button type="button" class="btn-primary btn-sm" @click="kirim()" :disabled="!online"><i data-lucide="upload"></i> Kirim</button>
+                <button type="button" class="btn-primary btn-sm" @click="kirim()" :disabled="!online">Kirim</button>
             </div>
             <ul class="divide-y divide-slate-100">
                 <template x-for="item in antrean" :key="item.id">
@@ -74,26 +85,76 @@
     </template>
 
     {{-- Pekerjaan utama --}}
-    <div class="grid grid-cols-2 gap-3">
+    <div class="grid grid-cols-2 sm:grid-cols-3 border-l border-t border-slate-200 bg-white">
         @foreach($menu as $item)
             @php $jumlah = isset($item['lencana']) ? \App\Support\Menu::lencana($item['lencana']) : 0; @endphp
-            <a href="{{ route($item['route']) }}" class="relative rounded-2xl bg-white border border-slate-200 p-4 hover:border-brand-300 active:bg-slate-50 transition flex flex-col gap-2 min-h-[8.5rem]">
-                <span class="w-11 h-11 rounded-xl bg-brand-50 text-brand-700 grid place-items-center"><i data-lucide="{{ $item['ikon'] }}" class="w-6 h-6"></i></span>
-                <span class="font-semibold text-slate-900 leading-tight">{{ $item['label'] }}</span>
-                <span class="text-xs text-slate-500 leading-snug">{{ $keterangan[$item['route']] ?? '' }}</span>
+            <a href="{{ route($item['route'], $item['param'] ?? []) }}" class="relative border-r border-b border-slate-200 p-4 min-h-[7rem] hover:bg-slate-50 active:bg-brand-50">
+                <i data-lucide="{{ $item['ikon'] }}" class="w-6 h-6 text-brand-700"></i>
+                <span class="block mt-2.5 font-semibold leading-snug text-brand-800">{{ $item['label'] }}</span>
+                <span class="block mt-0.5 text-xs text-slate-600">{{ $keterangan[$item['route']] ?? '' }}</span>
                 @if($jumlah > 0)
-                    <span class="absolute top-3 right-3 rounded-full bg-emas-100 text-emas-700 text-xs font-bold min-w-[1.6rem] h-6 px-2 grid place-items-center">{{ $jumlah > 99 ? '99+' : $jumlah }}</span>
+                    <span class="absolute top-3.5 right-3.5 rounded-[3px] bg-rose-500 text-white text-xs font-bold min-w-[1.6rem] h-6 px-1.5 grid place-items-center">{{ $jumlah > 99 ? '99+' : $jumlah }}</span>
                 @endif
             </a>
         @endforeach
-        @if($bolehTambah)
-            <a href="{{ route('admin.anggota-jemaat.create') }}" class="rounded-2xl bg-white border border-dashed border-slate-300 p-4 hover:border-brand-300 active:bg-slate-50 transition flex flex-col gap-2 min-h-[8.5rem]">
-                <span class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 grid place-items-center"><i data-lucide="user-plus" class="w-6 h-6"></i></span>
-                <span class="font-semibold text-slate-900 leading-tight">Tambah Anggota</span>
-                <span class="text-xs text-slate-500 leading-snug">Isi manual bila tidak ada KK/KTP</span>
-            </a>
-        @endif
+        @if($menu->count() % 2)<span class="border-r border-b border-slate-200 bg-slate-50 sm:hidden" aria-hidden="true"></span>@endif
     </div>
+
+    {{-- Anggota yang terakhir dibuka di perangkat ini --}}
+    @if($bolehCari)
+        <template x-if="terakhir.length">
+            <div class="card">
+                <div class="card-head"><h2 class="card-title">Terakhir dibuka</h2></div>
+                <ul class="divide-y divide-slate-200">
+                    <template x-for="a in terakhir" :key="a.id">
+                        <li><a :href="a.url" class="flex justify-between gap-3 px-5 py-3 text-sm active:bg-slate-100">
+                            <span class="font-medium text-slate-900 truncate" x-text="a.nama"></span><span class="shrink-0 text-slate-500" x-text="a.ket"></span></a></li>
+                    </template>
+                </ul>
+            </div>
+        </template>
+    @endif
+
+    {{-- Perlu disapa: ulang tahun dan HUT nikah 7 hari ke depan --}}
+    @if($ulangTahun->isNotEmpty() || $hutNikah->isNotEmpty())
+        <div class="card">
+            <div class="card-head"><h2 class="card-title">Ulang tahun 7 hari ke depan</h2></div>
+            <ul class="divide-y divide-slate-200 text-sm">
+                @foreach($ulangTahun as $a)
+                    @php $wa = \App\Support\Keluarga::nomorWa($a->telepon); @endphp
+                    <li class="flex items-center gap-3 px-5 py-3">
+                        <a href="{{ route('admin.anggota-jemaat.show', $a->id) }}" class="flex-1 min-w-0">
+                            <span class="block font-medium text-slate-900 truncate">{{ $a->nama_lengkap }}</span>
+                            <span class="block text-slate-500">{{ $a->hari->isToday() ? 'Hari ini' : $a->hari->locale('id')->isoFormat('dddd, D MMM') }}, {{ $a->usia_baru }} tahun</span>
+                        </a>
+                        @if($wa)
+                            <a href="https://wa.me/{{ $wa }}?text={{ rawurlencode('Syalom, selamat ulang tahun ke-'.$a->usia_baru.' untuk '.$a->nama_lengkap.'. Tuhan Yesus memberkati. Salam dari '.$wilayah.'.') }}" target="_blank" rel="noopener" class="btn-light btn-sm shrink-0">Ucapkan</a>
+                        @endif
+                    </li>
+                @endforeach
+                @foreach($hutNikah as $n)
+                    <li class="px-5 py-3">
+                        <span class="block font-medium text-slate-900">{{ $n->suami->nama_lengkap ?? '-' }} &amp; {{ $n->istri->nama_lengkap ?? '-' }}</span>
+                        <span class="block text-slate-500">HUT pernikahan ke-{{ $n->tahun_ke }}, {{ $n->tanggal_nikah->locale('id')->isoFormat('D MMM') }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
+    {{-- Data yang perlu dilengkapi --}}
+    @if($pengingat->isNotEmpty())
+        <div class="card">
+            <div class="card-head"><h2 class="card-title">Perlu diperiksa</h2></div>
+            <ul class="divide-y divide-slate-200 text-sm">
+                @foreach($pengingat->take(5) as $p)
+                    <li><a href="{{ $p['url'] }}" class="flex items-center gap-3 px-5 py-3 active:bg-slate-100">
+                        <span class="flex-1 text-slate-700">{{ $p['label'] }}</span>
+                        <span class="badge-netral">{{ number_format($p['jumlah'], 0, ',', '.') }}</span></a></li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
 
     {{-- Progres per kelompok --}}
     @if($progres->count() > 1)
@@ -111,17 +172,6 @@
         </div>
     @endif
 
-    {{-- Siap tanpa sinyal --}}
-    <div class="card card-body text-sm text-slate-600 space-y-2">
-        <p class="font-semibold text-slate-800 flex items-center gap-2"><i data-lucide="wifi-off" class="w-4 h-4 text-slate-400"></i> Bekerja tanpa sinyal</p>
-        <p>Buka <b>Pindai KK</b> dan <b>Pindai KTP</b> sekali saat ada sinyal (sebaiknya Wi-Fi). Setelah itu pembaca teks tersimpan di HP, dan data yang disimpan saat sinyal hilang dikirim otomatis begitu sinyal kembali.</p>
-        <button type="button" class="btn-light btn-sm" @click="siapkan()" :disabled="!online || menyiapkan" x-text="menyiapkan ? 'Menyiapkan…' : (siap ? 'Halaman pendataan sudah tersimpan ✓' : 'Simpan halaman pendataan di HP')"></button>
-    </div>
-
-    <p class="text-center text-xs text-slate-400 pb-2">
-        SIM GPI Papua · aplikasi pendataan ·
-        <a href="{{ route('admin.aplikasi.mode', 'lengkap') }}" class="underline">buka versi lengkap</a>
-    </p>
 </div>
 @endsection
 
@@ -131,13 +181,12 @@
         return {
             online: navigator.onLine,
             antrean: [],
-            menyiapkan: false,
-            siap: false,
-            halaman: @js(collect($menu)->pluck('route')->map(fn ($r) => route($r))->push(route('admin.aplikasi'))->values()),
+            terakhir: [],
             async muat() {
                 window.addEventListener('online', () => this.online = true);
                 window.addEventListener('offline', () => this.online = false);
                 document.addEventListener('antrean-berubah', () => this.segarkan());
+                try { this.terakhir = JSON.parse(localStorage.getItem('anggota-terakhir:' + window.PENGGUNA) || '[]'); } catch (e) { /* rusak/ditutup */ }
                 await this.segarkan();
             },
             async segarkan() {
@@ -150,18 +199,6 @@
             async buang(item) {
                 if (!confirm('Hapus data ini dari perangkat? Data yang belum terkirim akan hilang.')) return;
                 await window.AntreanLuring.hapus(item.id);
-            },
-            // Membuka halaman pendataan di latar agar tersimpan oleh service worker.
-            async siapkan() {
-                this.menyiapkan = true;
-                try {
-                    await Promise.all(this.halaman.map(u => fetch(u, { credentials: 'same-origin', mode: 'same-origin' }).then(r => r.ok && caches.open('simgpi-halaman-v4').then(c => c.put(u, r)))));
-                    this.siap = true;
-                } catch (e) {
-                    alert('Sinyal terputus saat menyimpan. Coba lagi.');
-                } finally {
-                    this.menyiapkan = false;
-                }
             },
         };
     }

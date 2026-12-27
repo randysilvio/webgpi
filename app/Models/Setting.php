@@ -49,6 +49,46 @@ class Setting extends Model
     }
 
     /**
+     * Kolom "Visi & Misi" diisi sebagai satu teks. Di sini dipilah menjadi visi dan butir-butir misi:
+     * baris "Visi"/"Misi" memulai bagiannya, "1. Judul: uraian" (atau "- ...") memulai butir misi baru.
+     *
+     * @return array{visi: string, misi: array<int, array{judul: ?string, isi: string}>}
+     */
+    public function visiMisi(): array
+    {
+        $bagian = 'visi';
+        $visi = [];
+        $misi = [];
+        foreach (preg_split('/\R/u', (string) $this->vision) as $baris) {
+            $baris = trim($baris);
+            if ($baris === '' || preg_match('/^visi\s*(dan|&)\s*misi\s*:?$/iu', $baris)) {
+                continue;
+            }
+            if (preg_match('/^(visi|misi)\s*(?::\s*(.*))?$/iu', $baris, $m)) {
+                $bagian = mb_strtolower($m[1]);
+                $baris = trim($m[2] ?? '');
+                if ($baris === '') {
+                    continue;
+                }
+            }
+            if ($bagian === 'visi') {
+                $visi[] = $baris;
+            } elseif (preg_match('/^(?:\d+\s*[.)]|[-•*])\s*(.+)$/u', $baris, $m) || $misi === []) {
+                $misi[] = $m[1] ?? $baris;
+            } else {
+                $misi[count($misi) - 1] .= ' '.$baris;
+            }
+        }
+
+        return [
+            'visi' => implode(' ', $visi),
+            'misi' => array_map(fn ($b) => preg_match('/^([^:]{3,70}):\s+(.+)$/u', $b, $m)
+                ? ['judul' => $m[1], 'isi' => $m[2]]
+                : ['judul' => null, 'isi' => $b], $misi),
+        ];
+    }
+
+    /**
      * Helper Fungsi untuk mengecek apakah User saat ini boleh melihat sebuah modul.
      */
     public function hasModuleAccess($moduleKey)

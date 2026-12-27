@@ -4,7 +4,7 @@
     $tmt = $p?->tmt_pegawai ? \Carbon\Carbon::parse($p->tmt_pegawai)->format('Y-m-d') : '';
 @endphp
 <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-    <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">Administrasi Kepegawaian</h4>
+    <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Administrasi Kepegawaian</h4>
 
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div>

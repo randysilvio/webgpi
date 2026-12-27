@@ -21,7 +21,7 @@
             <div><label class="label">Diminta tanggal</label><input type="date" name="diminta_pada" value="{{ now()->toDateString() }}" class="input w-full" required></div>
             <div><label class="label">Periode dari</label><input type="date" name="periode_dari" value="{{ $awal }}" class="input w-full" required></div>
             <div><label class="label">s.d.</label><input type="date" name="periode_sampai" value="{{ $akhir }}" class="input w-full" required>@error('periode_sampai')<p class="field-error">{{ $message }}</p>@enderror</div>
-            <div><button class="btn-primary w-full"><i data-lucide="file-search"></i> Minta pemeriksaan</button></div>
+            <div><button class="btn-primary w-full">Minta pemeriksaan</button></div>
         </div>
     </form>
 @endif
@@ -38,7 +38,7 @@
                         <td class="text-sm">{{ $p->periode_dari->translatedFormat('d M Y') }} – {{ $p->periode_sampai->translatedFormat('d M Y') }}</td>
                         <td><span class="{{ $p->kelas }}">{{ $p->status }}</span></td>
                         <td class="text-right {{ $p->temuan_terbuka_count ? 'text-red-700 font-semibold' : '' }}">{{ $p->temuan_terbuka_count }} / {{ $p->temuan_count }}</td>
-                        <td class="text-right"><a href="{{ route('admin.bpp.show', $p) }}" class="btn-ghost btn-sm"><i data-lucide="chevron-right"></i></a></td>
+                        <td class="text-right"><a href="{{ route('admin.bpp.show', $p) }}" class="btn-ghost btn-sm">Buka</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="text-center text-slate-400 py-8">Belum ada pemeriksaan.</td></tr>

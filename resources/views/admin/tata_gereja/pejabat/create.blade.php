@@ -3,7 +3,7 @@
 @section('title', 'Tambah Pejabat')
 
 @section('content')
-    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <link href="{{ asset('aset/css/select2-4.1.0.min.css') }}" rel="stylesheet" />
 
     <x-admin-form 
         title="Registrasi Pejabat Baru" 
@@ -18,7 +18,7 @@
                     Nama Warga Jemaat <span class="text-red-500">*</span>
                 </label>
                 <select name="anggota_jemaat_id" required class="input w-full select2">
-                    <option value="">-- Cari Nama Anggota --</option>
+                    <option value="">Cari Nama Anggota</option>
                     @foreach($anggotas as $a)
                         <option value="{{ $a->id }}" {{ old('anggota_jemaat_id') == $a->id ? 'selected' : '' }}>
                             {{ $a->nama_lengkap }} ({{ $a->jemaat->nama_jemaat ?? 'Umum' }}) - {{ $a->umur }} Thn
@@ -56,11 +56,11 @@
     </x-admin-form>
 
     @push('scripts')
-    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script src="{{ asset('aset/js/jquery-3.6.0.min.js') }}"></script>
+    <script src="{{ asset('aset/js/select2-4.1.0.min.js') }}"></script>
     <script>
         $(document).ready(function() {
-            $('.select2').select2({ width: '100%', placeholder: "-- Pilih Anggota --" });
+            $('.select2').select2({ width: '100%', placeholder: "Pilih Anggota" });
         });
     </script>
     @endpush

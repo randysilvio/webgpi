@@ -6,11 +6,11 @@
 <div class="page-head">
     <div>
         <h2 class="page-title">{{ $l->nama_periode }} <span class="{{ $l->kelas }} align-middle">{{ $l->status }}</span></h2>
-        <p class="page-sub">{{ $l->lingkup === 'jemaat' ? 'Majelis Jemaat '.($l->jemaat->nama_jemaat ?? '').' kepada MPK' : 'MPK '.($l->klasis->nama_klasis ?? '').' kepada MPS' }} · batas {{ $batas->translatedFormat('d F Y') }}</p>
+        <p class="page-sub">{{ $l->lingkup === 'jemaat' ? 'Majelis Jemaat '.preg_replace('/^Jemaat\s+/i', '', $l->jemaat->nama_jemaat ?? '').' kepada MPK' : 'MPK '.preg_replace('/^Klasis\s+/i', '', $l->klasis->nama_klasis ?? '').' kepada MPS' }} · batas {{ $batas->translatedFormat('d F Y') }}</p>
     </div>
     <div class="flex gap-2">
-        <a href="{{ route('admin.triwulan.cetak', $l) }}" target="_blank" class="btn-light"><i data-lucide="printer"></i> Cetak</a>
-        <a href="{{ route('admin.triwulan.index') }}" class="btn-light"><i data-lucide="arrow-left"></i></a>
+        <a href="{{ route('admin.triwulan.cetak', $l) }}" target="_blank" class="btn-light">Cetak</a>
+        <a href="{{ route('admin.triwulan.index') }}" class="btn-light">Kembali</a>
     </div>
 </div>
 
@@ -23,7 +23,7 @@
         @csrf
         <div class="card-body flex flex-wrap gap-2 items-center">
             <span class="font-semibold text-slate-900 mr-2">Periksa laporan ini:</span>
-            <button name="keputusan" value="terima" class="btn-primary"><i data-lucide="check"></i> Terima</button>
+            <button name="keputusan" value="terima" class="btn-primary">Terima</button>
             <button type="button" class="btn-light" @click="balik = ! balik">Kembalikan</button>
             <div x-show="balik" x-cloak class="flex gap-2 w-full"><input name="catatan" class="input flex-1" placeholder="Yang perlu diperbaiki"><button name="keputusan" value="kembalikan" class="btn-light">Kirim</button></div>
         </div>
@@ -51,8 +51,8 @@
                     </div>
                 </div>
                 <div class="px-6 py-4 border-t border-slate-200 flex justify-end gap-2">
-                    <button name="aksi" value="simpan" class="btn-light"><i data-lucide="save"></i> Simpan draf</button>
-                    <button name="aksi" value="kirim" class="btn-primary" onclick="return confirm('Kirim laporan? Setelah dikirim tidak dapat diubah kecuali dikembalikan.')"><i data-lucide="send"></i> Kirim ke {{ $l->lingkup === 'jemaat' ? 'MPK' : 'MPS' }}</button>
+                    <button name="aksi" value="simpan" class="btn-light">Simpan draf</button>
+                    <button name="aksi" value="kirim" class="btn-primary" onclick="return confirm('Kirim laporan? Setelah dikirim tidak dapat diubah kecuali dikembalikan.')">Kirim ke {{ $l->lingkup === 'jemaat' ? 'MPK' : 'MPS' }}</button>
                 </div>
             </form>
         @else

@@ -10,7 +10,7 @@
 @endphp
 
 @push('styles')
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;800&display=swap" rel="stylesheet">
+    <link href="{{ \App\Support\Aset::url('css/huruf-dokumen.css') }}" rel="stylesheet">
 @endpush
 
 <div x-data="fotoBerita(@js($logoGereja), @js($domainSitus), @js($fotoAwal ?? null))" x-init="mulai()" class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus md:col-span-2">

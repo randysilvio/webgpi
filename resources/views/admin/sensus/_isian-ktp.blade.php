@@ -13,4 +13,4 @@
            :maxlength="k === 'nik' ? 16 : 255" :inputmode="k === 'nik' ? 'numeric' : 'text'">
 </template>
 <p class="text-xs text-amber-700 mt-1" x-show="k === 'nik' && ktp.nik && ktp.nik.replace(/\D/g,'').length !== 16">NIK harus 16 angka.</p>
-<p class="text-[11px] text-slate-500" x-show="k === 'tanggal_lahir' && ktp.dari_nik">diambil dari NIK</p>
+<p class="text-xs text-slate-500" x-show="k === 'tanggal_lahir' && ktp.dari_nik">diambil dari NIK</p>

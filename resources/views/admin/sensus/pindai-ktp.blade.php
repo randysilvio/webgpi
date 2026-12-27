@@ -27,8 +27,8 @@
             <p class="page-sub">Foto KTP elektronik: data pribadi terbaca otomatis, dicocokkan dengan data jemaat, lalu data keluarga ikut diperbarui. Foto diproses di perangkat ini dan tidak diunggah.</p>
         </div>
         <div class="flex gap-2">
-            <a href="{{ route('admin.sensus.pindai', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-light"><i data-lucide="scan-line"></i> Pindai KK</a>
-            <a href="{{ route('admin.sensus.index', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-light"><i data-lucide="arrow-left"></i> Sensus</a>
+            <a href="{{ route('admin.sensus.pindai', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-light">Pindai KK</a>
+            <a href="{{ route('admin.sensus.index', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-light">Sensus</a>
         </div>
     </div>
 
@@ -42,9 +42,8 @@
             </div>
             <div class="mt-3 flex flex-wrap gap-2">
                 <template x-for="s in keluarga.keluarga" :key="s.id">
-                    <a :href="`?anggota=${s.id}`" class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm hover:bg-slate-50"
+                    <a :href="`?anggota=${s.id}`" class="inline-flex items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-sm hover:bg-slate-50"
                        :class="target && target.id === s.id ? 'border-brand-600 bg-brand-50' : 'border-slate-200'">
-                        <i :data-lucide="s.nik_ok ? 'circle-check' : 'circle-dashed'" class="w-4 h-4" :class="s.nik_ok ? 'text-emerald-600' : 'text-slate-400'"></i>
                         <span x-text="s.nama"></span><span class="text-slate-400 text-xs" x-text="s.hubungan || ''"></span>
                     </a>
                 </template>
@@ -61,7 +60,7 @@
                     <div>
                         <label class="label">Jemaat <span class="text-red-600">*</span></label>
                         <select name="jemaat_id" class="input" required onchange="location.href='{{ route('admin.sensus.ktp') }}?jemaat_id='+this.value">
-                            <option value="">— pilih jemaat —</option>
+                            <option value="">Pilih jemaat</option>
                             @foreach($jemaatList as $j)<option value="{{ $j->id }}" @selected($jemaat?->id == $j->id)>{{ $j->nama_jemaat }}</option>@endforeach
                         </select>
                     </div>
@@ -72,10 +71,10 @@
                 <div class="md:col-span-2">
                     <label class="label">Foto atau PDF KTP <span x-show="target" class="font-normal text-slate-500">— untuk <b x-text="target?.nama"></b></span></label>
                     <div class="flex flex-wrap gap-2">
-                        <label class="btn-primary cursor-pointer" :class="!jemaatId && 'opacity-50 pointer-events-none'"><i data-lucide="camera"></i> Ambil foto
+                        <label class="btn-primary cursor-pointer" :class="!jemaatId && 'opacity-50 pointer-events-none'">Ambil foto
                             <input type="file" accept="image/*" capture="environment" class="hidden" @change="pilihFoto($event)">
                         </label>
-                        <label class="btn-light cursor-pointer" :class="!jemaatId && 'opacity-50 pointer-events-none'" title="Foto dari galeri atau hasil scanner (PDF/JPG)"><i data-lucide="file-up"></i> Unggah foto / PDF
+                        <label class="btn-light cursor-pointer" :class="!jemaatId && 'opacity-50 pointer-events-none'" title="Foto dari galeri atau hasil scanner (PDF/JPG)">Unggah foto / PDF
                             <input type="file" accept="image/*,application/pdf,.pdf" class="hidden" @change="pilihFoto($event)">
                         </label>
                         <select class="input w-auto py-1" x-show="pdf && pdf.jumlah > 1" x-model.number="halaman" @change="muatHalaman()" title="Halaman PDF">
@@ -83,8 +82,8 @@
                         </select>
                         <button type="button" class="btn-light" x-show="gambar" @click="putar(-90)" title="Putar ke kiri"><i data-lucide="rotate-ccw"></i></button>
                         <button type="button" class="btn-light" x-show="gambar" @click="putar(90)" title="Putar ke kanan"><i data-lucide="rotate-cw"></i></button>
-                        <button type="button" class="btn-primary" x-show="gambar" :disabled="sibuk" @click="baca()"><i data-lucide="scan-text"></i> <span x-text="sibuk ? 'Membaca…' : 'Baca ulang'"></span></button>
-                        <button type="button" class="btn-ghost" @click="isiManual()" x-show="!ktp && jemaatId"><i data-lucide="keyboard"></i> Isi tanpa foto</button>
+                        <button type="button" class="btn-primary" x-show="gambar" :disabled="sibuk" @click="baca()"><span x-text="sibuk ? 'Membaca…' : 'Baca ulang'"></span></button>
+                        <button type="button" class="btn-ghost" @click="isiManual()" x-show="!ktp && jemaatId">Isi tanpa foto</button>
                     </div>
                     <p class="hint mt-2" x-show="jemaatId">Tips: KTP diletakkan di permukaan gelap dan datar, tanpa pantulan lampu/flash, kartu memenuhi bingkai. Hasil scanner (PDF/JPG) juga bisa; bila satu halaman berisi KTP depan & belakang, area KTP dicari otomatis.</p>
                     <p class="hint mt-2 text-amber-700" x-show="!jemaatId">Pilih jemaat terlebih dahulu.</p>
@@ -99,13 +98,11 @@
             <div class="space-y-6">
                 {{-- Catatan baca & kecocokan --}}
                 <div class="space-y-2">
-                    <template x-for="c in ktp.catatan"><p class="text-sm text-amber-700"><i data-lucide="triangle-alert" class="w-4 h-4 inline"></i> <span x-text="c"></span></p></template>
-                    <p class="text-sm text-amber-700" x-show="ktp.agama && !/kristen|protestan/i.test(ktp.agama)"><i data-lucide="info" class="w-4 h-4 inline"></i> Agama tertulis di KTP: <b x-text="ktp.agama"></b>. Agama tidak disimpan di data jemaat; pastikan orang ini memang warga jemaat.</p>
-                    <p class="text-sm text-amber-700" x-show="ktp.kewarganegaraan && ktp.kewarganegaraan !== 'WNI'"><i data-lucide="info" class="w-4 h-4 inline"></i> Kewarganegaraan: <b x-text="ktp.kewarganegaraan"></b>.</p>
-                    <div class="alert alert-danger" x-show="lain"><i data-lucide="circle-alert" class="w-5 h-5 shrink-0"></i>
-                        <span>NIK ini sudah tercatat atas nama <b x-text="lain"></b>. Perpindahan warga antarjemaat dilakukan dengan surat atestasi.</span></div>
-                    <div class="alert alert-info" x-show="cocok && kemungkinan && !yakin"><i data-lucide="user-search" class="w-5 h-5 shrink-0"></i>
-                        <div class="flex-1">Ada warga bernama sama: <b x-text="cocok?.nama"></b> (<span x-text="cocok?.hubungan || '-'"></span>, keluarga <span x-text="cocok?.kepala"></span>). Orang yang sama?</div>
+                    <template x-for="c in ktp.catatan"><p class="text-sm text-amber-700"><span x-text="c"></span></p></template>
+                    <p class="text-sm text-amber-700" x-show="ktp.agama && !/kristen|protestan/i.test(ktp.agama)">Agama tertulis di KTP: <b x-text="ktp.agama"></b>. Agama tidak disimpan di data jemaat; pastikan orang ini memang warga jemaat.</p>
+                    <p class="text-sm text-amber-700" x-show="ktp.kewarganegaraan && ktp.kewarganegaraan !== 'WNI'">Kewarganegaraan: <b x-text="ktp.kewarganegaraan"></b>.</p>
+                    <div class="alert alert-danger" x-show="lain"><span>NIK ini sudah tercatat atas nama <b x-text="lain"></b>. Perpindahan warga antarjemaat dilakukan dengan surat atestasi.</span></div>
+                    <div class="alert alert-info" x-show="cocok && kemungkinan && !yakin"><div class="flex-1">Ada warga bernama sama: <b x-text="cocok?.nama"></b> (<span x-text="cocok?.hubungan || '-'"></span>, keluarga <span x-text="cocok?.kepala"></span>). Orang yang sama?</div>
                         <button type="button" class="btn-primary btn-sm" @click="yakin = true; aturCentang()">Ya, orang ini</button>
                         <button type="button" class="btn-light btn-sm" @click="cocok = null; kemungkinan = false">Bukan</button>
                     </div>
@@ -130,8 +127,8 @@
                                             <td x-text="tampil(k, cocok.nilai[k]) || '—'"></td>
                                             <td>
                                                 @include('admin.sensus._isian-ktp')
-                                                <p class="text-[11px] text-slate-500" x-show="!sama(k) && cocok.nilai[k] && ['nama_lengkap','status_pernikahan','pekerjaan_utama'].includes(k)">KTP bisa lebih lama dari data gereja; centang bila memang benar.</p>
-                                                <p class="text-[11px] text-slate-500" x-show="sama(k)">sama</p>
+                                                <p class="text-xs text-slate-500" x-show="!sama(k) && cocok.nilai[k] && ['nama_lengkap','status_pernikahan','pekerjaan_utama'].includes(k)">KTP bisa lebih lama dari data gereja; centang bila memang benar.</p>
+                                                <p class="text-xs text-slate-500" x-show="sama(k)">sama</p>
                                             </td>
                                         </tr>
                                     </template>
@@ -226,7 +223,7 @@
                             <p class="text-xs text-slate-500">No. KK, sektor, dan unit berlaku untuk semua anggota serumah. Data gerejawi (baptis, sidi) dilengkapi di halaman anggota.</p>
                             <p x-show="tanpaCek" class="w-full text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Tanpa sinyal: belum bisa dicek apakah orang ini sudah terdaftar. Bila disimpan, data dikirim saat sinyal kembali dan server menolak NIK yang sudah ada.</p>
                             <button class="btn-primary" :disabled="mengirim || (!cocok && tujuan === 'keluarga' && !keluargaPilih)">
-                                <i data-lucide="save"></i> <span x-text="mengirim ? 'Menyimpan…' : 'Simpan'"></span>
+                                <span x-text="mengirim ? 'Menyimpan…' : 'Simpan'"></span>
                             </button>
                         </div>
                     </div>

@@ -40,11 +40,11 @@
                         </div>
                         <div class="flex flex-wrap gap-2 items-center">
                             @if($a->file_risalah)
-                                <a href="{{ Storage::url($a->file_risalah) }}" target="_blank" class="btn-light btn-sm"><i data-lucide="file-text"></i> Berkas</a>
+                                <a href="{{ Storage::url($a->file_risalah) }}" target="_blank" class="btn-light btn-sm">Berkas</a>
                             @endif
                             <form method="POST" action="{{ route('admin.tata-gereja.sidang.putuskan', $a) }}" onsubmit="return confirm('Sahkan hasil sidang ini?')">
                                 @csrf <input type="hidden" name="aksi" value="sahkan">
-                                <button class="btn-primary btn-sm"><i data-lucide="check"></i> Sahkan ({{ $a->pengesah }})</button>
+                                <button class="btn-primary btn-sm">Sahkan ({{ $a->pengesah }})</button>
                             </form>
                             <button type="button" class="btn-ghost btn-sm" @click="kembali = ! kembali">Kembalikan</button>
                         </div>
@@ -100,7 +100,7 @@
                 <div x-show="tingkat === 'Klasis'" x-cloak>
                     <label class="label">Klasis <span class="text-rose-500">*</span></label>
                     <select name="klasis_id" class="input w-full">
-                        <option value="">- Pilih klasis -</option>
+                        <option value="">Pilih klasis</option>
                         @foreach($daftarKlasis as $k)
                             <option value="{{ $k->id }}" @selected(old('klasis_id') == $k->id)>{{ $k->nama_klasis }}</option>
                         @endforeach
@@ -110,7 +110,7 @@
                 <div x-show="tingkat === 'Jemaat'" x-cloak>
                     <label class="label">Jemaat <span class="text-rose-500">*</span></label>
                     <select name="jemaat_id" class="input w-full">
-                        <option value="">- Pilih jemaat -</option>
+                        <option value="">Pilih jemaat</option>
                         @foreach($daftarJemaat as $j)
                             <option value="{{ $j->id }}" @selected(old('jemaat_id') == $j->id)>{{ $j->nama_jemaat }}</option>
                         @endforeach
@@ -158,7 +158,7 @@
                 <p class="md:col-span-3 text-xs text-slate-500" x-show="tingkat === 'Sinode'" x-cloak>Keputusan Sidang Sinode langsung berlaku.</p>
 
                 <div class="md:col-span-3 flex justify-end">
-                    <button type="submit" class="btn-primary"><i data-lucide="save"></i> Simpan</button>
+                    <button type="submit" class="btn-primary">Simpan</button>
                 </div>
             </div>
         </form>
@@ -193,31 +193,31 @@
         <table class="w-full text-left text-sm">
             <thead class="bg-slate-50 text-xs text-slate-500">
                 <tr>
-                    <th class="px-4 py-3">Sidang</th>
-                    <th class="px-4 py-3">Lingkup</th>
-                    <th class="px-4 py-3">Pengesahan</th>
-                    <th class="px-4 py-3 text-center">Berkas</th>
-                    <th class="px-4 py-3 text-right">Aksi</th>
+                    <th class="px-4 py-2.5">Sidang</th>
+                    <th class="px-4 py-2.5">Lingkup</th>
+                    <th class="px-4 py-2.5">Pengesahan</th>
+                    <th class="px-4 py-2.5 text-left">Berkas</th>
+                    <th class="px-4 py-2.5 text-right">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse($sidangs as $s)
                 <tr class="align-top">
-                    <td class="px-4 py-3">
+                    <td class="px-4 py-2.5">
                         <p class="font-semibold text-slate-900">{{ $s->judul_sidang }}</p>
                         <p class="text-xs text-slate-500">{{ $s->nama_jenis }} · {{ $s->tanggal_sidang?->translatedFormat('d F Y') }}@if($s->tempat_sidang) · {{ $s->tempat_sidang }}@endif
                             @if($s->nomor_keputusan)<br>No. {{ $s->nomor_keputusan }}@endif</p>
                         @if($s->ringkasan_keputusan)
-                            <p class="text-xs text-slate-500 mt-1 italic">{{ \Illuminate\Support\Str::limit($s->ringkasan_keputusan, 120) }}</p>
+                            <p class="text-xs text-slate-500 mt-1">{{ \Illuminate\Support\Str::limit($s->ringkasan_keputusan, 120) }}</p>
                         @endif
                     </td>
-                    <td class="px-4 py-3">
+                    <td class="px-4 py-2.5">
                         <span class="badge-netral">{{ $s->tingkat_sidang }}</span>
                         @if($s->tingkat_sidang !== 'Sinode')
                             <span class="block text-xs text-slate-500 mt-1">{{ $s->jemaat->nama_jemaat ?? $s->klasis->nama_klasis ?? 'Wilayah belum tercatat' }}</span>
                         @endif
                     </td>
-                    <td class="px-4 py-3">
+                    <td class="px-4 py-2.5">
                         <span class="{{ $s->kelas_status }}">{{ $s->label_status }}{{ in_array($s->status_pengesahan, ['Diajukan', 'Disahkan', 'Dikembalikan'], true) && $s->pengesah ? ' · '.$s->pengesah : '' }}</span>
                         @if($s->diputuskan_pada && in_array($s->status_pengesahan, ['Disahkan', 'Dikembalikan'], true))
                             <span class="block text-xs text-slate-500 mt-1">{{ $s->diputuskan_pada->translatedFormat('d F Y') }}</span>
@@ -229,18 +229,18 @@
                             <span class="block text-xs text-amber-700 mt-1">{{ $s->keterangan_pelaksanaan }}</span>
                         @endif
                     </td>
-                    <td class="px-4 py-3 text-center">
+                    <td class="px-4 py-2.5 text-left">
                         @if($s->file_risalah)
                             <a href="{{ Storage::url($s->file_risalah) }}" target="_blank" class="text-brand-700 hover:underline text-xs font-semibold">Unduh</a>
                         @else
                             <span class="text-slate-300 text-xs">–</span>
                         @endif
                     </td>
-                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <td class="px-4 py-2.5 text-right whitespace-nowrap">
                         @if(\App\Support\Wilayah::bolehRekaman($s->klasis_id, $s->jemaat_id))
                             <form action="{{ route('admin.tata-gereja.sidang.destroy', $s->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus catatan sidang ini beserta berkasnya?');">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="text-slate-400 hover:text-rose-600 ml-2" title="Hapus"><i data-lucide="trash-2"></i></button>
+                                <button type="submit" class="aksi-hapus ml-2" title="Hapus">Hapus</button>
                             </form>
                         @endif
                     </td>

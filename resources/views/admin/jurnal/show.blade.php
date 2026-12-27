@@ -2,21 +2,25 @@
 
 @section('title', 'Tinjauan Dokumen Jurnal')
 
+@push('styles')
+    @include('layouts.partials.gaya-dokumen')
+@endpush
+
 @section('content')
     <div class="max-w-4xl mx-auto space-y-6">
         
         {{-- Header Tindakan --}}
         <div class="flex items-center justify-between mb-6">
             <a href="{{ route('admin.jurnal.index') }}" class="text-slate-500 hover:text-brand-800 font-bold text-xs transition flex items-center">
-                <i data-lucide="arrow-left"></i> Kembali ke Indeks
+                Kembali ke Indeks
             </a>
-            <button onclick="window.print()" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold tracking-wide shadow-sm transition flex items-center">
-                <i data-lucide="printer"></i> Cetak Dokumen
+            <button onclick="window.print()" class="btn-primary">
+                Cetak Dokumen
             </button>
         </div>
 
         {{-- Kertas Dokumen --}}
-        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-halus p-8 md:p-12 print:shadow-none print:border-none print:p-0">
+        <div class="bg-white border border-slate-200/80 rounded-2xl shadow-halus dokumen p-8 md:p-12 print:shadow-none print:border-none print:p-0">
             
             {{-- Kop Dokumen Intern --}}
             <div class="border-b border-slate-200 pb-6 mb-6 text-center">

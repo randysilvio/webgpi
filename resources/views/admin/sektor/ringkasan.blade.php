@@ -21,7 +21,7 @@
                         <td class="text-right">{{ $b->sektor ?: '–' }}</td>
                         <td class="text-right">{{ number_format($b->kk) }}</td>
                         <td class="text-right {{ $b->tanpa ? 'text-amber-700 font-semibold' : '' }}">{{ $b->tanpa }}</td>
-                        <td class="text-right"><a href="{{ route('admin.sektor.index', ['jemaat_id' => $b->jemaat->id]) }}" class="btn-ghost btn-sm"><i data-lucide="chevron-right"></i></a></td>
+                        <td class="text-right"><a href="{{ route('admin.sektor.index', ['jemaat_id' => $b->jemaat->id]) }}" class="btn-ghost btn-sm">Buka</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="5" class="text-center text-slate-400 py-8">Belum ada jemaat di wilayah Anda.</td></tr>

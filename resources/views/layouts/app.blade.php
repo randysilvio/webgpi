@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full bg-slate-50">
+<html lang="id" class="h-full bg-white">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     {{-- PWA --}}
-    <meta name="theme-color" content="#1b2f51">
+    <meta name="theme-color" content="#14306e">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -28,6 +28,8 @@
         $inisial = \Illuminate\Support\Str::of($user->name)->explode(' ')->filter()->take(2)->map(fn ($s) => mb_strtoupper(mb_substr($s, 0, 1)))->implode('');
     @endphp
 
+    {{-- Ukuran tulisan pilihan pengguna di perangkat ini (halaman Akun dan Aplikasi). --}}
+    <script>try { document.documentElement.dataset.tulisan = localStorage.getItem('ukuran-tulisan') || 'biasa'; } catch (e) {} window.CACHE_HALAMAN = 'simgpi-halaman-v5'; window.PENGGUNA = {{ (int) $user->id }};</script>
     <title>@yield('title', 'Beranda') · {{ $appSetting->site_name ?? 'SIM GPI Papua' }}</title>
     <link rel="icon" href="{{ $logoUrl ?? asset('aplikasi/ikon-192.png') }}" type="image/png">
 
@@ -40,8 +42,23 @@
             main form[method="POST"][action^="{{ url($modeBacaAwalan) }}"] { display: none !important; }
         </style>
     @endif
+    <style>
+        html[data-tulisan='besar'] { font-size: 112.5%; }
+        html[data-tulisan='sangat-besar'] { font-size: 125%; }
+        /* Garis tipis di atas selama halaman berikutnya diambil: penting saat sinyal lambat. */
+        #muat { position: fixed; inset: 0 auto auto 0; z-index: 70; height: 3px; width: 0; background: #c8102e; opacity: 0; pointer-events: none; }
+        #muat.jalan { opacity: 1; width: 88%; transition: width 9s cubic-bezier(.05, .7, .1, 1); }
+        @media print { #muat { display: none; } }
+        /* Perpindahan singkat, senada dengan halaman masuk. */
+        @media (prefers-reduced-motion: no-preference) {
+            @@view-transition { navigation: auto; }
+            ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .24s; animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+        }
+    </style>
+    @include('layouts.partials.gaya-utama')
 </head>
-<body class="h-full antialiased text-slate-700 font-sans " x-data="{ menuTerbuka: false }">
+<body class="h-full antialiased text-slate-700 font-sans" x-data="{ menuTerbuka: false }">
+    <div id="muat" aria-hidden="true"></div>
 
     @if(session()->has('impersonate_by'))
         <div class="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-center text-sm relative z-[60] flex flex-col sm:flex-row justify-center items-center gap-3">
@@ -51,58 +68,65 @@
     @endif
 
     {{-- Latar gelap saat menu dibuka di HP --}}
-    <div x-show="menuTerbuka" x-cloak x-transition.opacity @click="menuTerbuka = false" class="fixed inset-0 bg-slate-900/40 backdrop-blur-[2px] z-40 lg:hidden"></div>
+    <div x-show="menuTerbuka" x-cloak x-transition.opacity @click="menuTerbuka = false" class="fixed inset-0 bg-brand-950/60 z-40 lg:hidden"></div>
 
     {{-- SIDEBAR --}}
-    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-[17rem] bg-white border-r border-slate-200/80 flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0"
+    <aside id="sidebar" class="fixed inset-y-0 left-0 z-50 w-64 pl-3 bg-brand-800 text-white flex flex-col transition-transform duration-200 -translate-x-full lg:translate-x-0"
            :class="{ '-translate-x-full': !menuTerbuka }">
-        <a href="{{ route($modeInti ? 'admin.aplikasi' : 'admin.dashboard') }}" class="h-16 flex items-center gap-3 px-5 shrink-0">
-            @if($logoUrl)
-                <img src="{{ $logoUrl }}" alt="Logo" class="w-9 h-9 object-contain">
-            @else
-                <span class="w-9 h-9 rounded-xl bg-brand-800 text-white grid place-items-center text-[11px] font-bold tracking-wide">GPI</span>
-            @endif
+        <span class="stola absolute inset-y-0 left-0 w-3" aria-hidden="true"></span>
+        <a href="{{ route($modeInti ? 'admin.aplikasi' : 'admin.dashboard') }}" class="flex items-center gap-3 px-5 py-4 shrink-0 border-b border-white/15">
+            <img src="{{ $logoUrl ?? asset('aplikasi/ikon-192.png') }}" alt="" class="w-10 h-10 shrink-0 object-contain rounded-full bg-white">
             <span class="min-w-0 leading-tight">
-                <span class="block text-[15px] font-bold text-slate-900 truncate">{{ $appSetting->site_name ?? 'SIM GPI Papua' }}</span>
-                <span class="block text-xs text-slate-400 truncate">{{ $appSetting->site_tagline ?? 'Sinode GPI di Papua' }}</span>
+                <span class="block text-[15px] font-bold truncate">{{ $appSetting->site_name ?? 'SIM GPI Papua' }}</span>
+                <span class="block mt-0.5 text-xs text-white/75 truncate">{{ $appSetting->site_tagline ?? 'Sinode GPI di Papua' }}</span>
             </span>
         </a>
 
-        <nav id="sidebar-nav" class="flex-1 overflow-y-auto px-3 pb-6 text-[14px]">
-            @foreach($menu as $grup)
-                @if($grup['judul'])
-                    <div class="px-3 pt-5 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 uppercase">{{ $grup['judul'] }}</div>
-                @endif
-                @foreach($grup['item'] as $item)
-                    @php
-                        $aktif = \App\Support\Menu::aktif($item['aktif']);
-                        $jumlah = isset($item['lencana']) ? \App\Support\Menu::lencana($item['lencana']) : 0;
-                    @endphp
-                    <a href="{{ route($item['route']) }}"
-                       class="group relative flex items-center gap-3 px-3 py-[7px] rounded-lg mb-px transition-colors {{ $aktif ? 'bg-brand-50 text-brand-800 font-semibold' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}">
-                        @if($aktif)<span class="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-emas-500"></span>@endif
-                        <i data-lucide="{{ $item['ikon'] }}" class="w-[18px] h-[18px] shrink-0 {{ $aktif ? 'text-brand-700' : 'text-slate-400 group-hover:text-slate-600' }}"></i>
-                        <span class="truncate">{{ $item['label'] }}</span>
-                        @if($jumlah > 0)
-                            <span class="ml-auto rounded-full bg-emas-100 text-emas-700 text-[11px] font-semibold min-w-[1.4rem] h-5 px-1.5 grid place-items-center">{{ $jumlah > 99 ? '99+' : $jumlah }}</span>
-                        @endif
-                    </a>
-                @endforeach
+        {{-- Menu teks. Kelompok dapat dilipat; pilihan tersimpan di perangkat, kelompok halaman aktif selalu terbuka. --}}
+        <nav id="sidebar-nav" class="flex-1 overflow-y-auto pb-8 text-sm" aria-label="Menu utama"
+             x-data="{ lipat: JSON.parse(localStorage.getItem('menu-lipat') || '[]'),
+                       ganti(g) { this.lipat = this.lipat.includes(g) ? this.lipat.filter(x => x !== g) : [...this.lipat, g]; localStorage.setItem('menu-lipat', JSON.stringify(this.lipat)); } }">
+            @foreach($menu as $g => $grup)
+                @php $grupAktif = collect($grup['item'])->contains(fn ($i) => \App\Support\Menu::aktif($i['aktif'])); @endphp
+                <div class="{{ $g ? 'border-t border-white/15' : '' }} py-2">
+                    @if($grup['judul'])
+                        <button type="button" class="w-full flex items-center justify-between px-5 py-2 text-left font-bold" @click="ganti(@js($grup['judul']))"
+                                :aria-expanded="{{ $grupAktif ? 'true' : "! lipat.includes('".e($grup['judul'])."')" }}">
+                            {{ $grup['judul'] }}
+                            @unless($grupAktif)<i data-lucide="chevron-down" class="w-4 h-4 text-white/60"></i>@endunless
+                        </button>
+                    @endif
+                    <div @if($grup['judul'] && ! $grupAktif) x-show="! lipat.includes(@js($grup['judul']))" @endif>
+                        @foreach($grup['item'] as $item)
+                            @php
+                                $aktif = \App\Support\Menu::aktif($item['aktif']);
+                                $jumlah = isset($item['lencana']) ? \App\Support\Menu::lencana($item['lencana']) : 0;
+                            @endphp
+                            <a href="{{ route($item['route']) }}" @if($aktif) aria-current="page" @endif
+                               class="flex items-center justify-between gap-3 px-5 py-[7px] {{ $aktif ? 'bg-white text-brand-800 font-semibold' : 'text-white/85 hover:bg-white/10 hover:text-white' }}">
+                                <span class="truncate">{{ $item['label'] }}</span>
+                                @if($jumlah > 0)
+                                    <span class="shrink-0 min-w-[1.4rem] h-5 px-1.5 grid place-items-center rounded-[3px] bg-rose-500 text-white text-[11px] font-semibold" title="Menunggu tindakan">{{ $jumlah > 99 ? '99+' : $jumlah }}</span>
+                                @endif
+                            </a>
+                        @endforeach
+                    </div>
+                </div>
             @endforeach
             @if($modeInti)
-                <div class="mt-6 mx-3 rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-500">
+                <div class="mx-5 mt-4 pt-4 border-t border-white/15 text-xs leading-relaxed text-white/75">
                     Aplikasi ini hanya membawa fitur pendataan. Fitur lain ada di versi lengkap.
-                    <a href="{{ route('admin.aplikasi.mode', 'lengkap') }}" class="mt-2 flex items-center gap-1.5 font-semibold text-brand-700"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Buka versi lengkap</a>
+                    <a href="{{ route('admin.aplikasi.mode', 'lengkap') }}" class="mt-2 block font-semibold text-white underline underline-offset-4">Buka versi lengkap</a>
                 </div>
             @elseif(\App\Support\Aplikasi::dipakai() && (\App\Support\Aplikasi::dipakai()[0] ?? null) === 'android')
-                <a href="{{ route('admin.aplikasi.mode', 'inti') }}" class="mt-6 mx-3 flex items-center gap-2 rounded-xl bg-brand-50 text-brand-800 px-3 py-2.5 text-sm font-semibold"><i data-lucide="smartphone" class="w-4 h-4"></i> Kembali ke mode pendataan</a>
+                <a href="{{ route('admin.aplikasi.mode', 'inti') }}" class="mx-5 mt-4 block text-sm font-semibold underline underline-offset-4">Kembali ke mode pendataan</a>
             @endif
         </nav>
     </aside>
 
     {{-- KONTEN --}}
-    <div class="lg:pl-[17rem] min-h-full flex flex-col">
-        <header class="h-16 flex items-center gap-3 px-4 sm:px-6 lg:px-8 bg-slate-50/80 backdrop-blur-md border-b border-slate-200/70 sticky top-0 z-30">
+    <div class="lg:pl-64 min-h-full flex flex-col">
+        <header class="h-16 flex items-center gap-3 px-4 sm:px-6 lg:px-8 bg-white border-b border-slate-200 sticky top-0 z-30">
             <button class="lg:hidden -ml-1 p-2 rounded-lg text-slate-500 hover:bg-white" @click="menuTerbuka = true" aria-label="Buka menu">
                 <i data-lucide="menu" class="w-5 h-5"></i>
             </button>
@@ -121,8 +145,8 @@
                 @endif
 
                 <div class="relative" x-data="{ buka: false }" @click.outside="buka = false" @keydown.escape.window="buka = false">
-                    <button @click="buka = !buka" class="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full hover:bg-white transition" aria-label="Menu akun">
-                        <span class="w-8 h-8 rounded-full bg-brand-800 text-white grid place-items-center text-xs font-semibold">{{ $inisial }}</span>
+                    <button @click="buka = !buka" class="flex items-center gap-2.5 px-2 py-1 rounded-[3px] hover:bg-slate-100" aria-label="Menu akun">
+                        <span class="sm:hidden grid place-items-center w-9 h-9 rounded-[3px] bg-brand-800 text-white text-xs font-semibold">{{ $inisial }}</span>
                         <span class="hidden sm:block text-left leading-tight max-w-[10rem]">
                             <span class="block text-[13px] font-semibold text-slate-800 truncate">{{ $user->name }}</span>
                             <span class="block text-[11px] text-slate-400 truncate">{{ $user->roles->pluck('name')->first() ?? 'Pengguna' }}</span>
@@ -136,15 +160,18 @@
                             <p class="text-xs text-slate-400 truncate">{{ $user->email }}</p>
                         </div>
                         <a href="{{ route('profile.edit') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-50">
-                            <i data-lucide="user-round" class="w-4 h-4 text-slate-400"></i> Profil & kata sandi
+                            Profil & kata sandi
+                        </a>
+                        <a href="{{ route('admin.aplikasi.setelan') }}" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-50">
+                            Akun dan aplikasi
                         </a>
                         <a href="{{ url('/') }}" target="_blank" class="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-50">
-                            <i data-lucide="globe" class="w-4 h-4 text-slate-400"></i> Lihat situs publik
+                            Lihat situs publik
                         </a>
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button type="submit" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-rose-600 hover:bg-rose-50">
-                                <i data-lucide="log-out" class="w-4 h-4"></i> Keluar
+                                Keluar
                             </button>
                         </form>
                     </div>
@@ -167,7 +194,6 @@
 
             @if ($errors->any())
                 <div class="alert alert-danger" x-data="{ tampil: true }" x-show="tampil">
-                    <i data-lucide="circle-alert" class="w-5 h-5 shrink-0"></i>
                     <div class="flex-1">
                         <p class="font-semibold">Periksa kembali isian berikut</p>
                         <ul class="mt-1 list-disc list-inside space-y-0.5">
@@ -180,7 +206,6 @@
 
             @if ($baru = \App\Support\Aplikasi::perluPembaruan())
                 <div class="alert alert-info" x-data="{ tampil: true }" x-show="tampil">
-                    <i data-lucide="download" class="w-5 h-5 shrink-0"></i>
                     <div class="flex-1">Versi baru aplikasi SIM GPI Papua <b>v{{ \App\Support\Aplikasi::versi() }}</b> sudah tersedia (Anda memakai v{{ $baru[1] }}).
                         <a href="{{ \App\Support\Aplikasi::url($baru[0]) }}" class="font-semibold underline">Unduh sekarang</a></div>
                     <button @click="tampil = false" class="opacity-50 hover:opacity-100" aria-label="Tutup"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -189,14 +214,12 @@
 
             @isset($modeBaca)
                 <div class="alert alert-info">
-                    <i data-lucide="eye" class="w-5 h-5 shrink-0"></i>
                     <span>Mode baca. Anda dapat melihat data modul ini untuk pengawasan; perubahan dilakukan oleh {{ $modeBaca }}.</span>
                 </div>
             @endisset
             @foreach (['success' => ['alert-success', 'circle-check'], 'error' => ['alert-danger', 'circle-alert'], 'warning' => ['alert-warning', 'info']] as $kunci => [$kelas, $ikon])
                 @if (session($kunci))
                     <div class="alert {{ $kelas }}" x-data="{ tampil: true }" x-show="tampil">
-                        <i data-lucide="{{ $ikon }}" class="w-5 h-5 shrink-0"></i>
                         <div class="flex-1">{!! nl2br(e(session($kunci))) !!}</div>
                         <button @click="tampil = false" class="opacity-50 hover:opacity-100" aria-label="Tutup"><i data-lucide="x" class="w-4 h-4"></i></button>
                     </div>
@@ -235,22 +258,21 @@
         <div x-data="{ lembar: false }" class="lg:hidden no-print">
             <div x-show="lembar" x-cloak x-transition.opacity @click="lembar = false" class="fixed inset-0 z-40 bg-slate-900/40"></div>
             <div x-show="lembar" x-cloak x-transition:enter="transition ease-out duration-200" x-transition:enter-start="translate-y-full" x-transition:enter-end="translate-y-0"
-                 class="fixed inset-x-0 bottom-0 z-50 bg-white rounded-t-3xl p-5 space-y-2" style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom))">
-                <div class="mx-auto mb-3 h-1.5 w-10 rounded-full bg-slate-200"></div>
+                 class="fixed inset-x-0 bottom-0 z-50 bg-white rounded-t p-5 space-y-2" style="padding-bottom: calc(1.25rem + env(safe-area-inset-bottom))">
+                <p class="mb-3 font-semibold text-slate-900">Pindai dokumen</p>
                 @foreach($pindai as $item)
                     <a href="{{ route($item['route']) }}" class="flex items-center gap-4 rounded-2xl border border-slate-200 p-4 active:bg-slate-50">
-                        <span class="w-11 h-11 rounded-xl bg-brand-50 text-brand-800 grid place-items-center"><i data-lucide="{{ $item['ikon'] }}" class="w-5 h-5"></i></span>
                         <span><span class="block font-semibold text-slate-900">{{ $item['label'] }}</span>
-                        <span class="block text-xs text-slate-500">{{ $item['route'] === 'admin.sensus.pindai' ? 'Foto Kartu Keluarga → data seisi rumah' : 'Foto KTP → perbarui atau tambah anggota' }}</span></span>
+                        <span class="block text-xs text-slate-500">{{ $item['route'] === 'admin.sensus.pindai' ? 'Foto Kartu Keluarga untuk mengisi data seisi rumah' : 'Foto KTP untuk memperbarui atau menambah anggota' }}</span></span>
                     </a>
                 @endforeach
             </div>
-            <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 grid" style="grid-template-columns: repeat({{ max(1, $navBawah->count()) }}, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom)">
+            <nav class="fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-300 grid" style="grid-template-columns: repeat({{ max(1, $navBawah->count()) }}, minmax(0, 1fr)); padding-bottom: env(safe-area-inset-bottom)">
                 @foreach($navBawah as $item)
                     @if($item['route'] === '_pindai')
                         @php $aktif = request()->routeIs('admin.sensus.pindai*', 'admin.sensus.ktp*'); @endphp
                         <button type="button" @click="{{ $pindai->count() === 1 ? "window.location='".route($pindai[0]['route'])."'" : 'lembar = true' }}" class="flex flex-col items-center justify-center h-16 text-[11px] {{ $aktif ? 'text-brand-800 font-semibold' : 'text-slate-500' }}">
-                            <span class="-mt-6 w-12 h-12 rounded-2xl bg-brand-800 text-white grid place-items-center shadow-lg ring-4 ring-white"><i data-lucide="scan-line" class="w-5 h-5"></i></span>
+                            <span class="w-11 h-8 mb-0.5 rounded-[3px] bg-brand-800 text-white grid place-items-center"><i data-lucide="scan-line" class="w-5 h-5"></i></span>
                             Pindai
                         </button>
                     @else
@@ -286,6 +308,16 @@
         })();
 
         // Tombol yang terkunci dibuka lagi bila halaman dikembalikan dari cache (tombol Back).
+        window.addEventListener('pageshow', () => { const g = document.getElementById('muat'); clearTimeout(g._t); g.classList.remove('jalan'); });
+        document.addEventListener('click', e => {
+            const a = e.target.closest('a[href]');
+            if (! a || e.defaultPrevented || e.button || e.ctrlKey || e.metaKey || e.shiftKey || a.target || a.hasAttribute('download')) return;
+            if (a.origin !== location.origin || (a.pathname === location.pathname && a.hash)) return;
+            const g = document.getElementById('muat');
+            // Garis muat hanya muncul bila halaman tujuan memang lama.
+            clearTimeout(g._t);
+            g._t = setTimeout(() => { g.classList.add('jalan'); g._t = setTimeout(() => g.classList.remove('jalan'), 12000); }, 600); // unduhan tidak memindahkan halaman
+        });
         window.addEventListener('pageshow', () => document.querySelectorAll('button[type=submit][disabled]').forEach(b => { b.disabled = false; b.classList.remove('opacity-60'); }));
 
         // Cegah klik ganda pada tombol simpan (data dobel saat sinyal lambat).

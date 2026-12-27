@@ -15,9 +15,9 @@
         <p class="page-sub">PP No. 1 Pasal 22–23: sektor dan unit pelayanan masing-masing dipimpin koordinator.@if($periksaKk) Sektor paling banyak {{ $maksS }} KK (± 3 unit), unit ± {{ $maksU }} KK.@endif Rapat sektor sekurang-kurangnya sekali setahun sebelum Persidangan/Rapat Kerja Jemaat.</p>
     </div>
     <div class="flex gap-2">
-        @if($pilihJemaat)<a href="{{ route('admin.sektor.index') }}" class="btn-light"><i data-lucide="arrow-left"></i> Semua jemaat</a>@endif
+        @if($pilihJemaat)<a href="{{ route('admin.sektor.index') }}" class="btn-light">Semua jemaat</a>@endif
         @if($bolehUbah && $asing->isNotEmpty())
-            <form method="POST" action="{{ route('admin.sektor.sinkron', $jemaat) }}">@csrf<button class="btn-primary"><i data-lucide="refresh-cw"></i> Ambil dari data anggota</button></form>
+            <form method="POST" action="{{ route('admin.sektor.sinkron', $jemaat) }}">@csrf<button class="btn-primary">Ambil dari data anggota</button></form>
         @endif
     </div>
 </div>
@@ -55,8 +55,8 @@
                                 · Rapat sektor: <span class="{{ $rapatLama ? 'text-amber-700' : '' }}">{{ $s->rapat_terakhir ? $s->rapat_terakhir->translatedFormat('d M Y') : 'belum tercatat' }}</span></p>
                         </div>
                         <div class="flex gap-1">
-                            <a href="{{ route('admin.anggota-jemaat.index', ['jemaat_id' => $jemaat->id, 'sektor' => $s->nama]) }}" class="btn-ghost btn-sm" title="Lihat anggota"><i data-lucide="users"></i></a>
-                            @if($bolehUbah)<button type="button" class="btn-ghost btn-sm" @click="ubah = ! ubah" title="Ubah"><i data-lucide="pencil"></i></button>@endif
+                            <a href="{{ route('admin.anggota-jemaat.index', ['jemaat_id' => $jemaat->id, 'sektor' => $s->nama]) }}" class="btn-ghost btn-sm" title="Lihat anggota">Anggota</a>
+                            @if($bolehUbah)<button type="button" class="btn-ghost btn-sm" @click="ubah = ! ubah" title="Ubah">Ubah</button>@endif
                         </div>
                     </div>
 
@@ -65,7 +65,7 @@
                             @csrf @method('PUT')
                             <input name="nama" value="{{ $s->nama }}" class="input" required>
                             <select name="koordinator_id" class="input">
-                                <option value="">— koordinator —</option>
+                                <option value="">Koordinator</option>
                                 @foreach($calonKoordinator as $a)<option value="{{ $a->id }}" @selected($s->koordinator_id === $a->id)>{{ $a->nama_lengkap }}{{ $a->sektor_pelayanan ? ' · '.$a->sektor_pelayanan : '' }}</option>@endforeach
                             </select>
                             <input type="date" name="rapat_terakhir" value="{{ optional($s->rapat_terakhir)->toDateString() }}" class="input" title="Tanggal rapat sektor terakhir">
@@ -86,7 +86,7 @@
                                                     @csrf @method('PUT')
                                                     <input name="nama" value="{{ $u->nama }}" class="input" required>
                                                     <select name="koordinator_id" class="input">
-                                                        <option value="">— koordinator —</option>
+                                                        <option value="">Koordinator</option>
                                                         @foreach($calonKoordinator as $a)<option value="{{ $a->id }}" @selected($u->koordinator_id === $a->id)>{{ $a->nama_lengkap }}</option>@endforeach
                                                     </select>
                                                     <button class="btn-primary btn-sm">Simpan</button>
@@ -98,9 +98,9 @@
                                         <td class="text-right">{{ $u->jiwa }}</td>
                                         <td class="text-right whitespace-nowrap">
                                             @if($bolehUbah)
-                                                <button type="button" class="btn-ghost btn-sm" @click="ubah = ! ubah"><i data-lucide="pencil"></i></button>
+                                                <button type="button" class="btn-ghost btn-sm" @click="ubah = ! ubah">Ubah</button>
                                                 @if(! $u->kk && ! $u->jiwa)
-                                                    <form method="POST" action="{{ route('admin.sektor.destroy', $u) }}" class="inline" onsubmit="return confirm('Hapus unit ini?')">@csrf @method('DELETE')<button class="btn-ghost btn-sm"><i data-lucide="trash-2"></i></button></form>
+                                                    <form method="POST" action="{{ route('admin.sektor.destroy', $u) }}" class="inline" onsubmit="return confirm('Hapus unit ini?')">@csrf @method('DELETE')<button class="btn-ghost !text-rose-600 btn-sm">Hapus</button></form>
                                                 @endif
                                             @endif
                                         </td>
@@ -116,7 +116,7 @@
                                                 @csrf
                                                 <input type="hidden" name="jenis" value="unit"><input type="hidden" name="induk_id" value="{{ $s->id }}">
                                                 <input name="nama" class="input" placeholder="Nama unit baru" required>
-                                                <button class="btn-light btn-sm"><i data-lucide="plus"></i> Unit</button>
+                                                <button class="btn-light btn-sm">Unit</button>
                                             </form>
                                         </td>
                                     </tr>
@@ -143,7 +143,7 @@
                     <h3 class="font-semibold text-slate-900">Tambah sektor</h3>
                     <input name="nama" class="input w-full" placeholder="mis. Sektor Betlehem" required>
                     @error('nama')<p class="field-error">{{ $message }}</p>@enderror
-                    <button class="btn-primary btn-sm w-full"><i data-lucide="plus"></i> Tambah</button>
+                    <button class="btn-primary btn-sm w-full">Tambah</button>
                 </div>
             </form>
         @endif
@@ -167,7 +167,7 @@
                             @endforeach
                         </div>
                         <select name="tujuan" class="input w-full mt-2" required>
-                            <option value="">— tempatkan ke —</option>
+                            <option value="">Tempatkan ke</option>
                             @foreach($sektor as $s)
                                 <option value="{{ $s->id }}">{{ $s->nama }} ({{ $s->kk }} KK)</option>
                                 @foreach($s->unit as $u)<option value="{{ $u->id }}">&nbsp;&nbsp;{{ $s->nama }} / {{ $u->nama }} ({{ $u->kk }} KK)</option>@endforeach

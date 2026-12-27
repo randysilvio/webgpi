@@ -92,7 +92,7 @@
     </tr>
 </table>
 @if($jenis === 'laporan')
-    <p class="kecil" style="margin-top:20px">Tembusan: 1. Majelis Pekerja Klasis {{ $p->jemaat->klasis->nama_klasis ?? '' }}; 2. Majelis Pekerja Sinode GPI Papua; 3. Arsip.</p>
+    <p class="kecil" style="margin-top:20px">Tembusan: 1. Majelis Pekerja Klasis {{ preg_replace('/^Klasis\s+/i', '', $p->jemaat->klasis->nama_klasis ?? '') }}; 2. Majelis Pekerja Sinode GPI Papua; 3. Arsip.</p>
 @endif
 </body>
 </html>

@@ -10,7 +10,7 @@
 
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-            <h1 class="text-xl font-semibold text-slate-900">Buku Kas Jemaat</h1>
+            <h1 class="page-title">Buku Kas Jemaat</h1>
             <p class="text-sm text-slate-500 mt-1">{{ $kategori }} · {{ \Carbon\Carbon::create($tahun, $bulan, 1)->translatedFormat('F Y') }}</p>
         </div>
         <form method="GET" class="flex flex-wrap items-end gap-2">
@@ -34,8 +34,8 @@
                 <input type="number" name="tahun" value="{{ $tahun }}" min="2000" max="2100" class="input" onchange="this.form.submit()">
             </div>
             <input type="hidden" name="kategori_kas" value="{{ $kategori }}">
-            <button type="submit" name="print" value="1" formtarget="_blank" class="btn-light" @disabled(! $jemaatId)><i data-lucide="printer"></i> Cetak laporan</button>
-            <a href="{{ route('admin.anggaran-jemaat.index', array_filter(['tahun' => $tahun, 'jemaat_id' => $jemaatList->isNotEmpty() ? $jemaatId : null])) }}" class="btn-light"><i data-lucide="calculator"></i> APB Jemaat</a>
+            <button type="submit" name="print" value="1" formtarget="_blank" class="btn-light" @disabled(! $jemaatId)>Cetak laporan</button>
+            <a href="{{ route('admin.anggaran-jemaat.index', array_filter(['tahun' => $tahun, 'jemaat_id' => $jemaatList->isNotEmpty() ? $jemaatId : null])) }}" class="btn-light">APB Jemaat</a>
         </form>
     </div>
 
@@ -80,7 +80,7 @@
                     @if($pilihanKode->isNotEmpty())
                         <div><label class="label">Ayat / pasal APBJ</label>
                             <select name="kode_ayat" x-model="f.kode_ayat" class="input">
-                                <option value="">— tanpa kode —</option>
+                                <option value="">Tanpa kode</option>
                                 <template x-for="k in kodeCocok()" :key="k.kode"><option :value="k.kode" x-text="k.kode + ' ' + k.uraian" :selected="k.kode === f.kode_ayat"></option></template>
                                 <template x-if="kodeLuar()"><option :value="f.kode_ayat" x-text="f.kode_ayat + ' (di luar APBJ)'" selected></option></template>
                             </select>
@@ -93,7 +93,7 @@
                     </div>
                     <div><label class="label">Nominal (Rp)</label><input type="number" name="nominal" x-model="f.nominal" min="1" required class="input"></div>
                     <div class="flex gap-2">
-                        <button type="submit" class="btn-primary"><i data-lucide="save"></i> <span x-text="id ? 'Simpan koreksi' : 'Simpan'">Simpan</span></button>
+                        <button type="submit" class="btn-primary"><span x-text="id ? 'Simpan koreksi' : 'Simpan'">Simpan</span></button>
                         <button type="button" class="btn-ghost" x-show="id" x-cloak @click="batal()">Batal</button>
                     </div>
                 </div>
@@ -108,45 +108,45 @@
                 <table class="w-full text-sm">
                     <thead class="bg-slate-50 text-left text-xs text-slate-500">
                         <tr>
-                            <th class="px-4 py-3 w-12 text-center">No</th>
-                            <th class="px-4 py-3 w-28">Tanggal</th>
-                            <th class="px-4 py-3">Uraian</th>
-                            <th class="px-4 py-3 w-24 text-center">Kode ayat</th>
-                            <th class="px-4 py-3 w-36 text-right">Penerimaan</th>
-                            <th class="px-4 py-3 w-36 text-right">Pengeluaran</th>
-                            <th class="px-4 py-3 w-36 text-right">Saldo</th>
-                            @if($bendahara)<th class="px-4 py-3 w-24 text-center">Aksi</th>@endif
+                            <th class="px-4 py-2.5 w-12 text-left">No</th>
+                            <th class="px-4 py-2.5 w-28">Tanggal</th>
+                            <th class="px-4 py-2.5">Uraian</th>
+                            <th class="px-4 py-2.5 w-24 text-left">Kode ayat</th>
+                            <th class="px-4 py-2.5 w-36 text-right">Penerimaan</th>
+                            <th class="px-4 py-2.5 w-36 text-right">Pengeluaran</th>
+                            <th class="px-4 py-2.5 w-36 text-right">Saldo</th>
+                            @if($bendahara)<th class="px-4 py-2.5 w-24 text-left">Aksi</th>@endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 tabular-nums">
                         <tr class="bg-slate-50/60">
-                            <td colspan="6" class="px-4 py-3 text-right text-xs font-medium text-slate-600">Saldo bulan sebelumnya</td>
-                            <td class="px-4 py-3 text-right font-semibold text-slate-900">{{ $rp($saldoAwal) }}</td>
+                            <td colspan="6" class="px-4 py-2.5 text-right text-xs font-medium text-slate-600">Saldo bulan sebelumnya</td>
+                            <td class="px-4 py-2.5 text-right font-semibold text-slate-900">{{ $rp($saldoAwal) }}</td>
                             @if($bendahara)<td></td>@endif
                         </tr>
                         @forelse($transaksiBulanIni as $index => $trx)
                             @php($kunci = $terkunciSampai && $trx->tanggal->lte($terkunciSampai))
                             <tr class="hover:bg-slate-50">
-                                <td class="px-4 py-3 text-center text-xs text-slate-400">{{ $index + 1 }}</td>
-                                <td class="px-4 py-3 text-slate-600">{{ $trx->tanggal->format('d/m/Y') }}</td>
-                                <td class="px-4 py-3 text-slate-900">{{ $trx->uraian }}</td>
-                                <td class="px-4 py-3 text-center text-slate-500">{{ $trx->kode_ayat ?: '-' }}</td>
-                                <td class="px-4 py-3 text-right text-emerald-700">{{ $trx->jenis_transaksi == 'Pemasukan' ? $rp($trx->nominal) : '' }}</td>
-                                <td class="px-4 py-3 text-right text-rose-700">{{ $trx->jenis_transaksi == 'Pengeluaran' ? $rp($trx->nominal) : '' }}</td>
-                                <td class="px-4 py-3 text-right font-semibold text-slate-900">{{ $rp($trx->saldo_berjalan) }}</td>
+                                <td class="px-4 py-2.5 text-left text-xs text-slate-400">{{ $index + 1 }}</td>
+                                <td class="px-4 py-2.5 text-slate-600">{{ $trx->tanggal->format('d/m/Y') }}</td>
+                                <td class="px-4 py-2.5 text-slate-900">{{ $trx->uraian }}</td>
+                                <td class="px-4 py-2.5 text-left text-slate-500">{{ $trx->kode_ayat ?: '-' }}</td>
+                                <td class="px-4 py-2.5 text-right text-emerald-700">{{ $trx->jenis_transaksi == 'Pemasukan' ? $rp($trx->nominal) : '' }}</td>
+                                <td class="px-4 py-2.5 text-right text-rose-700">{{ $trx->jenis_transaksi == 'Pengeluaran' ? $rp($trx->nominal) : '' }}</td>
+                                <td class="px-4 py-2.5 text-right font-semibold text-slate-900">{{ $rp($trx->saldo_berjalan) }}</td>
                                 @if($bendahara)
-                                    <td class="px-4 py-3">
+                                    <td class="px-4 py-2.5">
                                         @if($kunci)
-                                            <span class="flex justify-center text-slate-400" title="Periode sudah ditutup"><i data-lucide="lock"></i></span>
+                                            <span class="flex justify-center text-slate-400" title="Periode sudah ditutup">Ditutup</span>
                                         @else
                                             <div class="flex justify-center gap-1">
                                                 <button type="button" class="btn-ghost btn-sm" title="Koreksi"
                                                         @click="$dispatch('ubah-kas', @js(['id' => $trx->id, 'tanggal' => $trx->tanggal->toDateString(), 'uraian' => $trx->uraian, 'kode_ayat' => $trx->kode_ayat ?? '', 'jenis_transaksi' => $trx->jenis_transaksi, 'nominal' => (float) $trx->nominal]))">
-                                                    <i data-lucide="pencil"></i>
+                                                    Ubah
                                                 </button>
                                                 <form action="{{ route('admin.keuangan-jemaat.destroy', $trx->id) }}" method="POST" onsubmit="return confirm('Hapus transaksi ini? Saldo akan dihitung ulang.')">
                                                     @csrf @method('DELETE')
-                                                    <button class="btn-ghost btn-sm text-rose-600" title="Hapus"><i data-lucide="trash-2"></i></button>
+                                                    <button class="btn-ghost btn-sm text-rose-600" title="Hapus">Hapus</button>
                                                 </form>
                                             </div>
                                         @endif

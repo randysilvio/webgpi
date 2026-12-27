@@ -7,7 +7,7 @@
 <div class="space-y-6">
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-            <h1 class="text-xl font-semibold text-slate-900">Rekap jiwa &amp; basis sentralisasi</h1>
+            <h1 class="page-title">Rekap jiwa &amp; basis sentralisasi</h1>
             <p class="mt-1 text-sm text-slate-500 max-w-2xl">{{ $filterInfo }} · per {{ now()->translatedFormat('d F Y') }}. Yang dihitung hanya anggota aktif berkategori <em>Anggota jemaat</em>; jemaat tamu dan keluarga pendeta ditampilkan terpisah.</p>
         </div>
         <div class="flex flex-wrap items-end gap-2">
@@ -20,8 +20,8 @@
                     </select>
                 </form>
             @endif
-            <a href="{{ route('admin.laporan.jiwa.cetak', request()->only('klasis_id')) }}" target="_blank" class="btn-light"><i data-lucide="printer"></i> Cetak</a>
-            <a href="{{ route('admin.laporan.jiwa.csv', request()->only('klasis_id')) }}" class="btn-light"><i data-lucide="download"></i> CSV</a>
+            <a href="{{ route('admin.laporan.jiwa.cetak', request()->only('klasis_id')) }}" target="_blank" class="btn-light">Cetak</a>
+            <a href="{{ route('admin.laporan.jiwa.csv', request()->only('klasis_id')) }}" class="btn-light">CSV</a>
         </div>
     </div>
 
@@ -37,20 +37,20 @@
             <table class="w-full text-sm">
                 <thead class="bg-slate-50 text-left text-xs text-slate-500">
                     <tr>
-                        <th class="px-5 py-3">Jemaat</th>
-                        <th class="px-4 py-3 text-right">KK</th>
-                        <th class="px-4 py-3 text-right">Jiwa dihitung</th>
-                        <th class="px-4 py-3 text-right">Sidi</th>
-                        <th class="px-4 py-3 text-right">Tamu</th>
-                        <th class="px-4 py-3 text-right">Kel. pendeta</th>
-                        <th class="px-4 py-3 text-right">Tidak dihitung</th>
-                        <th class="px-5 py-3">Catatan</th>
+                        <th class="px-5 py-2.5">Jemaat</th>
+                        <th class="px-4 py-2.5 text-right">KK</th>
+                        <th class="px-4 py-2.5 text-right">Jiwa dihitung</th>
+                        <th class="px-4 py-2.5 text-right">Sidi</th>
+                        <th class="px-4 py-2.5 text-right">Tamu</th>
+                        <th class="px-4 py-2.5 text-right">Kel. pendeta</th>
+                        <th class="px-4 py-2.5 text-right">Tidak dihitung</th>
+                        <th class="px-5 py-2.5">Catatan</th>
                     </tr>
                 </thead>
                 <tbody class="tabular-nums">
                     @forelse($perKlasis as $namaKlasis => $grup)
                         <tr class="bg-slate-50/70 border-t border-slate-200">
-                            <td class="px-5 py-2.5 font-semibold text-slate-900">Klasis {{ $namaKlasis }}</td>
+                            <td class="px-5 py-2.5 font-semibold text-slate-900">Klasis {{ preg_replace('/^Klasis\s+/i', '', $namaKlasis) }}</td>
                             <td class="px-4 py-2.5 text-right font-semibold">{{ $n($grup['jumlah']->kk) }}</td>
                             <td class="px-4 py-2.5 text-right font-semibold">{{ $n($grup['jumlah']->jiwa) }}</td>
                             <td class="px-4 py-2.5 text-right">{{ $n($grup['jumlah']->sidi) }}</td>
@@ -61,21 +61,21 @@
                         </tr>
                         @foreach($grup['baris'] as $b)
                             <tr class="border-t border-slate-100 hover:bg-slate-50/60 {{ $b->tinjau ? 'bg-amber-50/40' : '' }}">
-                                <td class="px-5 py-3 pl-8">
-                                    <a href="{{ route('admin.anggota-jemaat.index', ['jemaat_id' => $b->jemaat_id]) }}" class="text-slate-900 hover:text-brand-700">{{ $b->jemaat }}</a>
+                                <td class="px-5 py-2.5 pl-8">
+                                    @if(\App\Support\Akses::boleh('anggota'))<a href="{{ route('admin.anggota-jemaat.index', ['jemaat_id' => $b->jemaat_id]) }}" class="text-slate-900 hover:text-brand-700">{{ $b->jemaat }}</a>@else<span>{{ $b->jemaat }}</span>@endif
                                     <p class="text-xs text-slate-500">{{ $b->status }}</p>
                                 </td>
-                                <td class="px-4 py-3 text-right">{{ $n($b->kk) }}</td>
-                                <td class="px-4 py-3 text-right font-medium text-slate-900">{{ $n($b->jiwa) }}@if($b->manual)<span class="text-amber-700" title="Isian manual">*</span>@endif</td>
-                                <td class="px-4 py-3 text-right">{{ $b->sidi === null ? '-' : $n($b->sidi) }}</td>
-                                <td class="px-4 py-3 text-right">
-                                    @if($b->tamu)<a href="{{ route('admin.anggota-jemaat.index', ['jemaat_id' => $b->jemaat_id, 'kategori' => 'Jemaat Tamu', 'status_keanggotaan' => 'Aktif']) }}" class="hover:text-brand-700">{{ $n($b->tamu) }}</a>@else 0 @endif
+                                <td class="px-4 py-2.5 text-right">{{ $n($b->kk) }}</td>
+                                <td class="px-4 py-2.5 text-right font-medium text-slate-900">{{ $n($b->jiwa) }}@if($b->manual)<span class="text-amber-700" title="Isian manual">*</span>@endif</td>
+                                <td class="px-4 py-2.5 text-right">{{ $b->sidi === null ? '-' : $n($b->sidi) }}</td>
+                                <td class="px-4 py-2.5 text-right">
+                                    @if($b->tamu)@if(\App\Support\Akses::boleh('anggota'))<a href="{{ route('admin.anggota-jemaat.index', ['jemaat_id' => $b->jemaat_id, 'kategori' => 'Jemaat Tamu', 'status_keanggotaan' => 'Aktif']) }}" class="hover:text-brand-700">{{ $n($b->tamu) }}</a>@else<span>{{ $n($b->tamu) }}</span>@endif@else 0 @endif
                                 </td>
-                                <td class="px-4 py-3 text-right">
-                                    @if($b->keluarga_pendeta)<a href="{{ route('admin.anggota-jemaat.index', ['jemaat_id' => $b->jemaat_id, 'kategori' => 'Keluarga Pendeta', 'status_keanggotaan' => 'Aktif']) }}" class="hover:text-brand-700">{{ $n($b->keluarga_pendeta) }}</a> <span class="text-xs text-slate-500">({{ $b->pendeta }} kel.)</span>@else 0 @endif
+                                <td class="px-4 py-2.5 text-right">
+                                    @if($b->keluarga_pendeta)@if(\App\Support\Akses::boleh('anggota'))<a href="{{ route('admin.anggota-jemaat.index', ['jemaat_id' => $b->jemaat_id, 'kategori' => 'Keluarga Pendeta', 'status_keanggotaan' => 'Aktif']) }}" class="hover:text-brand-700">{{ $n($b->keluarga_pendeta) }}</a>@else<span>{{ $n($b->keluarga_pendeta) }}</span>@endif <span class="text-xs text-slate-500">({{ $b->pendeta }} kel.)</span>@else 0 @endif
                                 </td>
-                                <td class="px-4 py-3 text-right {{ $b->porsi > \App\Http\Controllers\Admin\LaporanJiwaController::AMBANG_PENGECUALIAN ? 'text-amber-700 font-semibold' : 'text-slate-500' }}">{{ number_format($b->porsi * 100, 1, ',', '.') }}%</td>
-                                <td class="px-5 py-3 text-xs text-slate-600">
+                                <td class="px-4 py-2.5 text-right {{ $b->porsi > \App\Http\Controllers\Admin\LaporanJiwaController::AMBANG_PENGECUALIAN ? 'text-amber-700 font-semibold' : 'text-slate-500' }}">{{ number_format($b->porsi * 100, 1, ',', '.') }}%</td>
+                                <td class="px-5 py-2.5 text-xs text-slate-600">
                                     @foreach($b->catatan as $c)<p>{{ $c }}</p>@endforeach
                                 </td>
                             </tr>
@@ -87,12 +87,12 @@
                 @if($perKlasis->count() > 1)
                     <tfoot class="border-t-2 border-slate-300 font-semibold tabular-nums">
                         <tr>
-                            <td class="px-5 py-3">Total</td>
-                            <td class="px-4 py-3 text-right">{{ $n($total->kk) }}</td>
-                            <td class="px-4 py-3 text-right">{{ $n($total->jiwa) }}</td>
-                            <td class="px-4 py-3 text-right">{{ $n($total->sidi) }}</td>
-                            <td class="px-4 py-3 text-right">{{ $n($total->tamu) }}</td>
-                            <td class="px-4 py-3 text-right">{{ $n($total->keluarga_pendeta) }}</td>
+                            <td class="px-5 py-2.5">Total</td>
+                            <td class="px-4 py-2.5 text-right">{{ $n($total->kk) }}</td>
+                            <td class="px-4 py-2.5 text-right">{{ $n($total->jiwa) }}</td>
+                            <td class="px-4 py-2.5 text-right">{{ $n($total->sidi) }}</td>
+                            <td class="px-4 py-2.5 text-right">{{ $n($total->tamu) }}</td>
+                            <td class="px-4 py-2.5 text-right">{{ $n($total->keluarga_pendeta) }}</td>
                             <td colspan="2"></td>
                         </tr>
                     </tfoot>

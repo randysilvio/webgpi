@@ -4,7 +4,7 @@
 
 @section('content')
 <div class="max-w-3xl mx-auto space-y-6">
-    <div class="page-head">
+    <div>
         <h1 class="page-title">Usulan Mutasi Pegawai</h1>
         <p class="page-sub">Diajukan kepada Majelis Pekerja Sinode untuk ditetapkan dengan SK (Peraturan Pokok No. 2 &amp; 3; No. 4 Pasal 10).</p>
     </div>
@@ -58,7 +58,7 @@
         <div x-show="jenis === 'Khusus'" x-cloak>
             <label class="label">Alasan mutasi khusus</label>
             <select name="alasan_khusus" class="input">
-                <option value="">— pilih alasan —</option>
+                <option value="">Pilih alasan</option>
                 @foreach(config('kepegawaian.alasan_mutasi_khusus') as $al)<option @selected(old('alasan_khusus') === $al)>{{ $al }}</option>@endforeach
             </select>
             @error('alasan_khusus')<p class="field-error">{{ $message }}</p>@enderror
@@ -75,7 +75,7 @@
             <div>
                 <label class="label">Jemaat tujuan</label>
                 <select name="tujuan_jemaat_id" class="input" x-model="jemaat">
-                    <option value="">— kantor klasis / tanpa jemaat —</option>
+                    <option value="">Kantor klasis / tanpa jemaat</option>
                     <template x-for="j in pilihan" :key="j.id">
                         <option :value="String(j.id)" x-text="j.nama_jemaat + (kosong.includes(j.id) ? '  · belum ada pendeta' : '')" :selected="String(j.id) === jemaat"></option>
                     </template>
@@ -99,7 +99,7 @@
 
         <div class="flex justify-between items-center gap-3 pt-2 border-t border-slate-100">
             <a href="{{ route('admin.kepegawaian.sirkulasi') }}" class="text-sm text-slate-500">Batal</a>
-            <button class="btn-primary" @disabled($terbuka)><i data-lucide="send"></i> Kirim usulan ke MPS</button>
+            <button class="btn-primary" @disabled($terbuka)>Kirim usulan ke MPS</button>
         </div>
     </form>
 </div>

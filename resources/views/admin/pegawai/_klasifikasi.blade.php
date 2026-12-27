@@ -18,7 +18,7 @@
     <div>
         <label class="label">Jenis Pegawai <span class="text-red-600">*</span></label>
         <select id="jenis_pegawai" name="jenis_pegawai" onchange="togglePendetaFields()" class="input w-full" required>
-            @unless($p)<option value="">- Klasifikasi Pegawai -</option>@endunless
+            @unless($p)<option value="">Klasifikasi Pegawai</option>@endunless
             @foreach($pilihan(\App\Models\Pegawai::JENIS_PEGAWAI, $p?->jenis_pegawai) as $nilai => $label)
                 <option value="{{ $nilai }}" @selected($jenisNow == $nilai)>{{ $label }}</option>
             @endforeach
@@ -47,7 +47,7 @@
 </div>
 
 <div id="field_pendeta" class="mt-6 p-4 bg-slate-50 border border-slate-200 rounded-lg hidden">
-    <h5 class="text-xs font-bold text-slate-700 mb-4">Khusus Pendeta</h5>
+    <h5 class="text-sm font-medium text-slate-700 mb-4">Khusus Pendeta</h5>
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div>
             <label class="label">Tanggal Tahbisan <span class="text-red-600">*</span></label>

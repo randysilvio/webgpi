@@ -37,6 +37,34 @@ class AplikasiTest extends TestCase
             ->assertJsonPath('0.target.sha256_cert_fingerprints.0', config('aplikasi.sha256_sertifikat'));
     }
 
+    public function test_beranda_dan_setelan_aplikasi_mengikuti_hak_akses(): void
+    {
+        $this->seed(\Database\Seeders\RolesAndPermissionsSeeder::class);
+        \App\Support\Wilayah::reset();
+        $klasis = \App\Models\Klasis::create(['nama_klasis' => 'Klasis Uji', 'kode_klasis' => 'KU']);
+        $jemaat = \App\Models\Jemaat::create(['nama_jemaat' => 'Jemaat Uji', 'kode_jemaat' => 'JU', 'klasis_id' => $klasis->id]);
+        $warga = \App\Models\AnggotaJemaat::create(['nama_lengkap' => 'Maria Uji', 'jemaat_id' => $jemaat->id, 'jenis_kelamin' => 'Perempuan',
+            'tanggal_lahir' => now()->subYears(30)->toDateString(), 'status_keanggotaan' => 'Aktif', 'telepon' => '0812-3456-7890']);
+        $admin = User::factory()->create(['jemaat_id' => $jemaat->id, 'klasis_id' => $klasis->id]);
+        $admin->assignRole('Admin Jemaat');
+
+        // Beranda: ulang tahun hari ini dengan tautan ucapan WhatsApp.
+        $this->actingAs($admin)->withCookie(Aplikasi::COOKIE, 'android-'.config('aplikasi.versi'))->withCookie(Aplikasi::COOKIE_MODE, 'inti');
+        $this->get('/admin/aplikasi')->assertOk()->assertSee('Maria Uji')->assertSee('Hari ini')->assertSee('https://wa.me/6281234567890?text=', false)
+            ->assertSee('Tambah Anggota')->assertSee('Akun dan Aplikasi');
+
+        // Biodata: telepon dan WhatsApp langsung; formulir baru punya draf otomatis.
+        $this->get('/admin/anggota-jemaat/'.$warga->id)->assertOk()->assertSee('tel:+6281234567890', false)->assertSee('anggota-terakhir:', false);
+        $this->get('/admin/anggota-jemaat/create')->assertOk()->assertSee('data-draf="anggota-baru"', false);
+        $this->get('/admin/aplikasi/setelan')->assertOk()->assertSee('Ukuran tulisan')->assertSee('Ini versi terbaru')->assertSee('Buka versi lengkap');
+
+        // Akun tanpa tugas pendataan diarahkan ke versi lengkap, tanpa menu pendataan.
+        \App\Support\Wilayah::reset();
+        $pegawai = User::factory()->create();
+        $pegawai->assignRole('Pegawai');
+        $this->actingAs($pegawai)->get('/admin/aplikasi')->assertOk()->assertSee('Buka versi lengkap')->assertDontSee('Pindai KK')->assertDontSee('Maria Uji');
+    }
+
     public function test_penanda_aplikasi_dan_pemberitahuan_versi_baru(): void
     {
         $this->assertSame(['android', '1.0.0'], Aplikasi::urai('android-1.0.0'));

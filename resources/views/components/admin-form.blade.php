@@ -1,11 +1,9 @@
 @props(['action', 'title', 'method' => 'POST', 'backRoute' => null, 'simpanLagi' => false, 'labelSimpan' => 'Simpan'])
 
-<div class="max-w-4xl mx-auto">
-    <div class="flex items-center gap-3 mb-5">
+<div class="max-w-4xl">
+    <div class="mb-5">
         @if($backRoute)
-            <a href="{{ $backRoute }}" class="btn-icon" title="Kembali">
-                <i data-lucide="arrow-left"></i>
-            </a>
+            <a href="{{ $backRoute }}" class="aksi mb-1">Kembali ke daftar</a>
         @endif
         <h2 class="page-title">{{ $title }}</h2>
     </div>
@@ -28,7 +26,7 @@
                 @if($simpanLagi)
                     <button type="submit" name="simpan_lagi" value="1" class="btn-light">Simpan &amp; catat lagi</button>
                 @endif
-                <button type="submit" class="btn-primary"><i data-lucide="check"></i> {{ $labelSimpan }}</button>
+                <button type="submit" class="btn-primary">{{ $labelSimpan }}</button>
             </div>
         </div>
     </form>

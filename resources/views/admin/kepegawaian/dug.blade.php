@@ -16,8 +16,8 @@
                     @foreach(\App\Models\Pegawai::JENIS_PEGAWAI as $k => $v)<option value="{{ $k }}" @selected(request('jenis') === $k)>{{ $k }}</option>@endforeach
                 </select>
             </form>
-            <a href="{{ route('admin.kepegawaian.dug', array_merge(request()->query(), ['cetak' => 1])) }}" target="_blank" class="btn-light"><i data-lucide="printer"></i> Cetak</a>
-            <a href="{{ route('admin.kepegawaian.sirkulasi') }}" class="btn-light"><i data-lucide="arrow-left"></i> Sirkulasi</a>
+            <a href="{{ route('admin.kepegawaian.dug', array_merge(request()->query(), ['cetak' => 1])) }}" target="_blank" class="btn-light">Cetak</a>
+            <a href="{{ route('admin.kepegawaian.sirkulasi') }}" class="btn-light">Sirkulasi</a>
         </div>
     </div>
     <div class="card">

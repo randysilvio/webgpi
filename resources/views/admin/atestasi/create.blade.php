@@ -5,7 +5,7 @@
 @section('content')
 <div class="max-w-3xl space-y-6">
     <div>
-        <a href="{{ route('admin.atestasi.index', ['arah' => 'keluar']) }}" class="text-sm text-slate-500 hover:text-slate-800"><i data-lucide="arrow-left"></i> Atestasi</a>
+        <a href="{{ route('admin.atestasi.index', ['arah' => 'keluar']) }}" class="text-sm text-slate-500 hover:text-slate-800">Atestasi</a>
         <h1 class="mt-2 text-xl font-semibold text-slate-900">Terbitkan atestasi</h1>
         <p class="mt-1 text-sm text-slate-500">Surat pindah keanggotaan. Untuk tujuan di GPI Papua, anggota baru pindah setelah jemaat tujuan menerima surat ini.</p>
     </div>
@@ -45,7 +45,7 @@
                 <div class="mt-3 flex items-center justify-between gap-4">
                     <div>
                         <p class="font-medium text-slate-900">{{ $anggota->nama_lengkap }}</p>
-                        <p class="text-sm text-slate-500">Jemaat {{ $anggota->jemaat->nama_jemaat ?? '-' }} · {{ $anggota->jemaat->klasis->nama_klasis ?? '' }}</p>
+                        <p class="text-sm text-slate-500">Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $anggota->jemaat->nama_jemaat ?? '-') }} · {{ $anggota->jemaat->klasis->nama_klasis ?? '' }}</p>
                     </div>
                     <a href="{{ route('admin.atestasi.create') }}" class="btn-ghost btn-sm">Ganti</a>
                 </div>
@@ -119,7 +119,7 @@
 
             <div class="flex items-center justify-end gap-3">
                 <a href="{{ route('admin.anggota-jemaat.show', $anggota->id) }}" class="btn-ghost">Batal</a>
-                <button type="submit" class="btn-primary"><i data-lucide="send"></i> Terbitkan surat</button>
+                <button type="submit" class="btn-primary">Terbitkan surat</button>
             </div>
         </form>
         @include('admin.sakramen._pilih')

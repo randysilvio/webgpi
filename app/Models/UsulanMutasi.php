@@ -75,18 +75,18 @@ class UsulanMutasi extends Model
     public function tujuanTeks(): string
     {
         if ($this->tujuanJemaat) {
-            return $this->tujuanJemaat->nama_jemaat.($this->tujuanKlasis ? ' (Klasis '.$this->tujuanKlasis->nama_klasis.')' : '');
+            return $this->tujuanJemaat->nama_jemaat.($this->tujuanKlasis ? ' (Klasis '.preg_replace('/^Klasis\s+/i', '', $this->tujuanKlasis->nama_klasis).')' : '');
         }
 
-        return $this->tujuanKlasis ? 'Klasis '.$this->tujuanKlasis->nama_klasis : 'Kantor Sinode (Pusat)';
+        return $this->tujuanKlasis ? 'Klasis '.preg_replace('/^Klasis\s+/i', '', $this->tujuanKlasis->nama_klasis) : 'Kantor Sinode (Pusat)';
     }
 
     public function asalTeks(): string
     {
         if ($this->asalJemaat) {
-            return $this->asalJemaat->nama_jemaat.($this->asalKlasis ? ' (Klasis '.$this->asalKlasis->nama_klasis.')' : '');
+            return $this->asalJemaat->nama_jemaat.($this->asalKlasis ? ' (Klasis '.preg_replace('/^Klasis\s+/i', '', $this->asalKlasis->nama_klasis).')' : '');
         }
 
-        return $this->asalKlasis ? 'Klasis '.$this->asalKlasis->nama_klasis : 'Kantor Sinode (Pusat)';
+        return $this->asalKlasis ? 'Klasis '.preg_replace('/^Klasis\s+/i', '', $this->asalKlasis->nama_klasis) : 'Kantor Sinode (Pusat)';
     }
 }

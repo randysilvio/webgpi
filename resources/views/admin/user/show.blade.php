@@ -8,11 +8,11 @@
     {{-- Action Bar --}}
     <div class="flex items-center justify-between mb-6">
         <a href="{{ route('admin.users.index') }}" class="text-slate-500 hover:text-brand-800 font-bold text-xs transition flex items-center">
-            <i data-lucide="arrow-left"></i> Indeks Pengguna
+            Indeks Pengguna
         </a>
         <div class="flex gap-2">
-            <a href="{{ route('admin.users.edit', $user->id) }}" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold tracking-wide shadow-sm transition flex items-center">
-                <i data-lucide="pencil"></i> Modifikasi Kredensial
+            <a href="{{ route('admin.users.edit', $user->id) }}" class="btn-primary">
+                Modifikasi Kredensial
             </a>
         </div>
     </div>
@@ -49,7 +49,7 @@
                     <li class="flex justify-between items-center border-b border-slate-100 pb-2">
                         <span class="text-slate-500 text-xs font-bold">Validasi Email</span>
                         @if($user->email_verified_at)
-                            <span class="text-green-700 font-bold text-xs bg-green-100 px-2 py-1 rounded-lg"><i data-lucide="check"></i> Terverifikasi</span>
+                            <span class="text-green-700 font-bold text-xs bg-green-100 px-2 py-1 rounded-lg">Terverifikasi</span>
                         @else
                             <span class="text-red-600 font-bold text-xs bg-red-100 px-2 py-1 rounded-lg">Belum Verifikasi</span>
                         @endif
@@ -103,7 +103,6 @@
                     </ul>
                 @else
                     <div class="bg-slate-50 border border-slate-200 p-6 rounded-lg text-center">
-                        <i data-lucide="link" class="text-slate-400 text-2xl mb-2"></i>
                         <p class="text-xs text-slate-600 font-bold">Akun Independen</p>
                         <p class="text-xs text-slate-500 mt-1">Tidak terikat pada struktur kepegawaian atau wilayah tertentu (Tingkat Sinode).</p>
                     </div>

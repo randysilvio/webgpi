@@ -9,7 +9,7 @@
             <h1 class="page-title">Usulan Mutasi</h1>
             <p class="page-sub">Usulan Majelis Pekerja Klasis; ditetapkan atau ditolak oleh Majelis Pekerja Sinode.</p>
         </div>
-        <a href="{{ route('admin.kepegawaian.sirkulasi') }}" class="btn-light"><i data-lucide="arrow-left"></i> Sirkulasi pegawai</a>
+        <a href="{{ route('admin.kepegawaian.sirkulasi') }}" class="btn-light">Sirkulasi pegawai</a>
     </div>
 
     <div class="tabs">
@@ -40,7 +40,7 @@
                     @if($u->status === 'Diusulkan')
                         <div class="flex flex-wrap gap-2">
                             @if($bolehTetapkan)
-                                <a href="{{ route('admin.kepegawaian.pegawai.mutasi.create', [$u->pegawai_id, 'usulan' => $u->id]) }}" class="btn-sm btn-primary"><i data-lucide="stamp"></i> Tetapkan SK</a>
+                                <a href="{{ route('admin.kepegawaian.pegawai.mutasi.create', [$u->pegawai_id, 'usulan' => $u->id]) }}" class="btn-sm btn-primary">Tetapkan SK</a>
                                 <button type="button" class="btn-sm btn-light" @click="tolak = !tolak">Tolak</button>
                             @endif
                             @if((int) $u->diusulkan_oleh === (int) auth()->id() || $bolehTetapkan)

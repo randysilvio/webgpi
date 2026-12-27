@@ -10,7 +10,7 @@
         <h2 class="page-title">Panduan {{ $buku['peran'] }}</h2>
         <p class="page-sub">Jenjang {{ $info['jenjang'] }} · {{ $buku['jumlah'] }} menu. {{ $info['ringkas'] }}</p>
     </div>
-    <a href="{{ route('admin.panduan.unduh', $slug) }}" class="btn-primary"><i data-lucide="download" class="w-4 h-4"></i> Unduh PDF</a>
+    <a href="{{ route('admin.panduan.unduh', $slug) }}" class="btn-primary">Unduh PDF</a>
 </div>
 
 <div class="grid gap-6 lg:grid-cols-3">
@@ -23,7 +23,7 @@
 
         @foreach($buku['bagian'] as $b)
             <div class="card p-5">
-                <h3 class="text-xs font-bold uppercase tracking-wide text-brand-700 mb-3">{{ $b['judul'] }}</h3>
+                <h3 class="text-xs font-bold text-brand-700 mb-3">{{ $b['judul'] }}</h3>
                 <div class="space-y-4">
                     @foreach($b['item'] as $m)
                         <div>

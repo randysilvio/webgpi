@@ -7,16 +7,16 @@
     
     {{-- Header Navigation --}}
     <div class="flex items-center justify-between">
-        <a href="{{ route('admin.messages') }}" class="text-slate-500 hover:text-slate-800 text-xs font-bold tracking-wide flex items-center transition">
-            <i data-lucide="arrow-left"></i> Kembali ke Kotak Masuk
+        <a href="{{ route('admin.messages') }}" class="text-slate-500 hover:text-slate-800 text-sm font-medium flex items-center transition">
+            Kembali ke Kotak Masuk
         </a>
         
         {{-- Delete Action --}}
         <form action="{{ route('admin.messages.destroy', $message) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pesan ini?');">
             @csrf
             @method('DELETE')
-            <button type="submit" class="bg-white border border-red-200 text-red-600 hover:bg-red-50 px-4 py-2 rounded-2xl text-xs font-bold tracking-wide transition shadow-halus flex items-center">
-                <i data-lucide="trash-2"></i> Hapus Pesan
+            <button type="submit" class="bg-white border border-red-200 text-red-600 hover:bg-red-50 px-4 py-2 rounded-2xl text-xs font-bold transition shadow-halus flex items-center">
+                Hapus Pesan
             </button>
         </form>
     </div>
@@ -54,7 +54,7 @@
 
                 {{-- Waktu --}}
                 <div class="text-slate-500 md:text-right bg-white px-3 py-1.5 rounded-2xl border border-slate-200/80 shadow-halus">
-                    <div class="font-bold text-xs tracking-wide text-slate-400 mb-0.5">Diterima Pada</div>
+                    <div class="font-bold text-xs text-slate-400 mb-0.5">Diterima Pada</div>
                     <div class="font-medium text-slate-700">
                         {{ $message->created_at->isoFormat('dddd, D MMMM YYYY') }}
                         <span class="mx-1 text-slate-300">•</span>
@@ -73,8 +73,8 @@
 
         {{-- Footer / Reply Action --}}
         <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex justify-end">
-            <a href="mailto:{{ $message->email }}?subject=Re: {{ $message->subject }}" class="bg-brand-800 text-white px-5 py-2.5 rounded-lg text-sm font-bold hover:bg-brand-900 transition shadow-lg flex items-center">
-                <i data-lucide="reply"></i> Balas Email
+            <a href="mailto:{{ $message->email }}?subject=Re: {{ $message->subject }}" class="btn-primary">
+                Balas Email
             </a>
         </div>
     </div>

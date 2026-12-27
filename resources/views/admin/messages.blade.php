@@ -27,16 +27,16 @@
         <table class="w-full text-left border-collapse">
             <thead class="bg-slate-50">
                 <tr>
-                    <th class="px-6 py-4 text-xs font-bold text-slate-500 border-b border-slate-200">Pengirim</th>
-                    <th class="px-6 py-4 text-xs font-bold text-slate-500 border-b border-slate-200">Subjek Pesan</th>
-                    <th class="px-6 py-4 text-xs font-bold text-slate-500 border-b border-slate-200">Waktu</th>
-                    <th class="px-6 py-4 text-xs font-bold text-slate-500 border-b border-slate-200 text-center">Aksi</th>
+                    <th class="px-6 py-2.5 text-xs font-bold text-slate-500 border-b border-slate-200">Pengirim</th>
+                    <th class="px-6 py-2.5 text-xs font-bold text-slate-500 border-b border-slate-200">Subjek Pesan</th>
+                    <th class="px-6 py-2.5 text-xs font-bold text-slate-500 border-b border-slate-200">Waktu</th>
+                    <th class="px-6 py-2.5 text-xs font-bold text-slate-500 border-b border-slate-200 text-left">Aksi</th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
                 @forelse ($messages as $message)
                 <tr class="hover:bg-slate-50 transition duration-150 group {{ !$message->is_read ? 'bg-brand-50/30' : '' }}">
-                    <td class="px-6 py-4 align-top">
+                    <td class="px-6 py-2.5 align-top">
                         <div class="flex items-center">
                             <div class="h-8 w-8 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-xs font-bold mr-3">
                                 {{ substr($message->name, 0, 1) }}
@@ -49,7 +49,7 @@
                             </div>
                         </div>
                     </td>
-                    <td class="px-6 py-4 align-top">
+                    <td class="px-6 py-2.5 align-top">
                         <span class="block text-sm {{ !$message->is_read ? 'font-bold text-slate-800' : 'text-slate-600' }}">
                             {{ Str::limit($message->subject, 40) }}
                         </span>
@@ -57,7 +57,7 @@
                             {{ Str::limit($message->message, 60) }}
                         </span>
                     </td>
-                    <td class="px-6 py-4 align-top whitespace-nowrap">
+                    <td class="px-6 py-2.5 align-top whitespace-nowrap">
                         <div class="text-xs text-slate-500 font-medium">
                             {{ $message->created_at->diffForHumans() }}
                         </div>
@@ -65,16 +65,16 @@
                             {{ $message->created_at->format('d/m/Y H:i') }}
                         </div>
                     </td>
-                    <td class="px-6 py-4 align-top text-center">
+                    <td class="px-6 py-2.5 align-top text-left">
                         <div class="flex justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                            <a href="{{ route('admin.messages.show', $message) }}" class="text-slate-400 hover:text-brand-700 transition" title="Baca Pesan">
-                                <i data-lucide="mail-open"></i>
+                            <a href="{{ route('admin.messages.show', $message) }}" class="aksi" title="Baca Pesan">
+                                Baca
                             </a>
                             <form action="{{ route('admin.messages.destroy', $message) }}" method="POST" class="inline" onsubmit="return confirm('Hapus pesan ini permanen?');">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="text-slate-400 hover:text-red-600 transition" title="Hapus">
-                                    <i data-lucide="trash-2"></i>
+                                <button type="submit" class="aksi-hapus" title="Hapus">
+                                    Hapus
                                 </button>
                             </form>
                         </div>
@@ -82,9 +82,8 @@
                 </tr>
                 @empty
                 <tr>
-                    <td colspan="4" class="px-6 py-12 text-center text-slate-400 italic">
+                    <td colspan="4" class="px-6 py-12 text-center text-slate-400">
                         <div class="flex flex-col items-center">
-                            <i data-lucide="mail-open" class="w-10 h-10 mx-auto mb-3 text-slate-300"></i>
                             <span>Tidak ada pesan masuk saat ini.</span>
                         </div>
                     </td>

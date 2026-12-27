@@ -1,45 +1,43 @@
 @extends('layouts.publik')
 
-@section('title', 'Struktur Organisasi · '.($setting->site_name ?? 'Sinode GPI Papua'))
+@section('title', 'Struktur Organisasi | '.($setting->site_name ?? 'Sinode GPI Papua'))
 
 @section('content')
-<section class="pt-36 pb-14 text-white" style="background: var(--biru)">
+<section class="kepala-halaman">
+    <canvas data-kain="halaman" aria-hidden="true"></canvas>
+    @include('layouts.partials.kain-stola')
     <div class="wadah">
-        <h1 class="judul-seksi">Struktur organisasi</h1>
-        <p class="mt-4 max-w-2xl text-[17px] text-white/75">Majelis Pekerja Sinode Gereja Protestan Indonesia di Papua{{ $periode ? ' periode '.$periode : '' }}, serta pimpinan Majelis Pekerja Klasis.</p>
+        <h1 class="judul-seksi buka">Struktur organisasi</h1>
+        <p class="buka" style="--d: .28s">Majelis Pekerja Sinode Gereja Protestan Indonesia di Papua{{ $periode ? ' periode '.$periode : '' }}, serta pimpinan Majelis Pekerja Klasis.</p>
     </div>
 </section>
 
-<section class="py-16 md:py-20">
+<section class="py-12 md:py-16">
     <div class="wadah space-y-16">
         <div>
-            <h2 class="text-2xl font-bold" style="color: var(--biru)">Majelis Pekerja Sinode</h2>
-            <p class="mt-2 text-sm" style="color: var(--abu)">Kantor Sinode: {{ \App\Support\Kop::data()['alamat'] }}</p>
+            <h2 class="huruf-judul text-[28px] font-bold" style="color: var(--biru)">Majelis Pekerja Sinode</h2>
+            <p class="mt-2 text-[15px]" style="color: var(--abu)">Kantor Sinode: {{ \App\Support\Kop::data()['alamat'] }}</p>
             @if($mps->isEmpty())
                 <p class="mt-6" style="color: var(--abu)">Susunan Majelis Pekerja Sinode belum diumumkan.</p>
             @else
-                <div class="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                <ul class="mt-8 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3" data-muncul>
                     @foreach($mps as $s)
-                        <div class="rounded-2xl border p-6 flex gap-4 items-start" style="border-color: var(--garis)">
-                            @if($s->foto)
-                                <img src="{{ $s->foto }}" alt="" class="w-16 h-16 rounded-full object-cover flex-shrink-0">
-                            @else
-                                <div class="w-16 h-16 rounded-full grid place-items-center flex-shrink-0 text-white font-bold" style="background: var(--biru)">{{ mb_substr(preg_replace('/^(Pdt|Pnt|Dkn|Dr|Drs|Ir)\.?\s*/i', '', $s->nama), 0, 1) }}</div>
-                            @endif
+                        <li class="border-t py-5 flex gap-4" style="border-color: var(--garis)">
+                            @if($s->foto)<img src="{{ $s->foto }}" alt="" class="w-20 h-24 object-cover shrink-0">@endif
                             <div class="min-w-0">
-                                <p class="text-xs font-semibold uppercase tracking-wide" style="color: var(--abu)">{{ $s->jabatan }}</p>
-                                <p class="mt-1 font-semibold leading-snug">{{ $s->nama }}</p>
-                                @if($s->bidang)<p class="mt-1 text-sm" style="color: var(--abu)">{{ $s->bidang }}</p>@endif
+                                <p class="font-semibold leading-snug">{{ $s->nama }}</p>
+                                <p class="mt-1 text-[15px]" style="color: var(--merah)">{{ $s->jabatan }}</p>
+                                @if($s->bidang)<p class="mt-0.5 text-[15px]" style="color: var(--abu)">{{ $s->bidang }}</p>@endif
                             </div>
-                        </div>
+                        </li>
                     @endforeach
-                </div>
+                </ul>
             @endif
         </div>
 
         @foreach($badanLain as $badan => $anggota)
             <div>
-                <h2 class="text-xl font-bold" style="color: var(--biru)">{{ $namaBadan[$badan] ?? $badan }}</h2>
+                <h2 class="huruf-judul text-[24px] font-bold" style="color: var(--biru)">{{ $namaBadan[$badan] ?? $badan }}</h2>
                 <ul class="mt-4 grid gap-2 sm:grid-cols-2">
                     @foreach($anggota as $s)
                         <li><span style="color: var(--abu)">{{ $s->jabatan }}:</span> <span class="font-medium">{{ $s->nama }}</span></li>
@@ -49,9 +47,9 @@
         @endforeach
 
         <div>
-            <h2 class="text-2xl font-bold" style="color: var(--biru)">Pimpinan klasis</h2>
-            <div class="mt-6 overflow-x-auto">
-                <table class="w-full text-left text-sm">
+            <h2 class="huruf-judul text-[28px] font-bold" style="color: var(--biru)">Pimpinan klasis</h2>
+            <div class="mt-6 overflow-x-auto" data-muncul>
+                <table class="w-full text-left text-[16px]">
                     <thead><tr class="border-b" style="border-color: var(--garis)"><th class="py-3 pr-4">Klasis</th><th class="py-3 pr-4">Pusat</th><th class="py-3 pr-4">Ketua MPK</th><th class="py-3">Sekretaris</th></tr></thead>
                     <tbody>
                         @foreach($klasis as $k)

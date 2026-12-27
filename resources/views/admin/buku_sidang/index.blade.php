@@ -13,7 +13,7 @@
 @if($bolehBuat)
 <div class="card mb-6" x-data="{ buka: {{ $daftarBuku->total() === 0 || $errors->any() ? 'true' : 'false' }} }">
     <button type="button" @click="buka = !buka" class="w-full flex items-center justify-between px-5 py-4 text-left">
-        <span class="font-semibold text-slate-800 flex items-center gap-2"><i data-lucide="book-plus" class="w-5 h-5 text-brand-700"></i> Buat buku baru</span>
+        <span class="font-semibold text-slate-800 flex items-center gap-2">Buat buku baru</span>
         <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
     </button>
     <form x-show="buka" x-cloak action="{{ route('admin.buku-sidang.store') }}" method="POST" class="card-body border-t border-slate-100 grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -22,7 +22,7 @@
             <div class="md:col-span-2">
                 <label class="label">Klasis <span class="text-rose-600">*</span></label>
                 <select name="klasis_id" class="input" required>
-                    <option value="">- Pilih klasis -</option>
+                    <option value="">Pilih klasis</option>
                     @foreach($daftarKlasis as $k)
                         <option value="{{ $k->id }}" @selected(old('klasis_id', $usulan['klasis_id']) == $k->id)>{{ $k->nama_klasis }}</option>
                     @endforeach
@@ -96,7 +96,7 @@
         </div>
         <div class="md:col-span-4 flex items-center justify-between gap-3 pt-2 border-t border-slate-100">
             <p class="hint">Susunan bagian dibuat otomatis (disalin dari buku tahun lalu bila ada). Semua isian dapat diubah nanti.</p>
-            <button type="submit" class="btn-primary"><i data-lucide="book-plus" class="w-4 h-4"></i> Buat buku</button>
+            <button type="submit" class="btn-primary">Buat buku</button>
         </div>
     </form>
 </div>
@@ -125,14 +125,14 @@
                         </td>
                         <td>
                             @if($b->final)
-                                <span class="badge-sukses"><i data-lucide="lock" class="w-3 h-3"></i> Ditetapkan</span>
+                                <span class="badge-sukses">Ditetapkan</span>
                             @else
                                 <span class="badge-peringatan">Draf</span>
                             @endif
                         </td>
                         <td class="text-right whitespace-nowrap">
                             @if($b->file_buku && $b->final)
-                                <a href="{{ route('admin.buku-sidang.unduh', $b) }}" target="_blank" class="btn-light btn-sm"><i data-lucide="book-open" class="w-4 h-4"></i> Baca</a>
+                                <a href="{{ route('admin.buku-sidang.unduh', $b) }}" target="_blank" class="btn-light btn-sm">Baca</a>
                             @endif
                             <a href="{{ route('admin.buku-sidang.show', $b) }}" class="btn-light btn-sm">Buka</a>
                         </td>

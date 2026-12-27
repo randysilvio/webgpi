@@ -11,13 +11,13 @@
             @if($jemaat->foto_gereja_path)
                 <img src="{{ Storage::url($jemaat->foto_gereja_path) }}" class="h-full w-full object-cover">
             @else
-                
+                <span class="text-sm text-slate-500">Tanpa foto</span>
             @endif
         </div>
         <div class="flex-1 text-center md:text-left">
             <h1 class="text-2xl font-semibold text-slate-900 leading-tight mb-1">{{ $jemaat->nama_jemaat }}</h1>
             <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs font-bold text-slate-600 mb-3">
-                <span class="bg-brand-100 text-brand-800 px-2 py-0.5 rounded-lg border border-brand-200 font-mono">KODE: {{ $jemaat->kode_jemaat ?? 'N/A' }}</span>
+                <span class="bg-brand-100 text-brand-800 px-2 py-0.5 rounded-lg border border-brand-200 font-mono">Kode {{ $jemaat->kode_jemaat ?? 'N/A' }}</span>
                 <span>{{ $jemaat->klasis->nama_klasis ?? 'Pusat Sinode' }}</span>
             </div>
             
@@ -44,16 +44,16 @@
             @endif
         </div>
         <div class="flex flex-col gap-2 shrink-0 w-full md:w-auto mt-4 md:mt-0">
-            <a href="{{ route('admin.jemaat.index') }}" class="text-center px-4 py-2 bg-white border border-slate-200/80 text-slate-700 text-xs font-bold rounded-2xl hover:bg-slate-100 transition shadow-halus">
-                <i data-lucide="arrow-left"></i> Indeks Wilayah
+            <a href="{{ route('admin.jemaat.index') }}" class="btn-light">
+                Indeks Wilayah
             </a>
             @if(\App\Support\Akses::boleh('jemaat_ubah'))
-            <a href="{{ route('admin.jemaat.edit', $jemaat->id) }}" class="text-center px-4 py-2 bg-brand-800 text-white text-xs font-bold rounded-lg hover:bg-brand-900 transition shadow-sm">
-                <i data-lucide="pencil"></i> Modifikasi
+            <a href="{{ route('admin.jemaat.edit', $jemaat->id) }}" class="btn-primary">
+                Modifikasi
             </a>
             @endif
-            <a href="{{ route('admin.jemaat.cetak', $jemaat->id) }}" target="_blank" class="text-center px-4 py-2 bg-white border border-slate-200/80 text-green-700 text-xs font-bold rounded-2xl hover:bg-green-50 transition shadow-halus">
-                <i data-lucide="printer"></i> Cetak Profil
+            <a href="{{ route('admin.jemaat.cetak', $jemaat->id) }}" target="_blank" class="btn-light">
+                Cetak Profil
             </a>
         </div>
     </div>
@@ -78,16 +78,16 @@
             <div x-show="activeTab === 'profil'" x-cloak>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                     <div>
-                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Informasi Umum</h4>
+                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Informasi Umum</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Jenis Pelayanan</td><td class="py-2.5 font-bold text-slate-900">{{ $jemaat->jenis_jemaat }}</td></tr>
                             <tr><td class="py-2.5 font-bold w-1/3 text-xs">Tanggal Peresmian</td><td class="py-2.5 font-bold text-slate-900">{{ $jemaat->tanggal_berdiri ? \Carbon\Carbon::parse($jemaat->tanggal_berdiri)->isoFormat('D MMMM Y') : 'Belum Terdata' }}</td></tr>
                         </table>
                     </div>
                     <div>
-                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Kontak & Lokasi</h4>
+                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Kontak & Lokasi</h4>
                         <table class="w-full text-sm text-slate-700">
-                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Telepon Sekretariat</td><td class="py-2.5 font-mono text-xs font-bold text-slate-900">{{ $jemaat->telepon_kantor ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Telepon Sekretariat</td><td class="py-2.5 font-mono text-sm font-medium text-slate-900">{{ $jemaat->telepon_kantor ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Surat Elektronik</td><td class="py-2.5 text-brand-800 font-bold">{{ $jemaat->email_jemaat ?? '-' }}</td></tr>
                             <tr><td class="py-2.5 font-bold w-1/3 text-xs align-top">Alamat Gedung</td><td class="py-2.5 bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs leading-relaxed">{{ $jemaat->alamat_gereja ?? '-' }}</td></tr>
                         </table>
@@ -105,11 +105,11 @@
                     </div>
                     <div class="w-full md:w-1/2 space-y-4">
                         <div class="flex items-center justify-between p-4 bg-white border border-slate-200/80 rounded-2xl shadow-halus">
-                            <span class="text-xs font-bold text-slate-700">Laki-Laki</span>
+                            <span class="text-sm font-medium text-slate-700">Laki-Laki</span>
                             <span class="text-lg font-semibold text-slate-900">{{ number_format($realJiwaLaki ?? 0) }} <span class="text-xs text-slate-400 font-normal">Jiwa</span></span>
                         </div>
                         <div class="flex items-center justify-between p-4 bg-white border border-slate-200/80 rounded-2xl shadow-halus">
-                            <span class="text-xs font-bold text-slate-700">Perempuan</span>
+                            <span class="text-sm font-medium text-slate-700">Perempuan</span>
                             <span class="text-lg font-semibold text-slate-900">{{ number_format($realJiwaPerempuan ?? 0) }} <span class="text-xs text-slate-400 font-normal">Jiwa</span></span>
                         </div>
                     </div>
@@ -140,7 +140,7 @@
                             </div>
                         </div>
                     @empty
-                        <p class="text-xs text-slate-400 italic">Belum ada kepala keluarga aktif yang tercatat.</p>
+                        <p class="text-xs text-slate-400">Belum ada kepala keluarga aktif yang tercatat.</p>
                     @endforelse
                 </div>
             </div>
@@ -154,15 +154,14 @@
                             {{ substr($p->nama_lengkap, 0, 1) }}
                         </div>
                         <div>
-                            <a href="{{ route('admin.kepegawaian.pegawai.show', $p->id) }}" class="text-sm font-semibold text-slate-900 hover:text-brand-800">{{ $p->nama_lengkap }}</a>
+                            @if(\App\Support\Akses::boleh('pegawai_lihat'))<a href="{{ route('admin.kepegawaian.pegawai.show', $p->id) }}" class="text-sm font-semibold text-slate-900 hover:text-brand-800">{{ $p->nama_lengkap }}</a>@else<span class="text-sm font-semibold text-slate-900">{{ $p->nama_lengkap }}</span>@endif
                             <p class="text-xs font-mono font-bold text-slate-500 mt-1">NIPG: {{ $p->nipg ?? 'Non-Organik' }}</p>
                         </div>
                     </div>
                     @empty
                     <div class="col-span-2 text-center py-12">
-                        <i data-lucide="user-x" class="text-4xl text-slate-300 mb-3 block"></i>
                         <p class="text-xs text-slate-500 font-bold">Kekosongan Personel</p>
-                        <p class="text-xs text-slate-400 mt-1 italic">Belum ada SK penempatan pelayan firman organik di jemaat ini.</p>
+                        <p class="text-xs text-slate-400 mt-1">Belum ada SK penempatan pelayan firman organik di jemaat ini.</p>
                     </div>
                     @endforelse
                 </div>
@@ -173,7 +172,7 @@
 </div>
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{{ asset('aset/js/chart-4.6.4.min.js') }}"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function() {
         const ctx = document.getElementById('demografiChart');
@@ -184,7 +183,7 @@
                     labels: ['Laki-Laki', 'Perempuan'],
                     datasets: [{
                         data: [{{ $realJiwaLaki ?? 0 }}, {{ $realJiwaPerempuan ?? 0 }}],
-                        backgroundColor: ['#2563eb', '#db2777'],
+                        backgroundColor: ['#14306e', '#c8102e'],
                         borderWidth: 2,
                         borderColor: '#ffffff'
                     }]

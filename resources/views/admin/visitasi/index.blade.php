@@ -25,13 +25,13 @@
             <div>
                 <label class="label">Jemaat{{ $pelaksana === 'sinode' ? ' (opsional)' : '' }}</label>
                 <select name="jemaat_id" class="input w-full" @required($pelaksana === 'klasis')>
-                    <option value="">{{ $pelaksana === 'sinode' ? '— seluruh klasis —' : '— pilih —' }}</option>
+                    <option value="">{{ $pelaksana === 'sinode' ? 'Seluruh klasis' : 'Pilih jemaat' }}</option>
                     @foreach($jemaatPilihan as $j)<option value="{{ $j->id }}">{{ $j->nama_jemaat }}</option>@endforeach
                 </select>
                 @error('jemaat_id')<p class="field-error">{{ $message }}</p>@enderror
             </div>
             <div class="{{ $pelaksana === 'sinode' ? '' : 'md:col-span-2' }}"><label class="label">Tim visitasi</label><input name="tim" class="input w-full" placeholder="Nama-nama anggota tim"></div>
-            <div><button class="btn-primary w-full"><i data-lucide="plus"></i> Catat visitasi</button></div>
+            <div><button class="btn-primary w-full">Catat visitasi</button></div>
         </div>
     </form>
 @endif
@@ -52,7 +52,7 @@
                         <td>{{ $v->pelaksana === 'klasis' ? 'MPK' : 'MPS' }}</td>
                         <td><span class="{{ $v->status[1] }}">{{ $v->status[0] }}</span></td>
                         <td>{!! $v->tindak_lanjut ? '<span class="badge-sukses">Ada</span>' : '<span class="badge-netral">Belum</span>' !!}</td>
-                        <td class="text-right"><a href="{{ route('admin.visitasi.show', $v) }}" class="btn-ghost btn-sm"><i data-lucide="chevron-right"></i></a></td>
+                        <td class="text-right"><a href="{{ route('admin.visitasi.show', $v) }}" class="btn-ghost btn-sm">Buka</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="text-center text-slate-400 py-8">Belum ada visitasi pada tahun ini.</td></tr>

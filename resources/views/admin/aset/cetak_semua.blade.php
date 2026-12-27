@@ -2,6 +2,10 @@
 
 @section('title', 'Dokumen Register Aset')
 
+@push('styles')
+    @include('layouts.partials.gaya-dokumen')
+@endpush
+
 @section('content')
 <div class="max-w-6xl mx-auto space-y-6">
     
@@ -10,13 +14,12 @@
         <h2 class="text-xs font-semibold text-slate-800 flex items-center">
             Register Inventaris Aktiva Tetap
         </h2>
-        <button onclick="window.print()" class="bg-brand-800 text-white px-6 py-2 rounded-lg text-xs font-bold hover:bg-brand-900 transition flex items-center shadow-sm">
-            <i data-lucide="printer"></i> Cetak Daftar Aset
+        <button onclick="window.print()" class="btn-primary"> Cetak Daftar Aset
         </button>
     </div>
 
     {{-- Kertas Laporan Cetak (Landscape) --}}
-    <div class="bg-white p-12 md:p-16 border border-slate-200 rounded-lg report-document print:shadow-none print:border-none print:p-0">
+    <div class="bg-white p-12 md:p-16 border border-slate-200 rounded-lg report-document dokumen print:shadow-none print:border-none print:p-0">
         
         {{-- KOP SURAT RESMI --}}
         <div class="mb-8"><x-kop-surat :kop="\App\Support\Kop::wilayahPengguna()" /></div>
@@ -92,6 +95,7 @@
     @media print {
         @page { size: 33cm 21.59cm; margin: 1.5cm; }
         body { background: white !important; font-family: "Times New Roman", Times, serif !important; color: black !important; }
+        .dokumen { font-family: inherit; }
         aside, header, footer, .print\:hidden { display: none !important; }
         main { margin: 0 !important; padding: 0 !important; width: 100% !important; }
         .flex-1 { margin-left: 0 !important; }

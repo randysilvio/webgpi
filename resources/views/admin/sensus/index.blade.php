@@ -11,12 +11,12 @@
         </div>
         <div class="flex flex-wrap gap-2">
             @if($bolehPindai)
-                <a href="{{ route('admin.sensus.pindai', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-primary"><i data-lucide="scan-line"></i> Pindai KK</a>
-                <a href="{{ route('admin.sensus.ktp', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-primary"><i data-lucide="id-card"></i> Pindai KTP</a>
+                <a href="{{ route('admin.sensus.pindai', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-primary">Pindai KK</a>
+                <a href="{{ route('admin.sensus.ktp', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-primary">Pindai KTP</a>
             @endif
-            <a href="{{ route('admin.sensus.antrean') }}" class="btn-light"><i data-lucide="inbox"></i> Antrean verifikasi
+            <a href="{{ route('admin.sensus.antrean') }}" class="btn-light">Antrean verifikasi
                 @if($jumlahAntrean)<span class="badge-peringatan">{{ $jumlahAntrean }}</span>@endif</a>
-            <a href="{{ route('admin.anggota-jemaat.formulir-kosong') }}" target="_blank" class="btn-light"><i data-lucide="printer"></i> Formulir sensus kosong</a>
+            <a href="{{ route('admin.anggota-jemaat.formulir-kosong') }}" target="_blank" class="btn-light">Formulir sensus kosong</a>
         </div>
     </div>
 
@@ -40,7 +40,7 @@
                 <div class="w-64">
                     <label class="label">Jemaat</label>
                     <select name="jemaat_id" class="input" onchange="this.form.submit()">
-                        <option value="">— pilih jemaat untuk melihat keluarga —</option>
+                        <option value="">Pilih jemaat untuk melihat keluarga</option>
                         @foreach($jemaatList as $j)<option value="{{ $j->id }}" @selected($jemaat?->id == $j->id)>{{ $j->nama_jemaat }}</option>@endforeach
                     </select>
                 </div>
@@ -86,7 +86,7 @@
                     <input type="search" name="q" value="{{ request('q') }}" class="input" placeholder="Nama">
                 </div>
                 <label class="inline-flex items-center gap-2 text-sm pb-2"><input type="checkbox" name="belum" value="1" @checked(request('belum')) onchange="this.form.submit()"> Hanya yang belum diperbarui</label>
-                <button class="btn-light"><i data-lucide="search"></i> Cari</button>
+                <button class="btn-light">Cari</button>
             </form>
             <div class="table-wrap">
                 <table class="table-base">
@@ -112,10 +112,10 @@
                             <td class="text-right whitespace-nowrap">
                                 @if($bolehUbah && $siap)
                                     <form method="POST" action="{{ route('admin.sensus.tautan', $k->id) }}" class="inline">@csrf
-                                        <button class="btn-sm btn-primary" title="Buat link pembaruan data dan kirim lewat WhatsApp"><i data-lucide="message-circle"></i> Kirim link</button>
+                                        <button class="btn-sm btn-primary" title="Buat link pembaruan data dan kirim lewat WhatsApp">Kirim link</button>
                                     </form>
                                     <form method="POST" action="{{ route('admin.sensus.tandai', $k->id) }}" class="inline offline-ready" data-luring-label="Tandai sudah benar · {{ $k->nama_lengkap }}">@csrf
-                                        <button class="btn-sm btn-light" title="Data keluarga sudah diperiksa (kunjungan rumah / kantor)"><i data-lucide="check"></i> Sudah benar</button>
+                                        <button class="btn-sm btn-light" title="Data keluarga sudah diperiksa (kunjungan rumah / kantor)">Sudah benar</button>
                                     </form>
                                 @endif
                             </td>
@@ -140,8 +140,8 @@
                 <p class="text-sm text-slate-600" x-show="!tautan.adaNomor">Nomor HP keluarga ini belum tercatat. WhatsApp akan meminta Anda memilih kontak.</p>
                 <textarea readonly class="input text-xs h-40" x-text="tautan.pesan"></textarea>
                 <div class="flex flex-wrap gap-2 justify-end">
-                    <button type="button" class="btn-light" @click="navigator.clipboard.writeText(tautan.pesan); $el.innerText = 'Tersalin ✓'"><i data-lucide="copy"></i> Salin pesan</button>
-                    <a :href="tautan.wa" target="_blank" rel="noopener" class="btn-primary" @click="setTimeout(() => tautan = null, 500)"><i data-lucide="send"></i> Buka WhatsApp</a>
+                    <button type="button" class="btn-light" @click="navigator.clipboard.writeText(tautan.pesan); $el.innerText = 'Tersalin ✓'">Salin pesan</button>
+                    <a :href="tautan.wa" target="_blank" rel="noopener" class="btn-primary" @click="setTimeout(() => tautan = null, 500)">Buka WhatsApp</a>
                 </div>
             </div>
         </div>

@@ -20,7 +20,7 @@
             <div class="bg-white rounded-2xl shadow-halus border border-slate-200/80 overflow-hidden sticky top-20">
                 <div class="bg-slate-50 px-6 py-4 border-b border-slate-100">
                     <h3 class="text-xs font-semibold text-slate-500 flex items-center">
-                        <i data-lucide="plus" class="text-brand-700"></i> Buat Iklan / Banner Baru
+                        Buat Iklan / Banner Baru
                     </h3>
                 </div>
                 
@@ -41,11 +41,8 @@
                                 <input type="file" name="gambar" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" onchange="previewImage(event)" required>
                                 
                                 <div id="upload-placeholder" class="space-y-2 py-4">
-                                    <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto group-hover:scale-110 transition group-hover:text-brand-600 group-hover:bg-brand-50">
-                                        <i data-lucide="upload" class="text-xl"></i>
-                                    </div>
-                                    <p class="text-xs font-bold text-slate-400 tracking-wide">Klik atau seret gambar ke sini</p>
-                                    <p class="text-xs text-slate-400 italic">Maksimal ukuran file 2MB</p>
+                                    <p class="text-xs font-bold text-slate-400">Klik atau seret gambar ke sini</p>
+                                    <p class="text-xs text-slate-400">Maksimal ukuran file 2MB</p>
                                 </div>
                                 <img id="img-preview" class="hidden w-full rounded-lg shadow-sm mt-2 object-cover max-h-48 border border-slate-100">
                             </div>
@@ -64,7 +61,7 @@
                         </div>
 
                         <button type="submit" class="w-full bg-brand-800 hover:bg-brand-900 text-white py-3 rounded-lg text-xs font-bold shadow-lg transition transform hover:-translate-y-0.5 flex items-center justify-center">
-                            <i data-lucide="save"></i> Tayangkan Popup
+                            Tayangkan Popup
                         </button>
                     </form>
                 </div>
@@ -78,24 +75,24 @@
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-50 border-b border-slate-100 text-xs font-bold text-slate-500">
-                                <th class="px-6 py-4">Visual Preview</th>
-                                <th class="px-6 py-4">Informasi Penayangan</th>
-                                <th class="px-6 py-4 text-center">Status</th>
-                                <th class="px-6 py-4 text-center">Aksi</th>
+                                <th class="px-6 py-2.5">Visual Preview</th>
+                                <th class="px-6 py-2.5">Informasi Penayangan</th>
+                                <th class="px-6 py-2.5 text-left">Status</th>
+                                <th class="px-6 py-2.5 text-left">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100">
                             @forelse($popups as $popup)
                             <tr class="hover:bg-slate-50 transition duration-150 group">
                                 {{-- Kolom Gambar --}}
-                                <td class="px-6 py-4 align-middle">
+                                <td class="px-6 py-2.5 align-middle">
                                     <div class="h-16 w-28 rounded-lg overflow-hidden border border-slate-200 shadow-sm relative bg-slate-100">
                                         <img src="{{ asset('storage/' . $popup->gambar_path) }}" class="w-full h-full object-cover group-hover:scale-110 transition duration-500">
                                     </div>
                                 </td>
 
                                 {{-- Kolom Info --}}
-                                <td class="px-6 py-4 align-middle">
+                                <td class="px-6 py-2.5 align-middle">
                                     <p class="text-sm font-bold text-slate-800 group-hover:text-brand-700 transition">{{ $popup->judul }}</p>
                                     <div class="flex items-center mt-1.5 text-xs text-slate-500 font-medium">
                                         
@@ -104,39 +101,38 @@
                                 </td>
 
                                 {{-- Kolom Status --}}
-                                <td class="px-6 py-4 align-middle text-center">
+                                <td class="px-6 py-2.5 align-middle text-left">
                                     @if($popup->is_active && now()->between($popup->mulai_tanggal, $popup->selesai_tanggal))
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700 border border-green-200">
-                                            <span class="w-1.5 h-1.5 bg-green-500 rounded-full mr-1.5 animate-pulse"></span>
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-[3px] text-xs font-semibold bg-green-100 text-green-700 border border-green-200">
+                                            <span class="w-1.5 h-1.5 bg-green-500 rounded-full mr-1.5"></span>
                                             Running
                                         </span>
                                     @elseif(!$popup->is_active)
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-[3px] text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
                                             Disabled
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-orange-50 text-orange-600 border border-orange-100">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-[3px] text-xs font-semibold bg-orange-50 text-orange-600 border border-orange-100">
                                             Expired
                                         </span>
                                     @endif
                                 </td>
 
                                 {{-- Kolom Aksi --}}
-                                <td class="px-6 py-4 align-middle text-center">
-                                    <div class="flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                                <td class="px-6 py-2.5 align-middle text-left">
+                                    <div class="flex items-center gap-4">
                                         {{-- Toggle --}}
                                         <form action="{{ route('admin.popup.toggle', $popup->id) }}" method="POST">
                                             @csrf @method('PATCH')
-                                            <button type="submit" class="p-2 rounded-lg transition shadow-sm border border-transparent {{ $popup->is_active ? 'bg-green-50 text-green-600 hover:bg-green-600 hover:text-white' : 'bg-slate-100 text-slate-400 hover:bg-slate-600 hover:text-white' }}" title="Aktif/Non-aktifkan">
-                                                <i data-lucide="power" class="text-sm"></i>
+                                            <button type="submit" class="aksi">{{ $popup->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
                                             </button>
                                         </form>
 
                                         {{-- Delete --}}
                                         <form action="{{ route('admin.popup.destroy', $popup->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus popup ini secara permanen?')">
                                             @csrf @method('DELETE')
-                                            <button type="submit" class="p-2 bg-red-50 text-red-500 rounded-lg hover:bg-red-600 hover:text-white transition shadow-sm border border-transparent" title="Hapus Permanen">
-                                                <i data-lucide="trash-2" class="text-sm"></i>
+                                            <button type="submit" class="aksi-hapus" title="Hapus Permanen">
+                                                Hapus
                                             </button>
                                         </form>
                                     </div>
@@ -146,9 +142,6 @@
                             <tr>
                                 <td colspan="4" class="px-6 py-20 text-center">
                                     <div class="flex flex-col items-center justify-center">
-                                        <div class="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mb-4 border border-slate-100">
-                                            <i data-lucide="images" class="text-2xl text-slate-300"></i>
-                                        </div>
                                         <p class="text-slate-500 text-sm font-bold">Belum Ada Popup Iklan</p>
                                         <p class="text-slate-400 text-xs mt-1">Gunakan panel di sebelah kiri untuk membuat pengumuman visual baru.</p>
                                     </div>

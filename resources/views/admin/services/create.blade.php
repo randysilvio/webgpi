@@ -32,7 +32,7 @@
                 
                 {{-- Ikon --}}
                 <x-form-select label="Ikon" name="icon">
-                    <option value="">-- Pilih Ikon --</option>
+                    <option value="">Pilih Ikon</option>
                     @foreach ($icons as $icon)
                         <option value="{{ $icon }}" {{ old('icon') == $icon ? 'selected' : '' }}>{{ ucfirst($icon) }}</option>
                     @endforeach

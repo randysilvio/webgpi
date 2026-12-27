@@ -28,11 +28,11 @@
     {{-- Kepala --}}
     <div class="page-head">
         <div>
-            <a href="{{ route('admin.buku-sidang.index') }}" class="text-xs text-slate-500 hover:text-brand-800 inline-flex items-center gap-1"><i data-lucide="arrow-left" class="w-3 h-3"></i> Semua buku</a>
+            <a href="{{ route('admin.buku-sidang.index') }}" class="text-xs text-slate-500 hover:text-brand-800 inline-flex items-center gap-1">Semua buku</a>
             <h1 class="page-title mt-1">Buku Hasil {{ $buku->judul }}</h1>
             <p class="page-sub">
                 @if($buku->final)
-                    <span class="badge-sukses"><i data-lucide="lock" class="w-3 h-3"></i> Ditetapkan</span>
+                    <span class="badge-sukses">Ditetapkan</span>
                 @else
                     <span class="badge-peringatan">Draf</span>
                 @endif
@@ -42,24 +42,23 @@
         </div>
         <div class="flex flex-wrap gap-2">
             @if($buku->file_buku && ($buku->final || $bolehUbah))
-                <a href="{{ route('admin.buku-sidang.unduh', $buku) }}" target="_blank" class="btn-light"><i data-lucide="book-open" class="w-4 h-4"></i> Baca buku</a>
-                <a href="{{ route('admin.buku-sidang.unduh', ['buku' => $buku, 'unduh' => 1]) }}" class="btn-light"><i data-lucide="download" class="w-4 h-4"></i> Unduh PDF</a>
+                <a href="{{ route('admin.buku-sidang.unduh', $buku) }}" target="_blank" class="btn-light">Baca buku</a>
+                <a href="{{ route('admin.buku-sidang.unduh', ['buku' => $buku, 'unduh' => 1]) }}" class="btn-light">Unduh PDF</a>
             @endif
             @if($bolehUbah)
                 <button type="button" @click="susun()" :disabled="proses" class="btn-primary">
-                    <i data-lucide="layers" class="w-4 h-4"></i>
                     <span x-text="proses ? 'Menyusun…' : 'Susun Buku'">Susun Buku</span>
                 </button>
                 <form method="POST" action="{{ route('admin.buku-sidang.tetapkan', $buku) }}" x-show="siapTetapkan" x-cloak
                       onsubmit="return confirm('Tetapkan buku ini? Buku dikunci, dicatat di Sidang & Keputusan dan diajukan ke MPS untuk disahkan, lalu dapat dibaca jemaat dalam klasis.')">
                     @csrf
-                    <button type="submit" class="btn-primary bg-emerald-700 hover:bg-emerald-800"><i data-lucide="badge-check" class="w-4 h-4"></i> Tetapkan &amp; Arsipkan</button>
+                    <button type="submit" class="btn-primary">Tetapkan &amp; Arsipkan</button>
                 </form>
             @endif
             @if($bolehBuka)
                 <form method="POST" action="{{ route('admin.buku-sidang.buka', $buku) }}" onsubmit="return confirm('Buka kembali buku untuk perbaikan?')">
                     @csrf
-                    <button type="submit" class="btn-light"><i data-lucide="lock-open" class="w-4 h-4"></i> Buka kembali</button>
+                    <button type="submit" class="btn-light">Buka kembali</button>
                 </form>
             @endif
         </div>
@@ -67,16 +66,15 @@
 
     {{-- Hasil penyusunan --}}
     <div x-show="proses || galat || pesan" x-cloak class="mb-5 space-y-2">
-        <div x-show="proses" class="alert alert-info"><i data-lucide="loader" class="w-5 h-5 shrink-0 animate-spin"></i><span x-text="log || 'Menyusun buku…'"></span></div>
-        <div x-show="galat" class="alert alert-danger"><i data-lucide="circle-alert" class="w-5 h-5 shrink-0"></i><span x-text="galat"></span></div>
-        <div x-show="pesan" class="alert alert-success"><i data-lucide="circle-check" class="w-5 h-5 shrink-0"></i><span x-text="pesan"></span></div>
-        <div x-show="catatanUkuran.length" class="alert alert-warning"><i data-lucide="ruler" class="w-5 h-5 shrink-0"></i>
-            <span>Bagian berikut bukan kertas F4 dan sudah disesuaikan (diperkecil/ditengahkan): <b x-text="catatanUkuran.join('; ')"></b>. Untuk hasil terbaik, cetak ulang dokumen tersebut di kertas F4.</span>
+        <div x-show="proses" class="alert alert-info"><span x-text="log || 'Menyusun buku…'"></span></div>
+        <div x-show="galat" class="alert alert-danger"><span x-text="galat"></span></div>
+        <div x-show="pesan" class="alert alert-success"><span x-text="pesan"></span></div>
+        <div x-show="catatanUkuran.length" class="alert alert-warning"><span>Bagian berikut bukan kertas F4 dan sudah disesuaikan (diperkecil/ditengahkan): <b x-text="catatanUkuran.join('; ')"></b>. Untuk hasil terbaik, cetak ulang dokumen tersebut di kertas F4.</span>
         </div>
     </div>
 
     @if($bolehUbah && $buku->file_buku && ! $buku->disusun_pada)
-        <div class="alert alert-warning"><i data-lucide="refresh-cw" class="w-5 h-5 shrink-0"></i><span>Susunan atau berkas berubah sesudah buku terakhir disusun. Tekan <b>Susun Buku</b> lagi sebelum menetapkan.</span></div>
+        <div class="alert alert-warning"><span>Susunan atau berkas berubah sesudah buku terakhir disusun. Tekan <b>Susun Buku</b> lagi sebelum menetapkan.</span></div>
     @endif
 
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
@@ -99,7 +97,7 @@
                         <thead>
                             <tr>
                                 @if($bolehUbah)<th class="w-14"></th>@endif
-                                <th class="w-14 text-center">Hal.</th>
+                                <th class="w-14 text-left">Hal.</th>
                                 <th>Bagian</th>
                                 <th>Berkas</th>
                                 <th class="text-right">Aksi</th>
@@ -119,7 +117,7 @@
                                         <form method="POST" action="{{ route('admin.buku-sidang.bagian.geser', $b) }}" class="inline">@csrf<input type="hidden" name="arah" value="turun"><button class="btn-icon !w-6 !h-6" title="Turun"><i data-lucide="chevron-down" class="w-4 h-4"></i></button></form>
                                     </td>
                                 @endif
-                                <td class="text-center font-mono text-sm text-slate-700" x-text="mulai[{{ $b->id }}] || '–'"></td>
+                                <td class="text-left font-mono text-sm text-slate-700" x-text="mulai[{{ $b->id }}] || '–'"></td>
                                 <td class="{{ $b->sub ? 'pl-10' : '' }}">
                                     <div x-show="!ubah">
                                         <p class="font-medium text-slate-800">{{ $b->judul }}</p>
@@ -152,7 +150,7 @@
                                     @if($b->daftar_isi)
                                         <span class="badge-brand">Otomatis · <span x-text="halamanDI"></span> hlm</span>
                                     @elseif($b->file_pdf)
-                                        <span class="badge-sukses"><i data-lucide="check" class="w-3 h-3"></i> {{ $b->jumlah_halaman ?? '?' }} hlm</span>
+                                        <span class="badge-sukses">{{ $b->jumlah_halaman ?? '?' }} hlm</span>
                                         <p class="text-xs text-slate-500 mt-1 max-w-[14rem] truncate" title="{{ $b->nama_file_asli }}">{{ $b->nama_file_asli }}</p>
                                         @if($b->catatan_ukuran)
                                             <p class="text-xs text-amber-700 mt-0.5">{{ $b->catatan_ukuran }}</p>
@@ -163,17 +161,16 @@
                                 </td>
                                 <td class="text-right whitespace-nowrap">
                                     @if($b->kode_template && $templat->ada($b->kode_template))
-                                        <a href="{{ route('admin.buku-sidang.bagian.templat', $b) }}" class="btn-light btn-sm" title="Unduh templat Word (F4) yang sudah terisi data sistem"><i data-lucide="file-down" class="w-4 h-4"></i> Templat</a>
+                                        <a href="{{ route('admin.buku-sidang.bagian.templat', $b) }}" class="btn-light btn-sm" title="Unduh templat Word (F4) yang sudah terisi data sistem">Templat</a>
                                     @endif
                                     @if($b->file_pdf && $bolehUbah)
-                                        <a href="{{ route('admin.buku-sidang.bagian.berkas', $b) }}" target="_blank" class="btn-icon" title="Lihat berkas"><i data-lucide="eye" class="w-4 h-4"></i></a>
+                                        <a href="{{ route('admin.buku-sidang.bagian.berkas', $b) }}" target="_blank" class="aksi" title="Lihat berkas">Lihat</a>
                                     @endif
                                     @if($bolehUbah && ! $b->daftar_isi)
                                         <form method="POST" action="{{ route('admin.buku-sidang.bagian.unggah', $b) }}" enctype="multipart/form-data" class="inline" data-bagian="{{ $b->id }}">
                                             @csrf
                                             <input type="hidden" name="jumlah_halaman"><input type="hidden" name="catatan_ukuran">
                                             <label class="{{ $b->file_pdf ? 'btn-light' : 'btn-primary' }} btn-sm cursor-pointer" :class="unggahan == '{{ $b->id }}' && 'opacity-60 pointer-events-none'">
-                                                <i data-lucide="upload" class="w-4 h-4"></i>
                                                 <span x-text="unggahan == '{{ $b->id }}' ? 'Mengunggah…' : '{{ $b->file_pdf ? 'Ganti' : 'Unggah PDF' }}'">{{ $b->file_pdf ? 'Ganti' : 'Unggah PDF' }}</span>
                                                 <input type="file" name="berkas" accept="application/pdf,.pdf" class="sr-only" @change="kirimBerkas($event)">
                                             </label>
@@ -214,7 +211,7 @@
                             </select>
                         </div>
                         <label class="text-sm inline-flex items-center gap-1 h-10"><input type="checkbox" name="sub" value="1" class="rounded border-slate-300"> Sub-bagian</label>
-                        <button type="submit" class="btn-light"><i data-lucide="plus" class="w-4 h-4"></i> Tambah</button>
+                        <button type="submit" class="btn-light">Tambah</button>
                     </form>
                 @endif
             </div>
@@ -223,7 +220,7 @@
             <div class="card" x-show="hasilUrl" x-cloak>
                 <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
                     <h2 class="font-semibold text-slate-800">Pratinjau buku (<span x-text="total"></span> halaman)</h2>
-                    <a :href="hasilUrl" download="{{ \Illuminate\Support\Str::slug('Buku Hasil '.$buku->judul) }}.pdf" class="btn-light btn-sm"><i data-lucide="download" class="w-4 h-4"></i> Unduh hasil ini</a>
+                    <a :href="hasilUrl" download="{{ \Illuminate\Support\Str::slug('Buku Hasil '.$buku->judul) }}.pdf" class="btn-light btn-sm">Unduh hasil ini</a>
                 </div>
                 <iframe :src="hasilUrl" class="w-full" style="height: 80vh" title="Pratinjau buku"></iframe>
             </div>
@@ -296,7 +293,7 @@
             @if($bolehUbah)
                 <form method="POST" action="{{ route('admin.buku-sidang.destroy', $buku) }}" onsubmit="return confirm('Hapus seluruh draf buku ini beserta semua berkasnya?')" class="text-right">
                     @csrf @method('DELETE')
-                    <button type="submit" class="btn-ghost btn-sm text-rose-600"><i data-lucide="trash-2" class="w-4 h-4"></i> Hapus draf buku</button>
+                    <button type="submit" class="btn-ghost btn-sm text-rose-600">Hapus draf buku</button>
                 </form>
             @endif
         </div>
@@ -305,6 +302,6 @@
 @endsection
 
 @push('scripts')
-<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="{{ asset('aset/js/pdf-lib-1.17.1.min.js') }}"></script>
 <script src="{{ asset('js/buku-sidang.js') }}?v={{ @filemtime(public_path('js/buku-sidang.js')) }}"></script>
 @endpush

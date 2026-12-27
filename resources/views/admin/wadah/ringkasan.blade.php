@@ -8,7 +8,7 @@
 <div class="space-y-6">
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-            <h1 class="text-xl font-semibold text-slate-900">Wadah Kategorial</h1>
+            <h1 class="page-title">Wadah Kategorial</h1>
             <p class="text-sm text-slate-500 mt-1">{{ $namaWilayah }} · tahun {{ $tahun }}. Anggota dihitung otomatis dari data anggota jemaat; jemaat tamu dan keluarga pendeta tidak masuk hitungan.</p>
         </div>
         <form method="GET" class="flex flex-wrap items-end gap-2">
@@ -84,11 +84,10 @@
                 @if($b->kedaluwarsa || ($b->jumlah_jemaat && $tanpaKetua))
                     <div class="mt-auto space-y-1.5 border-t border-slate-100 pt-3 text-xs">
                         @if($b->kedaluwarsa)
-                            <p class="text-amber-700 flex items-start gap-1.5"><i data-lucide="clock" class="shrink-0"></i> {{ $b->kedaluwarsa }} pengurus masih aktif padahal periode SK sudah berakhir.</p>
+                            <p class="text-amber-700 flex items-start gap-1.5">{{ $b->kedaluwarsa }} pengurus masih aktif padahal periode SK sudah berakhir.</p>
                         @endif
                         @if($b->jumlah_jemaat && $tanpaKetua)
                             <p class="text-amber-700 flex items-start gap-1.5" title="{{ $b->tanpa_ketua->take(30)->implode(', ') }}">
-                                <i data-lucide="user-x" class="shrink-0"></i>
                                 @if($b->jumlah_jemaat === 1)
                                     Belum ada Ketua aktif tingkat jemaat.
                                 @else
@@ -103,7 +102,7 @@
                     <a href="{{ route('admin.wadah.anggota.index', $q) }}" class="btn-light btn-sm">Anggota</a>
                     <a href="{{ route('admin.wadah.laporan.index', $q + ['tahun' => $tahun]) }}" class="btn-light btn-sm">Laporan keuangan</a>
                     @if($bolehUbah)
-                        <a href="{{ route('admin.wadah.kegiatan.create') }}" class="btn-ghost btn-sm"><i data-lucide="plus"></i> Kegiatan</a>
+                        <a href="{{ route('admin.wadah.kegiatan.create') }}" class="btn-ghost btn-sm">Kegiatan</a>
                     @endif
                 </div>
             </div>

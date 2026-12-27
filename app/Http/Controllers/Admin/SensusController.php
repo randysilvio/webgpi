@@ -113,7 +113,7 @@ class SensusController extends Controller
 
         $telepon = $keluarga->pluck('telepon')->filter()->first(fn ($t) => Keluarga::nomorWa($t));
         $pesan = "Syalom Bapak/Ibu {$kepala->nama_lengkap},\n\n"
-            ."Majelis Jemaat {$anggota->jemaat->nama_jemaat} sedang memperbarui data warga jemaat. "
+            .'Majelis Jemaat '.preg_replace('/^Jemaat\s+/i', '', $anggota->jemaat->nama_jemaat)." sedang memperbarui data warga jemaat. "
             ."Mohon periksa dan lengkapi data keluarga Bapak/Ibu melalui link berikut (berlaku sampai ".$tautan->kedaluwarsa_pada->locale('id')->isoFormat('D MMMM Y')."):\n\n"
             .$tautan->url()."\n\nJika semua data sudah benar, cukup tekan tombol \"Data kami sudah benar\". Tuhan memberkati.";
 

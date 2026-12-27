@@ -12,7 +12,7 @@
         <p class="page-sub">Laporan bulan {{ $bulanWajib->translatedFormat('F Y') }} wajib diserahkan paling lambat {{ config('perbendaharaan.batas_laporan', 10) }} {{ now()->translatedFormat('F Y') }} (PP No. 5 Pasal 5). Dianggap dilaporkan bila bendahara sudah menutup buku bulan itu.</p>
     </div>
     @if($level === 'sinode' && $klasisId)
-        <a href="{{ route('admin.perbendaharaan.laporan.pemantauan') }}" class="btn-light"><i data-lucide="arrow-left"></i> Semua klasis</a>
+        <a href="{{ route('admin.perbendaharaan.laporan.pemantauan') }}" class="btn-light">Semua klasis</a>
     @endif
 </div>
 
@@ -46,8 +46,8 @@
                             <td>@if(isset($b['apb']))<span class="{{ $b['apb']->kelas }}">{{ $b['apb']->label }}</span>@else<span class="badge-netral">Belum disusun</span>@endif</td>
                         @endif
                         <td class="text-right whitespace-nowrap">
-                            <a href="{{ $b['tautan'] }}" class="btn-ghost btn-sm" title="Buka buku kas"><i data-lucide="book-open"></i></a>
-                            @if(! empty($b['rinci']))<a href="{{ $b['rinci'] }}" class="btn-ghost btn-sm" title="Lihat jemaat di klasis ini"><i data-lucide="list"></i></a>@endif
+                            <a href="{{ $b['tautan'] }}" class="btn-ghost btn-sm" title="Buka buku kas">Buka kas</a>
+                            @if(! empty($b['rinci']))<a href="{{ $b['rinci'] }}" class="btn-ghost btn-sm" title="Lihat jemaat di klasis ini">Lihat</a>@endif
                         </td>
                     </tr>
                 @endforeach

@@ -32,7 +32,7 @@
                         <label class="label">Cari</label>
                         <input type="search" name="cari" value="{{ request('cari') }}" class="input" placeholder="Nama anggota atau nomor surat">
                     </div>
-                    <button type="submit" class="btn-light"><i data-lucide="search"></i> Terapkan</button>
+                    <button type="submit" class="btn-light">Terapkan</button>
                 </form>
             </div>
             <p class="mt-3 text-xs text-slate-500">
@@ -41,12 +41,12 @@
         </x-slot>
 
         <x-slot name="tableHead">
-            <th class="px-5 py-3">Nomor &amp; tanggal</th>
-            <th class="px-5 py-3">Anggota</th>
-            <th class="px-5 py-3">Dari</th>
-            <th class="px-5 py-3">Ke</th>
-            <th class="px-5 py-3">Status</th>
-            <th class="px-5 py-3 text-right">Aksi</th>
+            <th class="px-5 py-2.5">Nomor &amp; tanggal</th>
+            <th class="px-5 py-2.5">Anggota</th>
+            <th class="px-5 py-2.5">Dari</th>
+            <th class="px-5 py-2.5">Ke</th>
+            <th class="px-5 py-2.5">Status</th>
+            <th class="px-5 py-2.5 text-right">Aksi</th>
         </x-slot>
 
         @forelse($data as $a)

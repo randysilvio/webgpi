@@ -17,18 +17,18 @@
         </form>
     </x-slot>
     <x-slot name="tableHead">
-        <th class="px-5 py-3">Tanggal</th>
-        <th class="px-5 py-3">Kegiatan</th>
-        <th class="px-5 py-3">Wadah · Unit</th>
-        <th class="px-5 py-3 text-right">Peserta</th>
-        <th class="px-5 py-3 text-right"></th>
+        <th class="px-5 py-2.5">Tanggal</th>
+        <th class="px-5 py-2.5">Kegiatan</th>
+        <th class="px-5 py-2.5">Wadah · Unit</th>
+        <th class="px-5 py-2.5 text-right">Peserta</th>
+        <th class="px-5 py-2.5 text-right"></th>
     </x-slot>
     @forelse($kegiatan as $k)
         <tr>
-            <td class="px-5 py-3 whitespace-nowrap tabular-nums text-slate-700">
+            <td class="px-5 py-2.5 whitespace-nowrap tabular-nums text-slate-700">
                 {{ $k->tanggal_mulai->format('d/m/Y') }}@if($k->tanggal_selesai && ! $k->tanggal_selesai->eq($k->tanggal_mulai)) – {{ $k->tanggal_selesai->format('d/m/Y') }}@endif
             </td>
-            <td class="px-5 py-3">
+            <td class="px-5 py-2.5">
                 <p class="font-medium text-slate-900">{{ $k->nama_kegiatan }}</p>
                 <p class="text-xs text-slate-500">
                     {{ $k->tempat ?: 'Tempat tidak dicatat' }}
@@ -36,14 +36,14 @@
                     @if($k->dokumen_path) · <a href="{{ Storage::url($k->dokumen_path) }}" target="_blank" rel="noopener" class="text-brand-700 hover:underline">Dokumen</a>@endif
                 </p>
             </td>
-            <td class="px-5 py-3"><span class="badge-brand">{{ $k->jenisWadah->nama_wadah ?? '-' }}</span> <span class="text-slate-600">{{ $k->unit }}</span></td>
-            <td class="px-5 py-3 text-right tabular-nums">{{ $k->jumlah_peserta !== null ? number_format($k->jumlah_peserta, 0, ',', '.') : '-' }}</td>
-            <td class="px-5 py-3 text-right whitespace-nowrap">
+            <td class="px-5 py-2.5"><span class="badge-brand">{{ $k->jenisWadah->nama_wadah ?? '-' }}</span> <span class="text-slate-600">{{ $k->unit }}</span></td>
+            <td class="px-5 py-2.5 text-right tabular-nums">{{ $k->jumlah_peserta !== null ? number_format($k->jumlah_peserta, 0, ',', '.') : '-' }}</td>
+            <td class="px-5 py-2.5 text-right whitespace-nowrap">
                 @if(\App\Support\Wadah::bolehUbahRekaman($k))
-                <a href="{{ route('admin.wadah.kegiatan.edit', $k) }}" class="btn-ghost btn-sm" title="Ubah"><i data-lucide="pencil"></i></a>
+                <a href="{{ route('admin.wadah.kegiatan.edit', $k) }}" class="btn-ghost btn-sm" title="Ubah">Ubah</a>
                 <form method="POST" action="{{ route('admin.wadah.kegiatan.destroy', $k) }}" class="inline" onsubmit="return confirm('Hapus laporan kegiatan ini?')">
                     @csrf @method('DELETE')
-                    <button type="submit" class="btn-ghost btn-sm text-rose-700" title="Hapus"><i data-lucide="trash-2"></i></button>
+                    <button type="submit" class="btn-ghost btn-sm text-rose-700" title="Hapus">Hapus</button>
                 </form>
                 @endif
             </td>

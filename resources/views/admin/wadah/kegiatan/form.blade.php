@@ -7,7 +7,7 @@
 @endphp
 <div class="max-w-4xl space-y-6">
     <div>
-        <a href="{{ route('admin.wadah.kegiatan.index') }}" class="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1"><i data-lucide="arrow-left"></i> Kegiatan wadah</a>
+        <a href="{{ route('admin.wadah.kegiatan.index') }}" class="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1">Kegiatan wadah</a>
         <h1 class="text-xl font-semibold text-slate-900 mt-2">{{ $kegiatan->exists ? 'Ubah laporan kegiatan' : 'Catat laporan kegiatan' }}</h1>
     </div>
 
@@ -113,7 +113,7 @@
 
         <div class="flex justify-end gap-3">
             <a href="{{ route('admin.wadah.kegiatan.index') }}" class="btn-ghost">Batal</a>
-            <button type="submit" class="btn-primary"><i data-lucide="save"></i> Simpan</button>
+            <button type="submit" class="btn-primary">Simpan</button>
         </div>
     </form>
 </div>

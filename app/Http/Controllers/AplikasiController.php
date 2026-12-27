@@ -9,6 +9,7 @@ use App\Models\TautanKeluarga;
 use App\Models\UsulanPerubahan;
 use App\Support\Akses;
 use App\Support\Aplikasi;
+use App\Support\Pengingat;
 use App\Support\Sensus;
 use App\Support\Wilayah;
 use Illuminate\Support\Facades\Cookie;
@@ -53,11 +54,7 @@ class AplikasiController extends Controller
         $progres = collect();
         $total = null;
         $antrean = 0;
-        $wilayah = match ($level) {
-            'jemaat' => optional(Jemaat::find(Wilayah::jemaatId()))->nama_jemaat,
-            'klasis' => optional(Klasis::find(Wilayah::klasisId()))->nama_klasis,
-            default => 'Sinode GPI Papua',
-        };
+        $wilayah = $this->namaWilayah();
 
         if (Akses::boleh('sensus')) {
             $ids = Wilayah::scopeKolom(Jemaat::query(), 'id', 'klasis_id')->pluck('id')->all();
@@ -75,7 +72,33 @@ class AplikasiController extends Controller
             'wilayah' => $wilayah,
             'bolehCari' => Akses::boleh('anggota'),
             'bolehTambah' => Akses::bolehUbah('anggota'),
+            'pengingat' => Pengingat::pendataan(),
+            'ulangTahun' => Pengingat::ulangTahun(5),
+            'hutNikah' => Pengingat::hutNikah(3),
         ]);
+    }
+
+    /** Akun, ukuran tulisan, simpanan tanpa sinyal, dan versi aplikasi. */
+    public function setelan()
+    {
+        return view('aplikasi.setelan', [
+            'wilayah' => $this->namaWilayah(),
+            'versi' => Aplikasi::versi(),
+            'dipakai' => Aplikasi::dipakai(),
+            'baru' => (bool) Aplikasi::perluPembaruan(),
+            'halaman' => collect(Aplikasi::menuInti())->pluck('route')
+                ->when(Akses::bolehUbah('anggota'), fn ($r) => $r->push('admin.anggota-jemaat.create'))
+                ->map(fn ($r) => route($r))->values(),
+        ]);
+    }
+
+    private function namaWilayah(): ?string
+    {
+        return match (Wilayah::level()) {
+            'jemaat' => optional(Jemaat::find(Wilayah::jemaatId()))->nama_jemaat,
+            'klasis' => optional(Klasis::find(Wilayah::klasisId()))->nama_klasis,
+            default => 'Sinode GPI Papua',
+        };
     }
 
     /** Pindah antara mode inti (pendataan) dan versi lengkap; diingat di perangkat ini. */

@@ -9,7 +9,7 @@
     {{-- Header --}}
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 pb-4 mb-6">
         <div>
-            <h2 class="text-xl font-semibold text-slate-900">Pusat Konfigurasi Sistem & Otoritas</h2>
+            <h2 class="page-title">Pusat Konfigurasi Sistem & Otoritas</h2>
             <p class="text-xs text-slate-600 mt-1">Sistem kendali identitas portal dan matriks pembagian modul kerja.</p>
         </div>
     </div>
@@ -41,7 +41,7 @@
                     <thead>
                         <tr class="bg-slate-50 border-y border-slate-200 text-slate-500">
                             <th class="px-4 py-2 text-left font-semibold">Modul</th>
-                            @foreach($peranMatriks as $peran)<th class="px-2 py-2 font-semibold text-center whitespace-nowrap">{{ str_replace('Admin ', '', $peran) }}</th>@endforeach
+                            @foreach($peranMatriks as $peran)<th class="px-2 py-2 font-semibold text-left whitespace-nowrap">{{ str_replace('Admin ', '', $peran) }}</th>@endforeach
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
@@ -53,7 +53,7 @@
                             <tr>
                                 <td class="px-4 py-2 text-slate-800 whitespace-nowrap">{{ $label }}</td>
                                 @foreach($peranMatriks as $peran)
-                                    <td class="px-2 py-2 text-center">
+                                    <td class="px-2 py-2 text-left">
                                         @if(in_array($peran, $kelola, true) && in_array($peran, $lihat, true))
                                             <span class="badge-sukses">Kelola</span>
                                         @elseif(in_array($peran, $lihat, true))
@@ -78,11 +78,11 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="label">Nama Organisasi / Portal</label>
-                    <input type="text" name="site_name" value="{{ old('site_name', $setting->site_name ?? '') }}" class="input w-full bg-slate-50">
+                    <input type="text" name="site_name" value="{{ old('site_name', $setting->site_name ?? '') }}" class="input w-full">
                 </div>
                 <div>
                     <label class="label">Moto / Tagline</label>
-                    <input type="text" name="site_tagline" value="{{ old('site_tagline', $setting->site_tagline ?? '') }}" class="input w-full bg-slate-50">
+                    <input type="text" name="site_tagline" value="{{ old('site_tagline', $setting->site_tagline ?? '') }}" class="input w-full">
                 </div>
                 <div class="md:col-span-2">
                     <label class="label">Lambang / Logo Resmi</label>
@@ -96,8 +96,8 @@
                             @endif
                         </div>
                         <div class="flex-1">
-                            <input type="file" name="site_logo" accept="image/*" onchange="previewImage(this, 'preview-logo')" class="w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:uppercase file:bg-slate-800 file:text-white hover:file:bg-slate-900 cursor-pointer">
-                            <p class="text-xs text-slate-500 mt-2"><i data-lucide="info"></i> Format transparan (PNG). Maks 2MB.</p>
+                            <input type="file" name="site_logo" accept="image/*" onchange="previewImage(this, 'preview-logo')" class="w-full cursor-pointer">
+                            <p class="text-xs text-slate-500 mt-2">Format transparan (PNG). Maks 2MB.</p>
                         </div>
                     </div>
                 </div>
@@ -112,16 +112,17 @@
             <div class="space-y-6">
                 <div>
                     <label class="label">Kalimat Selamat Datang (Hero Text)</label>
-                    <textarea name="hero_text" rows="2" class="input w-full bg-slate-50">{{ old('hero_text', $setting->hero_text ?? '') }}</textarea>
+                    <textarea name="hero_text" rows="2" class="input w-full">{{ old('hero_text', $setting->hero_text ?? '') }}</textarea>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     <div>
                         <label class="label">Profil Sejarah (Tentang Kami)</label>
-                        <textarea name="about_us" rows="5" class="input w-full bg-slate-50">{{ old('about_us', $setting->about_us ?? '') }}</textarea>
+                        <textarea name="about_us" rows="5" class="input w-full">{{ old('about_us', $setting->about_us ?? '') }}</textarea>
                     </div>
                     <div>
                         <label class="label">Visi & Misi Pelayanan</label>
-                        <textarea name="vision" rows="5" class="input w-full bg-slate-50">{{ old('vision', $setting->vision ?? '') }}</textarea>
+                        <textarea name="vision" rows="10" class="input w-full">{{ old('vision', $setting->vision ?? '') }}</textarea>
+                        <p class="hint mt-1">Tulis "Visi" lalu isinya, kemudian "Misi" dan butirnya: 1. Judul: uraian. Halaman depan menatanya sendiri.</p>
                     </div>
                 </div>
                 <div>
@@ -135,7 +136,7 @@
                                 <img id="preview-about" class="hidden object-cover h-full w-full absolute z-10 bg-white">
                             @endif
                         </div>
-                        <input type="file" name="about_image" accept="image/*" onchange="previewImage(this, 'preview-about')" class="w-full text-xs text-slate-600 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:uppercase file:bg-slate-800 file:text-white hover:file:bg-slate-900 cursor-pointer">
+                        <input type="file" name="about_image" accept="image/*" onchange="previewImage(this, 'preview-about')" class="w-full cursor-pointer">
                     </div>
                 </div>
             </div>
@@ -149,23 +150,23 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="md:col-span-2">
                     <label class="label">Alamat Kantor Sinode</label>
-                    <textarea name="contact_address" rows="2" class="input w-full bg-slate-50">{{ old('contact_address', $setting->contact_address ?? '') }}</textarea>
+                    <textarea name="contact_address" rows="2" class="input w-full">{{ old('contact_address', $setting->contact_address ?? '') }}</textarea>
                 </div>
                 <div>
                     <label class="label">Nomor Kontak Pusat</label>
-                    <input type="text" name="contact_phone" value="{{ old('contact_phone', $setting->contact_phone ?? '') }}" class="input w-full bg-slate-50">
+                    <input type="text" name="contact_phone" value="{{ old('contact_phone', $setting->contact_phone ?? '') }}" class="input w-full">
                 </div>
                 <div>
                     <label class="label">Surat Elektronik (Email)</label>
-                    <input type="email" name="contact_email" value="{{ old('contact_email', $setting->contact_email ?? '') }}" class="input w-full bg-slate-50">
+                    <input type="email" name="contact_email" value="{{ old('contact_email', $setting->contact_email ?? '') }}" class="input w-full">
                 </div>
                 <div>
                     <label class="label">Tautan Web Resmi</label>
-                    <input type="url" name="contact_website" value="{{ old('contact_website', $setting->contact_website ?? '') }}" class="input w-full bg-slate-50">
+                    <input type="url" name="contact_website" value="{{ old('contact_website', $setting->contact_website ?? '') }}" class="input w-full">
                 </div>
                 <div>
                     <label class="label">Jam Pelayanan Eksternal</label>
-                    <input type="text" name="work_hours" value="{{ old('work_hours', $setting->work_hours ?? '') }}" class="input w-full bg-slate-50">
+                    <input type="text" name="work_hours" value="{{ old('work_hours', $setting->work_hours ?? '') }}" class="input w-full">
                 </div>
             </div>
         </div>
@@ -173,49 +174,49 @@
         {{-- 4. MEDIA SOSIAL & FOOTER --}}
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
             <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">
-                <i data-lucide="share-2" class="text-brand-800"></i> Publikasi Media Sosial
+                Publikasi Media Sosial
             </h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>
                     <label class="label">Tautan Facebook</label>
                     <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fab fa-facebook"></i></span>
-                        <input type="url" name="social_facebook" value="{{ old('social_facebook', $setting->social_facebook ?? '') }}" class="input w-full pl-10 bg-slate-50">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"></span>
+                        <input type="url" name="social_facebook" value="{{ old('social_facebook', $setting->social_facebook ?? '') }}" class="input w-full pl-10">
                     </div>
                 </div>
                 <div>
                     <label class="label">Tautan YouTube</label>
                     <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fab fa-youtube"></i></span>
-                        <input type="url" name="social_youtube" value="{{ old('social_youtube', $setting->social_youtube ?? '') }}" class="input w-full pl-10 bg-slate-50">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"></span>
+                        <input type="url" name="social_youtube" value="{{ old('social_youtube', $setting->social_youtube ?? '') }}" class="input w-full pl-10">
                     </div>
                 </div>
                 <div>
                     <label class="label">Tautan Instagram</label>
                     <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fab fa-instagram"></i></span>
-                        <input type="url" name="social_instagram" value="{{ old('social_instagram', $setting->social_instagram ?? '') }}" class="input w-full pl-10 bg-slate-50">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"></span>
+                        <input type="url" name="social_instagram" value="{{ old('social_instagram', $setting->social_instagram ?? '') }}" class="input w-full pl-10">
                     </div>
                 </div>
                 <div>
                     <label class="label">Tautan Twitter / X</label>
                     <div class="relative">
-                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"><i class="fab fa-twitter"></i></span>
-                        <input type="url" name="social_twitter" value="{{ old('social_twitter', $setting->social_twitter ?? '') }}" class="input w-full pl-10 bg-slate-50">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400"></span>
+                        <input type="url" name="social_twitter" value="{{ old('social_twitter', $setting->social_twitter ?? '') }}" class="input w-full pl-10">
                     </div>
                 </div>
             </div>
 
             <div class="border-t border-slate-200 pt-4">
                 <label class="label">Teks Penutup (Footer)</label>
-                <textarea name="footer_description" rows="2" class="input w-full bg-slate-50">{{ old('footer_description', $setting->footer_description ?? '') }}</textarea>
+                <textarea name="footer_description" rows="2" class="input w-full">{{ old('footer_description', $setting->footer_description ?? '') }}</textarea>
             </div>
         </div>
 
         {{-- TOMBOL SIMPAN --}}
         <div class="flex justify-end pt-2 pb-10">
-            <button type="submit" class="bg-brand-800 hover:bg-brand-900 text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition flex items-center">
-                <i data-lucide="save"></i> Terapkan Pembaruan
+            <button type="submit" class="btn-primary">
+                Terapkan Pembaruan
             </button>
         </div>
 

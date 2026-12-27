@@ -175,7 +175,7 @@
     <div class="content">
         <p class="preambule">
             @if($data->tanpa_akta)
-                Majelis Jemaat {{ $data->anggotaJemaat->jemaat->nama_jemaat ?? '' }} menerangkan bahwa, berdasarkan data keanggotaan jemaat, <br>
+                Majelis Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $data->anggotaJemaat->jemaat->nama_jemaat ?? '') }} menerangkan bahwa, berdasarkan data keanggotaan jemaat, <br>
                 yang tersebut di bawah ini telah menerima <strong>Sakramen Baptisan Kudus</strong>:
             @else
                 Berdasarkan Pengakuan Iman Gereja dan Amanat Tuhan Yesus Kristus, <br>

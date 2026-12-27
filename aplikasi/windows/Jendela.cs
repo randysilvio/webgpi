@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Globalization;
 using System.IO;
 using System.Net;
 using System.Reflection;
@@ -18,6 +19,8 @@ namespace SimGpiPapua
     /// - kamera diizinkan untuk situs SIM GPI Papua (pindai KK),
     /// - link ke situs lain / WhatsApp dibuka di peramban atau aplikasi bawaan Windows,
     /// - halaman "tidak ada internet" dengan tombol coba lagi,
+    /// - ukuran jendela dan pembesaran diingat, menyambung sendiri saat internet kembali,
+    /// - tombol cepat: F1 daftar tombol, F5 muat ulang, Alt+Kiri kembali, Ctrl +/- pembesaran, F11 layar penuh,
     /// - memberi tahu bila ada versi aplikasi yang lebih baru.
     /// </summary>
     internal sealed class Jendela : Form
@@ -25,6 +28,14 @@ namespace SimGpiPapua
         private readonly WebView2 web = new WebView2 { Dock = DockStyle.Fill };
         private readonly string host = new Uri(Program.UrlWeb).Host;
         private string UrlAwal => $"{Program.UrlWeb}/login?aplikasi=windows-{Program.Versi}";
+
+        private static readonly Color Biru = Color.FromArgb(0x14, 0x30, 0x6E);
+        private readonly string berkasSetelan = Path.Combine(Program.FolderData, "jendela.txt");
+        private readonly Timer sambung = new Timer { Interval = 8000 };
+        private Label pembuka;
+        private string alamatTerakhir;
+        private bool luring, layarPenuh;
+        private double besar = 1;
 
         public static void AturLoader(string folder) => CoreWebView2Environment.SetLoaderDllFolderPath(folder);
 
@@ -40,8 +51,18 @@ namespace SimGpiPapua
             MinimumSize = new Size(900, 600);
             WindowState = FormWindowState.Maximized;
             BackColor = Color.White;
+            PulihkanUkuran();
+            pembuka = new Label
+            {
+                Dock = DockStyle.Fill, BackColor = Biru, ForeColor = Color.White, TextAlign = ContentAlignment.MiddleCenter,
+                Font = new Font("Segoe UI", 15f), Text = "SIM GPI Papua\n\nMembuka…",
+            };
+            Controls.Add(pembuka);
             Controls.Add(web);
+            pembuka.BringToFront();
             KeyPreview = true;
+            FormClosing += (s, e) => SimpanUkuran();
+            sambung.Tick += async (s, e) => await CobaSambungAsync();
             Load += async (s, e) => await SiapkanAsync();
         }
 
@@ -59,6 +80,12 @@ namespace SimGpiPapua
                     "Komponen Microsoft Edge WebView2 belum terpasang di komputer ini.\n\nUnduh dan pasang sekarang (gratis dari Microsoft)? Setelah terpasang, buka lagi aplikasi ini.",
                     Text, MessageBoxButtons.YesNo, MessageBoxIcon.Information);
                 if (jawab == DialogResult.Yes) Program.BukaDiPeramban("https://go.microsoft.com/fwlink/p/?LinkId=2124703");
+                Close();
+                return;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "Aplikasi tidak dapat dibuka:\n" + ex.Message + "\n\nTutup semua jendela SIM GPI Papua, lalu buka lagi.", Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 Close();
                 return;
             }
@@ -109,17 +136,29 @@ namespace SimGpiPapua
 
             core.NavigationCompleted += (s, e) =>
             {
+                pembuka.Visible = false;
                 if (!e.IsSuccess && e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled
                     && e.WebErrorStatus != CoreWebView2WebErrorStatus.Unknown)
                 {
+                    luring = true;
                     core.NavigateToString(HalamanLuring());
+                    sambung.Start();
+                }
+                else if (e.IsSuccess && core.Source.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                {
+                    luring = false;
+                    alamatTerakhir = core.Source; // halaman terakhir yang berhasil dibuka, tujuan setelah sinyal kembali
+                    sambung.Stop();
                 }
             };
 
             core.WebMessageReceived += (s, e) =>
             {
-                if (e.TryGetWebMessageAsString() == "coba-lagi") core.Navigate(UrlAwal);
+                if (e.TryGetWebMessageAsString() == "coba-lagi") core.Navigate(alamatTerakhir ?? UrlAwal);
             };
+
+            web.ZoomFactor = besar;
+            web.ZoomFactorChanged += (s, e) => besar = web.ZoomFactor;
 
             core.Navigate(UrlAwal);
             _ = CekVersiBaruAsync();
@@ -132,9 +171,22 @@ namespace SimGpiPapua
 
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            var core = web.CoreWebView2;
+            if (keyData == Keys.F1)
+            {
+                MessageBox.Show(this, "F5\t\tMuat ulang halaman\nAlt + Kiri\t\tKembali ke halaman sebelumnya\nCtrl + H\t\tKe halaman awal\nCtrl + F\t\tCari kata di halaman\nCtrl + P\t\tCetak\nCtrl + / Ctrl -\tPerbesar / perkecil tampilan\nCtrl + 0\t\tUkuran semula\nF11\t\tLayar penuh",
+                    "Tombol cepat SIM GPI Papua", MessageBoxButtons.OK, MessageBoxIcon.None);
+                return true;
+            }
+            if (core != null && luring && keyData == Keys.F5)
+            {
+                core.Navigate(alamatTerakhir ?? UrlAwal);
+                return true;
+            }
             if (keyData == Keys.F11)
             {
-                FormBorderStyle = FormBorderStyle == FormBorderStyle.None ? FormBorderStyle.Sizable : FormBorderStyle.None;
+                layarPenuh = !layarPenuh;
+                FormBorderStyle = layarPenuh ? FormBorderStyle.None : FormBorderStyle.Sizable;
                 WindowState = FormWindowState.Normal;
                 WindowState = FormWindowState.Maximized;
                 return true;
@@ -148,13 +200,73 @@ namespace SimGpiPapua
         }
 
         private string HalamanLuring() => @"<!DOCTYPE html><html lang='id'><head><meta charset='utf-8'><title>Tidak ada koneksi</title>
-<style>body{font-family:'Segoe UI',sans-serif;background:#f8fafc;color:#1e293b;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
-.k{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:32px 40px;text-align:center;max-width:460px}
-h1{font-size:20px;margin:0 0 8px}p{color:#475569;font-size:14px;line-height:1.5}
-button{background:#1b2f51;color:#fff;border:0;border-radius:10px;padding:10px 22px;font-size:14px;cursor:pointer}</style></head>
+<style>body{font-family:'Segoe UI',sans-serif;background:#fff;color:#22262f;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+.k{border-top:3px solid #14306e;padding:28px 0;max-width:460px}
+h1{font-size:22px;color:#14306e;margin:0 0 8px}p{color:#434956;font-size:15px;line-height:1.55}
+button{background:#14306e;color:#fff;border:0;border-radius:3px;padding:12px 24px;font-size:15px;font-weight:600;cursor:pointer}</style></head>
 <body><div class='k'><h1>Tidak dapat terhubung ke SIM GPI Papua</h1>
-<p>Periksa koneksi internet komputer ini, lalu coba lagi. Data yang sudah tersimpan di server tetap aman.</p>
+<p>Periksa koneksi internet komputer ini, lalu coba lagi. Aplikasi mencoba menyambung sendiri tiap beberapa detik dan kembali ke halaman terakhir. Data yang sudah tersimpan di server tetap aman.</p>
 <button onclick=""chrome.webview.postMessage('coba-lagi')"">Coba lagi</button></div></body></html>";
+
+        /// <summary>Dipanggil saat .exe dibuka lagi: munculkan jendela yang sudah berjalan.</summary>
+        public void Tampilkan()
+        {
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Maximized;
+            Activate();
+        }
+
+        private async Task CobaSambungAsync()
+        {
+            sambung.Stop();
+            try
+            {
+                using (var wc = new WebClient())
+                {
+                    wc.Headers[HttpRequestHeader.UserAgent] = "SIMGPIPapua/" + Program.Versi;
+                    await wc.DownloadStringTaskAsync(Program.UrlWeb + "/aplikasi/versi.json");
+                }
+                if (luring && !IsDisposed) web.CoreWebView2.Navigate(alamatTerakhir ?? UrlAwal);
+            }
+            catch
+            {
+                if (luring && !IsDisposed) sambung.Start();
+            }
+        }
+
+        // jendela.txt: x,y,lebar,tinggi,maksimal(1/0),pembesaran
+        private void PulihkanUkuran()
+        {
+            try
+            {
+                var b = File.ReadAllText(berkasSetelan).Split(',');
+                var kotak = new Rectangle(int.Parse(b[0]), int.Parse(b[1]), int.Parse(b[2]), int.Parse(b[3]));
+                var skala = double.Parse(b[5], CultureInfo.InvariantCulture);
+                if (skala >= 0.5 && skala <= 3) besar = skala;
+                foreach (var layar in Screen.AllScreens)
+                {
+                    var tampak = Rectangle.Intersect(layar.WorkingArea, kotak);
+                    if (tampak.Width < 300 || tampak.Height < 200) continue;
+                    StartPosition = FormStartPosition.Manual;
+                    WindowState = FormWindowState.Normal;
+                    Bounds = kotak;
+                    if (b[4] == "1") WindowState = FormWindowState.Maximized;
+                    break;
+                }
+            }
+            catch { /* pertama kali dibuka atau berkas rusak: pakai ukuran bawaan */ }
+        }
+
+        private void SimpanUkuran()
+        {
+            try
+            {
+                var k = WindowState == FormWindowState.Normal ? Bounds : RestoreBounds;
+                var maksimal = layarPenuh || WindowState != FormWindowState.Normal ? 1 : 0;
+                Directory.CreateDirectory(Program.FolderData);
+                File.WriteAllText(berkasSetelan, string.Format(CultureInfo.InvariantCulture, "{0},{1},{2},{3},{4},{5:0.##}", k.X, k.Y, k.Width, k.Height, maksimal, besar));
+            }
+            catch { /* folder tidak bisa ditulis: tidak mengganggu */ }
+        }
 
         /// <summary>Bandingkan dengan {web}/aplikasi/versi.json; tawarkan unduh bila ada versi lebih baru.</summary>
         private async Task CekVersiBaruAsync()

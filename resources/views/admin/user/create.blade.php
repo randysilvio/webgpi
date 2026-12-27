@@ -5,11 +5,11 @@
 @section('content')
     <div class="mb-6 flex items-center justify-between">
         <div>
-            <h2 class="text-xl font-semibold text-slate-900">Registrasi Kredensial Pengguna</h2>
+            <h2 class="page-title">Registrasi Kredensial Pengguna</h2>
             <p class="text-xs text-slate-600 mt-1">Sistem penerbitan hak akses dan autentikasi pengguna baru.</p>
         </div>
         <a href="{{ route('admin.users.index') }}" class="text-slate-500 hover:text-brand-800 font-bold text-xs transition flex items-center">
-            <i data-lucide="arrow-left"></i> Kembali ke Indeks
+            Kembali ke Indeks
         </a>
     </div>
 
@@ -19,19 +19,19 @@
 
             {{-- PANEL INFORMASI AKUN & PASSWORD --}}
             <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-                <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">Informasi Kredensial Akun</h4>
+                <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Informasi Kredensial Akun</h4>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <div>
                         <label class="label">Nama Lengkap Pemegang Akun <span class="text-red-600">*</span></label>
                         <input type="text" name="name" value="{{ old('name') }}" required 
-                            class="input w-full bg-slate-50">
+                            class="input w-full">
                         @error('name') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                     <div>
                         <label class="label">Alamat Surel (Email Login) <span class="text-red-600">*</span></label>
                         <input type="email" name="email" value="{{ old('email') }}" required 
-                            class="input w-full bg-slate-50">
+                            class="input w-full">
                         @error('email') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                     </div>
                 </div>
@@ -53,7 +53,7 @@
 
             {{-- PANEL OTORISASI & ROLE --}}
             <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-                <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">Penetapan Otoritas (Role) & Penugasan</h4>
+                <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Penetapan Otoritas (Role) & Penugasan</h4>
                 
                 <div id="roles-container" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
                     @foreach($roles as $role)
@@ -61,7 +61,7 @@
                             <input type="checkbox" name="roles[]" value="{{ $role->name }}" data-role="{{ $role->name }}"
                                    class="role-checkbox rounded-lg border-slate-300 text-brand-800 focus:ring-brand-800 shadow-sm mr-3 cursor-pointer"
                                    {{ (is_array(old('roles')) && in_array($role->name, old('roles'))) ? 'checked' : '' }}>
-                            <span class="text-xs font-bold text-slate-700">{{ $role->name }}</span>
+                            <span class="text-sm font-medium text-slate-700">{{ $role->name }}</span>
                         </label>
                     @endforeach
                     @error('roles') <p class="text-red-600 text-xs col-span-full">{{ $message }}</p> @enderror
@@ -69,7 +69,7 @@
 
                 {{-- Konteks Dinamis Wilayah Kerja --}}
                 <div id="context-section" class="hidden bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-4">
-                    <h4 class="text-xs font-bold text-slate-700 mb-2 border-b border-slate-200 pb-2">Detail Integrasi Wilayah & Pangkalan Data</h4>
+                    <h4 class="text-sm font-medium text-slate-700 mb-2 border-b border-slate-200 pb-2">Detail Integrasi Wilayah & Pangkalan Data</h4>
                     @foreach(['jenis_wadah_id', 'klasis_id', 'jemaat_id'] as $kolom)
                         @error($kolom) <p class="text-red-600 text-xs">{{ $message }}</p> @enderror
                     @endforeach
@@ -79,7 +79,7 @@
                         <div id="pegawai-select-div" class="hidden">
                             <label class="label">Tautkan ke Buku Induk Kepegawaian</label>
                             <select name="pegawai_id" class="input w-full">
-                                <option value="">-- Tanpa Tautan Pegawai --</option>
+                                <option value="">Tanpa Tautan Pegawai</option>
                                 @foreach($pegawais as $pegawai)
                                     <option value="{{ $pegawai->id }}" {{ old('pegawai_id') == $pegawai->id ? 'selected' : '' }}>
                                         [{{ $pegawai->nipg }}] - {{ $pegawai->nama_lengkap }}
@@ -92,21 +92,21 @@
                         <div id="wadah-select-div" class="hidden">
                             <label class="label">Tautkan ke Wadah Kategorial</label>
                             <select name="jenis_wadah_id" class="input w-full">
-                                <option value="">-- Tanpa Tautan Wadah --</option>
+                                <option value="">Tanpa Tautan Wadah</option>
                                 @foreach($jenisWadahs as $wadah)
                                     <option value="{{ $wadah->id }}" {{ old('jenis_wadah_id') == $wadah->id ? 'selected' : '' }}>
                                         {{ $wadah->nama_wadah }}
                                     </option>
                                 @endforeach
                             </select>
-                            <p class="text-[11px] text-slate-500 mt-1">Pengurus wadah hanya membuka modul Kategorial untuk wadah ini. Sinode melihat semua wilayah, Klasis melihat klasisnya, Jemaat melihat jemaatnya; data hanya dapat diubah untuk unitnya sendiri.</p>
+                            <p class="text-xs text-slate-500 mt-1">Pengurus wadah hanya membuka modul Kategorial untuk wadah ini. Sinode melihat semua wilayah, Klasis melihat klasisnya, Jemaat melihat jemaatnya; data hanya dapat diubah untuk unitnya sendiri.</p>
                         </div>
 
                         {{-- Klasis --}}
                         <div id="klasis-select-div" class="hidden">
                             <label class="label">Otoritas Wilayah Klasis</label>
                             <select id="klasis_id" name="klasis_id" class="input w-full">
-                                <option value="">-- Seluruh Wilayah Sinode --</option>
+                                <option value="">Seluruh Wilayah Sinode</option>
                                 @foreach($klasisList as $klasis)
                                     <option value="{{ $klasis->id }}" {{ old('klasis_id') == $klasis->id ? 'selected' : '' }}>
                                         {{ $klasis->nama_klasis }}
@@ -119,7 +119,7 @@
                         <div id="jemaat-select-div" class="hidden">
                             <label class="label">Otoritas Wilayah Jemaat</label>
                             <select id="jemaat_id" name="jemaat_id" class="input w-full">
-                                <option value="">-- Pilihan Jemaat Berdasarkan Klasis --</option>
+                                <option value="">Pilihan Jemaat Berdasarkan Klasis</option>
                                 @foreach($jemaatList as $jemaat)
                                     <option value="{{ $jemaat->id }}" {{ old('jemaat_id') == $jemaat->id ? 'selected' : '' }}>
                                         {{ $jemaat->nama_jemaat }}
@@ -132,8 +132,8 @@
             </div>
 
             <div class="flex justify-end pt-2">
-                <button type="submit" class="bg-brand-800 hover:bg-brand-900 text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition flex items-center">
-                    <i data-lucide="save"></i> Daftarkan Pengguna
+                <button type="submit" class="btn-primary">
+                    Daftarkan Pengguna
                 </button>
             </div>
         </div>
@@ -188,13 +188,13 @@
             if (klasisSelect) {
                 klasisSelect.addEventListener('change', function() {
                     const klasisId = this.value;
-                    jemaatSelect.innerHTML = '<option value="">-- Menunggu Pangkalan Data --</option>';
+                    jemaatSelect.innerHTML = '<option value="">Menunggu Pangkalan Data</option>';
                     if (klasisId) {
                         jemaatSelect.disabled = true;
                         fetch(`/api/jemaat-by-klasis/${klasisId}`)
                             .then(res => res.json())
                             .then(data => {
-                                jemaatSelect.innerHTML = '<option value="">-- Pilih Wilayah Jemaat --</option>';
+                                jemaatSelect.innerHTML = '<option value="">Pilih Wilayah Jemaat</option>';
                                 data.forEach(j => {
                                     jemaatSelect.innerHTML += `<option value="${j.id}">${j.nama_jemaat}</option>`;
                                 });

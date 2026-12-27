@@ -21,7 +21,7 @@
                 <span class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded-lg border border-slate-300 font-mono">No. Induk: {{ $anggotaJemaat->nomor_buku_induk ?? '-' }}</span>
                 <span>{{ $anggotaJemaat->jemaat->nama_jemaat ?? 'Tanpa Jemaat' }}</span>
                 <span class="text-slate-300">|</span>
-                <span>Sektor: {{ $anggotaJemaat->sektor_pelayanan ?? '-' }}</span>
+                <span>Sektor {{ preg_replace('/^Sektor\s+/i', '', $anggotaJemaat->sektor_pelayanan ?? '') ?: '-' }}</span>
                 @if(\App\Support\Akses::boleh('disiplin') && ($disiplinAktif = \App\Models\DisiplinGereja::untukAnggota($anggotaJemaat->id)))
                     <a href="{{ route('admin.disiplin.show', $disiplinAktif) }}" class="badge-bahaya">Disiplin gereja s.d. {{ $disiplinAktif->selesai->translatedFormat('d M Y') }}</a>
                 @endif
@@ -61,30 +61,36 @@
         </div>
         
         <div class="flex flex-col gap-2 shrink-0 w-full md:w-auto mt-4 md:mt-0">
-            <a href="{{ route('admin.anggota-jemaat.index') }}" class="text-center px-4 py-2 bg-white border border-slate-200/80 text-slate-700 text-xs font-bold rounded-2xl hover:bg-slate-100 transition shadow-halus">
-                <i data-lucide="arrow-left"></i> Indeks Buku
+            @if($waAnggota = \App\Support\Keluarga::nomorWa($anggotaJemaat->telepon))
+                <div class="grid grid-cols-2 gap-2 md:hidden">
+                    <a href="tel:+{{ $waAnggota }}" class="btn-light">Telepon</a>
+                    <a href="https://wa.me/{{ $waAnggota }}" target="_blank" rel="noopener" class="btn-light">WhatsApp</a>
+                </div>
+            @endif
+            <a href="{{ route('admin.anggota-jemaat.index') }}" class="btn-light">
+                Indeks Buku
             </a>
             @php $atestasiTerbuka = $anggotaJemaat->atestasi()->where('status', 'diajukan')->first(); @endphp
             @if(\App\Support\Akses::bolehUbah('anggota') && auth()->user()->can('edit anggota jemaat') && ! $atestasiTerbuka && in_array($anggotaJemaat->status_keanggotaan, ['Aktif', 'Tidak Aktif'], true))
-                <a href="{{ route('admin.atestasi.create', ['anggota' => $anggotaJemaat->id]) }}" class="btn-light justify-center"><i data-lucide="arrow-right-left"></i> Atestasi</a>
+                <a href="{{ route('admin.atestasi.create', ['anggota' => $anggotaJemaat->id]) }}" class="btn-light justify-center">Atestasi</a>
             @endif
             @if($atestasiTerbuka)
                 <a href="{{ route('admin.atestasi.show', $atestasiTerbuka->id) }}" class="badge-peringatan justify-center py-1.5">Atestasi menunggu jemaat tujuan</a>
             @endif
             @can('edit anggota jemaat')
-            <a href="{{ route('admin.anggota-jemaat.edit', $anggotaJemaat->id) }}" class="text-center px-4 py-2 bg-brand-800 text-white text-xs font-bold rounded-lg hover:bg-brand-900 transition shadow-sm">
-                <i data-lucide="pencil"></i> Modifikasi
+            <a href="{{ route('admin.anggota-jemaat.edit', $anggotaJemaat->id) }}" class="btn-primary">
+                Modifikasi
             </a>
             @endcan
-            <a href="{{ route('admin.anggota-jemaat.cetak-kk', $anggotaJemaat->id) }}" target="_blank" class="text-center px-4 py-2 bg-white border border-slate-200/80 text-green-700 text-xs font-bold rounded-2xl hover:bg-green-50 transition shadow-halus">
-                <i data-lucide="printer"></i> Cetak KK
+            <a href="{{ route('admin.anggota-jemaat.cetak-kk', $anggotaJemaat->id) }}" target="_blank" class="btn-light">
+                Cetak KK
             </a>
             @if(\App\Support\Akses::bolehUbah('anggota') && in_array($anggotaJemaat->status_keanggotaan, ['Aktif', 'Tidak Aktif'], true))
-                <a href="{{ route('admin.sensus.ktp', ['anggota' => $anggotaJemaat->id]) }}" class="btn-light justify-center" title="Foto KTP: data pribadi & keluarga diperbarui otomatis"><i data-lucide="id-card"></i> Pindai KTP</a>
+                <a href="{{ route('admin.sensus.ktp', ['anggota' => $anggotaJemaat->id]) }}" class="btn-light justify-center" title="Foto KTP: data pribadi & keluarga diperbarui otomatis">Pindai KTP</a>
             @endif
             @if(\App\Models\TautanKeluarga::tersedia() && \App\Support\Akses::bolehUbah('sensus') && in_array($anggotaJemaat->status_keanggotaan, ['Aktif', 'Tidak Aktif'], true))
                 <form method="POST" action="{{ route('admin.sensus.tautan', $anggotaJemaat->id) }}">@csrf
-                    <button class="w-full btn-light justify-center" title="Kirim link pembaruan data keluarga lewat WhatsApp"><i data-lucide="message-circle"></i> Link pembaruan data</button>
+                    <button class="w-full btn-light justify-center" title="Kirim link pembaruan data keluarga lewat WhatsApp">Link pembaruan data</button>
                 </form>
                 @php $usulanMenunggu = \App\Models\UsulanPerubahan::menunggu()->where(fn ($q) => $q->where('anggota_jemaat_id', $anggotaJemaat->id)->orWhere('kepala_id', $anggotaJemaat->id))->count(); @endphp
                 @if($usulanMenunggu)
@@ -94,7 +100,7 @@
             @if(session('tautan'))
                 <div class="rounded-lg border border-green-200 bg-green-50 p-2 text-xs space-y-1 max-w-[16rem]">
                     <p class="font-semibold text-green-800">Link siap dikirim</p>
-                    <a href="{{ session('tautan')['wa'] }}" target="_blank" rel="noopener" class="btn-primary btn-sm w-full justify-center"><i data-lucide="send"></i> Buka WhatsApp</a>
+                    <a href="{{ session('tautan')['wa'] }}" target="_blank" rel="noopener" class="btn-primary btn-sm w-full justify-center">Buka WhatsApp</a>
                     <button type="button" class="btn-light btn-sm w-full justify-center" onclick="navigator.clipboard.writeText(@js(session('tautan')['pesan'])); this.innerText='Tersalin ✓'">Salin pesan</button>
                 </div>
             @endif
@@ -127,7 +133,7 @@
             <div x-show="activeTab === 'profil'" x-cloak>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                     <div>
-                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Informasi Pribadi</h4>
+                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Informasi Pribadi</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Tempat Kelahiran</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->tempat_lahir ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Tanggal Kelahiran</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->tanggal_lahir ? \Carbon\Carbon::parse($anggotaJemaat->tanggal_lahir)->isoFormat('D MMMM Y') : '-' }} <span class="text-xs text-slate-400 normal-case">({{ $anggotaJemaat->tanggal_lahir ? \Carbon\Carbon::parse($anggotaJemaat->tanggal_lahir)->age . ' Tahun' : '' }})</span></td></tr>
@@ -140,9 +146,9 @@
                         </table>
                     </div>
                     <div>
-                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Kontak & Domisili</h4>
+                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Kontak & Domisili</h4>
                         <table class="w-full text-sm text-slate-700">
-                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Nomor HP/Telepon</td><td class="py-2.5 font-mono text-xs font-bold text-slate-900">{{ $anggotaJemaat->telepon ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Nomor HP/Telepon</td><td class="py-2.5 font-mono text-sm font-medium text-slate-900">{{ $anggotaJemaat->telepon ?? '-' }}</td></tr>
                             <tr><td class="py-2.5 font-bold w-1/3 text-xs align-top">Alamat Tinggal</td><td class="py-2.5 bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs leading-relaxed">{{ $anggotaJemaat->alamat_lengkap ?? '-' }}</td></tr>
                         </table>
                     </div>
@@ -173,7 +179,7 @@
                                 @if($catatan->{'no_akta_'.$kunci})<p class="mt-1 text-xs font-mono text-slate-400">{{ $catatan->{'no_akta_'.$kunci} }}</p>@endif
                                 @if($bolehSakramen)
                                     <div class="mt-4 flex flex-wrap gap-2">
-                                        <a href="{{ route('admin.sakramen.'.$kunci.'.cetak', $catatan->id) }}" target="_blank" class="btn-light btn-sm"><i data-lucide="printer"></i> {{ $catatan->tanpa_akta ? 'Surat keterangan' : 'Cetak surat' }}</a>
+                                        <a href="{{ route('admin.sakramen.'.$kunci.'.cetak', $catatan->id) }}" target="_blank" class="btn-light btn-sm">{{ $catatan->tanpa_akta ? 'Surat keterangan' : 'Cetak surat' }}</a>
                                         @if($catatan->tanpa_akta && $ubahSakramen)
                                             <a href="{{ route('admin.sakramen.'.$kunci.'.edit', $catatan->id) }}" class="btn-ghost btn-sm">Lengkapi</a>
                                         @endif
@@ -186,7 +192,7 @@
                                         <p class="mt-4 text-xs text-slate-500">Catat baptisan terlebih dahulu, atau <a href="{{ route('admin.sakramen.sidi.create', ['anggota' => $anggotaJemaat->id, 'lama' => 1]) }}" class="text-brand-700 hover:underline">catat sebagai data lama</a>.</p>
                                     @else
                                         <div class="mt-4 flex flex-wrap gap-2">
-                                            <a href="{{ route('admin.sakramen.'.$kunci.'.create', ['anggota' => $anggotaJemaat->id]) }}" class="btn-primary btn-sm"><i data-lucide="plus"></i> Catat {{ strtolower($judul) }}</a>
+                                            <a href="{{ route('admin.sakramen.'.$kunci.'.create', ['anggota' => $anggotaJemaat->id]) }}" class="btn-primary btn-sm">Catat {{ strtolower($judul) }}</a>
                                             <a href="{{ route('admin.sakramen.'.$kunci.'.create', ['anggota' => $anggotaJemaat->id, 'lama' => 1]) }}" class="btn-ghost btn-sm">Data lama</a>
                                         </div>
                                     @endif
@@ -205,7 +211,7 @@
                             <p class="text-sm text-slate-500">{{ $nikah->tanggal_nikah?->translatedFormat('d F Y') }}{{ $nikah->tempat_nikah ? ' · '.$nikah->tempat_nikah : '' }}</p>
                             @if($bolehSakramen)
                                 <div class="mt-4 flex flex-wrap gap-2">
-                                    <a href="{{ route('admin.sakramen.nikah.cetak', $nikah->id) }}" target="_blank" class="btn-light btn-sm"><i data-lucide="printer"></i> {{ $nikah->tanpa_akta ? 'Surat keterangan' : 'Cetak surat' }}</a>
+                                    <a href="{{ route('admin.sakramen.nikah.cetak', $nikah->id) }}" target="_blank" class="btn-light btn-sm">{{ $nikah->tanpa_akta ? 'Surat keterangan' : 'Cetak surat' }}</a>
                                     @if($nikah->tanpa_akta && $ubahSakramen)
                                         <a href="{{ route('admin.sakramen.nikah.edit', $nikah->id) }}" class="btn-ghost btn-sm">Lengkapi</a>
                                     @endif
@@ -215,7 +221,7 @@
                             <p class="text-sm text-slate-500">Belum ada catatan nikah.</p>
                             <a href="{{ route('admin.sakramen.nikah.create', ['anggota' => $anggotaJemaat->id, 'lama' => 1]) }}" class="btn-light btn-sm mt-4">Catat data lama</a>
                         @elseif($ubahSakramen && in_array($anggotaJemaat->status_pernikahan, ['Belum Menikah', 'Cerai Mati', 'Cerai Hidup', null, ''], true))
-                            <a href="{{ route('admin.sakramen.nikah.create', ['anggota' => $anggotaJemaat->id]) }}" class="btn-light btn-sm mt-4"><i data-lucide="plus"></i> Catat pernikahan</a>
+                            <a href="{{ route('admin.sakramen.nikah.create', ['anggota' => $anggotaJemaat->id]) }}" class="btn-light btn-sm mt-4">Catat pernikahan</a>
                         @endif
                     </div>
                 </div>
@@ -225,7 +231,7 @@
             <div x-show="activeTab === 'renstra'" x-cloak>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                     <div>
-                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Indikator Kesejahteraan Domestik</h4>
+                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Indikator Kesejahteraan Domestik</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/2 text-xs">Profesi Utama</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->pekerjaan_utama ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/2 text-xs">Legalitas Hak Tinggal</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->status_kepemilikan_rumah ?? '-' }}</td></tr>
@@ -234,14 +240,14 @@
                         </table>
                     </div>
                     <div>
-                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Indeks Kapabilitas Digital & Ekonomi</h4>
+                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Indeks Kapabilitas Digital & Ekonomi</h4>
                         <table class="w-full text-sm text-slate-700 mb-6">
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/2 text-xs">Kepemilikan Smartphone</td><td class="py-2.5 font-bold {{ $anggotaJemaat->punya_smartphone ? 'text-green-700' : 'text-red-700' }}">{{ $anggotaJemaat->punya_smartphone ? 'TERSEDIA' : 'TIDAK TERSEDIA' }}</td></tr>
                             <tr><td class="py-2.5 font-bold w-1/2 text-xs">Akses Jaringan Internet</td><td class="py-2.5 font-bold {{ $anggotaJemaat->akses_internet ? 'text-green-700' : 'text-red-700' }}">{{ $anggotaJemaat->akses_internet ? 'MEMADAI' : 'BLANK SPOT' }}</td></tr>
                         </table>
                         <div>
                             <span class="block text-xs font-bold text-slate-400 mb-2">Aset Ekonomi Produktif</span>
-                            <div class="bg-slate-50 border border-slate-200 p-3 rounded-lg text-xs font-bold text-slate-800 tracking-wide leading-relaxed">
+                            <div class="bg-slate-50 border border-slate-200 p-3 rounded-lg text-xs font-bold text-slate-800 leading-relaxed">
                                 {{ $anggotaJemaat->aset_ekonomi ?? 'TIDAK ADA DATA POTENSI' }}
                             </div>
                         </div>
@@ -286,28 +292,28 @@
                     <div class="overflow-x-auto border border-slate-300 rounded-lg shadow-sm">
                         <table class="w-full text-left border-collapse">
                             <thead>
-                                <tr class="bg-slate-100 border-b border-slate-200 text-xs text-slate-700 font-bold">
-                                    <th class="px-5 py-3">Nama Anggota Keluarga</th>
-                                    <th class="px-5 py-3 text-center">Kedudukan (Status)</th>
-                                    <th class="px-5 py-3 text-center">Usia</th>
+                                <tr class="bg-slate-50 border-b border-slate-300 text-[13px] text-slate-700 font-semibold">
+                                    <th class="px-5 py-2.5">Nama Anggota Keluarga</th>
+                                    <th class="px-5 py-2.5 text-left">Kedudukan (Status)</th>
+                                    <th class="px-5 py-2.5 text-left">Usia</th>
                                 </tr>
                             </thead>
                             <tbody class="text-sm divide-y divide-slate-200">
                                 @forelse($anggotaKeluargaLain as $keluarga)
                                 <tr class="hover:bg-slate-50 transition {{ $keluarga->id == $anggotaJemaat->id ? 'bg-brand-50 ' : '' }}">
-                                    <td class="px-5 py-4 font-bold text-xs">
+                                    <td class="px-5 py-2.5 font-bold text-xs">
                                         <a href="{{ route('admin.anggota-jemaat.show', $keluarga->id) }}" class="hover:text-brand-800 text-slate-900 transition">{{ $keluarga->nama_lengkap }}</a>
-                                        @if($keluarga->id == $anggotaJemaat->id) <span class="text-[8px] ml-2 bg-brand-800 text-white px-1.5 py-0.5 rounded-lg font-medium">Buku Ini</span> @endif
+                                        @if($keluarga->id == $anggotaJemaat->id) <span class="text-xs ml-2 bg-brand-800 text-white px-1.5 py-0.5 rounded-lg font-medium">Buku Ini</span> @endif
                                     </td>
-                                    <td class="px-5 py-4 text-center">
+                                    <td class="px-5 py-2.5 text-left">
                                         <span class="text-xs font-bold text-slate-600 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-lg">{{ $keluarga->status_dalam_keluarga }}</span>
                                     </td>
-                                    <td class="px-5 py-4 text-center font-mono font-bold text-slate-700 text-xs">
-                                        {{ $keluarga->tanggal_lahir ? \Carbon\Carbon::parse($keluarga->tanggal_lahir)->age . ' THN' : '-' }}
+                                    <td class="px-5 py-2.5 text-left font-mono font-bold text-slate-700 text-xs">
+                                        {{ $keluarga->tanggal_lahir ? \Carbon\Carbon::parse($keluarga->tanggal_lahir)->age . ' tahun' : '-' }}
                                     </td>
                                 </tr>
                                 @empty
-                                <tr><td colspan="3" class="px-5 py-8 text-center text-xs text-slate-400 font-bold italic">Belum ada tautan anggota keluarga lain.</td></tr>
+                                <tr><td colspan="3" class="px-5 py-8 text-center text-xs text-slate-400 font-bold">Belum ada tautan anggota keluarga lain.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
@@ -341,3 +347,16 @@
     </div>
 </div>
 @endsection
+
+@if(\App\Support\Aplikasi::modeInti())
+    @push('scripts')
+    <script>
+        // Beranda aplikasi menampilkan 5 anggota terakhir yang dibuka di perangkat ini (dihapus saat keluar akun).
+        (function () {
+            const k = 'anggota-terakhir:' + window.PENGGUNA;
+            const ini = @js(['id' => $anggotaJemaat->id, 'nama' => $anggotaJemaat->nama_lengkap, 'ket' => $anggotaJemaat->sektor_pelayanan ?? '', 'url' => route('admin.anggota-jemaat.show', $anggotaJemaat->id)]);
+            try { localStorage.setItem(k, JSON.stringify([ini, ...JSON.parse(localStorage.getItem(k) || '[]').filter(a => a.id !== ini.id)].slice(0, 5))); } catch (e) { /* penyimpanan ditutup */ }
+        })();
+    </script>
+    @endpush
+@endif

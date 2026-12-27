@@ -7,29 +7,27 @@
     @if($bagian === 'gaya')
         <style>
             :root { --merah: {{ $tema['utama'] }}; --merah-tua: {{ $tema['tua'] }}; --pink: {{ $tema['lembut'] }}; --aksen-musim: {{ $tema['aksen'] ?? '#d9b45a' }}; }
-            .pita-musim { background: linear-gradient(90deg, {{ $tema['pita'] }}, {{ $tema['utama'] }} 50%, {{ $tema['pita'] }}); color: #fff; letter-spacing: .01em; }
-            .pita-musim::after { content: ''; position: absolute; inset: auto 0 0 0; height: 1px; background: linear-gradient(90deg, transparent, var(--aksen-musim), transparent); opacity: .7; }
-            .pita-musim .kilau { background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.22) 50%, transparent 70%); animation: kilau-pita 9s ease-in-out infinite; }
-            .pita-musim .hias { color: var(--aksen-musim); opacity: .9; }
-            @keyframes kilau-pita { 0% { transform: translateX(-100%); } 60%, 100% { transform: translateX(100%); } }
+            .pita-musim { background: {{ $tema['pita'] }}; color: #fff; }
             .logo-tematik { filter: drop-shadow(0 1px 2px rgba(0,0,0,.18)); }
             #efek-musim { position: fixed; inset: 0; pointer-events: none; z-index: 45; opacity: 0; transition: opacity 1.6s ease; }
             #efek-musim.tampil { opacity: 1; }
         </style>
     @elseif($bagian === 'pita' && $tema['tampil_pita'])
-        {{-- Selama pita tampil, isi halaman turun setinggi pita agar tidak tertutup header. --}}
-        <div x-data="{ buka: sessionStorage.getItem('pitaMusim') !== @js($tema['kunci'].$tema['ucapan']) }" x-show="buka" x-cloak
+        {{-- Selama pita tampil, isi halaman turun setinggi pita agar tidak tertutup header.
+             Keadaan awal ditentukan skrip di bawahnya sebelum halaman tergambar, supaya isi tidak melompat saat Alpine siap. --}}
+        <div x-data="{ buka: sessionStorage.getItem('pitaMusim') !== @js($tema['kunci'].$tema['ucapan']) }" x-show="buka"
              x-effect="document.body.style.paddingTop = buka ? '36px' : ''"
-             class="pita-musim relative overflow-hidden text-[13px] sm:text-sm font-medium">
-            <span class="kilau absolute inset-0" aria-hidden="true"></span>
-            <div class="wadah relative flex items-center justify-center gap-3 h-9">
-                <span class="hias text-[10px]" aria-hidden="true">◆</span>
+             class="pita-musim relative overflow-hidden text-sm font-medium">
+            <div class="wadah relative flex items-center justify-center pr-10 h-9">
                 <span class="truncate">{{ $tema['ucapan'] }}</span>
-                <span class="hias text-[10px]" aria-hidden="true">◆</span>
-                <button type="button" class="absolute right-2 sm:right-4 grid place-items-center h-7 w-7 rounded-full hover:bg-white/15" aria-label="Tutup ucapan"
+                <button type="button" class="absolute right-2 sm:right-4 grid place-items-center h-7 w-7 hover:bg-white/15" aria-label="Tutup ucapan"
                         @click="buka = false; sessionStorage.setItem('pitaMusim', @js($tema['kunci'].$tema['ucapan']))">&times;</button>
             </div>
         </div>
+        <script>
+            if (sessionStorage.getItem('pitaMusim') === @js($tema['kunci'].$tema['ucapan'])) document.currentScript.previousElementSibling.style.display = 'none';
+            else document.body.style.paddingTop = '36px';
+        </script>
     @elseif($bagian === 'efek' && $tema['tampil_efek'])
         <canvas id="efek-musim" aria-hidden="true"></canvas>
         <script>
@@ -71,25 +69,14 @@
                         return Object.assign(p, { y: awal ? acak(-T * .2, T) : -20, r: acak(5, 9), vy: acak(.25, .5), vx: acak(-.15, .15), maks: 1e9, a: acak(.45, .7) });
                     case 'konfeti': // serbuk emas: butir halus melayang dan berkilau
                         return Object.assign(p, { y: acak(0, T), r: acak(.5, 1.5), vy: acak(-.05, .08), vx: acak(-.06, .06), maks: acak(600, 1400), a: acak(.35, .85) });
-                    default: // bintang: kilau empat sudut, turun sangat pelan
-                        return Object.assign(p, { y: awal ? acak(0, T) : -10, r: acak(2.5, 5.5), vy: acak(.1, .28), vx: acak(-.04, .04), maks: 1e9, a: acak(.4, .85) });
+                    default: // bintang: titik cahaya kecil, turun sangat pelan
+                        return Object.assign(p, { y: awal ? acak(0, T) : -10, r: acak(1, 2.2), vy: acak(.1, .28), vx: acak(-.04, .04), maks: 1e9, a: acak(.4, .85) });
                 }
             };
 
             // Pudar masuk-keluar menurut umur (0..1..0).
             const pudar = (p) => p.maks >= 1e9 ? 1 : Math.sin(Math.PI * Math.min(1, p.umur / p.maks));
 
-            const kilau = (p, al) => {
-                const r = p.r * (0.75 + 0.25 * Math.sin(p.fase * 2));
-                c.globalAlpha = al * .35;
-                const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3);
-                g.addColorStop(0, p.w); g.addColorStop(1, 'rgba(255,255,255,0)');
-                c.fillStyle = g; c.beginPath(); c.arc(p.x, p.y, r * 3, 0, 6.283); c.fill();
-                c.globalAlpha = al; c.fillStyle = p.w; c.beginPath();
-                c.moveTo(p.x, p.y - r * 2); c.quadraticCurveTo(p.x, p.y, p.x + r * 2, p.y);
-                c.quadraticCurveTo(p.x, p.y, p.x, p.y + r * 2); c.quadraticCurveTo(p.x, p.y, p.x - r * 2, p.y);
-                c.quadraticCurveTo(p.x, p.y, p.x, p.y - r * 2); c.fill();
-            };
             const bokeh = (p, al) => {
                 c.globalAlpha = al;
                 const g = c.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
@@ -127,7 +114,7 @@
                     else if (jenis === 'api') titik(p, p.a * f * (.7 + .3 * Math.sin(p.fase * 6)), 6);
                     else if (jenis === 'kelopak') kelopak(p, p.a);
                     else if (jenis === 'konfeti') titik(p, p.a * f * (.5 + .5 * Math.sin(p.fase * 4)), 3);
-                    else kilau(p, p.a * (.55 + .45 * Math.sin(p.fase * 3)));
+                    else titik(p, p.a * (.55 + .45 * Math.sin(p.fase * 3)), 4);
 
                     if (p.y > T + 40 || p.y < -50 || p.x < -50 || p.x > L + 50 || p.umur > p.maks) partikel[i] = baru(false);
                 }

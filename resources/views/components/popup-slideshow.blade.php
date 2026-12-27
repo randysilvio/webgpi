@@ -17,32 +17,31 @@
 <div x-data="popupBergilir(@js($slide), @js($tempat), {{ $jeda }})" x-init="mulai()" x-show="buka" x-cloak
      x-transition.opacity.duration.250ms
      @keydown.escape.window="tutup()" @keydown.arrow-right.window="buka && geser(1)" @keydown.arrow-left.window="buka && geser(-1)"
-     class="fixed inset-0 z-[9999] flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
+     class="fixed inset-0 z-[9999] flex items-center justify-center bg-brand-950/80 p-4"
      @click.self="tutup()" role="dialog" aria-modal="true" aria-label="Pengumuman">
     <div class="relative w-full max-w-5xl" @mouseenter="jeda = true" @mouseleave="jeda = false"
          @touchstart.passive="mulaiX = $event.touches[0].clientX; jeda = true"
          @touchend="jeda = false; if (mulaiX !== null) { const d = $event.changedTouches[0].clientX - mulaiX; if (Math.abs(d) > 45) geser(d < 0 ? 1 : -1); mulaiX = null }">
-        <button type="button" @click="tutup()" class="absolute -top-3 -right-3 z-20 grid place-items-center h-10 w-10 rounded-full bg-white text-slate-800 shadow-lg hover:bg-slate-100 text-2xl leading-none" aria-label="Tutup">&times;</button>
+        <button type="button" @click="tutup()" class="absolute -top-3 -right-3 z-20 grid place-items-center h-10 w-10 rounded-[3px] bg-white text-slate-800 shadow-lg hover:bg-slate-100 text-2xl leading-none" aria-label="Tutup">&times;</button>
 
         <template x-for="(s, i) in slide" :key="s.id">
             <figure x-show="aktif === i" x-transition:enter="transition duration-300" x-transition:enter-start="opacity-0 scale-[.98]" x-transition:enter-end="opacity-100 scale-100" class="text-center">
                 <a :href="s.tautan || null" :target="s.tautan ? '_blank' : null" rel="noopener" class="relative inline-block max-w-full" :class="s.tautan ? 'cursor-pointer' : 'cursor-default'" @click="if (! s.tautan) $event.preventDefault()">
                     {{-- Gambar biasa: kartu bersudut bulat. PNG/WebP transparan: tanpa kotak, melayang dengan bayangan mengikuti bentuknya. --}}
-                    <span x-show="s.transparan" class="popup-sinar" aria-hidden="true"></span>
                     <img :src="s.gambar" :alt="s.judul" class="relative mx-auto max-w-full max-h-[82vh] object-contain"
-                         :class="s.transparan ? 'popup-melayang' : 'rounded-2xl shadow-2xl'">
+                         :class="s.transparan ? 'popup-melayang' : ''">
                 </a>
                 <figcaption class="mt-3 flex flex-wrap items-center justify-center gap-3 text-white">
                     <span class="text-sm sm:text-base font-semibold" x-text="s.judul"></span>
-                    <a x-show="s.tautan" :href="s.tautan" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100">Selengkapnya &rarr;</a>
+                    <a x-show="s.tautan" :href="s.tautan" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-[3px] bg-white px-3 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100">Selengkapnya</a>
                 </figcaption>
             </figure>
         </template>
 
         <template x-if="slide.length > 1">
             <div>
-                <button type="button" @click="geser(-1)" class="absolute left-2 top-[calc(50%-28px)] -translate-y-1/2 grid place-items-center h-10 w-10 rounded-full bg-white/90 text-slate-900 shadow hover:bg-white text-xl" aria-label="Sebelumnya">&lsaquo;</button>
-                <button type="button" @click="geser(1)" class="absolute right-2 top-[calc(50%-28px)] -translate-y-1/2 grid place-items-center h-10 w-10 rounded-full bg-white/90 text-slate-900 shadow hover:bg-white text-xl" aria-label="Berikutnya">&rsaquo;</button>
+                <button type="button" @click="geser(-1)" class="absolute left-2 top-[calc(50%-28px)] -translate-y-1/2 grid place-items-center h-10 w-10 rounded-[3px] bg-white text-slate-900 shadow hover:bg-white text-xl" aria-label="Sebelumnya">&lsaquo;</button>
+                <button type="button" @click="geser(1)" class="absolute right-2 top-[calc(50%-28px)] -translate-y-1/2 grid place-items-center h-10 w-10 rounded-[3px] bg-white text-slate-900 shadow hover:bg-white text-xl" aria-label="Berikutnya">&rsaquo;</button>
                 <div class="mt-3 flex items-center justify-center gap-2">
                     <template x-for="(s, i) in slide" :key="'t' + s.id">
                         <button type="button" @click="ke(i)" class="h-2.5 rounded-full transition-all" :class="aktif === i ? 'w-7 bg-white' : 'w-2.5 bg-white/45 hover:bg-white/70'" :aria-label="'Pengumuman ' + (i + 1)"></button>
@@ -56,7 +55,7 @@
 @once
 @push('scripts')
 <style>
-    .popup-melayang { filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)) drop-shadow(0 2px 6px rgba(0,0,0,.3)); animation: popup-melayang 5s ease-in-out infinite; }
+    .popup-melayang { filter: drop-shadow(0 18px 30px rgba(0,0,0,.45)) drop-shadow(0 2px 6px rgba(0,0,0,.3)); }
     @keyframes popup-melayang { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
     .popup-sinar { position: absolute; left: 50%; top: 50%; width: min(80vw, 680px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%;
         background: radial-gradient(circle, rgba(255,255,255,.28) 0%, rgba(255,255,255,.08) 40%, transparent 70%); pointer-events: none; animation: popup-sinar 6s ease-in-out infinite; }

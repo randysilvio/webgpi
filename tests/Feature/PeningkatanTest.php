@@ -88,7 +88,9 @@ class PeningkatanTest extends TestCase
     public function test_pengingat_menyaring_anggota_tanpa_sektor(): void
     {
         $anggota = AnggotaJemaat::where('status_keanggotaan', 'Aktif')->firstOrFail();
-        $anggota->update(['sektor_pelayanan' => null]);
+        // Warga lain dilengkapi dulu, supaya hanya satu nama tersaring dan hasilnya tidak bergantung pada pembagian halaman.
+        AnggotaJemaat::query()->update(['sektor_pelayanan' => 'Sektor Uji', 'unit_pelayanan' => 'Unit Uji']);
+        $anggota->refresh()->update(['sektor_pelayanan' => null]);
 
         $this->actingAs($this->admin)->get(route('admin.anggota-jemaat.index', ['perlu' => 'tanpa_sektor']))
             ->assertOk()->assertSee($anggota->nama_lengkap);

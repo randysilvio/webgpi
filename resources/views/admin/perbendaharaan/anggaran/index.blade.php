@@ -34,16 +34,16 @@
         </form>
         @if($bisaMengubah)
             <a href="{{ route('admin.perbendaharaan.anggaran.create', ['tahun' => $tahun]) }}" class="btn-primary">
-                <i data-lucide="pencil"></i> {{ $adaPos ? 'Ubah anggaran '.$tahun : 'Susun anggaran '.$tahun }}
+                {{ $adaPos ? 'Ubah anggaran '.$tahun : 'Susun anggaran '.$tahun }}
             </a>
         @endif
-        <a href="{{ route('admin.perbendaharaan.laporan.realisasi', array_filter(['tahun' => $tahun, 'klasis_id' => request('klasis_id')])) }}" class="btn-light"><i data-lucide="file-text"></i> Laporan realisasi</a>
+        <a href="{{ route('admin.perbendaharaan.laporan.realisasi', array_filter(['tahun' => $tahun, 'klasis_id' => request('klasis_id')])) }}" class="btn-light">Laporan realisasi</a>
     </div>
 </div>
 
 @if($menunggu->isNotEmpty())
     <div class="card mb-5 overflow-hidden">
-        <div class="px-5 py-3 border-b border-slate-200 bg-amber-50/60 text-sm font-semibold text-slate-800 flex items-center gap-2"><i data-lucide="inbox"></i> APB Klasis menunggu pengesahan MPS</div>
+        <div class="px-5 py-3 border-b border-slate-200 bg-amber-50/60 text-sm font-semibold text-slate-800 flex items-center gap-2">APB Klasis menunggu pengesahan MPS</div>
         <ul class="divide-y divide-slate-100">
             @foreach($menunggu as $m)
                 <li class="px-5 py-3 flex flex-col md:flex-row md:items-center gap-2" x-data="{ balik: false }">
@@ -52,11 +52,11 @@
                         <span class="text-xs text-slate-500 block">Diajukan {{ $m->diajukan_pada?->translatedFormat('d M Y') }} · {{ $m->dasar }}</span>
                     </div>
                     <div class="flex flex-wrap gap-2 items-start">
-                        <a href="{{ route('admin.perbendaharaan.laporan.realisasi', ['klasis_id' => $m->klasis_id, 'tahun' => $m->tahun]) }}" class="btn-light btn-sm"><i data-lucide="eye"></i> Periksa</a>
+                        <a href="{{ route('admin.perbendaharaan.laporan.realisasi', ['klasis_id' => $m->klasis_id, 'tahun' => $m->tahun]) }}" class="btn-light btn-sm">Periksa</a>
                         <form method="POST" action="{{ route('admin.perbendaharaan.anggaran.putuskan') }}" onsubmit="return confirm('Sahkan APB ini?')">
                             @csrf
                             <input type="hidden" name="klasis_id" value="{{ $m->klasis_id }}"><input type="hidden" name="tahun" value="{{ $m->tahun }}"><input type="hidden" name="aksi" value="sahkan">
-                            <button class="btn-primary btn-sm"><i data-lucide="badge-check"></i> Sahkan</button>
+                            <button class="btn-primary btn-sm">Sahkan</button>
                         </form>
                         <button type="button" class="btn-ghost btn-sm" @click="balik = !balik">Kembalikan</button>
                         <form x-show="balik" x-cloak method="POST" action="{{ route('admin.perbendaharaan.anggaran.putuskan') }}" class="flex gap-2 w-full md:w-auto">
@@ -91,7 +91,7 @@
             </p>
         </div>
         @if($bisaMengubah && $adaPos && in_array($pengesahan->status, ['Draft', 'Dikembalikan'], true) && \App\Models\PengesahanApb::tersedia())
-            <button type="button" class="btn-primary" @click="ajukan = !ajukan"><i data-lucide="send"></i> {{ $bukuKlasis ? 'Ajukan ke MPS' : 'Catat penetapan' }}</button>
+            <button type="button" class="btn-primary" @click="ajukan = !ajukan">{{ $bukuKlasis ? 'Ajukan ke MPS' : 'Catat penetapan' }}</button>
         @endif
         @if(! empty($pengesahan->riwayat))
             <button type="button" class="btn-ghost btn-sm" @click="$refs.riwayatApb.showModal()">Riwayat</button>
@@ -158,7 +158,7 @@
             </thead>
             <tbody>
                 @forelse($grup as $judulGrup => $daftar)
-                    <tr class="bg-slate-50/70"><td colspan="{{ $bisaMengubah ? 5 : 4 }}" class="!py-2 text-xs font-semibold uppercase tracking-wide text-slate-600">{{ $judulGrup }}</td></tr>
+                    <tr class="bg-slate-50/70"><td colspan="{{ $bisaMengubah ? 5 : 4 }}" class="!py-2 text-xs font-semibold text-slate-600">{{ $judulGrup }}</td></tr>
                     @foreach($daftar as $ang)
                         @php
                             $pendapatan = $ang->mataAnggaran->jenis === 'Pendapatan';
@@ -193,7 +193,7 @@
                                     @if($ang->jumlah_realisasi == 0)
                                         <form action="{{ route('admin.perbendaharaan.anggaran.destroy', $ang->id) }}" method="POST" onsubmit="return confirm('Hapus pos anggaran ini?');">
                                             @csrf @method('DELETE')
-                                            <button class="btn-ghost btn-sm text-rose-600" title="Hapus pos"><i data-lucide="trash-2"></i></button>
+                                            <button class="btn-ghost btn-sm text-rose-600" title="Hapus pos">Hapus</button>
                                         </form>
                                     @endif
                                 </td>

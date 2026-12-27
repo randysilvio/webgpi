@@ -31,7 +31,7 @@
                 <option value="">Pilih pendeta</option>
                 @foreach($pendetaList as $p)
                     <option value="{{ $p->id }}" @selected((int) old('pegawai_id', $anggota->pegawai_id ?? 0) === $p->id)>
-                        {{ trim(($p->gelar_depan ? $p->gelar_depan.' ' : '').$p->nama_lengkap.($p->gelar_belakang ? ', '.$p->gelar_belakang : '')) }}{{ $p->jemaat ? ' · Jemaat '.$p->jemaat->nama_jemaat : '' }}
+                        {{ trim(($p->gelar_depan ? $p->gelar_depan.' ' : '').$p->nama_lengkap.($p->gelar_belakang ? ', '.$p->gelar_belakang : '')) }}{{ $p->jemaat ? ' · Jemaat '.preg_replace('/^Jemaat\s+/i', '', $p->jemaat->nama_jemaat) : '' }}
                     </option>
                 @endforeach
             </select>

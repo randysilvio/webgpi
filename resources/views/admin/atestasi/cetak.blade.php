@@ -41,7 +41,7 @@
     <div class="nomor">Nomor: {{ $atestasi->nomor_surat }}</div>
 </div>
 
-<p>Majelis Jemaat {{ $asal->nama_jemaat ?? '' }}, {{ $asal->klasis->nama_klasis ?? '' }}, Gereja Protestan Indonesia di Papua, dengan ini menerangkan bahwa yang tersebut di bawah ini adalah anggota jemaat kami:</p>
+<p>Majelis Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $asal->nama_jemaat ?? '') }}, {{ $asal->klasis->nama_klasis ?? '' }}, Gereja Protestan Indonesia di Papua, dengan ini menerangkan bahwa yang tersebut di bawah ini adalah anggota jemaat kami:</p>
 
 <table class="data">
     <thead>
@@ -71,7 +71,7 @@
 <p>
     Atas permohonan yang bersangkutan{{ $atestasi->alasan ? ' ('.$atestasi->alasan.')' : '' }}, keanggotaannya kami serahkan dengan kasih kepada
     @if($atestasi->jenis === 'antar_jemaat')
-        <strong>Majelis Jemaat {{ $atestasi->jemaatTujuan->nama_jemaat ?? '' }}, {{ $atestasi->jemaatTujuan->klasis->nama_klasis ?? '' }}</strong>, Gereja Protestan Indonesia di Papua.
+        <strong>Majelis Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $atestasi->jemaatTujuan->nama_jemaat ?? '') }}, {{ $atestasi->jemaatTujuan->klasis->nama_klasis ?? '' }}</strong>, Gereja Protestan Indonesia di Papua.
     @else
         <strong>{{ $atestasi->gereja_tujuan }}</strong>{{ $atestasi->alamat_tujuan ? ', '.$atestasi->alamat_tujuan : '' }}.
     @endif
@@ -85,7 +85,7 @@
         <td>{{ $asal->kota ?? ($asal->klasis->pusat_klasis ?? 'Papua') }}, {{ $atestasi->tanggal_surat->translatedFormat('d F Y') }}</td>
     </tr>
     <tr>
-        <td>Majelis Jemaat {{ $asal->nama_jemaat ?? '' }}<br>Sekretaris,</td>
+        <td>Majelis Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $asal->nama_jemaat ?? '') }}<br>Sekretaris,</td>
         <td><br>Ketua,</td>
     </tr>
     <tr><td class="ruang"></td><td class="ruang"></td></tr>

@@ -1,5 +1,5 @@
 {{-- Ikon garis (Lucide). Ikon yang muncul belakangan (mis. dari Alpine) ikut digambar otomatis. --}}
-<script src="https://unpkg.com/lucide@0.453.0/dist/umd/lucide.min.js"></script>
+<script src="{{ \App\Support\Aset::url('js/ikon.js') }}"></script>
 <script>
     (function () {
         if (!window.lucide) return;

@@ -24,11 +24,11 @@
                 </p>
             </div>
             @if($wajib)
-                <a href="{{ route('admin.triwulan.show', $wajib) }}" class="btn-primary"><i data-lucide="file-pen"></i> {{ in_array($wajib->status, ['Draft', 'Dikembalikan']) ? 'Lanjutkan' : 'Buka' }}</a>
+                <a href="{{ route('admin.triwulan.show', $wajib) }}" class="btn-primary">{{ in_array($wajib->status, ['Draft', 'Dikembalikan']) ? 'Lanjutkan' : 'Buka' }}</a>
             @else
                 <form method="POST" action="{{ route('admin.triwulan.buat') }}">
                     @csrf <input type="hidden" name="tahun" value="{{ $tW }}"><input type="hidden" name="triwulan" value="{{ $twW }}">
-                    <button class="btn-primary"><i data-lucide="file-plus"></i> Buat laporan (statistik otomatis)</button>
+                    <button class="btn-primary">Buat laporan (statistik otomatis)</button>
                 </form>
             @endif
         </div>
@@ -53,7 +53,7 @@
                             <td class="font-medium">{{ $m->nama }}</td>
                             <td>@if($m->laporan && $m->laporan->status !== 'Draft')<span class="{{ $m->laporan->kelas }}">{{ $m->laporan->status === 'Dikirim' ? 'Perlu diperiksa' : $m->laporan->status }}</span>@else<span class="badge-netral">Belum dikirim</span>@endif</td>
                             <td class="text-sm text-slate-600">{{ optional(optional($m->laporan)->dikirim_pada)->translatedFormat('d M Y') ?? '–' }}</td>
-                            <td class="text-right">@if($m->laporan && $m->laporan->status !== 'Draft')<a href="{{ route('admin.triwulan.show', $m->laporan) }}" class="btn-ghost btn-sm"><i data-lucide="chevron-right"></i></a>@endif</td>
+                            <td class="text-right">@if($m->laporan && $m->laporan->status !== 'Draft')<a href="{{ route('admin.triwulan.show', $m->laporan) }}" class="btn-ghost btn-sm">Buka</a>@endif</td>
                         </tr>
                     @endforeach
                 </tbody>
@@ -74,8 +74,8 @@
                             <td>{{ $l->nama_periode }}</td>
                             <td><span class="{{ $l->kelas }}">{{ $l->status }}</span></td>
                             <td class="text-right whitespace-nowrap">
-                                <a href="{{ route('admin.triwulan.cetak', $l) }}" target="_blank" class="btn-ghost btn-sm" title="Cetak"><i data-lucide="printer"></i></a>
-                                <a href="{{ route('admin.triwulan.show', $l) }}" class="btn-ghost btn-sm"><i data-lucide="chevron-right"></i></a>
+                                <a href="{{ route('admin.triwulan.cetak', $l) }}" target="_blank" class="btn-ghost btn-sm" title="Cetak">Cetak</a>
+                                <a href="{{ route('admin.triwulan.show', $l) }}" class="btn-ghost btn-sm">Buka</a>
                             </td>
                         </tr>
                     @endforeach

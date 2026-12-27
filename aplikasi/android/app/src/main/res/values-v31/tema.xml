@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: layar pembuka sistem memakai latar yang sama agar tidak berkedip ke layar pembuka aplikasi. -->
+<resources>
+    <style name="Theme.Gpi" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">@color/warnaUtama</item>
+        <item name="android:navigationBarColor">@color/navigasi</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:windowBackground">@color/latar</item>
+        <item name="android:windowSplashScreenBackground">@color/latar</item>
+    </style>
+</resources>

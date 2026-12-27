@@ -4,7 +4,7 @@
 
 @section('content')
 @php($lama = $lama || old('data_lama'))
-    <x-admin-form title="Catat peneguhan &amp; pemberkatan nikah" action="{{ route('admin.sakramen.nikah.store') }}" back-route="{{ route('admin.sakramen.nikah.index') }}">
+    <x-admin-form title="Catat peneguhan dan pemberkatan nikah" action="{{ route('admin.sakramen.nikah.store') }}" back-route="{{ route('admin.sakramen.nikah.index') }}">
         @include('admin.sakramen._mode', ['route' => 'admin.sakramen.nikah.create', 'params' => array_filter(['anggota' => $anggotaTerpilih])])
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">

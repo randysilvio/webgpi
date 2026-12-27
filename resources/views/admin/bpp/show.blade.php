@@ -12,8 +12,8 @@
         <p class="page-sub">{{ \App\Models\PemeriksaanBpp::ALASAN[$p->alasan] ?? '' }} · periode {{ $p->periode_dari->translatedFormat('d M Y') }} – {{ $p->periode_sampai->translatedFormat('d M Y') }}</p>
     </div>
     <div class="flex gap-2">
-        <a href="{{ route('admin.bpp.cetak', $p) }}" target="_blank" class="btn-light"><i data-lucide="printer"></i> Cetak berita acara</a>
-        <a href="{{ route('admin.bpp.index') }}" class="btn-light"><i data-lucide="arrow-left"></i></a>
+        <a href="{{ route('admin.bpp.cetak', $p) }}" target="_blank" class="btn-light">Cetak berita acara</a>
+        <a href="{{ route('admin.bpp.index') }}" class="btn-light">Kembali</a>
     </div>
 </div>
 
@@ -41,8 +41,8 @@
                 <div class="px-6 py-4 border-t border-slate-200 flex flex-wrap justify-between gap-2">
                     @if(! $p->disampaikan_pada)<button form="hapus-bpp" class="text-xs text-red-700 hover:underline" onclick="return confirm('Hapus pemeriksaan ini?')">Hapus</button>@else<span></span>@endif
                     <div class="flex gap-2">
-                        <button name="aksi" value="simpan" class="btn-light"><i data-lucide="save"></i> Simpan</button>
-                        @if(! $p->disampaikan_pada)<button name="aksi" value="sampaikan" class="btn-primary"><i data-lucide="send"></i> Sampaikan ke pimpinan</button>@endif
+                        <button name="aksi" value="simpan" class="btn-light">Simpan</button>
+                        @if(! $p->disampaikan_pada)<button name="aksi" value="sampaikan" class="btn-primary">Sampaikan ke pimpinan</button>@endif
                     </div>
                 </div>
             </form>
@@ -68,7 +68,7 @@
                         </div>
                         <div class="text-right whitespace-nowrap">
                             <span class="{{ \App\Models\TemuanBpp::STATUS[$t->status] }}">{{ $t->status }}</span>
-                            @if(\App\Support\Akses::bolehUbah('bpp'))<button type="button" class="btn-ghost btn-sm" @click="buka = ! buka"><i data-lucide="pencil"></i></button>@endif
+                            @if(\App\Support\Akses::bolehUbah('bpp'))<button type="button" class="btn-ghost btn-sm" @click="buka = ! buka">Ubah</button>@endif
                         </div>
                     </div>
                     @if(\App\Support\Akses::bolehUbah('bpp'))
@@ -94,7 +94,7 @@
                         <input name="rekomendasi" class="input col-span-2" placeholder="Rekomendasi">
                         <input type="number" name="nilai" min="0" class="input" placeholder="Nilai (Rp)">
                     </div>
-                    <button class="btn-light btn-sm"><i data-lucide="plus"></i> Tambah temuan</button>
+                    <button class="btn-light btn-sm">Tambah temuan</button>
                 </form>
             @endif
         </div>

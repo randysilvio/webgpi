@@ -13,9 +13,6 @@
 <div class="card card-body" x-data="{ buka: false }">
     <div class="flex flex-col lg:flex-row lg:items-center gap-4">
         <div class="flex items-start gap-3 flex-1 min-w-0">
-            <span class="grid place-items-center h-10 w-10 shrink-0 rounded-full {{ $sampai ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-500' }}">
-                <i data-lucide="{{ $sampai ? 'lock' : 'lock-open' }}"></i>
-            </span>
             <div class="min-w-0">
                 <p class="text-sm font-semibold text-slate-900">
                     @if($sampai)
@@ -49,11 +46,11 @@
                             <option value="{{ $nilai }}">{{ $nama }}</option>
                         @endforeach
                     </select>
-                    <button type="submit" class="btn-primary"><i data-lucide="lock"></i> Tutup buku</button>
+                    <button type="submit" class="btn-primary">Tutup buku</button>
                 </form>
             @endif
             @if($bolehBuka)
-                <button type="button" class="btn-light" @click="buka = !buka"><i data-lucide="lock-open"></i> Buka kembali</button>
+                <button type="button" class="btn-light" @click="buka = !buka">Buka kembali</button>
             @endif
         </div>
     </div>

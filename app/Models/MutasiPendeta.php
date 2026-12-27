@@ -80,9 +80,9 @@ class MutasiPendeta extends Model
     private static function teksPenempatan(?string $jemaat, ?string $klasis): string
     {
         if ($jemaat) {
-            return $jemaat.($klasis ? ' (Klasis '.$klasis.')' : '');
+            return $jemaat.($klasis ? ' (Klasis '.preg_replace('/^Klasis\s+/i', '', $klasis).')' : '');
         }
-        return $klasis ? 'Klasis '.$klasis : 'Kantor Sinode (Pusat)';
+        return $klasis ? 'Klasis '.preg_replace('/^Klasis\s+/i', '', $klasis) : 'Kantor Sinode (Pusat)';
     }
 
     /**

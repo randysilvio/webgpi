@@ -17,16 +17,16 @@
         <h2 class="page-title">{{ $apb->status === 'Disahkan' ? 'Perubahan' : 'Rancangan' }} APBJ {{ $tahun }} · {{ $jemaat->nama_jemaat }}</h2>
         <p class="page-sub">Disusun Majelis Jemaat untuk ditetapkan Rapat Kerja Jemaat (PP No. 5 Pasal 2 ayat 2–3). Sebagai rujukan ditampilkan APBJ dan realisasi {{ $tahun - 1 }}.</p>
     </div>
-    <a href="{{ route('admin.anggaran-jemaat.index', ['tahun' => $tahun]) }}" class="btn-ghost"><i data-lucide="arrow-left"></i> Kembali</a>
+    <a href="{{ route('admin.anggaran-jemaat.index', ['tahun' => $tahun]) }}" class="btn-ghost">Kembali</a>
 </div>
 
 @if($dariContoh)
-    <div class="alert alert-info mb-4"><i data-lucide="lightbulb"></i><div>Pos di bawah ini hanya <b>contoh</b> karena jemaat belum pernah menyusun APBJ. Ubah, hapus, atau tambah sesuai kebutuhan jemaat; isi jumlahnya, lalu simpan.</div></div>
+    <div class="alert alert-info mb-4"><div>Pos di bawah ini hanya <b>contoh</b> karena jemaat belum pernah menyusun APBJ. Ubah, hapus, atau tambah sesuai kebutuhan jemaat; isi jumlahnya, lalu simpan.</div></div>
 @elseif(! $apb->exists && $lalu->exists)
-    <div class="alert alert-info mb-4"><i data-lucide="copy"></i><div>Pos dan jumlah disalin dari APBJ {{ $tahun - 1 }}. Sesuaikan dengan program {{ $tahun }} dan hasil evaluasi realisasi.</div></div>
+    <div class="alert alert-info mb-4"><div>Pos dan jumlah disalin dari APBJ {{ $tahun - 1 }}. Sesuaikan dengan program {{ $tahun }} dan hasil evaluasi realisasi.</div></div>
 @endif
 @if($perubahan)
-    <div class="alert alert-warning mb-4"><i data-lucide="info"></i><div>APBJ ini sudah {{ $apb->status === 'Disahkan' ? 'disahkan MPK' : 'diajukan ke MPK' }}. Bila diubah, statusnya kembali menjadi rancangan dan harus ditetapkan Raker serta diajukan kembali (PP No. 5 Pasal 3 ayat 4–5).</div></div>
+    <div class="alert alert-warning mb-4"><div>APBJ ini sudah {{ $apb->status === 'Disahkan' ? 'disahkan MPK' : 'diajukan ke MPK' }}. Bila diubah, statusnya kembali menjadi rancangan dan harus ditetapkan Raker serta diajukan kembali (PP No. 5 Pasal 3 ayat 4–5).</div></div>
 @endif
 
 <form method="POST" action="{{ route('admin.anggaran-jemaat.simpan') }}"
@@ -65,14 +65,14 @@
                                 <td class="px-3 py-1.5 text-right tabular-nums text-slate-500" x-text="ruj('{{ $jenis }}', r.kode, 'r')"></td>
                                 <td class="px-3 py-1.5"><input type="number" :name="`pos[{{ $awalan }}${i}][jumlah]`" x-model="r.jumlah" min="0" step="any" class="input py-1.5 text-right tabular-nums"></td>
                                 <td class="px-3 py-1.5"><input type="text" :name="`pos[{{ $awalan }}${i}][keterangan]`" x-model="r.keterangan" maxlength="500" class="input py-1.5" placeholder="Dasar perhitungan"></td>
-                                <td class="px-3 py-1.5 text-center"><button type="button" class="btn-ghost btn-sm text-rose-600" title="Hapus" @click="rows.{{ $jenis }}.splice(i, 1)"><i data-lucide="x"></i></button></td>
+                                <td class="px-3 py-1.5 text-left"><button type="button" class="btn-ghost btn-sm text-rose-600" title="Hapus" @click="rows.{{ $jenis }}.splice(i, 1)"><i data-lucide="x"></i></button></td>
                             </tr>
                         </template>
                     </tbody>
                 </table>
             </div>
             <div class="px-5 py-3 border-t border-slate-100">
-                <button type="button" class="btn-light btn-sm" @click="tambah('{{ $jenis }}')"><i data-lucide="plus"></i> Tambah {{ strtolower($sebutan) }}</button>
+                <button type="button" class="btn-light btn-sm" @click="tambah('{{ $jenis }}')">Tambah {{ strtolower($sebutan) }}</button>
             </div>
         </div>
     @endforeach
@@ -93,7 +93,7 @@
             </div>
         @endif
         <div class="flex gap-2 mt-4">
-            <button type="submit" class="btn-primary"><i data-lucide="save"></i> Simpan rancangan</button>
+            <button type="submit" class="btn-primary">Simpan rancangan</button>
             <a href="{{ route('admin.anggaran-jemaat.index', ['tahun' => $tahun]) }}" class="btn-ghost">Batal</a>
         </div>
     </div>

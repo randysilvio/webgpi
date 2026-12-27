@@ -7,14 +7,14 @@
 <div class="space-y-6">
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-            <h1 class="text-xl font-semibold text-slate-900">Anggota {{ $wadah?->nama_wadah ?? 'Wadah' }}</h1>
+            <h1 class="page-title">Anggota {{ $wadah?->nama_wadah ?? 'Wadah' }}</h1>
             <p class="text-sm text-slate-500 mt-1">
                 {{ $wadah?->nama_lengkap }}@if($wadah) · {{ $wadah->syarat }}@endif ·
                 otomatis dari data anggota jemaat aktif. Untuk menambah anggota, lengkapi data jemaatnya.
             </p>
         </div>
         @if($wadah)
-            <a href="{{ route('admin.wadah.anggota.csv', request()->query() + ['jenis_wadah_id' => $wadah->id]) }}" class="btn-light"><i data-lucide="download"></i> Unduh CSV</a>
+            <a href="{{ route('admin.wadah.anggota.csv', request()->query() + ['jenis_wadah_id' => $wadah->id]) }}" class="btn-light">Unduh CSV</a>
         @endif
     </div>
 
@@ -58,26 +58,26 @@
             <table class="w-full text-left text-sm">
                 <thead>
                     <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500">
-                        <th class="px-5 py-3">Nama</th>
-                        <th class="px-5 py-3">Jemaat</th>
-                        <th class="px-5 py-3">Jenis kelamin</th>
-                        <th class="px-5 py-3 text-right">Usia</th>
-                        <th class="px-5 py-3">Sidi</th>
+                        <th class="px-5 py-2.5">Nama</th>
+                        <th class="px-5 py-2.5">Jemaat</th>
+                        <th class="px-5 py-2.5">Jenis kelamin</th>
+                        <th class="px-5 py-2.5 text-right">Usia</th>
+                        <th class="px-5 py-2.5">Sidi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
                     @forelse($anggota ?? [] as $a)
                         <tr>
-                            <td class="px-5 py-3">
-                                <a href="{{ route('admin.anggota-jemaat.show', $a->id) }}" class="font-medium text-slate-900 hover:text-brand-700">{{ $a->nama_lengkap }}</a>
+                            <td class="px-5 py-2.5">
+                                @if(\App\Support\Akses::boleh('anggota'))<a href="{{ route('admin.anggota-jemaat.show', $a->id) }}" class="font-medium text-slate-900 hover:text-brand-700">{{ $a->nama_lengkap }}</a>@else<span class="font-medium text-slate-900">{{ $a->nama_lengkap }}</span>@endif
                                 @if($a->kategori_keanggotaan !== 'Anggota')
                                     <span class="badge-peringatan ml-1" title="Dilayani, tidak masuk hitungan">{{ $a->kategori_keanggotaan }}</span>
                                 @endif
                             </td>
-                            <td class="px-5 py-3 text-slate-600">{{ $a->jemaat->nama_jemaat ?? '-' }}</td>
-                            <td class="px-5 py-3 text-slate-600">{{ $a->jenis_kelamin }}</td>
-                            <td class="px-5 py-3 text-right tabular-nums">{{ $a->tanggal_lahir ? \Carbon\Carbon::parse($a->tanggal_lahir)->age : '-' }}</td>
-                            <td class="px-5 py-3">{!! $a->tanggal_sidi ? '<span class="badge-sukses">Sudah</span>' : '<span class="badge-netral">Belum</span>' !!}</td>
+                            <td class="px-5 py-2.5 text-slate-600">{{ $a->jemaat->nama_jemaat ?? '-' }}</td>
+                            <td class="px-5 py-2.5 text-slate-600">{{ $a->jenis_kelamin }}</td>
+                            <td class="px-5 py-2.5 text-right tabular-nums">{{ $a->tanggal_lahir ? \Carbon\Carbon::parse($a->tanggal_lahir)->age : '-' }}</td>
+                            <td class="px-5 py-2.5">{!! $a->tanggal_sidi ? '<span class="badge-sukses">Sudah</span>' : '<span class="badge-netral">Belum</span>' !!}</td>
                         </tr>
                     @empty
                         <tr><td colspan="5" class="px-5 py-10 text-center text-slate-500">Tidak ada anggota yang memenuhi syarat wadah ini. Periksa tanggal lahir dan jenis kelamin pada data anggota jemaat.</td></tr>

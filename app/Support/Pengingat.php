@@ -247,6 +247,12 @@ class Pengingat
             });
     }
 
+    /** Pengingat data warga saja, untuk beranda aplikasi pendataan. */
+    public static function pendataan(): Collection
+    {
+        return static::pelayanan()->values();
+    }
+
     /** Warga yang berulang tahun dalam 7 hari ke depan (nama untuk kartu beranda). */
     public static function ulangTahun(int $batas = 8): Collection
     {

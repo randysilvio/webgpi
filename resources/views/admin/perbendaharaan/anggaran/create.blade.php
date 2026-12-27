@@ -9,8 +9,8 @@
     $sudahSah = $pengesahan->status === 'Disahkan';
 @endphp
 <div class="max-w-5xl mx-auto">
-    <div class="flex items-center gap-3 mb-5">
-        <a href="{{ route('admin.perbendaharaan.anggaran.index', ['tahun' => $tahun]) }}" class="w-9 h-9 flex items-center justify-center rounded-full bg-white border border-slate-300 text-slate-500 hover:bg-slate-50" title="Kembali"><i data-lucide="arrow-left" class="text-sm"></i></a>
+    <div class="mb-5">
+        <a href="{{ route('admin.perbendaharaan.anggaran.index', ['tahun' => $tahun]) }}" class="aksi mb-1" title="Kembali">Kembali</a>
         <div>
             <h2 class="page-title">Rencana Anggaran {{ \App\Support\BukuKas::nama($buku) }}</h2>
             <p class="page-sub">Isi target per ayat/pasal. Kosongkan bila tidak dianggarkan; centang <strong>PM</strong> bila dianggarkan tanpa angka pasti (pro memori).</p>
@@ -39,7 +39,6 @@
 
         @if($sudahSah)
             <div class="alert alert-warning mb-4">
-                <i data-lucide="info"></i>
                 <div class="flex-1">
                     <p class="font-semibold">APB {{ $tahun }} sudah disahkan.</p>
                     <p class="text-sm">Setiap perubahan adalah <em>perubahan anggaran</em> (PP No. 5 Pasal 3 ayat 4–5): tuliskan alasannya, lalu {{ $buku['klasis_id'] ? 'ajukan kembali ke MPS' : 'tetapkan kembali' }}.</p>
@@ -48,7 +47,7 @@
                 </div>
             </div>
         @elseif($pengesahan->status === 'Diajukan')
-            <div class="alert alert-warning mb-4"><i data-lucide="info"></i><span>APB ini sedang menunggu pengesahan MPS. Bila diubah, statusnya kembali menjadi rancangan dan perlu diajukan ulang.</span></div>
+            <div class="alert alert-warning mb-4"><span>APB ini sedang menunggu pengesahan MPS. Bila diubah, statusnya kembali menjadi rancangan dan perlu diajukan ulang.</span></div>
         @endif
 
         @php $no = 0; $jenisAktif = null; @endphp
@@ -65,7 +64,7 @@
                 </div>
             @endif
             <div class="card overflow-hidden mb-3">
-                <div class="px-5 py-2 bg-slate-50 border-b border-slate-200 text-xs font-semibold uppercase tracking-wide text-slate-600">{{ $judulGrup }}</div>
+                <div class="px-5 py-2 bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-600">{{ $judulGrup }}</div>
                 <div class="divide-y divide-slate-100">
                     @foreach($daftar as $ma)
                         @php $ada = $tersimpan[$ma->id] ?? null; $pmLama = $adaPm && $ada && $ada->pro_memori; @endphp
@@ -92,7 +91,7 @@
                                             <input type="checkbox" name="anggaran[{{ $no }}][pm]" value="1" x-model="pm" class="rounded border-slate-300"> PM
                                         </label>
                                     @endif
-                                    <button type="button" class="btn-ghost btn-sm" @click="rinci = !rinci" title="Keterangan / penjelasan"><i data-lucide="message-square-text"></i></button>
+                                    <button type="button" class="btn-ghost btn-sm" @click="rinci = !rinci" title="Keterangan / penjelasan">Keterangan</button>
                                 </span>
                             </div>
                             <div x-show="rinci" x-cloak class="mt-2">
@@ -113,7 +112,7 @@
                 · Selisih <span class="font-mono font-bold" :class="total.Pendapatan - total.Belanja < 0 ? 'text-red-600' : 'text-emerald-700'" x-text="rupiah(total.Pendapatan - total.Belanja)"></span>
                 <p class="text-xs text-slate-500" x-show="total.Pendapatan !== total.Belanja">APB disusun berimbang (PP No. 5 Pasal 2 ayat 1); selisih biasanya ditutup dengan biaya tak terduga atau sisa lebih tahun lalu.</p>
             </div>
-            <button type="submit" class="btn-primary"><i data-lucide="save"></i> Simpan rencana {{ $tahun }}</button>
+            <button type="submit" class="btn-primary">Simpan rencana {{ $tahun }}</button>
         </div>
     </form>
     @endif

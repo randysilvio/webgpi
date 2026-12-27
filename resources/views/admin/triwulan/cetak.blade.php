@@ -31,7 +31,7 @@
 <x-kop-surat :kop="\App\Support\Kop::untuk($jemaat, $klasis)" />
 
 <div class="judul">Laporan Pelayanan {{ $l->nama_periode }}</div>
-<p class="kecil">Kepada: {{ $l->lingkup === 'jemaat' ? 'Majelis Pekerja Klasis '.($l->jemaat->klasis->nama_klasis ?? '') : 'Majelis Pekerja Sinode GPI Papua' }}</p>
+<p class="kecil">Kepada: {{ $l->lingkup === 'jemaat' ? 'Majelis Pekerja Klasis '.preg_replace('/^Klasis\s+/i', '', $l->jemaat->klasis->nama_klasis ?? '') : 'Majelis Pekerja Sinode GPI Papua' }}</p>
 
 <h4>I. Kegiatan Pelayanan</h4>
 <p>{{ $l->kegiatan ?: '–' }}</p>

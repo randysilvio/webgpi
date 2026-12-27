@@ -155,6 +155,7 @@
             kunci(false);
             // Sesi habis: data jangan hilang; simpan dulu, kirim setelah masuk lagi.
             if (j.sesi) return masukAntrean(form, entri, 'Sesi berakhir, silakan masuk lagi.');
+            if (j.ok && form._buangDraf) form._buangDraf();
             if (j.arah) { location.href = j.arah; return; }
             if (j.pesan) kabar(j.pesan, j.ok ? 'ok' : 'galat');
             return;
@@ -233,7 +234,58 @@
         if (f instanceof HTMLFormElement && /\/logout$/.test(f.action) && navigator.serviceWorker && navigator.serviceWorker.controller) {
             navigator.serviceWorker.controller.postMessage('keluar');
         }
+        if (f instanceof HTMLFormElement && /\/logout$/.test(f.action)) {
+            try { Object.keys(localStorage).filter(k => /^(draf-form|anggota-terakhir):/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (err) { /* penyimpanan ditutup */ }
+        }
     }, true);
+
+    // Draf otomatis: formulir data-draf="nama" disimpan selagi diisi, supaya isian tidak hilang saat ada telepon
+    // masuk atau aplikasi tertutup. Disimpan per pengguna, paling lama 7 hari, dan dihapus saat keluar akun.
+    function pasangDraf(form) {
+        const kunci = 'draf-form:' + (window.PENGGUNA || 0) + ':' + form.dataset.draf;
+        const isian = () => Array.from(form.elements).filter(i => i.name && i.name !== '_token' && i.name !== '_method' && !['file', 'password', 'submit', 'button', 'hidden'].includes(i.type));
+        const potret = () => isian().map(i => [i.name, i.type === 'checkbox' || i.type === 'radio' ? (i.checked ? 'on:' : 'off:') + i.value : i.value]);
+        const awal = JSON.stringify(potret());
+        let t, selesai = false;
+        const buang = () => { selesai = true; clearTimeout(t); try { localStorage.removeItem(kunci); } catch (e) { /* penyimpanan ditutup */ } };
+        const simpanDraf = () => {
+            if (selesai) return;
+            const kini = JSON.stringify(potret());
+            try { kini === awal ? localStorage.removeItem(kunci) : localStorage.setItem(kunci, JSON.stringify({ waktu: Date.now(), isi: JSON.parse(kini) })); } catch (e) { /* penuh/ditutup */ }
+        };
+        const jadwalkan = () => { clearTimeout(t); t = setTimeout(simpanDraf, 600); };
+
+        let lama = null;
+        try { lama = JSON.parse(localStorage.getItem(kunci) || 'null'); } catch (e) { /* rusak: abaikan */ }
+        // Halaman yang kembali dengan pesan galat sudah membawa isian terakhir dari server; draf tidak ditawarkan.
+        if (lama && Date.now() - lama.waktu < 7 * 864e5 && !document.querySelector('.alert-danger')) {
+            const kotak = document.createElement('div');
+            kotak.className = 'alert alert-info';
+            const teks = document.createElement('div');
+            teks.className = 'flex-1';
+            teks.textContent = 'Ada isian yang belum disimpan dari ' + new Date(lama.waktu).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' }) + '.';
+            const tombol = (label, kerja) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'font-semibold underline whitespace-nowrap'; b.textContent = label; b.onclick = () => { kerja(); kotak.remove(); }; return b; };
+            kotak.append(teks, tombol('Lanjutkan', () => {
+                const pakai = {};
+                isian().forEach(i => {
+                    const sama = lama.isi.filter(x => x[0] === i.name);
+                    const n = pakai[i.name] = (pakai[i.name] ?? -1) + 1;
+                    if (!sama[n]) return;
+                    if (i.type === 'checkbox' || i.type === 'radio') i.checked = sama[n][1].startsWith('on:');
+                    else i.value = sama[n][1];
+                    if (i.type !== 'radio' || i.checked) ['input', 'change'].forEach(j => i.dispatchEvent(new Event(j, { bubbles: true })));
+                });
+                simpanDraf();
+            }), tombol('Buang', () => { try { localStorage.removeItem(kunci); } catch (e) { /* ditutup */ } }));
+            form.before(kotak);
+        }
+        form.addEventListener('input', jadwalkan);
+        form.addEventListener('change', jadwalkan);
+        addEventListener('pagehide', simpanDraf);
+        form.addEventListener('luring-tersimpan', buang);
+        form._buangDraf = buang;
+    }
+    document.addEventListener('DOMContentLoaded', () => document.querySelectorAll('form[data-draf]').forEach(pasangDraf));
 
     window.AntreanLuring = { daftar, hapus, kirim: () => kirimSemua(true), kirimUlang: () => kirimSemua('ulang'), lencana: perbaruiLencana };
     window.syncAllOfflineData = () => kirimSemua(true);

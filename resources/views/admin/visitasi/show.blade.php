@@ -9,8 +9,8 @@
         <p class="page-sub">{{ $v->tanggal->translatedFormat('l, d F Y') }}{{ $v->tim ? ' · Tim: '.$v->tim : '' }}</p>
     </div>
     <div class="flex gap-2">
-        <a href="{{ route('admin.visitasi.cetak', $v) }}" target="_blank" class="btn-light"><i data-lucide="printer"></i> Cetak laporan</a>
-        <a href="{{ route('admin.visitasi.index') }}" class="btn-light"><i data-lucide="arrow-left"></i></a>
+        <a href="{{ route('admin.visitasi.cetak', $v) }}" target="_blank" class="btn-light">Cetak laporan</a>
+        <a href="{{ route('admin.visitasi.index') }}" class="btn-light">Kembali</a>
     </div>
 </div>
 
@@ -32,9 +32,9 @@
                         <button form="hapus-visitasi" class="text-xs text-red-700 hover:underline" onclick="return confirm('Hapus visitasi ini?')">Hapus</button>
                     @else <span></span> @endif
                     <div class="flex gap-2">
-                        <button name="aksi" value="simpan" class="btn-light"><i data-lucide="save"></i> Simpan</button>
+                        <button name="aksi" value="simpan" class="btn-light">Simpan</button>
                         @if($v->pelaksana === 'klasis' && ! $v->dilaporkan_pada)
-                            <button name="aksi" value="laporkan" class="btn-primary"><i data-lucide="send"></i> Simpan & laporkan ke MPS</button>
+                            <button name="aksi" value="laporkan" class="btn-primary">Simpan & laporkan ke MPS</button>
                         @endif
                     </div>
                 </div>

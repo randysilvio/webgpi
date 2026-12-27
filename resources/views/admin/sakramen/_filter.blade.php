@@ -12,5 +12,5 @@
             <option value="lengkapi" @selected(request('sumber') === 'lengkapi')>Data lama tanpa akta</option>
         </select>
     </div>
-    <button type="submit" class="btn-light"><i data-lucide="search"></i> Cari</button>
+    <button type="submit" class="btn-light">Cari</button>
 </form>

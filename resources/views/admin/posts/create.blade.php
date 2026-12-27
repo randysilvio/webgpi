@@ -4,8 +4,8 @@
 
 @section('content')
 <div class="max-w-4xl mx-auto">
-    <div class="flex items-center gap-3 mb-5">
-        <a href="{{ route('admin.posts.index') }}" class="btn-icon" title="Kembali"><i data-lucide="arrow-left"></i></a>
+    <div class="mb-5">
+        <a href="{{ route('admin.posts.index') }}" class="aksi mb-1" title="Kembali">Kembali</a>
         <div>
             <h2 class="page-title">Tulis Berita</h2>
             <p class="page-sub">{{ $redaksi ? 'Berita langsung tayang di situs setelah diterbitkan.' : 'Berita akan diperiksa redaksi (Admin Bidang 4) sebelum tayang.' }}</p>
@@ -59,10 +59,10 @@
                 @if($redaksi)
                     <button type="button" class="btn-light" @click="jadwal = ! jadwal" x-text="jadwal ? 'Tayang sekarang saja' : 'Atur jadwal'"></button>
                     <button type="submit" name="aksi" :value="jadwal ? 'jadwal' : 'terbit'" value="terbit" class="btn-primary">
-                        <i data-lucide="send"></i> <span x-text="jadwal ? 'Jadwalkan' : 'Terbitkan sekarang'">Terbitkan sekarang</span>
+                        <span x-text="jadwal ? 'Jadwalkan' : 'Terbitkan sekarang'">Terbitkan sekarang</span>
                     </button>
                 @else
-                    <button type="submit" name="aksi" value="kirim" class="btn-primary"><i data-lucide="send"></i> Kirim ke redaksi</button>
+                    <button type="submit" name="aksi" value="kirim" class="btn-primary">Kirim ke redaksi</button>
                 @endif
             </div>
         </div>

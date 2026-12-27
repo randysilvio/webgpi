@@ -8,11 +8,9 @@
     $u = Auth::user();
     $peran = $u->roles->pluck('name')->first() ?? 'Pengguna';
     $wilayahNama = $u->jemaatTugas->nama_jemaat ?? null
-        ? 'Jemaat ' . $u->jemaatTugas->nama_jemaat
-        : ($u->klasisTugas->nama_klasis ?? null ? 'Klasis ' . $u->klasisTugas->nama_klasis : 'Sinode GPI Papua');
+        ? 'Jemaat ' . preg_replace('/^Jemaat\s+/i', '', $u->jemaatTugas->nama_jemaat)
+        : ($u->klasisTugas->nama_klasis ?? null ? 'Klasis ' . preg_replace('/^Klasis\s+/i', '', $u->klasisTugas->nama_klasis) : 'Kantor Sinode GPI Papua');
     $rp = fn ($n) => 'Rp ' . number_format($n ?? 0, 0, ',', '.');
-    $jam = (int) now()->format('H');
-    $salam = $jam < 11 ? 'Selamat pagi' : ($jam < 15 ? 'Selamat siang' : ($jam < 19 ? 'Selamat sore' : 'Selamat malam'));
 @endphp
 
 <div class="space-y-6">
@@ -20,9 +18,8 @@
     {{-- SAMBUTAN --}}
     <div class="page-head !mb-0">
         <div>
-            <p class="text-sm text-slate-500">{{ now()->translatedFormat('l, d F Y') }}</p>
-            <h2 class="page-title mt-1">{{ $salam }}, {{ \Illuminate\Support\Str::of($u->name)->explode(' ')->first() }}</h2>
-            <p class="page-sub">{{ $peran }} &middot; {{ $wilayahNama }}</p>
+            <h2 class="page-title">{{ $wilayahNama }}</h2>
+            <p class="page-sub">{{ now()->translatedFormat('l, d F Y') }}. Anda masuk sebagai {{ $u->name }}{{ $u->name !== $peran ? ' ('.$peran.')' : '' }}.</p>
         </div>
     </div>
 
@@ -35,7 +32,7 @@
 
     {{-- STATISTIK --}}
     @if($level !== 'none')
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card grid grid-cols-2 lg:flex divide-slate-200 lg:divide-x [&>*]:flex-1 [&>*]:border-0 [&>*]:rounded-none">
             @if(in_array($level, ['sinode', 'klasis']))
                 <div class="stat">
                     <p class="stat-label">Klasis</p>
@@ -46,19 +43,19 @@
                     <p class="stat-value">{{ number_format($stats['jemaat'], 0, ',', '.') }}</p>
                 </div>
             @endif
-            <a href="{{ \App\Support\Akses::boleh('anggota') ? route('admin.anggota-jemaat.index') : '#' }}" class="stat group hover:border-brand-200 transition">
-                <p class="stat-label flex items-center justify-between">Jiwa warga <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-brand-600"></i></p>
+            <a href="{{ \App\Support\Akses::boleh('anggota') ? route('admin.anggota-jemaat.index') : '#' }}" class="stat group">
+                <p class="stat-label group-hover:underline underline-offset-4">Jiwa warga</p>
                 <p class="stat-value">{{ number_format($stats['anggota'], 0, ',', '.') }}</p>
             </a>
             @if(\App\Support\Akses::boleh('pegawai_lihat'))
-                <a href="{{ route('admin.kepegawaian.pegawai.index') }}" class="stat group hover:border-brand-200 transition">
-                    <p class="stat-label flex items-center justify-between">Pegawai &amp; pendeta <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-brand-600"></i></p>
+                <a href="{{ route('admin.kepegawaian.pegawai.index') }}" class="stat group">
+                    <p class="stat-label group-hover:underline underline-offset-4">Pegawai &amp; pendeta</p>
                     <p class="stat-value">{{ number_format($stats['pegawai'], 0, ',', '.') }}</p>
                 </a>
             @endif
             @if(\App\Support\Akses::boleh('aset') && !in_array($level, ['sinode', 'klasis']))
-                <a href="{{ route('admin.perbendaharaan.aset.index') }}" class="stat group hover:border-brand-200 transition">
-                    <p class="stat-label flex items-center justify-between">Aset tercatat <i data-lucide="arrow-up-right" class="w-4 h-4 text-slate-300 group-hover:text-brand-600"></i></p>
+                <a href="{{ route('admin.perbendaharaan.aset.index') }}" class="stat group">
+                    <p class="stat-label group-hover:underline underline-offset-4">Aset tercatat</p>
                     <p class="stat-value">{{ number_format($stats['aset'], 0, ',', '.') }}</p>
                 </a>
             @endif
@@ -67,6 +64,28 @@
 
     <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
         <div class="xl:col-span-2 space-y-6">
+
+            {{-- PERLU DITINDAKLANJUTI --}}
+            @if($tugas->isNotEmpty())
+                <div class="card">
+                    <div class="card-head"><h3 class="card-title">Perlu ditindaklanjuti</h3></div>
+                    <ul class="divide-y divide-slate-200">
+                        @foreach($tugas as $t)
+                            <li>
+                                <a href="{{ $t['url'] }}" class="flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50 transition">
+                                    <span class="flex-1 text-sm text-slate-700">{{ $t['label'] }}</span>
+                                    <span class="badge-peringatan">{{ $t['jumlah'] }}</span>
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @else
+                <div class="card">
+                    <div class="card-head"><h3 class="card-title">Perlu ditindaklanjuti</h3></div>
+                    <p class="card-body text-sm text-slate-600">Tidak ada pekerjaan yang menunggu tindakan Anda.</p>
+                </div>
+            @endif
 
             {{-- KEUANGAN --}}
             @if($keuangan)
@@ -80,15 +99,15 @@
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
                                 <div>
                                     <p class="stat-label">Saldo kas</p>
-                                    <p class="text-xl font-bold tracking-tight {{ $keuangan['saldo'] < 0 ? 'text-rose-700' : 'text-slate-900' }}">{{ $rp($keuangan['saldo']) }}</p>
+                                    <p class="text-xl font-bold {{ $keuangan['saldo'] < 0 ? 'text-rose-700' : 'text-slate-900' }}">{{ $rp($keuangan['saldo']) }}</p>
                                 </div>
                                 <div>
                                     <p class="stat-label">Penerimaan bulan ini</p>
-                                    <p class="text-xl font-bold tracking-tight text-emerald-700">{{ $rp($keuangan['masuk_bulan_ini']) }}</p>
+                                    <p class="text-xl font-bold text-emerald-700">{{ $rp($keuangan['masuk_bulan_ini']) }}</p>
                                 </div>
                                 <div>
                                     <p class="stat-label">Pengeluaran bulan ini</p>
-                                    <p class="text-xl font-bold tracking-tight text-slate-900">{{ $rp($keuangan['keluar_bulan_ini']) }}</p>
+                                    <p class="text-xl font-bold text-slate-900">{{ $rp($keuangan['keluar_bulan_ini']) }}</p>
                                 </div>
                             </div>
                         @else
@@ -118,7 +137,7 @@
                 <div class="card overflow-hidden">
                     <div class="card-head">
                         <h3 class="card-title">Peta pelayanan</h3>
-                        <a href="{{ route('admin.dashboard.peta_widget') }}" target="_blank" class="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-900">Layar penuh <i data-lucide="arrow-up-right" class="w-4 h-4"></i></a>
+                        <a href="{{ route('admin.dashboard.peta_widget') }}" target="_blank" class="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-900">Layar penuh</a>
                     </div>
                     <div class="h-80 w-full relative bg-slate-50">
                         <iframe src="{{ route('admin.dashboard.peta_widget') }}" class="w-full h-full border-0 absolute inset-0" loading="lazy" title="Peta pelayanan"></iframe>
@@ -128,53 +147,32 @@
         </div>
 
         <div class="space-y-6">
-            {{-- PERLU DITINDAKLANJUTI --}}
-            @if($tugas->isNotEmpty())
-                <div class="card">
-                    <div class="card-head"><h3 class="card-title">Perlu ditindaklanjuti</h3></div>
-                    <ul class="divide-y divide-slate-100">
-                        @foreach($tugas as $t)
-                            <li>
-                                <a href="{{ $t['url'] }}" class="flex items-center gap-3 px-5 py-3.5 hover:bg-slate-50 transition">
-                                    <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-700 grid place-items-center"><i data-lucide="{{ $t['ikon'] }}" class="w-4 h-4"></i></span>
-                                    <span class="flex-1 text-sm text-slate-700">{{ $t['label'] }}</span>
-                                    <span class="badge-peringatan">{{ $t['jumlah'] }}</span>
-                                </a>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-
             {{-- PENGINGAT PELAYANAN (data warga) --}}
             @if($pengingat->isNotEmpty() || $ulangTahun->isNotEmpty() || $hutNikah->isNotEmpty())
                 <div class="card">
                     <div class="card-head"><h3 class="card-title">Pengingat</h3></div>
                     @if($ulangTahun->isNotEmpty() || $hutNikah->isNotEmpty())
                         <div class="px-5 pt-4 pb-2 space-y-2">
-                            <p class="text-xs font-semibold text-slate-400">7 hari ke depan</p>
+                            <p class="text-sm font-semibold text-slate-700">7 hari ke depan</p>
                             @foreach($ulangTahun as $a)
                                 <a href="{{ route('admin.anggota-jemaat.show', $a->id) }}" class="flex items-center gap-2 text-sm hover:text-brand-700">
-                                    <i data-lucide="cake" class="w-4 h-4 text-pink-600"></i>
                                     <span class="flex-1 truncate">{{ $a->nama_lengkap }}</span>
-                                    <span class="text-xs text-slate-500 whitespace-nowrap">{{ $a->hari->isToday() ? 'hari ini' : $a->hari->locale('id')->isoFormat('ddd, D MMM') }} &middot; {{ $a->usia_baru }} th</span>
+                                    <span class="text-xs text-slate-500 whitespace-nowrap">{{ $a->hari->isToday() ? 'hari ini' : $a->hari->locale('id')->isoFormat('ddd, D MMM') }}, {{ $a->usia_baru }} tahun</span>
                                 </a>
                             @endforeach
                             @foreach($hutNikah as $n)
                                 <div class="flex items-center gap-2 text-sm">
-                                    <i data-lucide="heart" class="w-4 h-4 text-rose-600"></i>
                                     <span class="flex-1 truncate">{{ $n->suami->nama_lengkap ?? '-' }} &amp; {{ $n->istri->nama_lengkap ?? '-' }}</span>
-                                    <span class="text-xs text-slate-500 whitespace-nowrap">HUT ke-{{ $n->tahun_ke }} &middot; {{ $n->tanggal_nikah->locale('id')->isoFormat('D MMM') }}</span>
+                                    <span class="text-xs text-slate-500 whitespace-nowrap">HUT ke-{{ $n->tahun_ke }}, {{ $n->tanggal_nikah->locale('id')->isoFormat('D MMM') }}</span>
                                 </div>
                             @endforeach
                         </div>
                     @endif
                     @if($pengingat->isNotEmpty())
-                        <ul class="divide-y divide-slate-100 border-t border-slate-100 mt-2">
+                        <ul class="divide-y divide-slate-200 border-t border-slate-100 mt-2">
                             @foreach($pengingat as $p)
                                 <li>
                                     <a href="{{ $p['url'] }}" class="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition">
-                                        <span class="w-8 h-8 rounded-lg bg-brand-50 text-brand-700 grid place-items-center"><i data-lucide="{{ $p['ikon'] }}" class="w-4 h-4"></i></span>
                                         <span class="flex-1 text-sm text-slate-700">{{ $p['label'] }}</span>
                                         <span class="badge-netral">{{ number_format($p['jumlah'], 0, ',', '.') }}</span>
                                     </a>
@@ -189,12 +187,10 @@
             @if($aksi->isNotEmpty())
                 <div class="card">
                     <div class="card-head"><h3 class="card-title">Pintasan</h3></div>
-                    <div class="p-2">
+                    <div class="py-2 divide-y divide-slate-200">
                         @foreach($aksi as $a)
-                            <a href="{{ route($a['route']) }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-slate-700 hover:bg-slate-50 group transition">
-                                <i data-lucide="{{ $a['ikon'] }}" class="w-[18px] h-[18px] text-slate-400 group-hover:text-brand-700"></i>
+                            <a href="{{ route($a['route']) }}" class="block px-5 py-2.5 text-sm font-medium text-brand-700 hover:bg-slate-50 hover:underline underline-offset-4">
                                 <span class="flex-1">{{ $a['label'] }}</span>
-                                <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300"></i>
                             </a>
                         @endforeach
                     </div>
@@ -205,7 +201,7 @@
             @if($pensiunAkanDatang->isNotEmpty())
                 <div class="card overflow-hidden">
                     <div class="card-head"><h3 class="card-title">Pensiun dalam 12 bulan</h3></div>
-                    <ul class="divide-y divide-slate-100">
+                    <ul class="divide-y divide-slate-200">
                         @foreach($pensiunAkanDatang as $p)
                             <li>
                                 <a href="{{ route('admin.kepegawaian.pegawai.show', $p->id) }}" class="flex justify-between items-center gap-3 px-5 py-3 hover:bg-slate-50">

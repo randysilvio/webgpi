@@ -12,7 +12,7 @@
                 @if($pegawai->foto_diri)
                     <img src="{{ \Illuminate\Support\Facades\Storage::url($pegawai->foto_diri) }}" class="h-full w-full object-cover">
                 @else
-                    
+                    <span class="text-sm text-slate-500">Tanpa foto</span>
                 @endif
             </div>
         </div>
@@ -39,15 +39,15 @@
         </div>
         <div class="flex-shrink-0 flex flex-col md:flex-row gap-2">
             @if($bisaKelola)
-            <a href="{{ route('admin.kepegawaian.pegawai.edit', $pegawai->id) }}" class="bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 px-4 py-2 rounded-2xl text-xs font-bold shadow-halus transition">
-                <i data-lucide="pencil"></i> Ubah Data
+            <a href="{{ route('admin.kepegawaian.pegawai.edit', $pegawai->id) }}" class="btn-light">
+                Ubah Data
             </a>
             @endif
-            <a href="{{ route('admin.kepegawaian.pegawai.print', $pegawai->id) }}" target="_blank" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition">
-                <i data-lucide="printer"></i> Cetak Berkas
+            <a href="{{ route('admin.kepegawaian.pegawai.print', $pegawai->id) }}" target="_blank" class="btn-primary">
+                Cetak Berkas
             </a>
-            <a href="{{ route('admin.kepegawaian.pegawai.index') }}" class="bg-white border border-slate-200/80 text-slate-700 hover:bg-slate-50 px-4 py-2 rounded-2xl text-xs font-bold shadow-halus transition flex items-center justify-center">
-                <i data-lucide="arrow-left"></i>
+            <a href="{{ route('admin.kepegawaian.pegawai.index') }}" class="aksi">
+                Kembali
             </a>
         </div>
     </div>
@@ -62,7 +62,7 @@
             @if($usulanTerbuka)
                 <span class="text-xs text-amber-700">Usulan mutasi ke {{ $usulanTerbuka->tujuanTeks() }} menunggu keputusan MPS.</span>
             @elseif($sirk->boleh_mutasi && \App\Support\Sirkulasi::siap() && \App\Support\Akses::boleh('mutasi_usul') && $sirk->kode !== 'non_organik')
-                <a href="{{ route('admin.kepegawaian.usulan.create', $pegawai->id) }}" class="btn-sm {{ $sirk->reguler ? 'btn-primary' : 'btn-light' }}"><i data-lucide="send"></i> Usulkan mutasi</a>
+                <a href="{{ route('admin.kepegawaian.usulan.create', $pegawai->id) }}" class="btn-sm {{ $sirk->reguler ? 'btn-primary' : 'btn-light' }}">Usulkan mutasi</a>
             @endif
         </div>
     @endif
@@ -92,9 +92,9 @@
             <div x-show="activeTab === 'profil'">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6">
                     <div>
-                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Informasi Kelahiran & Sipil</h4>
+                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Informasi Kelahiran & Sipil</h4>
                         <table class="w-full text-sm text-slate-700">
-                            <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Tempat, Tgl Lahir</td><td class="py-2">{{ $pegawai->tempat_lahir ?? '-' }}, {{ $pegawai->tanggal_lahir ? \Carbon\Carbon::parse($pegawai->tanggal_lahir)->format('d M Y') : '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Tempat, Tgl Lahir</td><td class="py-2">{{ $pegawai->tempat_lahir ?? '-' }}, {{ $pegawai->tanggal_lahir ? \Carbon\Carbon::parse($pegawai->tanggal_lahir)->translatedFormat('d M Y') : '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Jenis Kelamin</td><td class="py-2">{{ $pegawai->jenis_kelamin == 'L' ? 'Laki-laki' : 'Perempuan' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Golongan Darah</td><td class="py-2 font-bold text-red-600">{{ $pegawai->golongan_darah ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Status Sipil</td><td class="py-2">{{ $pegawai->status_pernikahan ?? '-' }}</td></tr>
@@ -102,23 +102,23 @@
                         </table>
                     </div>
                     <div>
-                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Informasi Kontak & Kedinasan</h4>
+                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Informasi Kontak & Kedinasan</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Alamat Saat Ini</td><td class="py-2">{{ $pegawai->alamat_domisili ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Ponsel / WhatsApp</td><td class="py-2 font-mono text-xs">{{ $pegawai->no_hp ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Surat Elektronik</td><td class="py-2">{{ $pegawai->email ?? '-' }}</td></tr>
                             @if($pegawai->jenis_pegawai == 'Pendeta')
-                            <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs text-brand-800">Tahbisan</td><td class="py-2 font-bold">{{ $pegawai->tanggal_tahbisan ? \Carbon\Carbon::parse($pegawai->tanggal_tahbisan)->format('d F Y') : '-' }}{{ $pegawai->tempat_tahbisan ? ', '.$pegawai->tempat_tahbisan : '' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs text-brand-800">Tahbisan</td><td class="py-2 font-bold">{{ $pegawai->tanggal_tahbisan ? \Carbon\Carbon::parse($pegawai->tanggal_tahbisan)->translatedFormat('d F Y') : '-' }}{{ $pegawai->tempat_tahbisan ? ', '.$pegawai->tempat_tahbisan : '' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">No. SK Kependetaan</td><td class="py-2 font-mono text-xs">{{ $pegawai->nomor_sk_kependetaan ?? '-' }}</td></tr>
                             <tr><td class="py-2 font-bold w-1/3 text-xs">Pendidikan Teologi</td><td class="py-2">{{ $pegawai->pendidikan_teologi_terakhir ?? '-' }}{{ $pegawai->institusi_pendidikan_teologi ? ' — '.$pegawai->institusi_pendidikan_teologi : '' }}</td></tr>
                             @endif
                         </table>
                     </div>
                     <div class="md:col-span-2">
-                        <h4 class="text-xs font-semibold text-slate-400 border-b border-slate-100 pb-2 mb-4">Administrasi Kepegawaian</h4>
+                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Administrasi Kepegawaian</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/4 text-xs">Status Kepegawaian</td><td class="py-2">{{ $pegawai->status_kepegawaian ?? '-' }}</td><td class="py-2 font-bold w-1/4 text-xs">Golongan / Jabatan</td><td class="py-2">{{ $pegawai->golongan_terakhir ?? '-' }} / {{ $pegawai->jabatan_terakhir ?? '-' }}</td></tr>
-                            <tr class="border-b border-slate-50"><td class="py-2 font-bold text-xs">TMT Pegawai</td><td class="py-2">{{ $pegawai->tmt_pegawai?->format('d M Y') ?? '-' }}</td><td class="py-2 font-bold text-xs">Estimasi Pensiun</td><td class="py-2">{{ $pegawai->tanggal_pensiun?->format('d M Y') ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2 font-bold text-xs">TMT Pegawai</td><td class="py-2">{{ $pegawai->tmt_pegawai?->translatedFormat('d M Y') ?? '-' }}</td><td class="py-2 font-bold text-xs">Estimasi Pensiun</td><td class="py-2">{{ $pegawai->tanggal_pensiun?->translatedFormat('d M Y') ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold text-xs">NPWP</td><td class="py-2 font-mono text-xs">{{ $pegawai->npwp ?? '-' }}</td><td class="py-2 font-bold text-xs">BPJS Kes. / TK</td><td class="py-2 font-mono text-xs">{{ $pegawai->no_bpjs_kesehatan ?? '-' }} / {{ $pegawai->no_bpjs_ketenagakerjaan ?? '-' }}</td></tr>
                             @if($pegawai->catatan_khusus)
                             <tr><td class="py-2 font-bold text-xs align-top">Catatan Khusus</td><td class="py-2 whitespace-pre-line" colspan="3">{{ $pegawai->catatan_khusus }}</td></tr>
@@ -132,7 +132,7 @@
             <div x-show="activeTab === 'sk'" x-cloak>
                 <div class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4">
                     <h4 class="text-sm font-semibold text-slate-800">Kepangkatan & Jabatan</h4>
-                    @if($bisaKelola)<button onclick="toggleModal('modalSK')" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition"><i data-lucide="plus"></i> Tambah SK</button>@endif
+                    @if($bisaKelola)<button onclick="toggleModal('modalSK')" class="btn-primary">Tambah SK</button>@endif
                 </div>
                 <div class="border-l-2 border-slate-200 pl-6 space-y-6">
                     @forelse($pegawai->riwayatSk ?? [] as $sk)
@@ -141,7 +141,7 @@
                         
                         <div class="flex justify-between items-start">
                             <div>
-                                <div class="mb-1 text-xs font-bold text-slate-400">TMT: {{ \Carbon\Carbon::parse($sk->tmt_sk)->format('d M Y') }}</div>
+                                <div class="mb-1 text-xs font-bold text-slate-400">TMT: {{ \Carbon\Carbon::parse($sk->tmt_sk)->translatedFormat('d M Y') }}</div>
                                 <h3 class="text-sm font-semibold text-slate-800">{{ $sk->jenis_sk }}</h3>
                                 <p class="text-xs font-mono text-slate-500 mt-1">No Register SK: {{ $sk->nomor_sk }}{{ $sk->tanggal_sk ? ' · tgl '.$sk->tanggal_sk->format('d/m/Y') : '' }}</p>
                                 @if($sk->file_sk)<a href="{{ \Illuminate\Support\Facades\Storage::url($sk->file_sk) }}" target="_blank" class="text-xs text-brand-700 hover:underline">Lihat berkas SK</a>@endif
@@ -149,7 +149,7 @@
                             @if($bisaKelola)
                             <form action="{{ route('admin.kepegawaian.sk.destroy', $sk->id) }}" method="POST" onsubmit="return confirm('Hapus riwayat SK ini?');">
                                 @csrf @method('DELETE')
-                                <button type="submit" class="text-slate-300 hover:text-red-600 transition"><i data-lucide="trash-2" class="text-sm"></i></button>
+                                <button type="submit" class="aksi-hapus">Hapus</button>
                             </form>
                             @endif
                         </div>
@@ -160,7 +160,7 @@
                         </div>
                     </div>
                     @empty
-                    <p class="text-slate-400 text-xs italic font-bold">Catatan historis kepangkatan belum terekam di Pangkalan Data.</p>
+                    <p class="text-slate-400 text-xs font-bold">Catatan historis kepangkatan belum terekam di Pangkalan Data.</p>
                     @endforelse
                 </div>
             </div>
@@ -169,38 +169,38 @@
             <div x-show="activeTab === 'pendidikan'" x-cloak>
                 <div class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4">
                     <h4 class="text-sm font-semibold text-slate-800">Latar Belakang Studi</h4>
-                    @if($bisaKelola)<button onclick="toggleModal('modalPendidikan')" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition">Tambah Pendidikan</button>@endif
+                    @if($bisaKelola)<button onclick="toggleModal('modalPendidikan')" class="btn-primary">Tambah Pendidikan</button>@endif
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-slate-100 border-b border-slate-200 text-xs text-slate-700 font-bold">
-                                <th class="px-4 py-3">Tingkat</th>
-                                <th class="px-4 py-3">Nama Institusi / Universitas</th>
-                                <th class="px-4 py-3">Fakultas / Program Studi</th>
-                                <th class="px-4 py-3 text-center">Lulus</th>
-                                <th class="px-4 py-3 text-center">Aksi</th>
+                            <tr class="bg-slate-50 border-b border-slate-300 text-[13px] text-slate-700 font-semibold">
+                                <th class="px-4 py-2.5">Tingkat</th>
+                                <th class="px-4 py-2.5">Nama Institusi / Universitas</th>
+                                <th class="px-4 py-2.5">Fakultas / Program Studi</th>
+                                <th class="px-4 py-2.5 text-left">Lulus</th>
+                                <th class="px-4 py-2.5 text-left">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="text-sm divide-y divide-slate-200">
                             @forelse($pegawai->pendidikan as $pend)
                             <tr class="hover:bg-slate-50">
-                                <td class="px-4 py-3 font-bold text-slate-800">{{ $pend->jenjang }}</td>
-                                <td class="px-4 py-3 text-slate-700 font-bold text-xs">
+                                <td class="px-4 py-2.5 font-bold text-slate-800">{{ $pend->jenjang }}</td>
+                                <td class="px-4 py-2.5 text-slate-700 font-bold text-xs">
                                     {{ $pend->nama_institusi }}{{ $pend->gelar_akademis ? ' ('.$pend->gelar_akademis.')' : '' }}
                                     @if($pend->file_ijazah)<a href="{{ \Illuminate\Support\Facades\Storage::url($pend->file_ijazah) }}" target="_blank" class="block font-normal text-brand-700 hover:underline">Lihat ijazah</a>@endif
                                 </td>
-                                <td class="px-4 py-3 text-slate-600">{{ $pend->jurusan ?? '-' }}</td>
-                                <td class="px-4 py-3 text-center font-mono font-bold">{{ $pend->tahun_lulus }}</td>
-                                <td class="px-4 py-3 text-center">
+                                <td class="px-4 py-2.5 text-slate-600">{{ $pend->jurusan ?? '-' }}</td>
+                                <td class="px-4 py-2.5 text-left font-mono font-bold">{{ $pend->tahun_lulus }}</td>
+                                <td class="px-4 py-2.5 text-left">
                                     @if($bisaKelola)<form action="{{ route('admin.kepegawaian.pendidikan.destroy', $pend->id) }}" method="POST" onsubmit="return confirm('Hapus data pendidikan ini?');">
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="text-slate-400 hover:text-red-600 transition"><i data-lucide="trash-2" class="text-xs"></i></button>
+                                        <button type="submit" class="aksi-hapus">Hapus</button>
                                     </form>@endif
                                 </td>
                             </tr>
                             @empty
-                            <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500 text-xs italic">Data riwayat pendidikan belum dimasukkan.</td></tr>
+                            <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500 text-xs">Data riwayat pendidikan belum dimasukkan.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -211,42 +211,42 @@
             <div x-show="activeTab === 'keluarga'" x-cloak>
                 <div class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4">
                     <h4 class="text-sm font-semibold text-slate-800">Tanggungan Keluarga</h4>
-                    @if($bisaKelola)<button onclick="toggleModal('modalKeluarga')" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition">Tambah Tanggungan</button>@endif
+                    @if($bisaKelola)<button onclick="toggleModal('modalKeluarga')" class="btn-primary">Tambah Tanggungan</button>@endif
                 </div>
                 <div class="overflow-x-auto">
                     <table class="w-full text-left border-collapse">
                         <thead>
-                            <tr class="bg-slate-100 border-b border-slate-200 text-xs text-slate-700 font-bold">
-                                <th class="px-4 py-3">Nama Anggota Keluarga</th>
-                                <th class="px-4 py-3">Hubungan</th>
-                                <th class="px-4 py-3">Tempat, Tgl Lahir</th>
-                                <th class="px-4 py-3">Pekerjaan</th>
-                                <th class="px-4 py-3 text-center">Aksi</th>
+                            <tr class="bg-slate-50 border-b border-slate-300 text-[13px] text-slate-700 font-semibold">
+                                <th class="px-4 py-2.5">Nama Anggota Keluarga</th>
+                                <th class="px-4 py-2.5">Hubungan</th>
+                                <th class="px-4 py-2.5">Tempat, Tgl Lahir</th>
+                                <th class="px-4 py-2.5">Pekerjaan</th>
+                                <th class="px-4 py-2.5 text-left">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="text-sm divide-y divide-slate-200">
                             @forelse($pegawai->keluarga ?? [] as $kel)
                             <tr class="hover:bg-slate-50">
-                                <td class="px-4 py-3 font-bold text-slate-800 text-xs">
+                                <td class="px-4 py-2.5 font-bold text-slate-800 text-xs">
                                     {{ $kel->nama_lengkap }}
                                     @if($kel->status_tunjangan)
-                                        <span class="ml-2 inline-block bg-green-100 text-green-800 text-[8px] px-1.5 py-0.5 rounded-lg border border-green-300" title="Masuk Dalam Tanggungan">Tertanggung</span>
+                                        <span class="ml-2 inline-block bg-green-100 text-green-800 text-xs px-1.5 py-0.5 rounded-lg border border-green-300" title="Masuk Dalam Tanggungan">Tertanggung</span>
                                     @endif
                                 </td>
-                                <td class="px-4 py-3">
+                                <td class="px-4 py-2.5">
                                     <span class="bg-brand-50 text-brand-800 border border-brand-200 px-2 py-0.5 rounded-lg text-xs font-bold">{{ $kel->hubungan }}</span>
                                 </td>
-                                <td class="px-4 py-3 text-xs text-slate-600">{{ $kel->tempat_lahir ?? '-' }}, {{ $kel->tanggal_lahir ? \Carbon\Carbon::parse($kel->tanggal_lahir)->format('d M Y') : '-' }}</td>
-                                <td class="px-4 py-3 text-xs text-slate-600">{{ $kel->pekerjaan ?? '-' }}</td>
-                                <td class="px-4 py-3 text-center">
+                                <td class="px-4 py-2.5 text-xs text-slate-600">{{ $kel->tempat_lahir ?? '-' }}, {{ $kel->tanggal_lahir ? \Carbon\Carbon::parse($kel->tanggal_lahir)->translatedFormat('d M Y') : '-' }}</td>
+                                <td class="px-4 py-2.5 text-xs text-slate-600">{{ $kel->pekerjaan ?? '-' }}</td>
+                                <td class="px-4 py-2.5 text-left">
                                     @if($bisaKelola)<form action="{{ route('admin.kepegawaian.keluarga.destroy', $kel->id) }}" method="POST" onsubmit="return confirm('Hapus data tanggungan keluarga ini?');">
                                         @csrf @method('DELETE')
-                                        <button type="submit" class="text-slate-400 hover:text-red-600 transition"><i data-lucide="trash-2" class="text-xs"></i></button>
+                                        <button type="submit" class="aksi-hapus">Hapus</button>
                                     </form>@endif
                                 </td>
                             </tr>
                             @empty
-                            <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500 text-xs italic">Data tanggungan keluarga belum dimasukkan.</td></tr>
+                            <tr><td colspan="5" class="px-4 py-6 text-center text-slate-500 text-xs">Data tanggungan keluarga belum dimasukkan.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -255,7 +255,7 @@
                 {{-- Data keluarga di sini (tanggungan kepegawaian) terpisah dari keanggotaan jemaat. --}}
                 @if($keluargaJemaat->isNotEmpty())
                 <div class="mt-6 bg-slate-50 border border-slate-200 rounded-lg p-4">
-                    <p class="text-xs font-bold text-slate-700">Tercatat sebagai "Keluarga Pendeta" di data Anggota Jemaat</p>
+                    <p class="text-sm font-medium text-slate-700">Tercatat sebagai "Keluarga Pendeta" di data Anggota Jemaat</p>
                     <p class="text-xs text-slate-500 mt-1">Daftar ini dikelola di modul Anggota Jemaat dan ikut pindah saat mutasi. Pastikan sesuai dengan tabel tanggungan di atas.</p>
                     <ul class="mt-3 space-y-1 text-xs">
                         @foreach($keluargaJemaat as $aj)
@@ -274,14 +274,14 @@
                 <div class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4">
                     <h4 class="text-sm font-semibold text-slate-800">Jejak Penugasan</h4>
                     @if($bisaKelola)
-                    <a href="{{ route('admin.kepegawaian.pegawai.mutasi.create', $pegawai->id) }}" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold shadow-sm transition">Catat Mutasi Baru</a>
+                    <a href="{{ route('admin.kepegawaian.pegawai.mutasi.create', $pegawai->id) }}" class="btn-primary">Catat Mutasi Baru</a>
                     @endif
                 </div>
                 <div class="border-l-2 border-slate-200 pl-6 space-y-6">
                     @forelse($pegawai->mutasiHistory ?? [] as $mutasi)
                     <div class="relative group">
                         <div class="absolute -left-[33px] top-1 h-4 w-4 rounded-full bg-yellow-600 border-4 border-white"></div>
-                        <div class="mb-1 text-xs font-bold text-slate-400">TMT: {{ ($mutasi->tanggal_efektif ?? $mutasi->tanggal_sk)?->format('d M Y') ?? '-' }}</div>
+                        <div class="mb-1 text-xs font-bold text-slate-400">TMT: {{ ($mutasi->tanggal_efektif ?? $mutasi->tanggal_sk)?->translatedFormat('d M Y') ?? '-' }}</div>
                         <h3 class="text-sm font-semibold text-slate-800">{{ $mutasi->labelJenis() }} — Ke: {{ $mutasi->penempatanTujuan() }}</h3>
                         @if($mutasi->alasan_khusus)<p class="text-xs text-slate-500">Alasan: {{ $mutasi->alasan_khusus }}</p>@endif
                         <p class="text-xs font-mono text-slate-500 mt-1">No SK: {{ $mutasi->nomor_sk }}</p>
@@ -292,7 +292,7 @@
                         </div>
                     </div>
                     @empty
-                    <p class="text-slate-400 text-xs italic font-bold">Pegawai ini belum pernah mengalami pergerakan mutasi.</p>
+                    <p class="text-slate-400 text-xs font-bold">Pegawai ini belum pernah mengalami pergerakan mutasi.</p>
                     @endforelse
                 </div>
             </div>
@@ -302,7 +302,7 @@
 </div>
 
 {{-- MODAL TAMBAH SK --}}
-<div id="modalSK" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-brand-800/70 backdrop-blur-sm p-4">
+<div id="modalSK" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-brand-800/70 p-4">
     <div class="bg-white rounded-2xl shadow-halus w-full max-w-lg border border-slate-200/80 overflow-hidden">
         <div class="bg-slate-100 border-b border-slate-200 px-6 py-4 flex justify-between items-center">
             <h3 class="text-xs font-semibold text-slate-800">Catat Riwayat SK</h3>
@@ -357,7 +357,7 @@
 </div>
 
 {{-- MODAL PENDIDIKAN --}}
-<div id="modalPendidikan" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-brand-800/70 backdrop-blur-sm p-4">
+<div id="modalPendidikan" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-brand-800/70 p-4">
     <div class="bg-white rounded-2xl shadow-halus w-full max-w-lg border border-slate-200/80 overflow-hidden">
         <div class="bg-slate-100 border-b border-slate-200 px-6 py-4 flex justify-between items-center">
             <h3 class="text-xs font-semibold text-slate-800">Tambah Studi Akademik</h3>
@@ -412,7 +412,7 @@
 </div>
 
 {{-- MODAL KELUARGA --}}
-<div id="modalKeluarga" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-brand-800/70 backdrop-blur-sm p-4">
+<div id="modalKeluarga" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-brand-800/70 p-4">
     <div class="bg-white rounded-2xl shadow-halus w-full max-w-lg border border-slate-200/80 overflow-hidden">
         <div class="bg-slate-100 border-b border-slate-200 px-6 py-4 flex justify-between items-center">
             <h3 class="text-xs font-semibold text-slate-800">Tambah Tanggungan Keluarga</h3>
@@ -457,7 +457,7 @@
                 <div class="mt-4 bg-yellow-50 p-3 rounded-lg border border-yellow-200">
                     <label class="inline-flex items-center cursor-pointer">
                         <input type="checkbox" name="status_tunjangan" value="1" class="rounded-lg border-slate-400 text-brand-800 focus:ring-brand-800 h-4 w-4" checked>
-                        <span class="ml-2 text-xs font-bold text-slate-700">Masuk Dalam Tanggungan (Tunjangan Keluarga)</span>
+                        <span class="ml-2 text-sm font-medium text-slate-700">Masuk Dalam Tanggungan (Tunjangan Keluarga)</span>
                     </label>
                 </div>
             </div>

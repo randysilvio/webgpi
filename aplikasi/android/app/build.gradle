@@ -36,6 +36,7 @@ android {
         resValue 'string', 'paketAplikasi', info.paket_android
         resValue 'string', 'urlPindai', "${info.url}/admin/sensus/pindai-kk?${penanda}"
         resValue 'string', 'urlBerita', "${info.url}/admin/posts/create?${penanda}"
+        resValue 'string', 'urlSensus', "${info.url}/admin/sensus?${penanda}"
         resValue 'string', 'urlAnggota', "${info.url}/admin/anggota-jemaat/create?${penanda}"
         resValue 'string', 'shareTarget',
             "{\\\"action\\\": \\\"${info.url}/admin/posts/bagikan\\\", \\\"method\\\": \\\"POST\\\", \\\"enctype\\\": \\\"multipart/form-data\\\", \\\"params\\\": {\\\"title\\\": \\\"title\\\", \\\"text\\\": \\\"text\\\", \\\"files\\\": [{\\\"name\\\": \\\"foto\\\", \\\"accept\\\": [\\\"image/*\\\"]}]}}"

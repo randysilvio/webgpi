@@ -34,7 +34,7 @@
 </div>
 
 @unless($tersedia)
-    <div class="alert alert-warning mb-5"><i data-lucide="info"></i><div>Fitur APB Jemaat memerlukan pembaruan database. Jalankan <code>php artisan migrate --force</code>.</div></div>
+    <div class="alert alert-warning mb-5"><div>Fitur APB Jemaat memerlukan pembaruan database. Jalankan <code>php artisan migrate --force</code>.</div></div>
 @endunless
 
 <div class="grid gap-4 md:grid-cols-2 mb-5">
@@ -54,7 +54,7 @@
 
 @if($menunggu->isNotEmpty())
     <div class="card mb-5 overflow-hidden">
-        <div class="px-5 py-3 border-b border-slate-200 bg-amber-50/60 text-sm font-semibold text-slate-800 flex items-center gap-2"><i data-lucide="inbox"></i> APBJ menunggu pengesahan MPK</div>
+        <div class="px-5 py-3 border-b border-slate-200 bg-amber-50/60 text-sm font-semibold text-slate-800 flex items-center gap-2">APBJ menunggu pengesahan MPK</div>
         <ul class="divide-y divide-slate-100">
             @foreach($menunggu as $j)
                 @foreach($status->get($j->id, collect())->where('status', 'Diajukan') as $a)
@@ -63,7 +63,7 @@
                             <span class="font-medium text-slate-900">{{ $j->nama_jemaat }} · APBJ {{ $a->tahun }}</span>
                             <span class="text-xs text-slate-500 block">Keputusan Raker {{ $a->raker_nomor }}{{ $a->raker_tanggal ? ', '.$a->raker_tanggal->translatedFormat('d M Y') : '' }} · diajukan {{ $a->diajukan_pada?->translatedFormat('d M Y') }}</span>
                         </div>
-                        <a href="{{ route('admin.anggaran-jemaat.index', ['jemaat_id' => $j->id, 'tahun' => $a->tahun - ($a->tahun > now()->year ? 1 : 0)]) }}" class="btn-light btn-sm"><i data-lucide="eye"></i> Periksa &amp; putuskan</a>
+                        <a href="{{ route('admin.anggaran-jemaat.index', ['jemaat_id' => $j->id, 'tahun' => $a->tahun - ($a->tahun > now()->year ? 1 : 0)]) }}" class="btn-light btn-sm">Periksa &amp; putuskan</a>
                     </li>
                 @endforeach
             @endforeach
@@ -76,11 +76,11 @@
         <table class="w-full text-sm">
             <thead class="bg-slate-50 text-left text-xs text-slate-500">
                 <tr>
-                    <th class="px-4 py-3">Jemaat</th>
-                    <th class="px-4 py-3">Klasis</th>
-                    <th class="px-4 py-3">APBJ {{ $tahun }}</th>
-                    <th class="px-4 py-3">APBJ {{ $berikut }}</th>
-                    <th class="px-4 py-3 w-24"></th>
+                    <th class="px-4 py-2.5">Jemaat</th>
+                    <th class="px-4 py-2.5">Klasis</th>
+                    <th class="px-4 py-2.5">APBJ {{ $tahun }}</th>
+                    <th class="px-4 py-2.5">APBJ {{ $berikut }}</th>
+                    <th class="px-4 py-2.5 w-24"></th>
                 </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">

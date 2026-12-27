@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Label Aset - {{ $aset->kode_aset }}</title>
-    <script src="https://cdn.tailwindcss.com"></script>
     <style>
         /* Pengaturan ukuran kertas untuk Label Printer (Contoh: 10cm x 6cm) */
         @media print {
@@ -30,6 +29,7 @@
             box-sizing: border-box; 
         }
     </style>
+    <link href="{{ \App\Support\Aset::url('css/cetak.css') }}" rel="stylesheet">
 </head>
 <body>
 

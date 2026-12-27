@@ -59,7 +59,7 @@ class BukuKas
             return 'Kantor Sinode';
         }
 
-        return 'Klasis '.(Klasis::whereKey($buku['klasis_id'])->value('nama_klasis') ?? '-');
+        return 'Klasis '.preg_replace('/^Klasis\s+/i', '', Klasis::whereKey($buku['klasis_id'])->value('nama_klasis') ?? '-');
     }
 
     /** Pilihan buku untuk pengguna sinode (dropdown). */
@@ -69,6 +69,6 @@ class BukuKas
             return [];
         }
 
-        return ['' => 'Kantor Sinode'] + Klasis::orderBy('nama_klasis')->pluck('nama_klasis', 'id')->map(fn ($n) => 'Klasis '.$n)->all();
+        return ['' => 'Kantor Sinode'] + Klasis::orderBy('nama_klasis')->pluck('nama_klasis', 'id')->map(fn ($n) => 'Klasis '.preg_replace('/^Klasis\s+/i', '', $n))->all();
     }
 }

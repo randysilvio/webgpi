@@ -4,13 +4,13 @@
 @section('deskripsi', 'Aplikasi resmi Sistem Informasi Manajemen GPI Papua untuk Android dan Windows.')
 
 @section('content')
-<section class="pt-36 pb-14 text-white" style="background: var(--biru)">
-    <div class="wadah flex flex-col md:flex-row md:items-center gap-8">
-        <img src="{{ asset('aplikasi/ikon-192.png') }}" alt="Ikon SIM GPI Papua" class="w-24 h-24 rounded-3xl bg-white p-2 shadow-lg">
-        <div>
-            <h1 class="judul-seksi">Aplikasi SIM GPI Papua</h1>
-            <p class="mt-3 max-w-2xl text-[17px] text-white/75">Versi <b class="text-white">{{ $versi }}</b>. Semua menu sistem informasi sesuai hak akses akun Anda, langsung dari ponsel atau komputer, tanpa mengetik alamat situs.</p>
-        </div>
+<section class="kepala-halaman">
+    <canvas data-kain="halaman" aria-hidden="true"></canvas>
+    @include('layouts.partials.kain-stola')
+    <div class="wadah">
+        <h1 class="judul-seksi buka">Aplikasi SIM GPI Papua</h1>
+        <p class="buka" style="--d: .28s">Versi {{ $versi }} untuk Android dan Windows. Menu mengikuti hak akses akun Anda, dan alamat situs tidak perlu diketik lagi.</p>
+        <a href="{{ route('login') }}" class="tombol tombol-terang mt-6">Masuk ke sistem</a>
     </div>
 </section>
 
@@ -24,23 +24,22 @@
         @endif
 
         <div class="grid gap-6 md:grid-cols-2">
-            @foreach(['android' => ['Android', 'smartphone', 'Khusus pendataan · Android 5.0 ke atas'], 'windows' => ['Windows', 'monitor', 'Versi lengkap · Windows 10 / 11 (64-bit)']] as $p => [$judul, $ikon, $syarat])
+            @foreach(['android' => ['Android', 'smartphone', 'Khusus pendataan, Android 5.0 ke atas'], 'windows' => ['Windows', 'monitor', 'Versi lengkap, Windows 10 atau 11 (64-bit)']] as $p => [$judul, $ikon, $syarat])
                 @php $b = $berkas[$p]; @endphp
-                <div class="rounded-3xl border-2 p-7 flex flex-col transition-colors" :class="perangkat === '{{ $p }}' ? 'border-[color:var(--merah)]' : 'border-[color:var(--garis)]'">
-                    <div class="flex items-center gap-3">
-                        <span class="grid place-items-center w-12 h-12 rounded-2xl text-white" style="background: var(--biru)"><i data-lucide="{{ $ikon }}" class="w-6 h-6"></i></span>
+                <div class="border-2 p-7 flex flex-col transition-colors" :class="perangkat === '{{ $p }}' ? 'border-[color:var(--merah)]' : 'border-[color:var(--garis)]'">
+                    <div class="flex items-start gap-3">
                         <div>
-                            <h2 class="text-xl font-bold">{{ $judul }}</h2>
+                            <h2 class="huruf-judul text-[26px] font-bold">{{ $judul }}</h2>
                             <p class="text-sm" style="color: var(--abu)">{{ $syarat }}</p>
                         </div>
-                        <span x-show="perangkat === '{{ $p }}'" x-cloak class="ml-auto whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold text-white" style="background: var(--merah)">Perangkat Anda</span>
+                        <span x-show="perangkat === '{{ $p }}'" x-cloak class="ml-auto whitespace-nowrap px-2.5 py-1 text-xs font-semibold text-white" style="background: var(--merah)">Perangkat Anda</span>
                     </div>
 
                     @if($b['ada'])
                         <a href="{{ $b['url'] }}" download class="tombol tombol-isi justify-center mt-6 !h-12 text-[16px]">
-                            <i data-lucide="download" class="w-5 h-5"></i> Unduh untuk {{ $judul }}
+                            Unduh untuk {{ $judul }}
                         </a>
-                        <p class="mt-2 text-center text-sm" style="color: var(--abu)">{{ $b['nama'] }} · {{ $b['ukuran'] }}</p>
+                        <p class="mt-2 text-sm" style="color: var(--abu)">{{ $b['nama'] }}, {{ $b['ukuran'] }}</p>
                     @else
                         <p class="mt-6 rounded-xl p-4 text-sm" style="background: var(--lembut)">Berkas sedang disiapkan. Silakan coba lagi nanti.</p>
                     @endif
@@ -51,6 +50,7 @@
                             <ol class="mt-3 list-decimal pl-5 space-y-1.5" style="color: var(--abu)">
                                 <li>Ketuk tombol unduh, lalu buka berkas <b>{{ $b['nama'] }}</b> dari notifikasi atau folder Unduhan.</li>
                                 <li>Bila muncul peringatan, pilih <b>Setelan → Izinkan dari sumber ini</b>, lalu kembali dan ketuk <b>Instal</b>.</li>
+                                <li>Bila muncul "Aplikasi tidak terinstal", hapus dulu SIM GPI Papua versi lama, lalu pasang lagi.</li>
                                 <li>Buka <b>SIM GPI Papua</b> dari layar utama dan masuk dengan akun Anda. Login tersimpan.</li>
                                 <li>Aplikasi memakai Google Chrome yang sudah ada di ponsel, jadi ukurannya kecil dan selalu menampilkan data terbaru.</li>
                                 <li>Buka <b>Pindai KK</b> dan <b>Pindai KTP</b> sekali saat ada Wi-Fi; setelah itu pindai tetap jalan saat sinyal hilang.</li>
@@ -59,7 +59,7 @@
                             <ol class="mt-3 list-decimal pl-5 space-y-1.5" style="color: var(--abu)">
                                 <li>Klik tombol unduh, lalu jalankan <b>{{ $b['nama'] }}</b>. Tidak perlu instalasi; boleh dipindah ke Desktop.</li>
                                 <li>Bila Windows menampilkan "Windows protected your PC", klik <b>More info → Run anyway</b> (aplikasi belum memakai sertifikat berbayar).</li>
-                                <li>Masuk dengan akun Anda. Login tersimpan; cetak dengan <b>Ctrl+P</b>, layar penuh dengan <b>F11</b>.</li>
+                                <li>Masuk dengan akun Anda. Login tersimpan; cetak dengan <b>Ctrl+P</b>, layar penuh dengan <b>F11</b>, dan daftar tombol cepat dengan <b>F1</b>.</li>
                                 <li>Aplikasi memberi tahu sendiri bila ada versi baru.</li>
                             </ol>
                         @endif
@@ -79,7 +79,7 @@
             </div>
             <div>
                 <h3 class="font-bold text-lg">Khusus di aplikasi</h3>
-                <p class="mt-2" style="color: var(--abu)">Ikon di layar utama/Desktop, login tersimpan, kamera untuk <b>pindai KK & KTP</b>, tetap bisa menyimpan data saat <b>sinyal lemah</b> (dikirim otomatis), tautan WhatsApp langsung terbuka.</p>
+                <p class="mt-2" style="color: var(--abu)">Ikon di layar utama/Desktop, login tersimpan, kamera untuk <b>pindai KK & KTP</b>, tetap bisa menyimpan data saat <b>sinyal lemah</b> (dikirim otomatis), tautan WhatsApp langsung terbuka. Ukuran tulisan bisa diperbesar lewat <b>Akun dan aplikasi</b>.</p>
             </div>
             <div>
                 <h3 class="font-bold text-lg">Versi {{ $versi }}</h3>

@@ -35,7 +35,7 @@
 </div>
 
 @unless($tersedia)
-    <div class="alert alert-warning mb-5"><i data-lucide="info"></i><div>Fitur APB Jemaat memerlukan pembaruan database. Jalankan <code>php artisan migrate --force</code>.</div></div>
+    <div class="alert alert-warning mb-5"><div>Fitur APB Jemaat memerlukan pembaruan database. Jalankan <code>php artisan migrate --force</code>.</div></div>
 @endunless
 
 <div class="grid gap-4 lg:grid-cols-2 mb-5">
@@ -46,16 +46,16 @@
 </div>
 
 <div class="flex flex-wrap gap-2 mb-5">
-    <a href="{{ route('admin.anggaran-jemaat.cetak', ['tahun' => $tahun, 'sampai' => $sampai] + $jemaatParam) }}" target="_blank" class="btn-light"><i data-lucide="printer"></i> Cetak perhitungan anggaran {{ $tahun }}</a>
-    <a href="{{ route('admin.anggaran-jemaat.cetak', ['tahun' => $tahun, 'sampai' => $sampai, 'mode' => 'raker'] + $jemaatParam) }}" target="_blank" class="btn-light"><i data-lucide="presentation"></i> Cetak bahan Raker (perhitungan {{ $tahun }} + RAPBJ {{ $tahunDepan }})</a>
-    <a href="{{ route('admin.keuangan-jemaat.index', ['tahun' => $tahun] + $jemaatParam) }}" class="btn-ghost"><i data-lucide="wallet-cards"></i> Buku Kas Jemaat</a>
+    <a href="{{ route('admin.anggaran-jemaat.cetak', ['tahun' => $tahun, 'sampai' => $sampai] + $jemaatParam) }}" target="_blank" class="btn-light">Cetak perhitungan anggaran {{ $tahun }}</a>
+    <a href="{{ route('admin.anggaran-jemaat.cetak', ['tahun' => $tahun, 'sampai' => $sampai, 'mode' => 'raker'] + $jemaatParam) }}" target="_blank" class="btn-light !whitespace-normal">Cetak bahan Raker (perhitungan {{ $tahun }} + RAPBJ {{ $tahunDepan }})</a>
+    <a href="{{ route('admin.keuangan-jemaat.index', ['tahun' => $tahun] + $jemaatParam) }}" class="btn-ghost">Buku Kas Jemaat</a>
 </div>
 
 @if($hitung['catatan'])
-    <div class="alert alert-warning mb-4"><i data-lucide="info"></i><div>{{ $hitung['catatan'] }}</div></div>
+    <div class="alert alert-warning mb-4"><div>{{ $hitung['catatan'] }}</div></div>
 @endif
 @foreach($hitung['peringatan'] as $p)
-    <div class="alert alert-danger mb-2"><i data-lucide="circle-alert"></i><div>{{ $p }}</div></div>
+    <div class="alert alert-danger mb-2"><div>{{ $p }}</div></div>
 @endforeach
 
 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 my-5">

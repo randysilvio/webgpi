@@ -20,8 +20,8 @@
             <p class="page-sub">Foto KK, data terbaca otomatis, periksa sebentar, lalu simpan. Foto diproses di perangkat ini dan tidak diunggah.</p>
         </div>
         <div class="flex gap-2">
-            <a href="{{ route('admin.sensus.ktp', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-light"><i data-lucide="id-card"></i> Pindai KTP</a>
-            <a href="{{ route('admin.sensus.index', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-light"><i data-lucide="arrow-left"></i> Sensus</a>
+            <a href="{{ route('admin.sensus.ktp', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-light">Pindai KTP</a>
+            <a href="{{ route('admin.sensus.index', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-light">Sensus</a>
         </div>
     </div>
 
@@ -35,7 +35,7 @@
                     <div>
                         <label class="label">Jemaat <span class="text-red-600">*</span></label>
                         <select name="jemaat_id" class="input" required onchange="location.href='{{ route('admin.sensus.pindai') }}?jemaat_id='+this.value">
-                            <option value="">— pilih jemaat —</option>
+                            <option value="">Pilih jemaat</option>
                             @foreach($jemaatList as $j)<option value="{{ $j->id }}" @selected(old('jemaat_id', $jemaat?->id) == $j->id)>{{ $j->nama_jemaat }}</option>@endforeach
                         </select>
                     </div>
@@ -46,10 +46,10 @@
                 <div class="md:col-span-2">
                     <label class="label">Foto atau PDF Kartu Keluarga</label>
                     <div class="flex flex-wrap gap-2">
-                        <label class="btn-primary cursor-pointer"><i data-lucide="camera"></i> Ambil foto
+                        <label class="btn-primary cursor-pointer">Ambil foto
                             <input type="file" accept="image/*" capture="environment" class="hidden" @change="pilihFoto($event)">
                         </label>
-                        <label class="btn-light cursor-pointer" title="Foto dari galeri, hasil scanner (PDF/JPG), atau KK elektronik (PDF)"><i data-lucide="file-up"></i> Unggah foto / PDF
+                        <label class="btn-light cursor-pointer" title="Foto dari galeri, hasil scanner (PDF/JPG), atau KK elektronik (PDF)">Unggah foto / PDF
                             <input type="file" accept="image/*,application/pdf,.pdf" class="hidden" @change="pilihFoto($event)">
                         </label>
                         <select class="input w-auto py-1" x-show="pdf && pdf.jumlah > 1" x-model.number="halaman" @change="muatHalaman()" title="Halaman PDF">
@@ -57,8 +57,8 @@
                         </select>
                         <button type="button" class="btn-light" x-show="gambar" @click="putar(-90)" title="Putar ke kiri"><i data-lucide="rotate-ccw"></i></button>
                         <button type="button" class="btn-light" x-show="gambar" @click="putar(90)" title="Putar ke kanan"><i data-lucide="rotate-cw"></i></button>
-                        <button type="button" class="btn-primary" x-show="gambar" :disabled="sibuk" @click="baca()"><i data-lucide="scan-text"></i> <span x-text="sibuk ? 'Membaca…' : 'Baca ulang'"></span></button>
-                        <button type="button" class="btn-ghost" @click="isiManual()" x-show="!hasil"><i data-lucide="keyboard"></i> Isi tanpa foto</button>
+                        <button type="button" class="btn-primary" x-show="gambar" :disabled="sibuk" @click="baca()"><span x-text="sibuk ? 'Membaca…' : 'Baca ulang'"></span></button>
+                        <button type="button" class="btn-ghost" @click="isiManual()" x-show="!hasil">Isi tanpa foto</button>
                     </div>
                     <p class="hint mt-2">Tips: letakkan KK di permukaan datar, cahaya terang tanpa bayangan, seluruh kartu masuk bingkai. Hasil scanner (PDF/JPG, 200–300 dpi) paling akurat; KK elektronik (PDF dari Dukcapil) dibaca langsung tanpa OCR.</p>
                 </div>
@@ -72,7 +72,7 @@
         <template x-if="hasil">
             <div class="space-y-6">
                 <div class="card card-body space-y-4">
-                    <template x-for="c in hasil.catatan"><p class="text-sm text-amber-700"><i data-lucide="triangle-alert" class="w-4 h-4 inline"></i> <span x-text="c"></span></p></template>
+                    <template x-for="c in hasil.catatan"><p class="text-sm text-amber-700"><span x-text="c"></span></p></template>
                     <div class="grid gap-4 md:grid-cols-4">
                         <div>
                             <label class="label">No. KK</label>
@@ -98,7 +98,7 @@
                 <div class="card">
                     <div class="card-head flex items-center justify-between">
                         <h2 class="card-title">Anggota keluarga (<span x-text="hasil.anggota.length"></span>)</h2>
-                        <button type="button" class="btn-light btn-sm" @click="tambah()"><i data-lucide="user-plus"></i> Tambah baris</button>
+                        <button type="button" class="btn-light btn-sm" @click="tambah()">Tambah baris</button>
                     </div>
                     <div class="table-wrap">
                         <table class="table-base text-sm">
@@ -117,7 +117,7 @@
                                     <td><select :name="`anggota[${i}][jenis_kelamin]`" x-model="a.jenis_kelamin" class="input py-1 min-w-[7.5rem]"><option value="">—</option>@foreach($pilihan['jk'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
                                     <td><input type="text" :name="`anggota[${i}][tempat_lahir]`" x-model="a.tempat_lahir" class="input py-1 min-w-[7rem]"></td>
                                     <td><input type="date" :name="`anggota[${i}][tanggal_lahir]`" x-model="a.tanggal_lahir" class="input py-1">
-                                        <p class="text-[11px] text-slate-500" x-show="a.dari_nik">diambil dari NIK</p></td>
+                                        <p class="text-xs text-slate-500" x-show="a.dari_nik">diambil dari NIK</p></td>
                                     <td><select :name="`anggota[${i}][status_dalam_keluarga]`" x-model="a.status_dalam_keluarga" class="input py-1 min-w-[10rem]"><option value="">—</option>@foreach($pilihan['hubungan'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
                                     <td><select :name="`anggota[${i}][status_pernikahan]`" x-model="a.status_pernikahan" class="input py-1 min-w-[9rem]"><option value="">—</option>@foreach($pilihan['nikah'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
                                     <td><select :name="`anggota[${i}][pendidikan_terakhir]`" x-model="a.pendidikan_terakhir" class="input py-1 min-w-[10rem]"><option value="">—</option>@foreach($pilihan['pendidikan'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
@@ -125,7 +125,7 @@
                                     <td><select :name="`anggota[${i}][golongan_darah]`" x-model="a.golongan_darah" class="input py-1 min-w-[5rem]"><option value="">—</option>@foreach($pilihan['darah'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
                                     <td><input type="text" :name="`anggota[${i}][nama_ayah]`" x-model="a.nama_ayah" class="input py-1 min-w-[9rem]"></td>
                                     <td><input type="text" :name="`anggota[${i}][nama_ibu]`" x-model="a.nama_ibu" class="input py-1 min-w-[9rem]"></td>
-                                    <td><button type="button" class="btn-icon text-red-600" @click="hasil.anggota.splice(i, 1)" title="Hapus baris"><i data-lucide="trash-2"></i></button></td>
+                                    <td><button type="button" class="aksi-hapus" @click="hasil.anggota.splice(i, 1)" title="Hapus baris">Hapus</button></td>
                                 </tr>
                             </template>
                             </tbody>
@@ -133,7 +133,7 @@
                     </div>
                     <div class="card-body flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
                         <p class="text-xs text-slate-500">Anggota yang NIK-nya sudah ada di jemaat ini akan diperbarui, bukan digandakan. Data gerejawi (baptis, sidi) dilengkapi kemudian.</p>
-                        <button class="btn-primary" :disabled="mengirim || !hasil.anggota.length"><i data-lucide="save"></i> <span x-text="mengirim ? 'Menyimpan…' : 'Simpan ke data anggota'"></span></button>
+                        <button class="btn-primary" :disabled="mengirim || !hasil.anggota.length"><span x-text="mengirim ? 'Menyimpan…' : 'Simpan ke data anggota'"></span></button>
                     </div>
                 </div>
             </div>

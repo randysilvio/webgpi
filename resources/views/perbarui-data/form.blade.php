@@ -19,12 +19,12 @@
             <p class="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">Ada {{ $menunggu }} perubahan yang sudah Anda kirim dan sedang diperiksa. Mengirim lagi akan menggantikan perubahan itu.</p>
         @endif
         <form method="POST" action="{{ route('perbarui-data.store', $tautan->token) }}">@csrf
-            <button class="w-full mt-2 rounded-xl bg-green-600 hover:bg-green-700 text-white font-semibold py-3 flex items-center justify-center gap-2"><i data-lucide="circle-check"></i> Data kami sudah benar</button>
+            <button class="btn-primary w-full mt-2 !h-12 text-base">Data kami sudah benar</button>
         </form>
     </div>
 
     <form method="POST" action="{{ route('perbarui-data.store', $tautan->token) }}" class="space-y-4">@csrf
-        <h2 class="section-label">Atau perbaiki data</h2>
+        <h2 class="card-title">Atau perbaiki data</h2>
 
         {{-- Data keluarga --}}
         <div class="card card-body space-y-3">
@@ -35,7 +35,7 @@
             </div>
             <div>
                 <label class="label">No. Kartu Keluarga</label>
-                <input type="text" name="keluarga[nomor_kk]" inputmode="numeric" maxlength="16" class="input" placeholder="{{ $kepala->nomor_kk ? $samar($kepala->nomor_kk).' (isi hanya jika salah)' : 'Belum tercatat — isi 16 angka' }}">
+                <input type="text" name="keluarga[nomor_kk]" inputmode="numeric" maxlength="16" class="input" placeholder="{{ $kepala->nomor_kk ? $samar($kepala->nomor_kk).' (isi hanya jika salah)' : 'Belum tercatat, isi 16 angka' }}">
             </div>
         </div>
 
@@ -55,7 +55,7 @@
                             <label class="label">{{ $label }}</label>
                             @if($jenis === 'nik')
                                 <input type="text" name="anggota[{{ $a->id }}][nik]" inputmode="numeric" maxlength="16" class="input"
-                                       placeholder="{{ $a->nik ? $samar($a->nik).' (isi hanya jika salah)' : 'Belum tercatat — isi 16 angka' }}"
+                                       placeholder="{{ $a->nik ? $samar($a->nik).' (isi hanya jika salah)' : 'Belum tercatat, isi 16 angka' }}"
                                        @input="cekNik($event.target, '{{ $a->id }}')">
                                 <p class="text-xs text-amber-700 mt-1" x-text="pesanNik['{{ $a->id }}'] || ''"></p>
                             @elseif($pilihan = KolomSensus::PILIHAN[$jenis] ?? null)
@@ -109,14 +109,14 @@
                 <div><label class="label">NIK (jika sudah ada)</label><input type="text" :name="`baru[${i}][nik]`" inputmode="numeric" maxlength="16" class="input"></div>
             </div>
         </template>
-        <button type="button" @click="baru.push({})" class="w-full rounded-xl border-2 border-dashed border-slate-300 py-3 text-sm font-medium text-slate-600 hover:bg-white"><i data-lucide="user-plus" class="w-4 h-4 inline"></i> Tambah anggota keluarga (bayi, menantu, dll.)</button>
+        <button type="button" @click="baru.push({})" class="btn-light w-full !h-auto py-3 whitespace-normal">Tambah anggota keluarga (bayi, menantu, dll.)</button>
 
         <div class="card card-body">
             <label class="label">Catatan untuk kantor jemaat (opsional)</label>
             <textarea name="catatan" rows="3" class="input" maxlength="1000"></textarea>
         </div>
 
-        <button class="w-full rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold py-3 flex items-center justify-center gap-2"><i data-lucide="send"></i> Kirim perubahan</button>
+        <button class="btn-primary w-full !h-12 text-base">Kirim perubahan</button>
     </form>
 </div>
 

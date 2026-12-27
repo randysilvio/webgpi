@@ -18,10 +18,10 @@
             <form action="{{ route('admin.perbendaharaan.mata-anggaran.templat') }}" method="POST"
                   onsubmit="return confirm('Pasang {{ $templatKurang }} kode akun baku (susunan APB Klasis)? Kode yang sudah ada dan sudah dipakai tidak diubah.')">
                 @csrf
-                <button class="btn-light"><i data-lucide="list-plus"></i> Pasang kode baku ({{ $templatKurang }})</button>
+                <button class="btn-light">Pasang kode baku ({{ $templatKurang }})</button>
             </form>
         @endif
-        <a href="{{ route('admin.perbendaharaan.mata-anggaran.create') }}" class="btn-primary"><i data-lucide="plus"></i> Tambah kode</a>
+        <a href="{{ route('admin.perbendaharaan.mata-anggaran.create') }}" class="btn-primary">Tambah kode</a>
     </div>
 </div>
 
@@ -32,7 +32,7 @@
         <option value="Pendapatan" @selected(request('jenis') == 'Pendapatan')>Pendapatan saja</option>
         <option value="Belanja" @selected(request('jenis') == 'Belanja')>Belanja saja</option>
     </select>
-    <button class="btn-light"><i data-lucide="search"></i> Cari</button>
+    <button class="btn-light">Cari</button>
 </form>
 
 <div class="card overflow-hidden">
@@ -44,7 +44,7 @@
                     <th>Nama</th>
                     <th class="w-28">Tingkat</th>
                     <th class="w-48">Sifat</th>
-                    <th class="w-20 text-center">Status</th>
+                    <th class="w-20 text-left">Status</th>
                     <th class="w-24"></th>
                 </tr>
             </thead>
@@ -58,7 +58,7 @@
                     <tr class="{{ $isJudul ? 'bg-slate-50/70' : '' }} {{ $ma->is_active ? '' : 'opacity-60' }}">
                         <td class="font-mono text-xs whitespace-nowrap">{{ $ma->kode }}</td>
                         <td>
-                            <div style="padding-left: {{ $tersaring ? 0 : max(0, $dalam) * 1.1 }}rem" class="{{ $isJudul ? 'font-semibold uppercase text-xs tracking-wide text-slate-700' : 'text-slate-900' }}">
+                            <div style="padding-left: {{ $tersaring ? 0 : max(0, $dalam) * 1.1 }}rem" class="{{ $isJudul ? 'font-semibold text-xs text-slate-700' : 'text-slate-900' }}">
                                 {{ $ma->nama_mata_anggaran }}
                             </div>
                             @if($ma->deskripsi)<div class="text-xs text-slate-500 truncate max-w-md" style="padding-left: {{ $tersaring ? 0 : max(0, $dalam) * 1.1 }}rem">{{ $ma->deskripsi }}</div>@endif
@@ -67,16 +67,16 @@
                             <span class="{{ $isJudul ? 'badge-netral' : ($ma->jenis === 'Pendapatan' ? 'badge-sukses' : 'badge-bahaya') }}">{{ $tingkat }}</span>
                         </td>
                         <td class="text-xs text-slate-600">{{ $ma->sifat ? (\App\Models\MataAnggaran::SIFAT[$ma->sifat] ?? $ma->sifat) : ($isJudul ? '' : 'Biasa') }}</td>
-                        <td class="text-center">
+                        <td class="text-left">
                             @if($ma->is_active)<span class="badge-sukses">Aktif</span>@else<span class="badge-netral">Nonaktif</span>@endif
                         </td>
                         <td class="text-right whitespace-nowrap">
-                            <a href="{{ route('admin.perbendaharaan.mata-anggaran.edit', $ma->id) }}" class="btn-ghost btn-sm" title="Ubah"><i data-lucide="pencil"></i></a>
+                            <a href="{{ route('admin.perbendaharaan.mata-anggaran.edit', $ma->id) }}" class="btn-ghost btn-sm" title="Ubah">Ubah</a>
                             @hasanyrole('Super Admin|Admin Bidang 2')
                                 <form action="{{ route('admin.perbendaharaan.mata-anggaran.destroy', $ma->id) }}" method="POST" class="inline"
                                       onsubmit="return confirm('Hapus kode akun ini? Bila sudah dipakai di anggaran/transaksi, kode hanya dinonaktifkan.');">
                                     @csrf @method('DELETE')
-                                    <button class="btn-ghost btn-sm text-rose-600" title="Hapus / nonaktifkan"><i data-lucide="trash-2"></i></button>
+                                    <button class="btn-ghost btn-sm text-rose-600" title="Hapus / nonaktifkan">Hapus</button>
                                 </form>
                             @endhasanyrole
                         </td>

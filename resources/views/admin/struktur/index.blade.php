@@ -5,7 +5,7 @@
 
 @php
     $judulLingkup = match ($lingkup) {
-        'jemaat' => 'Majelis Jemaat '.$jemaat->nama_jemaat,
+        'jemaat' => 'Majelis Jemaat '.preg_replace('/^Jemaat\s+/i', '', $jemaat->nama_jemaat),
         'klasis' => 'Majelis Pekerja Klasis '.preg_replace('/^Klasis\s+/i', '', $klasis->nama_klasis),
         default => 'Majelis Pekerja Sinode GPI Papua',
     };
@@ -29,7 +29,7 @@
             @if(\App\Support\Wilayah::jemaatId() || $jemaat)
                 <a href="{{ route('admin.struktur.index', ['lingkup' => 'jemaat', 'jemaat_id' => $jemaat?->id ?? \App\Support\Wilayah::jemaatId()]) }}" class="{{ $lingkup === 'jemaat' ? 'btn-primary' : 'btn-light' }} btn-sm">Jemaat</a>
             @endif
-            <a href="{{ route('struktur.publik') }}" target="_blank" class="btn-ghost btn-sm"><i data-lucide="globe"></i> Halaman publik</a>
+            <a href="{{ route('struktur.publik') }}" target="_blank" class="btn-ghost btn-sm">Halaman publik</a>
         </div>
     </div>
 
@@ -39,7 +39,7 @@
                 <div>
                     <label class="label">Klasis</label>
                     <select name="klasis_id" class="input" onchange="this.form.lingkup.value = this.value ? 'klasis' : 'sinode'; this.form.jemaat_id && (this.form.jemaat_id.value = ''); this.form.submit()">
-                        <option value="">— Sinode —</option>
+                        <option value="">Sinode</option>
                         @foreach($daftarKlasis as $k)<option value="{{ $k->id }}" @selected($klasis?->id == $k->id)>{{ $k->nama_klasis }}</option>@endforeach
                     </select>
                 </div>
@@ -50,7 +50,7 @@
                 <div>
                     <label class="label">Jemaat</label>
                     <select name="jemaat_id" class="input" onchange="this.form.lingkup.value = this.value ? 'jemaat' : 'klasis'; this.form.submit()">
-                        <option value="">— Klasis —</option>
+                        <option value="">Klasis</option>
                         @foreach($daftarJemaat as $j)<option value="{{ $j->id }}" @selected($jemaat?->id == $j->id)>{{ $j->nama_jemaat }}</option>@endforeach
                     </select>
                 </div>
@@ -78,7 +78,7 @@
             <div class="card-head">
                 <h3 class="card-title">{{ $namaBadan }}</h3>
                 @if($bolehUbah)
-                    <button type="button" class="btn-light btn-sm" @click="tambah = !tambah"><i data-lucide="plus"></i> Tambah jabatan</button>
+                    <button type="button" class="btn-light btn-sm" @click="tambah = !tambah">Tambah jabatan</button>
                 @endif
             </div>
 
@@ -92,7 +92,7 @@
                                 <label class="label">Periode mulai</label>
                                 <input type="number" name="periode_mulai" value="{{ now()->year }}" class="input w-28" min="1950" max="{{ now()->year + 5 }}">
                             </div>
-                            <button class="btn-primary"><i data-lucide="list-plus"></i> Siapkan jabatan sesuai Tata Gereja</button>
+                            <button class="btn-primary">Siapkan jabatan sesuai Tata Gereja</button>
                         </form>
                     @endif
                 </div>
@@ -113,10 +113,10 @@
                                     <td>{{ $s->periode ?? '-' }}</td>
                                     <td class="text-right whitespace-nowrap">
                                         @if($bolehUbah)
-                                            <button type="button" class="btn-ghost btn-sm" @click="ubah = !ubah"><i data-lucide="pencil"></i> Ubah</button>
+                                            <button type="button" class="btn-ghost btn-sm" @click="ubah = !ubah">Ubah</button>
                                             <form method="POST" action="{{ route('admin.struktur.destroy', $s->id) }}" class="inline" onsubmit="return confirm('Hapus jabatan ini dari struktur?')">
                                                 @csrf @method('DELETE')
-                                                <button class="btn-ghost btn-sm text-rose-700"><i data-lucide="trash-2"></i></button>
+                                                <button class="btn-ghost btn-sm text-rose-700">Hapus</button>
                                             </form>
                                         @endif
                                     </td>

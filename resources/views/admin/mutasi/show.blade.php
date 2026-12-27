@@ -9,11 +9,11 @@
     {{-- BUTTON BACK --}}
     <div class="flex items-center justify-between border-b border-slate-200 pb-4">
         <div>
-            <h2 class="text-xl font-semibold text-slate-900">Detail Dokumen Mutasi</h2>
+            <h2 class="page-title">Detail Dokumen Mutasi</h2>
             <p class="text-xs text-slate-600 mt-1">Evaluasi rincian Surat Keputusan pemindahan personel.</p>
         </div>
         <a href="{{ route('admin.mutasi.index') }}" class="text-slate-500 hover:text-brand-800 font-bold text-xs transition flex items-center">
-            <i data-lucide="arrow-left"></i> Indeks Jurnal
+            Indeks Jurnal
         </a>
     </div>
 
@@ -28,7 +28,7 @@
             </div>
             <div class="text-right">
                 <p class="text-xs text-slate-400 font-bold mb-1">TMT (Tanggal Efektif)</p>
-                <p class="text-sm font-bold">{{ $mutasi->tanggal_efektif ? \Carbon\Carbon::parse($mutasi->tanggal_efektif)->format('d M Y') : 'Belum Ditentukan' }}</p>
+                <p class="text-sm font-bold">{{ $mutasi->tanggal_efektif ? \Carbon\Carbon::parse($mutasi->tanggal_efektif)->translatedFormat('d M Y') : 'Belum Ditentukan' }}</p>
             </div>
         </div>
 
@@ -44,7 +44,7 @@
                 </div>
                 <div class="ml-4 flex-1">
                     <h3 class="text-lg font-semibold text-slate-900">{{ $mutasi->pegawai->nama_lengkap ?? 'Personel Telah Dihapus' }}</h3>
-                    <p class="text-xs font-bold text-slate-500 mt-1">NIP/NIPG: {{ $mutasi->pegawai->nipg ?? $mutasi->pegawai->nip ?? '-' }}</p>
+                    <p class="text-[13px] font-medium text-slate-700 mt-1">NIP/NIPG: {{ $mutasi->pegawai->nipg ?? $mutasi->pegawai->nip ?? '-' }}</p>
                 </div>
                 <div class="text-right">
                     <span class="bg-slate-100 text-slate-600 border border-slate-300 px-3 py-1 rounded-lg text-xs font-semibold">
@@ -58,20 +58,17 @@
             {{-- Movement Section --}}
             <div class="grid grid-cols-1 md:grid-cols-2 gap-8 mb-8 relative">
                 {{-- Connector Line (Desktop) --}}
-                <div class="hidden md:block absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-0">
-                    <i data-lucide="arrow-right" class="text-slate-300 text-2xl"></i>
-                </div>
 
                 {{-- From --}}
                 <div class="relative z-10 bg-slate-50 p-6 rounded-lg border border-slate-200">
                     <span class="text-xs font-semibold text-slate-500 mb-3 block">Kedudukan Instansi Lama</span>
                     <p class="text-sm font-bold text-slate-900 leading-relaxed">{{ $mutasi->asalJemaat->nama_jemaat ?? 'Tanpa Jemaat' }}</p>
-                    <p class="text-xs font-bold text-slate-500 mt-1">{{ $mutasi->asalKlasis->nama_klasis ?? 'Kantor Sinode' }}</p>
+                    <p class="text-[13px] font-medium text-slate-700 mt-1">{{ $mutasi->asalKlasis->nama_klasis ?? 'Kantor Sinode' }}</p>
                 </div>
 
                 {{-- To --}}
                 <div class="relative z-10 bg-brand-50 p-6 rounded-lg border border-brand-200">
-                    <span class="text-xs font-semibold text-brand-800 mb-3 block"><i data-lucide="arrow-right"></i> Penempatan Instansi Baru</span>
+                    <span class="text-xs font-semibold text-brand-800 mb-3 block">Penempatan Instansi Baru</span>
                     @if($mutasi->keluarLayanan())
                     <p class="text-sm font-semibold text-brand-900 leading-relaxed">{{ $mutasi->penempatanTujuan() }}</p>
                     @else
@@ -84,16 +81,16 @@
             {{-- Details --}}
             <div class="grid grid-cols-2 gap-6 text-sm border-t border-slate-200 pt-6">
                 <div>
-                    <span class="block text-xs font-bold text-slate-500">Tanggal Pengesahan SK</span>
-                    <span class="block font-bold text-slate-900 mt-1">{{ $mutasi->tanggal_sk ? \Carbon\Carbon::parse($mutasi->tanggal_sk)->format('d F Y') : '-' }}</span>
+                    <span class="block text-[13px] font-medium text-slate-700">Tanggal Pengesahan SK</span>
+                    <span class="block font-bold text-slate-900 mt-1">{{ $mutasi->tanggal_sk ? \Carbon\Carbon::parse($mutasi->tanggal_sk)->translatedFormat('d F Y') : '-' }}</span>
                 </div>
                 <div>
-                    <span class="block text-xs font-bold text-slate-500">ID Rekaman Sistem</span>
+                    <span class="block text-[13px] font-medium text-slate-700">ID Rekaman Sistem</span>
                     <span class="block font-mono font-bold text-slate-900 mt-1">SYS-MUT-{{ str_pad($mutasi->id, 5, '0', STR_PAD_LEFT) }}</span>
                 </div>
                 <div class="col-span-2">
-                    <span class="block text-xs font-bold text-slate-500 mb-2">Keterangan / Catatan Tambahan</span>
-                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 text-xs text-slate-700 leading-relaxed italic">
+                    <span class="block text-[13px] font-medium text-slate-700 mb-2">Keterangan / Catatan Tambahan</span>
+                    <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 text-xs text-slate-700 leading-relaxed">
                         "{{ $mutasi->keterangan ?? 'Tanpa catatan tambahan dari pihak otoritas.' }}"
                     </div>
                 </div>
@@ -102,7 +99,7 @@
 
         {{-- Footer Actions --}}
         <div class="bg-slate-50 px-8 py-5 border-t border-slate-200 flex justify-between items-center">
-            <span class="text-xs font-bold text-slate-500">Terekam: {{ $mutasi->created_at->format('d/m/Y H:i') }}</span>
+            <span class="text-[13px] font-medium text-slate-700">Terekam: {{ $mutasi->created_at->format('d/m/Y H:i') }}</span>
             
             <div class="flex gap-2">
                 @if(\App\Support\Akses::boleh('pegawai_kelola'))
@@ -112,7 +109,7 @@
                         Hapus SK
                     </button>
                 </form>
-                {{-- <a href="{{ route('admin.mutasi.edit', $mutasi->id) }}" class="px-4 py-2 bg-brand-800 text-white text-xs font-bold rounded-lg shadow-sm hover:bg-brand-900 transition">
+                {{-- <a href="{{ route('admin.mutasi.edit', $mutasi->id) }}" class="btn-primary">
                     Modifikasi Data
                 </a> --}}
                 @endif

@@ -101,8 +101,8 @@
         <tr><td class="label">Status Aktif</td><td class="sep">:</td><td>{{ strtoupper($pegawai->status_aktif) }}</td></tr>
         <tr><td class="label">Lokasi Penugasan</td><td class="sep">:</td>
             <td>
-                @if($pegawai->jemaat) Jemaat {{ $pegawai->jemaat->nama_jemaat }}
-                @elseif($pegawai->klasis) Klasis {{ $pegawai->klasis->nama_klasis }}
+                @if($pegawai->jemaat) Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $pegawai->jemaat->nama_jemaat) }}
+                @elseif($pegawai->klasis) Klasis {{ preg_replace('/^Klasis\s+/i', '', $pegawai->klasis->nama_klasis) }}
                 @else Instansi Pusat Sinode @endif
             </td>
         </tr>

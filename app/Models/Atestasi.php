@@ -63,7 +63,7 @@ class Atestasi extends Model
     public function getTujuanLabelAttribute(): string
     {
         return $this->jenis === 'antar_jemaat'
-            ? 'Jemaat '.($this->jemaatTujuan->nama_jemaat ?? '-')
+            ? 'Jemaat '.preg_replace('/^Jemaat\s+/i', '', $this->jemaatTujuan->nama_jemaat ?? '-')
             : (string) $this->gereja_tujuan;
     }
 

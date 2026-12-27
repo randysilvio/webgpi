@@ -35,7 +35,7 @@
                 <td class="tengah">{{ $i + 1 }}</td>
                 <td>{{ $p->nama_gelar }}@if($p->nipg)<br><small>{{ $p->nipg }}</small>@endif</td>
                 <td>{{ $p->jenis_pegawai }}{{ $p->golongan_terakhir ? ' · '.$p->golongan_terakhir : '' }}</td>
-                <td>{{ $p->jemaat?->nama_jemaat ?? ($p->klasis ? 'Kantor Klasis' : 'Kantor Sinode') }}@if($p->klasis)<br><small>Klasis {{ $p->klasis->nama_klasis }}</small>@endif</td>
+                <td>{{ $p->jemaat?->nama_jemaat ?? ($p->klasis ? 'Kantor Klasis' : 'Kantor Sinode') }}@if($p->klasis)<br><small>Klasis {{ preg_replace('/^Klasis\s+/i', '', $p->klasis->nama_klasis) }}</small>@endif</td>
                 <td class="tengah">{{ $a->sejak?->format('d/m/Y') ?? '-' }}</td>
                 <td class="kanan">{{ \App\Support\Sirkulasi::masa($a->bulan) }}</td>
                 <td class="kanan">{{ $a->usia ?? '-' }}</td>

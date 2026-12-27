@@ -12,11 +12,11 @@
     >
         {{-- SLOT TABLE HEAD --}}
         <x-slot name="tableHead">
-            <th class="px-6 py-4 w-16 text-center">Urutan</th>
-            <th class="px-6 py-4">Judul Layanan</th>
-            <th class="px-6 py-4">Tema Warna</th>
-            <th class="px-6 py-4">Ikon</th>
-            <th class="px-6 py-4 text-center">Aksi</th>
+            <th class="px-6 py-2.5 w-16 text-left">Urutan</th>
+            <th class="px-6 py-2.5">Judul Layanan</th>
+            <th class="px-6 py-2.5">Tema Warna</th>
+            <th class="px-6 py-2.5">Ikon</th>
+            <th class="px-6 py-2.5 text-left">Aksi</th>
         </x-slot>
 
         {{-- LOOP DATA --}}
@@ -48,7 +48,7 @@
                 </x-td>
                 <x-td class="text-slate-500 capitalize">
                     @if($service->icon)
-                        <i data-lucide="{{ ['cross' => 'cross', 'book' => 'book-open', 'heart' => 'heart', 'users' => 'users', 'hands-helping' => 'hand-heart', 'calendar' => 'calendar'][$service->icon] ?? 'circle' }}" class="mr-1.5 text-slate-400"></i>
+                        
                         {{ $service->icon }}
                     @else
                         -
@@ -56,14 +56,14 @@
                 </x-td>
                 <x-td class="text-center">
                     <div class="flex justify-center gap-2">
-                        <a href="{{ route('admin.services.edit', $service) }}" class="text-slate-400 hover:text-yellow-600 transition">
-                            <i data-lucide="pencil"></i>
+                        <a href="{{ route('admin.services.edit', $service) }}" class="aksi">
+                            Ubah
                         </a>
                         <form action="{{ route('admin.services.destroy', $service) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus layanan ini?');">
                             @csrf
                             @method('DELETE')
-                            <button type="submit" class="text-slate-400 hover:text-red-600 transition">
-                                <i data-lucide="trash-2"></i>
+                            <button type="submit" class="aksi-hapus">
+                                Hapus
                             </button>
                         </form>
                     </div>
@@ -71,7 +71,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="5" class="px-6 py-12 text-center text-slate-400 italic">Belum ada data layanan.</td>
+                <td colspan="5" class="px-6 py-12 text-center text-slate-400">Belum ada data layanan.</td>
             </tr>
         @endforelse
 

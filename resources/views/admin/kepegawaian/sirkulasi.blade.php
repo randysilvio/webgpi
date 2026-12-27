@@ -19,11 +19,11 @@
         </div>
         <div class="flex flex-wrap gap-2">
             @if($siap && ($bolehUsul || $bolehTetapkan))
-                <a href="{{ route('admin.kepegawaian.usulan') }}" class="btn-light"><i data-lucide="inbox"></i> Usulan mutasi
+                <a href="{{ route('admin.kepegawaian.usulan') }}" class="btn-light">Usulan mutasi
                     @if($usulan->count())<span class="badge-peringatan">{{ $usulan->count() }}</span>@endif</a>
             @endif
-            <a href="{{ route('admin.kepegawaian.dug') }}" class="btn-light"><i data-lucide="list-ordered"></i> Daftar Urut Golongan</a>
-            <a href="{{ route('admin.kepegawaian.sirkulasi.cetak', request()->query()) }}" target="_blank" class="btn-light"><i data-lucide="printer"></i> Cetak</a>
+            <a href="{{ route('admin.kepegawaian.dug') }}" class="btn-light">Daftar Urut Golongan</a>
+            <a href="{{ route('admin.kepegawaian.sirkulasi.cetak', request()->query()) }}" target="_blank" class="btn-light">Cetak</a>
         </div>
     </div>
 
@@ -59,7 +59,7 @@
                                 <td class="text-xs text-slate-500">{{ $u->pengusul?->name }}<br>{{ $u->created_at->format('d/m/Y') }}</td>
                                 <td class="text-right whitespace-nowrap">
                                     @if($bolehTetapkan)
-                                        <a href="{{ route('admin.kepegawaian.pegawai.mutasi.create', [$u->pegawai_id, 'usulan' => $u->id]) }}" class="btn-sm btn-primary"><i data-lucide="stamp"></i> Tetapkan SK</a>
+                                        <a href="{{ route('admin.kepegawaian.pegawai.mutasi.create', [$u->pegawai_id, 'usulan' => $u->id]) }}" class="btn-sm btn-primary">Tetapkan SK</a>
                                     @endif
                                     <a href="{{ route('admin.kepegawaian.usulan') }}" class="btn-sm btn-light">Rincian</a>
                                 </td>
@@ -111,7 +111,7 @@
                                 <a href="{{ route('admin.kepegawaian.pegawai.show', $p->id) }}" class="font-semibold text-slate-900 hover:text-brand-700">{{ $p->nama_lengkap }}</a>
                                 <div class="text-xs text-slate-500">{{ $p->jenis_pegawai }} · {{ $p->status_kepegawaian }}{{ $p->golongan_terakhir ? ' · Gol. '.$p->golongan_terakhir : '' }}</div>
                             </td>
-                            <td class="text-sm">{{ $p->jemaat?->nama_jemaat ?? ($p->klasis ? 'Kantor Klasis' : 'Kantor Sinode') }}@if($p->klasis)<div class="text-xs text-slate-500">Klasis {{ $p->klasis->nama_klasis }}</div>@endif</td>
+                            <td class="text-sm">{{ $p->jemaat?->nama_jemaat ?? ($p->klasis ? 'Kantor Klasis' : 'Kantor Sinode') }}@if($p->klasis)<div class="text-xs text-slate-500">Klasis {{ preg_replace('/^Klasis\s+/i', '', $p->klasis->nama_klasis) }}</div>@endif</td>
                             <td class="text-sm whitespace-nowrap">{{ $a->sejak?->format('d/m/Y') ?? '-' }}</td>
                             <td class="text-right whitespace-nowrap font-medium">{{ Sirkulasi::masa($a->bulan) }}</td>
                             <td class="text-right whitespace-nowrap">{{ $a->usia ?? '-' }}@if($a->bulan_ke_pensiun !== null && $a->bulan_ke_pensiun <= 24 && $a->bulan_ke_pensiun > 0)<div class="text-xs text-slate-500">pensiun {{ $a->tanggal_pensiun->format('m/Y') }}</div>@endif</td>
@@ -143,7 +143,7 @@
         <div class="card-body">
             @forelse($tanpaPendeta->groupBy(fn ($j) => $j->klasis?->nama_klasis ?? 'Tanpa klasis') as $klasis => $jemaat)
                 <div class="mb-3">
-                    <div class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Klasis {{ $klasis }}</div>
+                    <div class="text-xs font-semibold text-slate-500">Klasis {{ preg_replace('/^Klasis\s+/i', '', $klasis) }}</div>
                     <div class="mt-1 flex flex-wrap gap-1.5">
                         @foreach($jemaat as $j)
                             <span class="badge {{ ($j->status_jemaat ?? 'Mandiri') === 'Mandiri' ? 'badge-peringatan' : 'badge-netral' }}">{{ $j->nama_jemaat }}@if(($j->status_jemaat ?? 'Mandiri') !== 'Mandiri') · {{ $j->status_jemaat }}@endif</span>

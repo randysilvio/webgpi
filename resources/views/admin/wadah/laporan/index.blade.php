@@ -11,7 +11,7 @@
 <div class="space-y-6">
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-            <h1 class="text-xl font-semibold text-slate-900">Laporan Keuangan Wadah</h1>
+            <h1 class="page-title">Laporan Keuangan Wadah</h1>
             <p class="text-sm text-slate-500 mt-1">{{ $wadah?->label ?? '-' }} · {{ $unit }} · Tahun {{ $tahun }}
                 @if($terkunci) · <span class="text-brand-700">buku ditutup sampai {{ $terkunci->translatedFormat('d F Y') }}</span>@endif
             </p>
@@ -45,7 +45,7 @@
                 <label class="label">Tahun</label>
                 <input type="number" name="tahun" value="{{ $tahun }}" min="2000" max="2100" class="input" onchange="this.form.submit()">
             </div>
-            <a href="{{ route('admin.wadah.laporan.cetak', request()->query()) }}" target="_blank" class="btn-light"><i data-lucide="printer"></i> Cetak</a>
+            <a href="{{ route('admin.wadah.laporan.cetak', request()->query()) }}" target="_blank" class="btn-light">Cetak</a>
         </form>
     </div>
 

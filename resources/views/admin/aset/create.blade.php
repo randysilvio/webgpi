@@ -5,11 +5,11 @@
 @section('content')
 <div class="mb-6 flex flex-col md:flex-row items-start md:items-center justify-between border-b border-slate-200 pb-4">
     <div>
-        <h2 class="text-xl font-semibold text-slate-900">Buku Register Aset</h2>
+        <h2 class="page-title">Buku Register Aset</h2>
         <p class="text-xs text-slate-600 mt-1">Sistem pencatatan barang inventaris dan aset tetap organisasi.</p>
     </div>
     <a href="{{ route('admin.perbendaharaan.aset.index') }}" class="text-slate-500 hover:text-brand-800 font-bold text-xs transition flex items-center mt-3 md:mt-0">
-        <i data-lucide="arrow-left"></i> Kembali ke Indeks
+        Kembali ke Indeks
     </a>
 </div>
 
@@ -19,14 +19,14 @@
         
         {{-- KELOMPOK 1: INFORMASI IDENTITAS ASET --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">I. Identitas & Klasifikasi Barang</h4>
+            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Identitas & Klasifikasi Barang</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="label">Nama / Uraian Aset <span class="text-red-600">*</span></label>
                     <input type="text" name="nama_aset" value="{{ old('nama_aset') }}" required 
                         placeholder="Contoh: Kendaraan Dinas Roda 4" 
-                        class="input w-full bg-slate-50">
+                        class="input w-full">
                     @error('nama_aset') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
@@ -40,7 +40,7 @@
                 <div>
                     <label class="label">Kelompok Kategori <span class="text-red-600">*</span></label>
                     <select name="kategori" required class="input w-full">
-                        <option value="">-- Pilih Kelompok Barang --</option>
+                        <option value="">Pilih Kelompok Barang</option>
                         @foreach(['Tanah', 'Gedung', 'Kendaraan', 'Peralatan Elektronik', 'Meubelair', 'Alat Musik', 'Lainnya'] as $cat)
                             <option value="{{ $cat }}" {{ old('kategori') == $cat ? 'selected' : '' }}>{{ strtoupper($cat) }}</option>
                         @endforeach
@@ -49,7 +49,7 @@
                 <div>
                     <label class="label">Kondisi Fisik Saat Ini <span class="text-red-600">*</span></label>
                     <select name="kondisi" required class="input w-full">
-                        <option value="">-- Kondisi Hasil Inventarisasi --</option>
+                        <option value="">Kondisi Hasil Inventarisasi</option>
                         <option value="Baik" {{ old('kondisi') == 'Baik' ? 'selected' : '' }}>Kondisi Baik</option>
                         <option value="Rusak Ringan" {{ old('kondisi') == 'Rusak Ringan' ? 'selected' : '' }}>Rusak Ringan</option>
                         <option value="Rusak Berat" {{ old('kondisi') == 'Rusak Berat' ? 'selected' : '' }}>Rusak Berat (Afkir)</option>
@@ -60,13 +60,13 @@
 
         {{-- KELOMPOK 2: NILAI & LEGALITAS --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-200 pb-2 mb-4">II. Dokumen Legalitas & Nilai Kapital</h4>
+            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">II. Dokumen Legalitas & Nilai Kapital</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
                     <label class="label">Tanggal Akuisisi / Pembelian</label>
                     <input type="date" name="tanggal_perolehan" value="{{ old('tanggal_perolehan') }}" 
-                        class="input w-full bg-slate-50">
+                        class="input w-full">
                 </div>
                 <div>
                     <label class="label">Nilai Perolehan Historis (IDR)</label>
@@ -95,7 +95,7 @@
 
         {{-- KELOMPOK 3: FISIK & LAMPIRAN --}}
         <div class="bg-slate-100 border border-slate-300 p-5 rounded-lg shadow-sm">
-            <h4 class="font-bold text-slate-800 text-sm tracking-wide border-b border-slate-300 pb-2 mb-4">III. Penempatan & Bukti Fisik</h4>
+            <h4 class="font-bold text-slate-800 text-sm border-b border-slate-300 pb-2 mb-4">III. Penempatan & Bukti Fisik</h4>
             
             <div class="mb-6">
                 <label class="label">Lokasi Keberadaan Barang</label>
@@ -107,12 +107,12 @@
                 <div>
                     <label class="label border-b border-slate-100 pb-1">Salinan Dokumen Kepemilikan (PDF)</label>
                     <input type="file" name="file_dokumen" accept=".pdf" 
-                        class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:uppercase file:bg-slate-800 file:text-white hover:file:bg-slate-900 cursor-pointer">
+                        class="w-full cursor-pointer">
                 </div>
                 <div>
                     <label class="label border-b border-slate-100 pb-1">Dokumentasi Foto Fisik Barang</label>
                     <input type="file" name="foto_aset" accept="image/*" onchange="previewImage(event, 'foto-preview')" 
-                        class="w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:text-xs file:font-bold file:uppercase file:bg-slate-800 file:text-white hover:file:bg-slate-900 cursor-pointer">
+                        class="w-full cursor-pointer">
                     <div class="mt-3">
                         <img id="foto-preview" src="#" alt="Preview" class="h-24 hidden rounded-lg border border-slate-300 shadow-sm object-cover bg-slate-50 p-1">
                     </div>
@@ -121,8 +121,8 @@
         </div>
 
         <div class="flex justify-end pt-4 pb-10">
-            <button type="submit" class="bg-brand-800 hover:bg-brand-900 text-white px-8 py-3 rounded-lg text-xs font-bold shadow-sm transition flex items-center">
-                <i data-lucide="save"></i> Daftarkan Inventaris
+            <button type="submit" class="btn-primary">
+                Daftarkan Inventaris
             </button>
         </div>
 

@@ -35,7 +35,7 @@
                 <label class="label">Jumlah Diaken dipilih</label>
                 <input type="number" name="kuota_diaken" min="0" value="{{ old('kuota_diaken', 0) }}" class="input w-full" required>
             </div>
-            <div><button class="btn-primary w-full"><i data-lucide="play"></i> Mulai & susun daftar pemilih</button></div>
+            <div><button class="btn-primary w-full">Mulai & susun daftar pemilih</button></div>
         </div>
     </form>
 @endif
@@ -52,7 +52,7 @@
                         <td class="text-right">{{ number_format($p->jumlah_pemilih) }}</td>
                         <td class="text-right">{{ $p->jumlah_calon }}</td>
                         <td><span class="{{ $p->kelas }}">{{ $p->label }}</span></td>
-                        <td class="text-right"><a href="{{ route('admin.pemilihan.show', $p) }}" class="btn-ghost btn-sm"><i data-lucide="chevron-right"></i></a></td>
+                        <td class="text-right"><a href="{{ route('admin.pemilihan.show', $p) }}" class="btn-ghost btn-sm">Buka</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="text-center text-slate-400 py-8">Belum ada pemilihan.</td></tr>

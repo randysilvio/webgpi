@@ -40,7 +40,7 @@
     <tbody>
         @foreach($perKlasis as $namaKlasis => $grup)
             <tr class="klasis">
-                <td>Klasis {{ $namaKlasis }}</td><td class="r">{{ $n($grup['jumlah']->kk) }}</td><td class="r">{{ $n($grup['jumlah']->jiwa) }}</td>
+                <td>Klasis {{ preg_replace('/^Klasis\s+/i', '', $namaKlasis) }}</td><td class="r">{{ $n($grup['jumlah']->kk) }}</td><td class="r">{{ $n($grup['jumlah']->jiwa) }}</td>
                 <td class="r">{{ $n($grup['jumlah']->sidi) }}</td><td class="r">{{ $n($grup['jumlah']->tamu) }}</td><td class="r">{{ $n($grup['jumlah']->keluarga_pendeta) }}</td><td></td><td></td>
             </tr>
             @foreach($grup['baris'] as $b)

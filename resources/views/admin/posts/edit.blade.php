@@ -8,28 +8,25 @@
     $tayang = $post->status === 'published' && ! $terjadwal;
 @endphp
 <div class="max-w-4xl mx-auto" x-data="{ kembalikan: false }">
+    <a href="{{ route('admin.posts.index') }}" class="aksi mb-1" title="Kembali">Kembali</a>
     <div class="flex flex-wrap items-center gap-3 mb-5">
-        <a href="{{ route('admin.posts.index') }}" class="btn-icon" title="Kembali"><i data-lucide="arrow-left"></i></a>
         <h2 class="page-title">Ubah Berita</h2>
         @include('admin.posts._status', ['post' => $post])
         @if($tayang)
-            <a href="{{ route('posts.public.show', $post->slug) }}" target="_blank" class="btn-light btn-sm ml-auto"><i data-lucide="external-link" class="w-4 h-4"></i> Lihat di situs</a>
+            <a href="{{ route('posts.public.show', $post->slug) }}" target="_blank" class="btn-light btn-sm ml-auto">Lihat di situs</a>
         @endif
     </div>
 
     @if($post->status === 'draft' && $post->rejection_note)
         <div class="alert alert-warning">
-            <i data-lucide="message-square-warning" class="w-5 h-5 shrink-0"></i>
             <div><b>Catatan redaksi:</b> {{ $post->rejection_note }}<br><span class="text-xs">Perbaiki lalu tekan "Kirim ke redaksi".</span></div>
         </div>
     @elseif($post->status === 'pending' && $redaksi)
         <div class="alert alert-info">
-            <i data-lucide="inbox" class="w-5 h-5 shrink-0"></i>
             <div>Dikirim oleh <b>{{ $post->author->name ?? 'pengguna' }}</b>. Periksa isinya, lalu terbitkan atau kembalikan dengan catatan.</div>
         </div>
     @elseif($post->status === 'published' && ! $redaksi)
         <div class="alert alert-info">
-            <i data-lucide="info" class="w-5 h-5 shrink-0"></i>
             <div>Berita ini sudah tayang. Perubahan akan diperiksa redaksi dulu, dan berita tidak tampil sampai diterbitkan lagi.</div>
         </div>
     @endif
@@ -61,7 +58,7 @@
 
                 <div>
                     <label class="label" for="isi">Isi berita <span class="text-red-600">*</span></label>
-                    <textarea id="isi" name="content" rows="12" required class="input w-full leading-relaxed">{{ old('content', $post->content) }}</textarea>
+                    <textarea id="isi" name="content" rows="12" required class="input w-full leading-relaxed">{{ old('content', $post->isiTeks()) }}</textarea>
                     @error('content') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
 
@@ -85,16 +82,16 @@
                     @endif
                     <button type="submit" class="btn-light">Simpan</button>
                     @if($post->status !== 'published')
-                        <button type="submit" name="action_type" value="publish" class="btn-primary"><i data-lucide="send"></i> Terbitkan</button>
+                        <button type="submit" name="action_type" value="publish" class="btn-primary">Terbitkan</button>
                     @endif
                 @else
                     @if($post->status === 'draft')
                         <button type="submit" class="btn-light">Simpan draf</button>
-                        <button type="submit" name="action_type" value="pending" class="btn-primary"><i data-lucide="send"></i> Kirim ke redaksi</button>
+                        <button type="submit" name="action_type" value="pending" class="btn-primary">Kirim ke redaksi</button>
                     @elseif($post->status === 'published')
-                        <button type="submit" class="btn-primary"><i data-lucide="send"></i> Kirim perubahan ke redaksi</button>
+                        <button type="submit" class="btn-primary">Kirim perubahan ke redaksi</button>
                     @else
-                        <button type="submit" class="btn-primary"><i data-lucide="check"></i> Simpan</button>
+                        <button type="submit" class="btn-primary">Simpan</button>
                     @endif
                 @endif
             </div>

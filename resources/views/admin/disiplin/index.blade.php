@@ -12,7 +12,7 @@
         <p class="page-sub">Peraturan Khusus No. 1: Majelis Jemaat menetapkan disiplin sementara setelah mendengar yang bersangkutan, MPK menerima/menolak, MPS mengukuhkan/membatalkan. Tenggang waktu 3 bulan – 3 tahun; penggembalaan tetap berjalan selama masa disiplin.</p>
     </div>
     @if($bolehCatat)
-        <a href="{{ route('admin.disiplin.create') }}" class="btn-primary"><i data-lucide="plus"></i> Catat keputusan</a>
+        <a href="{{ route('admin.disiplin.create') }}" class="btn-primary">Catat keputusan</a>
     @endif
 </div>
 
@@ -67,7 +67,7 @@
                             @endif
                         </td>
                         <td><span class="{{ $d->kelas }}">{{ $d->label }}</span>@if($d->diperpanjang)<div class="text-xs text-slate-400">Diperpanjang {{ $d->diperpanjang }}×</div>@endif</td>
-                        <td class="text-right"><a href="{{ route('admin.disiplin.show', $d) }}" class="btn-ghost btn-sm" title="Buka"><i data-lucide="folder-open"></i></a></td>
+                        <td class="text-right"><a href="{{ route('admin.disiplin.show', $d) }}" class="btn-ghost btn-sm" title="Buka">Buka</a></td>
                     </tr>
                 @empty
                     <tr><td colspan="6" class="text-center text-slate-400 py-10">Tidak ada catatan pada tampilan ini.</td></tr>

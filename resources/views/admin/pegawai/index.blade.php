@@ -6,18 +6,18 @@
 <div class="space-y-6">
 
     {{-- HEADER & TOOLS --}}
-    <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-halus flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
-            <h2 class="text-lg font-semibold text-slate-900">Buku Induk Kepegawaian</h2>
-            <p class="text-xs text-slate-600 mt-1">Sistem administrasi pangkalan data Pendeta, Pengajar, dan Staf.</p>
+            <h2 class="page-title">Buku Induk Kepegawaian</h2>
+            <p class="page-sub">Sistem administrasi pangkalan data Pendeta, Pengajar, dan Staf.</p>
         </div>
         @if(\App\Support\Akses::boleh('pegawai_kelola'))
         <div class="flex flex-col sm:flex-row gap-2">
-            <a href="{{ route('admin.kepegawaian.pegawai.create') }}" class="bg-brand-800 hover:bg-brand-900 text-white px-4 py-2 rounded-lg text-xs font-bold tracking-wide shadow-sm transition flex items-center justify-center">
-                <i data-lucide="user-plus"></i> Registrasi Baru
+            <a href="{{ route('admin.kepegawaian.pegawai.create') }}" class="btn-primary">
+                Registrasi Baru
             </a>
-            <a href="{{ route('admin.kepegawaian.pegawai.export') }}" class="bg-green-700 hover:bg-green-800 text-white px-4 py-2 rounded-lg text-xs font-bold tracking-wide shadow-sm transition flex items-center justify-center">
-                <i data-lucide="file-spreadsheet"></i> Ekspor Data
+            <a href="{{ route('admin.kepegawaian.pegawai.export') }}" class="btn-light">
+                Ekspor Data
             </a>
         </div>
         @endif
@@ -25,21 +25,21 @@
 
     {{-- STATISTIK RINGKAS --}}
     <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div class="bg-white p-4 border border-slate-200/80 shadow-halus text-center">
-            <p class="text-xs font-bold text-slate-500">Total Personel</p>
-            <p class="text-xl font-semibold text-slate-900 mt-1">{{ number_format($stats->total ?? 0) }}</p>
+        <div class="stat">
+            <p class="stat-label">Total Personel</p>
+            <p class="stat-value">{{ number_format($stats->total ?? 0) }}</p>
         </div>
-        <div class="bg-white p-4 border border-slate-200/80 shadow-halus text-center border-b-4">
-            <p class="text-xs font-bold text-slate-500">Pendeta Organik</p>
-            <p class="text-xl font-semibold text-brand-900 mt-1">{{ number_format($stats->total_pendeta ?? 0) }}</p>
+        <div class="stat">
+            <p class="stat-label">Pendeta Organik</p>
+            <p class="stat-value">{{ number_format($stats->total_pendeta ?? 0) }}</p>
         </div>
-        <div class="bg-white p-4 border border-slate-200/80 shadow-halus text-center border-b-4">
-            <p class="text-xs font-bold text-slate-500">Pengajar / Guru</p>
-            <p class="text-xl font-semibold text-green-900 mt-1">{{ number_format($stats->total_pengajar ?? 0) }}</p>
+        <div class="stat">
+            <p class="stat-label">Pengajar / Guru</p>
+            <p class="stat-value">{{ number_format($stats->total_pengajar ?? 0) }}</p>
         </div>
-        <div class="bg-brand-800 p-4 border border-slate-900 shadow-sm text-center">
-            <p class="text-xs font-bold text-slate-400">Pegawai Kantor / Staf</p>
-            <p class="text-xl font-semibold text-white mt-1">{{ number_format($stats->total_pegawai ?? 0) }}</p>
+        <div class="stat">
+            <p class="stat-label">Pegawai Kantor / Staf</p>
+            <p class="stat-value">{{ number_format($stats->total_pegawai ?? 0) }}</p>
         </div>
     </div>
 
@@ -48,8 +48,8 @@
         <form action="{{ route('admin.kepegawaian.pegawai.index') }}" method="GET" class="w-full flex flex-col md:flex-row gap-4">
             
             <div class="w-full md:w-48 flex-shrink-0">
-                <select name="kategori" onchange="this.form.submit()" class="input w-full font-bold">
-                    <option value="">- Semua Kategori -</option>
+                <select name="kategori" onchange="this.form.submit()" class="input">
+                    <option value="">Semua Kategori</option>
                     <option value="Pendeta" {{ request('kategori') == 'Pendeta' ? 'selected' : '' }}>PENDETA</option>
                     <option value="Pengajar" {{ request('kategori') == 'Pengajar' ? 'selected' : '' }}>PENGAJAR</option>
                     <option value="Pegawai Kantor" {{ request('kategori') == 'Pegawai Kantor' ? 'selected' : '' }}>STAF KANTOR</option>
@@ -57,8 +57,8 @@
             </div>
 
             <div class="w-full md:w-48 flex-shrink-0">
-                <select name="status" onchange="this.form.submit()" class="input w-full font-bold">
-                    <option value="">- Semua Status -</option>
+                <select name="status" onchange="this.form.submit()" class="input">
+                    <option value="">Semua Status</option>
                     <option value="Aktif" {{ request('status') == 'Aktif' ? 'selected' : '' }}>AKTIF BERDinas</option>
                     <option value="Pensiun" {{ request('status') == 'Pensiun' ? 'selected' : '' }}>PURNA TUGAS</option>
                     <option value="Meninggal" {{ request('status') == 'Meninggal' ? 'selected' : '' }}>MENINGGAL DUNIA</option>
@@ -75,7 +75,7 @@
             </div>
 
             <div class="flex-shrink-0">
-                <button type="submit" class="w-full bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 px-6 py-2.5 rounded-lg text-xs font-bold transition">
+                <button type="submit" class="btn-light w-full">
                     Saring Data
                 </button>
             </div>
@@ -87,18 +87,18 @@
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
-                    <tr class="bg-slate-100 border-b border-slate-200 text-xs text-slate-700 font-bold">
-                        <th class="px-6 py-3 w-64">Identitas & Nomor Induk</th>
-                        <th class="px-6 py-3">Kategori Personel</th>
-                        <th class="px-6 py-3">Lokasi Penugasan</th>
-                        <th class="px-6 py-3 text-center">Status Dinas</th>
-                        <th class="px-6 py-3 text-center w-32">Tindakan</th>
+                    <tr class="bg-slate-50 border-b border-slate-300 text-[13px] text-slate-700 font-semibold">
+                        <th class="px-6 py-2.5 w-64">Identitas & Nomor Induk</th>
+                        <th class="px-6 py-2.5">Kategori Personel</th>
+                        <th class="px-6 py-2.5">Lokasi Penugasan</th>
+                        <th class="px-6 py-2.5 text-left">Status Dinas</th>
+                        <th class="px-6 py-2.5 text-left w-32">Tindakan</th>
                     </tr>
                 </thead>
                 <tbody class="text-sm divide-y divide-slate-200">
                     @forelse($pegawais as $p)
                         <tr class="hover:bg-slate-50 transition group">
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-2.5">
                                 <div class="flex items-center gap-3">
                                     <div class="h-10 w-10 rounded-lg border border-slate-300 bg-slate-100 text-slate-400 flex items-center justify-center font-bold text-sm shadow-inner overflow-hidden shrink-0">
                                         @if($p->foto_diri && \Illuminate\Support\Facades\Storage::disk('public')->exists($p->foto_diri))
@@ -108,7 +108,7 @@
                                         @endif
                                     </div>
                                     <div>
-                                        <a href="{{ route('admin.kepegawaian.pegawai.show', $p->id) }}" class="font-bold text-slate-900 text-xs hover:text-brand-800 transition">{{ $p->nama_lengkap }}</a>
+                                        <a href="{{ route('admin.kepegawaian.pegawai.show', $p->id) }}" class="font-medium text-slate-900 text-sm hover:text-brand-800 transition">{{ $p->nama_lengkap }}</a>
                                         <div class="text-xs text-slate-500 font-mono mt-1 font-bold">
                                             @if($p->jenis_pegawai == 'Pendeta')
                                                 NIPG: {{ $p->nipg ?? '-' }}
@@ -119,24 +119,24 @@
                                     </div>
                                 </div>
                             </td>
-                            <td class="px-6 py-4">
-                                <span class="block text-xs font-bold text-slate-800">{{ $p->jenis_pegawai }}</span>
+                            <td class="px-6 py-2.5">
+                                <span class="block text-sm font-medium text-slate-800">{{ $p->jenis_pegawai }}</span>
                                 <span class="text-xs text-brand-800 font-bold bg-brand-50 px-1.5 py-0.5 rounded-lg border border-brand-200 inline-block mt-1">
                                     {{ $p->jabatan_terakhir ?? 'Staf' }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4">
+                            <td class="px-6 py-2.5">
                                 @if($p->jemaat)
-                                    <span class="block text-xs font-bold text-slate-700">{{ $p->jemaat->nama_jemaat }}</span>
+                                    <span class="block text-sm font-medium text-slate-700">{{ $p->jemaat->nama_jemaat }}</span>
                                     <span class="text-xs text-slate-500 font-bold">{{ $p->klasis->nama_klasis ?? '-' }}</span>
                                 @elseif($p->klasis)
-                                    <span class="block text-xs font-bold text-slate-700">{{ $p->klasis->nama_klasis }}</span>
+                                    <span class="block text-sm font-medium text-slate-700">{{ $p->klasis->nama_klasis }}</span>
                                     <span class="text-xs text-slate-500 font-bold">Kantor Klasis</span>
                                 @else
-                                    <span class="block text-xs font-bold text-slate-700">Kantor Sinode</span>
+                                    <span class="block text-sm font-medium text-slate-700">Kantor Sinode</span>
                                 @endif
                             </td>
-                            <td class="px-6 py-4 text-center">
+                            <td class="px-6 py-2.5 text-left">
                                 @php
                                     $statusConfig = match($p->status_aktif) {
                                         'Aktif' => 'bg-green-100 text-green-800 border-green-300',
@@ -150,19 +150,19 @@
                                     {{ $p->status_aktif }}
                                 </span>
                             </td>
-                            <td class="px-6 py-4 text-center">
-                                <div class="flex justify-center gap-3">
-                                    <a href="{{ route('admin.kepegawaian.pegawai.show', $p->id) }}" class="text-slate-400 hover:text-brand-800 transition" title="Buka Arsip"><i data-lucide="folder-open" class="text-sm"></i></a>
+                            <td class="px-6 py-2.5 text-left">
+                                <div class="flex gap-4">
+                                    <a href="{{ route('admin.kepegawaian.pegawai.show', $p->id) }}" class="aksi" title="Buka Arsip">Buka</a>
                                     
                                     @if(\App\Support\Akses::boleh('pegawai_kelola'))
-                                    <a href="{{ route('admin.kepegawaian.pegawai.edit', $p->id) }}" class="text-slate-400 hover:text-yellow-600 transition" title="Modifikasi"><i data-lucide="pencil" class="text-sm"></i></a>
+                                    <a href="{{ route('admin.kepegawaian.pegawai.edit', $p->id) }}" class="aksi" title="Modifikasi">Ubah</a>
                                     
                                     {{-- TOMBOL HAPUS DITAMBAHKAN DI SINI --}}
                                     <form action="{{ route('admin.kepegawaian.pegawai.destroy', $p->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus pegawai ini? Data personel dipindahkan ke arsip (riwayat SK, pendidikan, dan mutasi tetap tersimpan), akun login-nya dihapus permanen, dan NIPG-nya tidak dapat dipakai untuk pegawai baru. Lanjutkan?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="text-slate-400 hover:text-red-700 transition" title="Hapus Arsip Personel">
-                                            <i data-lucide="trash-2" class="text-sm"></i>
+                                        <button type="submit" class="aksi-hapus" title="Hapus Arsip Personel">
+                                            Hapus
                                         </button>
                                     </form>
                                     @endif

@@ -10,6 +10,7 @@ use App\Models\Pegawai;
 use App\Models\Post;
 use App\Models\Service;
 use App\Models\Setting;
+use App\Support\PetaWilayah;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
@@ -34,13 +35,15 @@ class BerandaController extends Controller
             $wadah = Cache::remember('beranda.wadah', 3600, fn () => JenisWadahKategorial::tampil()->get(['nama_wadah', 'nama_lengkap']));
             $wilayah = Cache::remember('beranda.wilayah', 3600, fn () => Klasis::withCount('jemaat')
                 ->orderBy('nama_klasis')->get(['id', 'nama_klasis', 'pusat_klasis', 'kabupaten_kota']));
+            $peta = Cache::remember('beranda.peta', 3600, fn () => PetaWilayah::siluet(Klasis::orderBy('id')->get()));
         } catch (\Throwable $e) {
             Log::warning('Beranda publik memakai data kosong: '.$e->getMessage());
             $setting = new Setting();
             $posts = $services = $wilayah = $wadah = collect();
             $statistik = [];
+            $peta = null;
         }
 
-        return view('welcome', compact('setting', 'posts', 'services', 'statistik', 'wilayah', 'wadah'));
+        return view('welcome', compact('setting', 'posts', 'services', 'statistik', 'wilayah', 'wadah', 'peta'));
     }
 }
