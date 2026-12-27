@@ -22,6 +22,12 @@ class DataContohSeeder extends Seeder
 {
     public function run(): void
     {
+        if (! app()->environment('local', 'testing')) {
+            $this->command?->error('Data contoh hanya boleh dimuat di lingkungan lokal.');
+
+            return;
+        }
+
         DB::transaction(function () {
             $kJpr = Klasis::updateOrCreate(['kode_klasis' => 'CTH-JPR'], [
                 'nama_klasis' => 'Klasis Jayapura (Contoh)', 'pusat_klasis' => 'Sentani', 'kabupaten_kota' => 'Kabupaten Jayapura',

@@ -80,9 +80,7 @@
                                 </a>
 
                                 @if(Auth::user()->hasRole('Super Admin') && $user->id !== Auth::id() && !$user->hasRole('Super Admin'))
-                                    <a href="{{ route('admin.users.impersonate', $user->id) }}" class="aksi" title="Login Sebagai Pengguna Ini" onclick="return confirm('Anda akan dialihkan dan bertindak sebagai {{ $user->name }}. Lanjutkan?');">
-                                        Masuk sebagai
-                                    </a>
+                                    <form method="POST" action="{{ route('admin.users.impersonate', $user->id) }}" class="inline" onsubmit="return confirm(@js('Anda akan dialihkan dan bertindak sebagai '.$user->name.'. Lanjutkan?'))">@csrf<button class="aksi" title="Login Sebagai Pengguna Ini">Masuk sebagai</button></form>
                                 @endif
 
                                 <a href="{{ route('admin.users.edit', $user->id) }}" class="aksi" title="Modifikasi">

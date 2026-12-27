@@ -36,7 +36,7 @@ class WadahTransaksiController extends Controller
         // Upload Bukti (Jika ada)
         $buktiPath = null;
         if ($request->hasFile('bukti_transaksi')) {
-            $buktiPath = $request->file('bukti_transaksi')->store('bukti_transaksi/wadah', 'public');
+            $buktiPath = $request->file('bukti_transaksi')->store('bukti_transaksi/wadah', 'privat');
         }
 
         // Buat Catatan Transaksi
@@ -70,14 +70,14 @@ class WadahTransaksiController extends Controller
 
         $lama = $transaksi->bukti_transaksi;
         if ($request->hasFile('bukti_transaksi')) {
-            $data['bukti_transaksi'] = $request->file('bukti_transaksi')->store('bukti_transaksi/wadah', 'public');
+            $data['bukti_transaksi'] = $request->file('bukti_transaksi')->store('bukti_transaksi/wadah', 'privat');
         }
 
         // Penjagaan tutup buku ada di model; selisih realisasi diurus WadahTransaksiObserver::updated.
         $transaksi->update($data);
 
-        if (isset($data['bukti_transaksi']) && $lama && Storage::disk('public')->exists($lama)) {
-            Storage::disk('public')->delete($lama);
+        if (isset($data['bukti_transaksi']) && $lama) {
+            \App\Support\BerkasPrivat::hapus($lama);
         }
 
         return back()->with('success', 'Transaksi dikoreksi dan realisasi pos anggaran disesuaikan.');
@@ -96,8 +96,8 @@ class WadahTransaksiController extends Controller
         $bukti = $transaksi->bukti_transaksi;
         $transaksi->delete();
 
-        if ($bukti && Storage::disk('public')->exists($bukti)) {
-            Storage::disk('public')->delete($bukti);
+        if ($bukti) {
+            \App\Support\BerkasPrivat::hapus($bukti);
         }
 
         return back()->with('success', 'Transaksi berhasil dihapus dan saldo realisasi anggaran telah disesuaikan kembali.');

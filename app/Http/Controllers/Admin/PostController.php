@@ -64,7 +64,7 @@ class PostController extends Controller
         $foto = $request->file('foto');
         $foto = is_array($foto) ? ($foto[0] ?? null) : $foto;
         $data = [];
-        if ($foto && $foto->isValid() && str_starts_with((string) $foto->getMimeType(), 'image/') && $foto->getSize() <= 25 * 1048576) {
+        if ($foto && $foto->isValid() && in_array($foto->getMimeType(), ['image/jpeg', 'image/png', 'image/webp', 'image/gif'], true) && $foto->getSize() <= 25 * 1048576) {
             $data['foto'] = $foto->store('bagikan', 'public');
         }
         $teks = trim(implode("\n", array_filter([$request->input('text'), $request->input('url')], 'is_string')));

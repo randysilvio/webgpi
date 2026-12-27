@@ -67,6 +67,9 @@ self.addEventListener('fetch', event => {
     if (p.startsWith('/api/') || p.startsWith('/unduh/') || p.startsWith('/aplikasi/versi') || p.startsWith('/.well-known/')
         || p.startsWith('/admin/aplikasi/token') || p === '/logout') return;
 
+    // Lampiran privat (SK, surat, bukti transaksi, …) tidak pernah disimpan di perangkat.
+    if (/^\/storage\/(dokumen_pegawai|surat_masuk|surat_keluar|bukti_transaksi|bukti_transfer_liturgi|risalah_sidang|dokumen_aset|foto_aset|wadah)\//.test(p)) return;
+
     if (req.mode === 'navigate') {
         event.respondWith(halaman(req, url));
         return;

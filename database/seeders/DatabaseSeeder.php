@@ -17,13 +17,15 @@ class DatabaseSeeder extends Seeder
         $this->call(RolesAndPermissionsSeeder::class); 
 
         // 2. Buat User Super Admin pertama
-        $admin = User::updateOrCreate(
+        // Akun yang sudah ada tidak disentuh, supaya kata sandinya tidak kembali ke bawaan.
+        $sandi = app()->environment('local', 'testing') ? 'password' : \Illuminate\Support\Str::password(16, symbols: false);
+        $admin = User::firstOrCreate(
             ['email' => 'admin@gpipapua.org'],
-            [
-                'name' => 'Super Admin',
-                'password' => bcrypt('password'), // Ganti dengan password yang lebih aman
-            ]
+            ['name' => 'Super Admin', 'password' => bcrypt($sandi)]
         );
+        if ($admin->wasRecentlyCreated) {
+            $this->command?->warn('Kata sandi awal admin@gpipapua.org: '.$sandi.' (catat, hanya tampil sekali)');
+        }
         $admin->assignRole('Super Admin');
         Log::info('User Super Admin default berhasil disiapkan.');
 

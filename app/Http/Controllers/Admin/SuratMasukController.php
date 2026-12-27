@@ -69,7 +69,7 @@ class SuratMasukController extends Controller
         unset($data['file_surat']);
 
         if ($request->hasFile('file_surat')) {
-            $data['file_path'] = $request->file('file_surat')->store('surat_masuk', 'public');
+            $data['file_path'] = $request->file('file_surat')->store('surat_masuk', 'privat');
         }
 
         $surat = DB::transaction(function () use ($data) {
@@ -108,7 +108,7 @@ class SuratMasukController extends Controller
         Wilayah::pastikanRekaman($surat);
 
         if ($surat->file_path) {
-            Storage::disk('public')->delete($surat->file_path);
+            \App\Support\BerkasPrivat::hapus($surat->file_path);
         }
         $surat->delete();
 

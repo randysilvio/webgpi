@@ -239,6 +239,7 @@ class AnggotaJemaatController extends Controller
             unset($validatedData['tanggal_meninggal'], $validatedData['tempat_pemakaman']); // sebelum migrate di server
         }
 
+        $this->pastikanOrangTua($validatedData);
         if (! Wilayah::bolehJemaat($validatedData['jemaat_id'])) {
             return redirect()->back()->with('error', 'Anda hanya bisa menambah anggota untuk Jemaat dalam wilayah pelayanan Anda.')->withInput();
         }
@@ -383,6 +384,7 @@ class AnggotaJemaatController extends Controller
 
         // Keluar atas kemauan sendiri (pindah gereja/agama lain): wajib pernyataan tertulis dan diumumkan
         // dalam Ibadah Minggu (PP 1 Pasal 2 ayat 2b, Pasal 3 ayat 5). Data lama berstatus Keluar tidak terpengaruh.
+        $this->pastikanOrangTua($validatedData, $anggotaJemaat);
         $kolomKeluar = \Illuminate\Support\Facades\Schema::hasColumn('anggota_jemaat', 'tanggal_pernyataan_keluar');
         if ($kolomKeluar && $validatedData['status_keanggotaan'] === 'Keluar' && $anggotaJemaat->status_keanggotaan !== 'Keluar') {
             $kurang = [];
@@ -480,6 +482,17 @@ class AnggotaJemaatController extends Controller
     }
 
     // --- IMPORT FORM ---
+    /** Ayah/ibu yang ditautkan harus warga di wilayah pengguna (tautan lama tetap boleh dipertahankan). */
+    private function pastikanOrangTua(array $data, ?AnggotaJemaat $lama = null): void
+    {
+        foreach (['ayah_id', 'ibu_id'] as $kolom) {
+            $id = $data[$kolom] ?? null;
+            if ($id && (int) $id !== (int) $lama?->{$kolom} && ! Wilayah::bolehJemaat(AnggotaJemaat::whereKey($id)->value('jemaat_id'))) {
+                throw \Illuminate\Validation\ValidationException::withMessages([$kolom => Wilayah::PESAN_TOLAK]);
+            }
+        }
+    }
+
     public function showImportForm()
     {
         $klasisOptions = Wilayah::daftarKlasis();
@@ -492,7 +505,7 @@ class AnggotaJemaatController extends Controller
     public function import(Request $request)
     {
         $request->validate([
-            'import_file' => 'required|file|mimes:xlsx,xls,csv',
+            'import_file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
             'jemaat_id'   => 'required|exists:jemaat,id', 
         ], [
             'jemaat_id.required' => 'Anda wajib memilih Jemaat tujuan import data.',

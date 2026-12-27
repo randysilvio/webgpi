@@ -203,7 +203,7 @@
                 jemaatSelect.innerHTML = '<option value="">Tentukan Jemaat</option>';
                 data.forEach(j => {
                     const selected = j.id == currentJemaatId ? 'selected' : '';
-                    jemaatSelect.innerHTML += `<option value="${j.id}" ${selected}>${j.nama_jemaat}</option>`;
+                    jemaatSelect.add(new Option(j.nama_jemaat, j.id, false, !! selected));
                 });
             });
     }

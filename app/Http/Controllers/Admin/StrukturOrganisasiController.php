@@ -217,6 +217,10 @@ class StrukturOrganisasiController extends Controller
         ]);
 
         $data['aktif'] = $request->boolean('aktif', true);
+        $warga = $data['anggota_jemaat_id'] ?? null;
+        if ($warga && (int) $warga !== (int) $request->route('struktur')?->anggota_jemaat_id && ! Wilayah::bolehJemaat(AnggotaJemaat::whereKey($warga)->value('jemaat_id'))) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['anggota_jemaat_id' => Wilayah::PESAN_TOLAK]);
+        }
         // Satu sumber nama: pegawai > anggota. Nama ketik manual tidak lagi diterima; isian lama terhapus saat diganti.
         if (! empty($data['pegawai_id'])) {
             $data['anggota_jemaat_id'] = null;

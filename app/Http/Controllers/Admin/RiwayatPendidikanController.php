@@ -28,7 +28,7 @@ class RiwayatPendidikanController extends Controller
         unset($data['file_ijazah']);
 
         if ($request->hasFile('file_ijazah')) {
-            $data['file_ijazah'] = $request->file('file_ijazah')->store('dokumen_pegawai/ijazah', 'public');
+            $data['file_ijazah'] = $request->file('file_ijazah')->store('dokumen_pegawai/ijazah', 'privat');
         }
 
         RiwayatPendidikan::create($data);
@@ -43,9 +43,9 @@ class RiwayatPendidikanController extends Controller
 
         if ($request->hasFile('file_ijazah')) {
             if ($pendidikan->file_ijazah) {
-                Storage::disk('public')->delete($pendidikan->file_ijazah);
+                \App\Support\BerkasPrivat::hapus($pendidikan->file_ijazah);
             }
-            $data['file_ijazah'] = $request->file('file_ijazah')->store('dokumen_pegawai/ijazah', 'public');
+            $data['file_ijazah'] = $request->file('file_ijazah')->store('dokumen_pegawai/ijazah', 'privat');
         }
 
         $pendidikan->update($data);
@@ -56,7 +56,7 @@ class RiwayatPendidikanController extends Controller
     public function destroy(RiwayatPendidikan $pendidikan)
     {
         if ($pendidikan->file_ijazah) {
-            Storage::disk('public')->delete($pendidikan->file_ijazah);
+            \App\Support\BerkasPrivat::hapus($pendidikan->file_ijazah);
         }
         $pendidikan->delete();
 

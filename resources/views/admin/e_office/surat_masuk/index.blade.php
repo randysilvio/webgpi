@@ -125,7 +125,7 @@
                                     @click="disposisi = { id: {{ $s->id }}, agenda: @js($s->no_agenda), perihal: @js($s->perihal), kepada: @js($s->disposisi_kepada), catatan: @js($s->disposisi_catatan) }">
                                 Disposisi
                             </button>
-                            <form action="{{ route('admin.e-office.surat-masuk.destroy', $s->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus arsip surat {{ $s->no_agenda }}? Tindakan ini tidak dapat dibatalkan.');">
+                            <form action="{{ route('admin.e-office.surat-masuk.destroy', $s->id) }}" method="POST" class="inline" onsubmit="return confirm(@js('Hapus arsip surat '.$s->no_agenda.'? Tindakan ini tidak dapat dibatalkan.'));">
                                 @csrf @method('DELETE')
                                 <button class="btn-danger btn-sm" title="Hapus">Hapus</button>
                             </form>

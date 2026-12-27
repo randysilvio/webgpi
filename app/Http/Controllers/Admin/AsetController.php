@@ -136,11 +136,11 @@ class AsetController extends Controller
         $data = array_merge($data, Wilayah::wilayahPencatat());
 
         if ($request->hasFile('file_dokumen')) {
-            $data['file_dokumen_path'] = $request->file('file_dokumen')->store('dokumen_aset', 'public');
+            $data['file_dokumen_path'] = $request->file('file_dokumen')->store('dokumen_aset', 'privat');
         }
 
         if ($request->hasFile('foto_aset')) {
-            $data['foto_aset_path'] = $request->file('foto_aset')->store('foto_aset', 'public');
+            $data['foto_aset_path'] = $request->file('foto_aset')->store('foto_aset', 'privat');
         }
 
         // Auto Generate Kode Aset jika kosong
@@ -188,14 +188,14 @@ class AsetController extends Controller
 
         // Update File Dokumen
         if ($request->hasFile('file_dokumen')) {
-            if ($aset->file_dokumen_path) Storage::disk('public')->delete($aset->file_dokumen_path);
-            $data['file_dokumen_path'] = $request->file('file_dokumen')->store('dokumen_aset', 'public');
+            if ($aset->file_dokumen_path) \App\Support\BerkasPrivat::hapus($aset->file_dokumen_path);
+            $data['file_dokumen_path'] = $request->file('file_dokumen')->store('dokumen_aset', 'privat');
         }
 
         // Update Foto
         if ($request->hasFile('foto_aset')) {
-            if ($aset->foto_aset_path) Storage::disk('public')->delete($aset->foto_aset_path);
-            $data['foto_aset_path'] = $request->file('foto_aset')->store('foto_aset', 'public');
+            if ($aset->foto_aset_path) \App\Support\BerkasPrivat::hapus($aset->foto_aset_path);
+            $data['foto_aset_path'] = $request->file('foto_aset')->store('foto_aset', 'privat');
         }
 
         $aset->update($data);
@@ -211,8 +211,8 @@ class AsetController extends Controller
         $this->pastikanMilik($aset);
 
         // Opsi: Jika ingin langsung menghapus file dari storage (Hard Delete)
-        // if ($aset->foto_aset_path) Storage::disk('public')->delete($aset->foto_aset_path);
-        // if ($aset->file_dokumen_path) Storage::disk('public')->delete($aset->file_dokumen_path);
+        // if ($aset->foto_aset_path) \App\Support\BerkasPrivat::hapus($aset->foto_aset_path);
+        // if ($aset->file_dokumen_path) \App\Support\BerkasPrivat::hapus($aset->file_dokumen_path);
         
         $aset->delete();
         return redirect()->route('admin.perbendaharaan.aset.index')->with('success', 'Data aset berhasil dihapus.');

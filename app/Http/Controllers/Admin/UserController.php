@@ -201,6 +201,8 @@ class UserController extends Controller
             return back()->with('error', 'Tidak bisa menyamar sebagai Super Admin lain atau diri sendiri.');
         }
 
+        Log::info('Masuk sebagai pengguna lain', ['oleh' => Auth::id(), 'sebagai' => $targetUser->id]);
+
         // Simpan ID asli (Super Admin) ke dalam session
         session()->put('impersonate_by', Auth::id());
 

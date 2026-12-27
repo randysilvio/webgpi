@@ -52,7 +52,7 @@ class SuratKeluarController extends Controller
         $data = array_merge($data, $wilayah);
 
         if ($request->hasFile('file_surat')) {
-            $data['file_path'] = $request->file('file_surat')->store('surat_keluar', 'public');
+            $data['file_path'] = $request->file('file_surat')->store('surat_keluar', 'privat');
         }
 
         SuratKeluar::create($data);
@@ -65,7 +65,7 @@ class SuratKeluarController extends Controller
         Wilayah::pastikanRekaman($surat_keluar);
 
         if ($surat_keluar->file_path) {
-            Storage::disk('public')->delete($surat_keluar->file_path);
+            \App\Support\BerkasPrivat::hapus($surat_keluar->file_path);
         }
         $surat_keluar->delete();
 

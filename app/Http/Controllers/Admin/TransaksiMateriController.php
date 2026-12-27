@@ -43,7 +43,7 @@ class TransaksiMateriController extends Controller
         if (!$user->hasRole('Pendeta') || !$user->pegawai) abort(403);
 
         $request->validate([
-            'materi_khotbah_id' => 'required|exists:materi_khotbahs,id',
+            'materi_khotbah_id' => 'required|integer|exists:materi_khotbahs,id',
             'bukti_transfer' => 'required|image|mimes:jpg,jpeg,png|max:2048',
         ]);
 
@@ -56,7 +56,7 @@ class TransaksiMateriController extends Controller
             return back()->with('error', 'Dokumen ini sudah dalam status pengajuan atau telah lunas.');
         }
 
-        $buktiPath = $request->file('bukti_transfer')->store('bukti_transfer_liturgi', 'public');
+        $buktiPath = $request->file('bukti_transfer')->store('bukti_transfer_liturgi', 'privat');
         $nomorRegistrasi = 'TRX-' . date('Ymd') . '-' . rand(1000, 9999);
 
         TransaksiMateri::create([

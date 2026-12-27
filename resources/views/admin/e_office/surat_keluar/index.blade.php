@@ -91,7 +91,7 @@
                             @if($s->file_path)
                                 <a href="{{ Storage::url($s->file_path) }}" target="_blank" class="btn-light btn-sm" title="Buka berkas">Berkas</a>
                             @endif
-                            <form action="{{ route('admin.e-office.surat-keluar.destroy', $s->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus arsip surat {{ $s->no_surat }}?');">
+                            <form action="{{ route('admin.e-office.surat-keluar.destroy', $s->id) }}" method="POST" class="inline" onsubmit="return confirm(@js('Hapus arsip surat '.$s->no_surat.'?'));">
                                 @csrf @method('DELETE')
                                 <button class="btn-danger btn-sm" title="Hapus">Hapus</button>
                             </form>

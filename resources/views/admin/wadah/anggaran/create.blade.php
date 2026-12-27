@@ -160,7 +160,7 @@
             .then(data => {
                 jemaatSelect.innerHTML = '<option value="">Tentukan Lokal Jemaat</option>';
                 data.forEach(jemaat => {
-                    jemaatSelect.innerHTML += `<option value="${jemaat.id}">${jemaat.nama_jemaat}</option>`;
+                    jemaatSelect.add(new Option(jemaat.nama_jemaat, jemaat.id, false, false));
                 });
             });
     }
@@ -190,7 +190,7 @@
                 progSelect.innerHTML = '<option value="">Bukan Anggaran Program (Anggaran Rutin)</option>';
                 if (data.length > 0) {
                     data.forEach(program => {
-                        progSelect.innerHTML += `<option value="${program.id}">${program.nama_program}</option>`;
+                        progSelect.add(new Option(program.nama_program, program.id, false, false));
                     });
                 }
             })

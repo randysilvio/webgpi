@@ -199,7 +199,7 @@
                     jemaatSelect.innerHTML = '<option value="">Pilihan Jemaat</option>';
                     data.forEach(jemaat => {
                         const isSelected = (currentSelected == jemaat.id) ? 'selected' : '';
-                        jemaatSelect.innerHTML += `<option value="${jemaat.id}" ${isSelected}>${jemaat.nama_jemaat}</option>`;
+                        jemaatSelect.add(new Option(jemaat.nama_jemaat, jemaat.id, false, !! isSelected));
                     });
                 })
                 .catch(error => {

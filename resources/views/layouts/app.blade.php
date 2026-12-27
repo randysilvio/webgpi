@@ -63,7 +63,7 @@
     @if(session()->has('impersonate_by'))
         <div class="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2 text-center text-sm relative z-[60] flex flex-col sm:flex-row justify-center items-center gap-3">
             <span>Anda sedang masuk sebagai <b>{{ $user->name }}</b>.</span>
-            <a href="{{ route('admin.users.stop_impersonate') }}" class="font-semibold underline underline-offset-2 hover:text-amber-700">Kembali ke akun saya</a>
+            <form method="POST" action="{{ route('admin.users.stop_impersonate') }}" class="inline">@csrf<button class="font-semibold underline underline-offset-2 hover:text-amber-700">Kembali ke akun saya</button></form>
         </div>
     @endif
 

@@ -86,6 +86,9 @@ Route::get('/.well-known/assetlinks.json', [\App\Http\Controllers\AplikasiContro
 Route::get('/perbarui-data/{token}', [\App\Http\Controllers\PerbaruiDataController::class, 'show'])->middleware('throttle:30,1')->where('token', '[A-Za-z0-9]{20,64}')->name('perbarui-data.show');
 Route::post('/perbarui-data/{token}', [\App\Http\Controllers\PerbaruiDataController::class, 'store'])->middleware('throttle:10,1')->where('token', '[A-Za-z0-9]{20,64}')->name('perbarui-data.store');
 Route::get('/berita/{slug}', [PostPublicController::class, 'show'])->name('posts.public.show');
+// Lampiran privat (SK, surat, bukti transaksi, risalah, …): diperiksa login, peran, dan wilayahnya.
+Route::get('/storage/{jalur}', \App\Http\Controllers\BerkasPrivatController::class)->middleware(['auth', 'berperan'])
+    ->where('jalur', \App\Support\BerkasPrivat::pola())->name('berkas.privat');
 // Batasi 5 pesan per menit per IP untuk mencegah spam formulir kontak.
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1')->name('contact.store');
 
@@ -388,9 +391,9 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
 
     // ---------------- MANAJEMEN PENGGUNA ----------------
     // stop-impersonate harus bisa dipanggil oleh akun yang sedang "disamar".
-    Route::get('users/stop-impersonate', [UserController::class, 'stopImpersonate'])->name('users.stop_impersonate');
+    Route::post('users/stop-impersonate', [UserController::class, 'stopImpersonate'])->name('users.stop_impersonate');
     Route::middleware(Akses::role('pengguna'))->group(function () {
-        Route::get('users/{id}/impersonate', [UserController::class, 'impersonate'])->whereNumber('id')->name('users.impersonate');
+        Route::post('users/{id}/impersonate', [UserController::class, 'impersonate'])->whereNumber('id')->name('users.impersonate');
         Route::resource('users', UserController::class);
     });
 

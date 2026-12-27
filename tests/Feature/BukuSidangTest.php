@@ -31,6 +31,7 @@ class BukuSidangTest extends TestCase
         $this->jemaat = Jemaat::firstOrFail();
         Storage::fake('local');
         Storage::fake('public');
+        Storage::fake('privat');
     }
 
     private function pengguna(string $peran, array $atribut = []): User
@@ -195,13 +196,13 @@ class BukuSidangTest extends TestCase
             $this->post(route('admin.buku-sidang.bagian.unggah', $b), ['berkas' => $this->pdf(1)])->assertSessionHasNoErrors();
         }
 
-        $this->postJson(route('admin.buku-sidang.simpan', $buku), ['buku' => $this->pdf(20, 'buku.pdf'), 'jumlah_halaman' => 20])
+        $this->post(route('admin.buku-sidang.simpan', $buku), ['buku' => $this->pdf(20, 'buku.pdf'), 'jumlah_halaman' => 20], ['Accept' => 'application/json'])
             ->assertOk()->assertJsonStructure(['pesan', 'unduh']);
 
         // Perubahan susunan sesudah disusun: wajib susun ulang.
         $this->post(route('admin.buku-sidang.bagian.geser', $buku->bagian->get(2)), ['arah' => 'turun']);
         $this->post(route('admin.buku-sidang.tetapkan', $buku))->assertSessionHas('error');
-        $this->postJson(route('admin.buku-sidang.simpan', $buku), ['buku' => $this->pdf(20, 'buku.pdf'), 'jumlah_halaman' => 20])->assertOk();
+        $this->post(route('admin.buku-sidang.simpan', $buku), ['buku' => $this->pdf(20, 'buku.pdf'), 'jumlah_halaman' => 20], ['Accept' => 'application/json'])->assertOk();
 
         $this->post(route('admin.buku-sidang.tetapkan', $buku))->assertSessionHas('success');
         $buku->refresh();
@@ -215,7 +216,7 @@ class BukuSidangTest extends TestCase
         $this->assertContains($risalah->jenis_sidang, ['Rapat Kerja', 'Persidangan']);
         $this->assertSame($buku->klasis_id, (int) $risalah->klasis_id);
         $this->assertSame('2026-03-05', \Illuminate\Support\Carbon::parse($risalah->tanggal_sidang)->toDateString());
-        Storage::disk('public')->assertExists($risalah->file_risalah);
+        Storage::disk('privat')->assertExists($risalah->file_risalah);
 
         // Buku terkunci; dibuka kembali oleh klasis lalu ditetapkan ulang memakai arsip risalah yang sama.
         $bagian = $buku->bagian->first();

@@ -183,6 +183,7 @@ class WadahProgramKerjaController extends Controller
         Wadah::batasi($query);
 
         if ($tingkat == 'jemaat') {
+            $klasisId = Wilayah::level() === 'sinode' ? $klasisId : Wilayah::klasisId();
             $query->where('tingkat', 'klasis')->where('klasis_id', $klasisId);
         } elseif ($tingkat == 'klasis') {
             $query->where('tingkat', 'sinode');

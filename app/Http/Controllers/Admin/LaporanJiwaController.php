@@ -55,10 +55,10 @@ class LaporanJiwaController extends Controller
         return response()->streamDownload(function () use ($data) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
-            fputcsv($out, ['Klasis', 'Jemaat', 'Status jemaat', 'KK dihitung', 'Jiwa dihitung', 'Sidi', 'Jemaat tamu', 'Jiwa keluarga pendeta', 'Keluarga pendeta', 'Porsi tidak dihitung (%)', 'Sumber angka', 'Catatan'], ';');
+            fputcsv($out, \App\Support\Csv::baris(['Klasis', 'Jemaat', 'Status jemaat', 'KK dihitung', 'Jiwa dihitung', 'Sidi', 'Jemaat tamu', 'Jiwa keluarga pendeta', 'Keluarga pendeta', 'Porsi tidak dihitung (%)', 'Sumber angka', 'Catatan']), ';');
             foreach ($data['baris'] as $b) {
-                fputcsv($out, [$b->klasis, $b->jemaat, $b->status, $b->kk, $b->jiwa, $b->sidi, $b->tamu, $b->keluarga_pendeta, $b->pendeta,
-                    number_format($b->porsi * 100, 1, ',', ''), $b->manual ? 'Isian manual' : 'Data anggota', implode(' | ', $b->catatan)], ';');
+                fputcsv($out, \App\Support\Csv::baris([$b->klasis, $b->jemaat, $b->status, $b->kk, $b->jiwa, $b->sidi, $b->tamu, $b->keluarga_pendeta, $b->pendeta,
+                    number_format($b->porsi * 100, 1, ',', ''), $b->manual ? 'Isian manual' : 'Data anggota', implode(' | ', $b->catatan)]), ';');
             }
             fclose($out);
         }, $nama, ['Content-Type' => 'text/csv; charset=UTF-8']);

@@ -295,12 +295,12 @@ class BukuSidangController extends Controller
 
         DB::transaction(function () use ($buku) {
             $publik = 'risalah_sidang/'.Str::slug('buku '.$buku->judul).'-'.$buku->id.'.pdf';
-            Storage::disk('public')->put($publik, Storage::disk(self::DISK)->get($buku->file_buku));
+            Storage::disk(\App\Support\BerkasPrivat::DISK)->put($publik, Storage::disk(self::DISK)->get($buku->file_buku));
 
             $ringkasan = $buku->bagian->where('kelompok', 'isi')->where('sub', false)->pluck('judul')->implode("\n");
             $risalah = $buku->risalah ?? new RisalahSidang();
             if ($risalah->file_risalah && $risalah->file_risalah !== $publik) {
-                Storage::disk('public')->delete($risalah->file_risalah);
+                \App\Support\BerkasPrivat::hapus($risalah->file_risalah);
             }
             $risalah->fill([
                 'judul_sidang' => 'Buku Hasil '.$buku->judul,

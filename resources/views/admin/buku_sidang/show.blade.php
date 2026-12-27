@@ -184,7 +184,7 @@
                                                 @if($b->file_pdf)
                                                     <form method="POST" action="{{ route('admin.buku-sidang.bagian.hapus-berkas', $b) }}" onsubmit="return confirm('Hapus berkas bagian ini?')">@csrf @method('DELETE')<button class="w-full px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 text-left">Hapus berkas</button></form>
                                                 @endif
-                                                <form method="POST" action="{{ route('admin.buku-sidang.bagian.destroy', $b) }}" onsubmit="return confirm('Hapus bagian &quot;{{ addslashes($b->judul) }}&quot; dari buku?')">@csrf @method('DELETE')<button class="w-full px-3 py-1.5 text-sm text-rose-600 hover:bg-rose-50 text-left">Hapus bagian</button></form>
+                                                <form method="POST" action="{{ route('admin.buku-sidang.bagian.destroy', $b) }}" onsubmit="return confirm(@js('Hapus bagian "'.$b->judul.'" dari buku?'))">@csrf @method('DELETE')<button class="w-full px-3 py-1.5 text-sm text-rose-600 hover:bg-rose-50 text-left">Hapus bagian</button></form>
                                             </div>
                                         </span>
                                     @endif

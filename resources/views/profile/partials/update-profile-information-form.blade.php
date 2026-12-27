@@ -34,6 +34,12 @@
             @endif
         </div>
 
+        <div>
+            <x-input-label for="kata_sandi_email" value="Kata sandi saat ini (diisi bila mengganti email)" />
+            <x-text-input id="kata_sandi_email" name="kata_sandi_email" type="password" autocomplete="current-password" />
+            <x-input-error class="mt-1" :messages="$errors->get('kata_sandi_email')" />
+        </div>
+
         <div class="flex items-center gap-3 pt-1">
             <x-primary-button>Simpan</x-primary-button>
             @if (session('status') === 'profile-updated')

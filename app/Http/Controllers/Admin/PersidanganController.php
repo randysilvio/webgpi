@@ -30,7 +30,7 @@ class PersidanganController extends Controller
     {
         $lengkap = RisalahSidang::lengkap();
         $query = RisalahSidang::query();
-        $this->scopeBaca($query);
+        static::scopeBaca($query);
 
         if ($request->filled('tingkat')) {
             $query->where('tingkat_sidang', $request->tingkat);
@@ -104,7 +104,7 @@ class PersidanganController extends Controller
         $data['jemaat_id'] = $data['tingkat_sidang'] === 'Jemaat' ? $wilayah['jemaat_id'] : null;
 
         if ($request->hasFile('file_risalah')) {
-            $data['file_risalah'] = $request->file('file_risalah')->store('risalah_sidang', 'public');
+            $data['file_risalah'] = $request->file('file_risalah')->store('risalah_sidang', 'privat');
         }
 
         $sudah = (bool) ($data['sudah_disahkan'] ?? false);
@@ -158,9 +158,9 @@ class PersidanganController extends Controller
         ]);
         if ($request->hasFile('file_risalah')) {
             if ($sidang->file_risalah) {
-                Storage::disk('public')->delete($sidang->file_risalah);
+                \App\Support\BerkasPrivat::hapus($sidang->file_risalah);
             }
-            $sidang->file_risalah = $request->file('file_risalah')->store('risalah_sidang', 'public');
+            $sidang->file_risalah = $request->file('file_risalah')->store('risalah_sidang', 'privat');
         }
         if (filled($data['ringkasan_keputusan'] ?? null)) {
             $sidang->ringkasan_keputusan = $data['ringkasan_keputusan'];
@@ -205,7 +205,7 @@ class PersidanganController extends Controller
         }
 
         if ($sidang->file_risalah) {
-            Storage::disk('public')->delete($sidang->file_risalah);
+            \App\Support\BerkasPrivat::hapus($sidang->file_risalah);
         }
         $sidang->delete();
 
@@ -310,7 +310,7 @@ class PersidanganController extends Controller
         };
     }
 
-    private function scopeBaca(Builder $query): void
+    public static function scopeBaca(Builder $query): void
     {
         $level = Wilayah::level();
         if ($level === 'sinode') {

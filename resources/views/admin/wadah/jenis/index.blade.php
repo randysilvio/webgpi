@@ -38,7 +38,7 @@
                             <td class="px-5 py-2.5 text-right whitespace-nowrap">
                                 <button type="button" class="btn-ghost" @click="buka = !buka">Ubah</button>
                                 @unless($w->terpakai)
-                                    <form method="POST" action="{{ route('admin.wadah.jenis.destroy', $w) }}" class="inline" onsubmit="return confirm('Hapus jenis wadah {{ $w->nama_wadah }}?')">
+                                    <form method="POST" action="{{ route('admin.wadah.jenis.destroy', $w) }}" class="inline" onsubmit="return confirm(@js('Hapus jenis wadah '.$w->nama_wadah.'?'))">
                                         @csrf @method('DELETE')
                                         <button type="submit" class="btn-ghost text-rose-700">Hapus</button>
                                     </form>

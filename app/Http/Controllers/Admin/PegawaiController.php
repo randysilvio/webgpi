@@ -124,6 +124,7 @@ class PegawaiController extends Controller
     public function update(Request $request, Pegawai $pegawai)
     {
         $data = $this->validasi($request, $pegawai);
+        $this->pastikanEmailBoleh($pegawai, $data['email'] ?? null);
 
         if ($request->hasFile('foto_diri')) {
             if ($pegawai->foto_diri && Storage::disk('public')->exists($pegawai->foto_diri)) {
@@ -202,10 +203,10 @@ class PegawaiController extends Controller
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
-            fputcsv($out, ['NIPG', 'Nama Lengkap', 'Jenis Pegawai', 'Status Kepegawaian', 'Status Aktif', 'JK', 'Tempat Lahir', 'Tanggal Lahir', 'Tanggal Pensiun', 'Klasis', 'Jemaat', 'No HP', 'Email'], ';');
+            fputcsv($out, \App\Support\Csv::baris(['NIPG', 'Nama Lengkap', 'Jenis Pegawai', 'Status Kepegawaian', 'Status Aktif', 'JK', 'Tempat Lahir', 'Tanggal Lahir', 'Tanggal Pensiun', 'Klasis', 'Jemaat', 'No HP', 'Email']), ';');
             $query->orderBy('nama_lengkap')->chunk(500, function ($rows) use ($out) {
                 foreach ($rows as $p) {
-                    fputcsv($out, [
+                    fputcsv($out, \App\Support\Csv::baris([
                         $p->nipg,
                         trim(($p->gelar_depan ? $p->gelar_depan . ' ' : '') . $p->nama_lengkap . ($p->gelar_belakang ? ', ' . $p->gelar_belakang : '')),
                         $p->jenis_pegawai,
@@ -219,11 +220,26 @@ class PegawaiController extends Controller
                         $p->jemaat->nama_jemaat ?? '',
                         $p->no_hp,
                         $p->email,
-                    ], ';');
+                    ]), ';');
                 }
             });
             fclose($out);
         }, $namaFile, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /**
+     * Email adalah kunci atur ulang kata sandi. Untuk akun yang juga memegang peran kantor (Super Admin, Admin …),
+     * hanya Super Admin yang boleh menggantinya; tanpa ini akun itu dapat diambil alih lewat data pegawai.
+     */
+    private function pastikanEmailBoleh(Pegawai $pegawai, ?string $email): void
+    {
+        $akun = $pegawai->user;
+        if (! $akun || ! $email || strcasecmp($email, (string) $akun->email) === 0 || Auth::user()->hasRole('Super Admin')) {
+            return;
+        }
+        if ($akun->roles->pluck('name')->diff(['Pendeta', 'Pegawai'])->isNotEmpty()) {
+            throw ValidationException::withMessages(['email' => 'Pegawai ini memegang akun kantor. Email login-nya hanya dapat diganti oleh Super Admin.']);
+        }
     }
 
     private function terapkanFilter($query, Request $request): void

@@ -256,7 +256,7 @@
         
         if (checkedBoxes.length > 0) {
             const names = Array.from(checkedBoxes).map(cb => cb.value);
-            placeholder.innerHTML = 'Akses: ' + names.join(', ');
+            placeholder.textContent = 'Akses: ' + names.join(', ');
             placeholder.classList.remove('text-red-700');
         } else {
             placeholder.innerHTML = '<span class="text-red-700">Pusat Sinode / Super Admin</span>';

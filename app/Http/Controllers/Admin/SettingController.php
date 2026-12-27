@@ -26,7 +26,7 @@ class SettingController extends Controller
         $validatedData = $request->validate([
             'site_name' => 'nullable|string|max:255',
             'site_tagline' => 'nullable|string|max:255',
-            'site_logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048', 
+            'site_logo' => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048', 
             'hero_text' => 'nullable|string',
             'about_us' => 'nullable|string',
             'vision' => 'nullable|string',
@@ -45,7 +45,7 @@ class SettingController extends Controller
 
         $setting = Setting::utama(); 
         // Hak akses modul ditetapkan di App\Support\Akses (bukan dari formulir ini).
-        $updateData = $request->except(['_token', '_method', 'site_logo', 'about_image', 'module_access']);
+        $updateData = collect($validatedData)->except(['site_logo', 'about_image'])->all();
 
         if ($request->hasFile('site_logo')) {
             if ($setting->logo_path && Storage::disk('public')->exists($setting->logo_path)) {

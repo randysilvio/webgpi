@@ -183,7 +183,7 @@
                     jemaatSelect.innerHTML = '<option value="">Pilihan Unit Jemaat</option>';
                     data.forEach(jemaat => {
                         const selected = jemaat.id == currentJemaatId ? 'selected' : '';
-                        jemaatSelect.innerHTML += `<option value="${jemaat.id}" ${selected}>${jemaat.nama_jemaat}</option>`;
+                        jemaatSelect.add(new Option(jemaat.nama_jemaat, jemaat.id, false, !! selected));
                     });
                 })
                 .catch(error => {

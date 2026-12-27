@@ -197,7 +197,7 @@ class KlasisController extends Controller
     public function showImportForm() { return view('admin.klasis.import'); }
     
     public function import(Request $request) {
-        $request->validate(['import_file' => 'required|file|mimes:xlsx,xls,csv']);
+        $request->validate(['import_file' => 'required|file|mimes:xlsx,xls,csv|max:10240']);
         try {
             $import = new KlasisImport();
             Excel::import($import, $request->file('import_file'));

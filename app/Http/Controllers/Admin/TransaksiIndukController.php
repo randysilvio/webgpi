@@ -95,7 +95,7 @@ class TransaksiIndukController extends Controller
         $data = array_merge($data, $buku, ['created_by' => Auth::id()]);
 
         if ($request->hasFile('file_bukti')) {
-            $data['file_bukti_path'] = $request->file('file_bukti')->store('bukti_transaksi', 'public');
+            $data['file_bukti_path'] = $request->file('file_bukti')->store('bukti_transaksi', 'privat');
         }
 
         $trx = TransaksiInduk::create($data);
@@ -124,9 +124,9 @@ class TransaksiIndukController extends Controller
 
         if ($request->hasFile('file_bukti')) {
             if ($transaksi->file_bukti_path) {
-                Storage::disk('public')->delete($transaksi->file_bukti_path);
+                \App\Support\BerkasPrivat::hapus($transaksi->file_bukti_path);
             }
-            $data['file_bukti_path'] = $request->file('file_bukti')->store('bukti_transaksi', 'public');
+            $data['file_bukti_path'] = $request->file('file_bukti')->store('bukti_transaksi', 'privat');
         }
 
         $transaksi->update($data);
@@ -141,7 +141,7 @@ class TransaksiIndukController extends Controller
         $this->pastikanMilik($transaksi);
 
         if ($transaksi->file_bukti_path) {
-            Storage::disk('public')->delete($transaksi->file_bukti_path);
+            \App\Support\BerkasPrivat::hapus($transaksi->file_bukti_path);
         }
         $transaksi->delete();
 

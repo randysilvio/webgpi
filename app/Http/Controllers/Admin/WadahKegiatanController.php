@@ -52,7 +52,7 @@ class WadahKegiatanController extends Controller
         $data = $this->validasi($request);
         $data['dicatat_oleh'] = Auth::id();
         if ($request->hasFile('dokumen')) {
-            $data['dokumen_path'] = $request->file('dokumen')->store('wadah/kegiatan', 'public');
+            $data['dokumen_path'] = $request->file('dokumen')->store('wadah/kegiatan', 'privat');
         }
 
         $kegiatan = WadahKategorialKegiatan::create($data);
@@ -75,9 +75,9 @@ class WadahKegiatanController extends Controller
 
         if ($request->hasFile('dokumen')) {
             $lama = $kegiatan->dokumen_path;
-            $data['dokumen_path'] = $request->file('dokumen')->store('wadah/kegiatan', 'public');
+            $data['dokumen_path'] = $request->file('dokumen')->store('wadah/kegiatan', 'privat');
             if ($lama) {
-                Storage::disk('public')->delete($lama);
+                \App\Support\BerkasPrivat::hapus($lama);
             }
         }
 
@@ -91,7 +91,7 @@ class WadahKegiatanController extends Controller
     {
         Wadah::pastikanUbah($kegiatan);
         if ($kegiatan->dokumen_path) {
-            Storage::disk('public')->delete($kegiatan->dokumen_path);
+            \App\Support\BerkasPrivat::hapus($kegiatan->dokumen_path);
         }
         $kegiatan->delete();
 

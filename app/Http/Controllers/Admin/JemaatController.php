@@ -223,7 +223,7 @@ class JemaatController extends Controller
 
     public function import(Request $request)
     {
-        $request->validate(['import_file' => 'required|file|mimes:xlsx,xls,csv']);
+        $request->validate(['import_file' => 'required|file|mimes:xlsx,xls,csv|max:10240']);
 
         try {
             // Pengguna di bawah sinode selalu mengimpor ke klasisnya sendiri.

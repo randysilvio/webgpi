@@ -33,7 +33,7 @@ class ProfileTest extends TestCase
     {
         $user = $this->pengguna();
 
-        $this->actingAs($user)->patch('/profile', ['name' => 'Test User', 'email' => 'test@example.com'])
+        $this->actingAs($user)->patch('/profile', ['name' => 'Test User', 'email' => 'test@example.com', 'kata_sandi_email' => 'password'])
             ->assertSessionHasNoErrors()
             ->assertRedirect('/profile');
 
@@ -41,6 +41,16 @@ class ProfileTest extends TestCase
         $this->assertSame('Test User', $user->name);
         $this->assertSame('test@example.com', $user->email);
         $this->assertNull($user->email_verified_at);
+    }
+
+    public function test_ganti_email_wajib_kata_sandi(): void
+    {
+        $user = $this->pengguna();
+        $lama = $user->email;
+
+        $this->actingAs($user)->patch('/profile', ['name' => 'Uji', 'email' => 'lain@example.com'])->assertSessionHasErrors('kata_sandi_email');
+        $this->patch('/profile', ['name' => 'Uji', 'email' => 'lain@example.com', 'kata_sandi_email' => 'salah'])->assertSessionHasErrors('kata_sandi_email');
+        $this->assertSame($lama, $user->fresh()->email);
     }
 
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void

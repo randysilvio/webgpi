@@ -32,7 +32,7 @@ class RiwayatSkController extends Controller
         unset($data['file_sk']);
 
         if ($request->hasFile('file_sk')) {
-            $data['file_sk'] = $request->file('file_sk')->store('dokumen_pegawai/sk', 'public');
+            $data['file_sk'] = $request->file('file_sk')->store('dokumen_pegawai/sk', 'privat');
         }
 
         $sk = RiwayatSk::create($data);
@@ -48,9 +48,9 @@ class RiwayatSkController extends Controller
 
         if ($request->hasFile('file_sk')) {
             if ($sk->file_sk) {
-                Storage::disk('public')->delete($sk->file_sk);
+                \App\Support\BerkasPrivat::hapus($sk->file_sk);
             }
-            $data['file_sk'] = $request->file('file_sk')->store('dokumen_pegawai/sk', 'public');
+            $data['file_sk'] = $request->file('file_sk')->store('dokumen_pegawai/sk', 'privat');
         }
 
         $sk->update($data);
@@ -62,7 +62,7 @@ class RiwayatSkController extends Controller
     public function destroy(RiwayatSk $sk)
     {
         if ($sk->file_sk) {
-            Storage::disk('public')->delete($sk->file_sk);
+            \App\Support\BerkasPrivat::hapus($sk->file_sk);
         }
         $pegawaiId = $sk->pegawai_id;
         $sk->delete();

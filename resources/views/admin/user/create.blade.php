@@ -196,7 +196,7 @@
                             .then(data => {
                                 jemaatSelect.innerHTML = '<option value="">Pilih Wilayah Jemaat</option>';
                                 data.forEach(j => {
-                                    jemaatSelect.innerHTML += `<option value="${j.id}">${j.nama_jemaat}</option>`;
+                                    jemaatSelect.add(new Option(j.nama_jemaat, j.id, false, false));
                                 });
                                 jemaatSelect.disabled = false;
                             });

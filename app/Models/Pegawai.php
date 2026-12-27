@@ -127,7 +127,8 @@ class Pegawai extends Model
     public function sinkronAksesLogin(?string $jenisLama = null): void
     {
         $user = $this->user;
-        if (! $user) {
+        // Peran Super Admin hanya diatur di Manajemen Pengguna.
+        if (! $user || $user->hasRole('Super Admin')) {
             return;
         }
 
