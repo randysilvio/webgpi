@@ -14,6 +14,7 @@ php artisan test tests/Feature/SensusTest.php             # satu berkas
 php artisan test --filter=test_kode_aset_berurutan_per_kantor   # satu tes
 npm run aset            # bangun ulang gaya & ikon (npm run aset:pantau selama mengubah tampilan)
 php artisan keamanan:periksa
+php artisan data:kosongkan --lihat   # kosongkan data gereja sebelum impor ulang (mencadangkan dulu; akun & pengaturan tetap)
 ```
 
 - Tes memerlukan MySQL menyala dan database `laravel_test` (dipaksa di `phpunit.xml`). `RefreshDatabase` mengosongkan database yang dipakainya; jangan arahkan ke database `laravel`.
