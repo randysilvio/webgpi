@@ -178,7 +178,7 @@
                     <table class="table-base">
                         <thead><tr><th>Jabatan</th><th>Nama</th><th>NIPG</th><th>Periode</th><th></th></tr></thead>
                             @foreach($daftar as $s)
-                            <tbody x-data="{ ubah: @js(old('_form') === 'ubah-'.$s->id) }">
+                            <tbody data-jangkar="jabatan-{{ $s->id }}" x-data="{ ubah: @js(old('_form') === 'ubah-'.$s->id) }">
                                 <tr class="{{ $s->aktif ? '' : 'opacity-50' }}">
                                     <td>
                                         <span class="font-medium">{{ $s->jabatan }}</span>
@@ -217,8 +217,10 @@
             @endif
 
             @if($bolehUbah)
+                <div data-jangkar="baru-{{ $kodeBadan }}">
                 <div x-show="tambah" x-cloak class="card-body border-t border-slate-100">
                     @include('admin.struktur._form', ['s' => null, 'aksi' => route('admin.struktur.store', $param()), 'metode' => 'POST', 'kodeBadan' => $kodeBadan])
+                </div>
                 </div>
             @endif
         </div>

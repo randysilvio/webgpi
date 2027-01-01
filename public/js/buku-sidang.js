@@ -324,6 +324,7 @@
                         if (!confirm('PDF ini tidak dapat dibaca untuk diperiksa (mungkin rusak). Tetap unggah?')) { input.value = ''; this.unggahan = null; return; }
                     }
                 }
+                window.ingatPosisi?.(form);
                 form.submit();
             },
 

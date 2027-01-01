@@ -30,7 +30,8 @@ class CatatAplikasi
 
         $response = $next($request);
 
-        if ($request->headers->has('X-Luring') && $request->isMethod('post') && $response instanceof RedirectResponse && $request->hasSession()) {
+        // getRealMethod: formulir ubah dikirim sebagai POST dengan _method=PUT dan harus dijawab JSON juga.
+        if ($request->headers->has('X-Luring') && $request->getRealMethod() === 'POST' && $response instanceof RedirectResponse && $request->hasSession()) {
             $sesi = $request->session();
             $errors = $sesi->get('errors');
             $pesanGalat = $errors ? $errors->all() : [];

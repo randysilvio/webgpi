@@ -142,7 +142,9 @@
     </div>
 </div>
 
-<div x-data="{ tab: '{{ in_array($p->tahap, ['dps', 'dpt_diajukan']) ? 'pemilih' : 'calon' }}', cari: '' }">
+<div x-data="{ tab: '{{ in_array($p->tahap, ['dps', 'dpt_diajukan']) ? 'pemilih' : 'calon' }}', cari: '' }"
+     {{-- Tab yang dibuka diingat selama tahapnya sama, supaya tidak kembali ke tab awal setelah menyimpan. --}}
+     x-init="const k = 'tab-pemilihan-{{ $p->id }}-{{ $p->tahap }}'; try { tab = sessionStorage.getItem(k) || tab } catch (e) {} $watch('tab', t => { try { sessionStorage.setItem(k, t) } catch (e) {} })">
     <div class="flex gap-1 mb-3">
         <button type="button" @click="tab = 'pemilih'" :class="tab === 'pemilih' ? 'btn-primary' : 'btn-light'" class="btn-sm">Pemilih ({{ $jumlahPemilih }})</button>
         <button type="button" @click="tab = 'calon'" :class="tab === 'calon' ? 'btn-primary' : 'btn-light'" class="btn-sm">Calon ({{ $calonAktif->count() }})</button>

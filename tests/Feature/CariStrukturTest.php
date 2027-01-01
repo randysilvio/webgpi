@@ -112,7 +112,7 @@ class CariStrukturTest extends TestCase
         $p->update(['status_aktif' => 'Cuti']);
         $url = route('admin.struktur.index', ['lingkup' => 'jemaat', 'jemaat_id' => $this->jemaat->id]);
 
-        $this->get($url)->assertOk()->assertSee('pilihNama(', false)->assertSee('Bertugas di sini')->assertDontSee('<select name="pegawai_id"', false);
+        $this->get($url)->assertOk()->assertSee('pilihNama(', false)->assertSee('data-jangkar="jabatan-'.$ketua->id.'"', false)->assertSee('js/tetap-posisi.js', false)->assertSee('Bertugas di sini')->assertDontSee('<select name="pegawai_id"', false);
 
         // Isian yang ditolak kembali ke baris asalnya saja.
         $this->from($url)->followingRedirects()->put(route('admin.struktur.update', $sekretaris), ['_form' => 'ubah-'.$sekretaris->id, 'badan' => 'Majelis Jemaat', 'jabatan' => 'Sekretaris', 'pegawai_id' => $p->id, 'aktif' => 1])
