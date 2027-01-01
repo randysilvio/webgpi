@@ -8,7 +8,7 @@
         
         <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
             <div>
-                <h2 class="font-semibold text-slate-900 text-sm">Import Basis Data Jemaat</h2>
+                <h2 class="card-title">Import Basis Data Jemaat</h2>
                 <p class="text-[13px] font-medium text-slate-700 mt-1">Sistem migrasi massal menggunakan format Excel / CSV.</p>
             </div>
             <a href="{{ route('admin.jemaat.index') }}" class="text-slate-400 hover:text-red-700 transition" title="Batal & Tutup"><i data-lucide="x" class="text-lg"></i></a>

@@ -8,7 +8,7 @@
     {{-- Header & Search --}}
     <div class="flex flex-col md:flex-row justify-between items-center gap-4">
         <div>
-            <h2 class="text-xl font-bold text-slate-800">Kotak Masuk</h2>
+            <h2 class="page-title">Kotak Masuk</h2>
             <p class="text-sm text-slate-500">Pesan dari formulir kontak website publik.</p>
         </div>
         <div class="w-full md:w-auto">

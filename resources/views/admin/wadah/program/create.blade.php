@@ -19,7 +19,7 @@
         
         {{-- KELOMPOK I: KONTEKS STRUKTURAL --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Parameter & Hierarki Pelaksanaan</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">I. Parameter & Hierarki Pelaksanaan</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
@@ -75,7 +75,7 @@
 
         {{-- KELOMPOK II: DESKRIPSI KEGIATAN --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">II. Rincian & Klasifikasi Program</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">II. Rincian & Klasifikasi Program</h4>
             
             <div class="bg-brand-50 border border-brand-200 p-4 rounded-lg mb-6">
                 <label class="label text-brand-900">Tautan Program Induk Berjenjang (Opsional)</label>

@@ -5,6 +5,19 @@
 @section('content')
 <div class="max-w-6xl mx-auto space-y-6" x-data="{ activeTab: 'profil' }">
 
+    @php
+        $a = $anggotaJemaat;
+        $masihTercatat = in_array($a->status_keanggotaan, ['Aktif', 'Tidak Aktif'], true);
+        $atestasiTerbuka = $a->atestasi()->where('status', 'diajukan')->first();
+        $bisaAtestasi = \App\Support\Akses::bolehUbah('anggota') && auth()->user()->can('edit anggota jemaat') && ! $atestasiTerbuka && $masihTercatat;
+        $bisaKtp = \App\Support\Akses::bolehUbah('anggota') && $masihTercatat;
+        $bisaTautan = \App\Models\TautanKeluarga::tersedia() && \App\Support\Akses::bolehUbah('sensus') && $masihTercatat;
+        $usulanMenunggu = $bisaTautan
+            ? \App\Models\UsulanPerubahan::menunggu()->where(fn ($q) => $q->where('anggota_jemaat_id', $a->id)->orWhere('kepala_id', $a->id))->count()
+            : 0;
+        $itemTindakan = 'w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-slate-700 hover:bg-slate-50';
+    @endphp
+
     {{-- KOP HEADER --}}
     <div class="bg-white border border-slate-200/80 rounded-2xl shadow-halus p-6 flex flex-col md:flex-row items-center md:items-start gap-6 border-l-8">
         <div class="h-28 w-28 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
@@ -16,7 +29,8 @@
         </div>
         
         <div class="flex-1 text-center md:text-left">
-            <h1 class="text-2xl font-semibold text-slate-900 leading-tight mb-1">{{ $anggotaJemaat->nama_lengkap }}</h1>
+            <a href="{{ route('admin.anggota-jemaat.index') }}" class="aksi gap-1 mb-1"><i data-lucide="chevron-left" class="w-4 h-4"></i>Indeks Buku</a>
+            <h1 class="page-title mb-1">{{ $anggotaJemaat->nama_lengkap }}</h1>
             <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs font-bold text-slate-600 mb-3">
                 <span class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded-lg border border-slate-300 font-mono">No. Induk: {{ $anggotaJemaat->nomor_buku_induk ?? '-' }}</span>
                 <span>{{ $anggotaJemaat->jemaat->nama_jemaat ?? 'Tanpa Jemaat' }}</span>
@@ -57,51 +71,53 @@
                         {{ $anggotaJemaat->kategori_keanggotaan }}{{ $anggotaJemaat->kategori_keanggotaan === 'Keluarga Pendeta' && $anggotaJemaat->pendeta ? ' · '.$anggotaJemaat->pendeta->nama_lengkap : '' }}{{ $anggotaJemaat->kategori_keanggotaan === 'Jemaat Tamu' && $anggotaJemaat->keterangan_kategori ? ' · '.$anggotaJemaat->keterangan_kategori : '' }}
                     </span>
                 @endif
+                {{-- Pekerjaan yang sedang menunggu tetap terlihat, tidak disembunyikan di menu. --}}
+                @if($atestasiTerbuka)
+                    <a href="{{ route('admin.atestasi.show', $atestasiTerbuka->id) }}" class="badge-peringatan">Atestasi menunggu jemaat tujuan</a>
+                @endif
+                @if($usulanMenunggu)
+                    <a href="{{ route('admin.sensus.antrean') }}" class="badge-peringatan">{{ $usulanMenunggu }} usulan perubahan menunggu verifikasi</a>
+                @endif
             </div>
         </div>
         
-        <div class="flex flex-col gap-2 shrink-0 w-full md:w-auto mt-4 md:mt-0">
+        <div class="shrink-0 w-full md:w-auto space-y-2">
             @if($waAnggota = \App\Support\Keluarga::nomorWa($anggotaJemaat->telepon))
                 <div class="grid grid-cols-2 gap-2 md:hidden">
                     <a href="tel:+{{ $waAnggota }}" class="btn-light">Telepon</a>
                     <a href="https://wa.me/{{ $waAnggota }}" target="_blank" rel="noopener" class="btn-light">WhatsApp</a>
                 </div>
             @endif
-            <a href="{{ route('admin.anggota-jemaat.index') }}" class="btn-light">
-                Indeks Buku
-            </a>
-            @php $atestasiTerbuka = $anggotaJemaat->atestasi()->where('status', 'diajukan')->first(); @endphp
-            @if(\App\Support\Akses::bolehUbah('anggota') && auth()->user()->can('edit anggota jemaat') && ! $atestasiTerbuka && in_array($anggotaJemaat->status_keanggotaan, ['Aktif', 'Tidak Aktif'], true))
-                <a href="{{ route('admin.atestasi.create', ['anggota' => $anggotaJemaat->id]) }}" class="btn-light justify-center">Atestasi</a>
-            @endif
-            @if($atestasiTerbuka)
-                <a href="{{ route('admin.atestasi.show', $atestasiTerbuka->id) }}" class="badge-peringatan justify-center py-1.5">Atestasi menunggu jemaat tujuan</a>
-            @endif
-            @can('edit anggota jemaat')
-            <a href="{{ route('admin.anggota-jemaat.edit', $anggotaJemaat->id) }}" class="btn-primary">
-                Modifikasi
-            </a>
-            @endcan
-            <a href="{{ route('admin.anggota-jemaat.cetak-kk', $anggotaJemaat->id) }}" target="_blank" class="btn-light">
-                Cetak KK
-            </a>
-            @if(\App\Support\Akses::bolehUbah('anggota') && in_array($anggotaJemaat->status_keanggotaan, ['Aktif', 'Tidak Aktif'], true))
-                <a href="{{ route('admin.sensus.ktp', ['anggota' => $anggotaJemaat->id]) }}" class="btn-light justify-center" title="Foto KTP: data pribadi & keluarga diperbarui otomatis">Pindai KTP</a>
-            @endif
-            @if(\App\Models\TautanKeluarga::tersedia() && \App\Support\Akses::bolehUbah('sensus') && in_array($anggotaJemaat->status_keanggotaan, ['Aktif', 'Tidak Aktif'], true))
-                <form method="POST" action="{{ route('admin.sensus.tautan', $anggotaJemaat->id) }}">@csrf
-                    <button class="w-full btn-light justify-center" title="Kirim link pembaruan data keluarga lewat WhatsApp">Link pembaruan data</button>
-                </form>
-                @php $usulanMenunggu = \App\Models\UsulanPerubahan::menunggu()->where(fn ($q) => $q->where('anggota_jemaat_id', $anggotaJemaat->id)->orWhere('kepala_id', $anggotaJemaat->id))->count(); @endphp
-                @if($usulanMenunggu)
-                    <a href="{{ route('admin.sensus.antrean') }}" class="badge-peringatan justify-center py-1.5">{{ $usulanMenunggu }} usulan perubahan menunggu verifikasi</a>
+            <div class="grid grid-flow-col auto-cols-fr md:auto-cols-auto md:justify-end gap-2">
+                @can('edit anggota jemaat')
+                    <a href="{{ route('admin.anggota-jemaat.edit', $anggotaJemaat->id) }}" class="btn-primary">Modifikasi</a>
+                @endcan
+                @if($bisaAtestasi || $bisaKtp || $bisaTautan)
+                    <x-tindakan>
+                        <a href="{{ route('admin.anggota-jemaat.cetak-kk', $anggotaJemaat->id) }}" target="_blank" class="{{ $itemTindakan }}"><i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>Cetak KK</a>
+                        @if($bisaKtp)
+                            <a href="{{ route('admin.sensus.ktp', ['anggota' => $anggotaJemaat->id]) }}" class="{{ $itemTindakan }}" title="Foto KTP: data pribadi & keluarga diperbarui otomatis"><i data-lucide="id-card" class="w-4 h-4 text-slate-500"></i>Pindai KTP</a>
+                        @endif
+                        @if($bisaTautan)
+                            <form method="POST" action="{{ route('admin.sensus.tautan', $anggotaJemaat->id) }}">@csrf
+                                <button class="{{ $itemTindakan }}" title="Kirim link pembaruan data keluarga lewat WhatsApp"><i data-lucide="link" class="w-4 h-4 text-slate-500"></i>Link pembaruan data</button>
+                            </form>
+                        @endif
+                        @if($bisaAtestasi)
+                            <a href="{{ route('admin.atestasi.create', ['anggota' => $anggotaJemaat->id]) }}" class="{{ $itemTindakan }}"><i data-lucide="arrow-left-right" class="w-4 h-4 text-slate-500"></i>Atestasi</a>
+                        @endif
+                    </x-tindakan>
+                @else
+                    <a href="{{ route('admin.anggota-jemaat.cetak-kk', $anggotaJemaat->id) }}" target="_blank" class="btn-light">Cetak KK</a>
                 @endif
-            @endif
+            </div>
             @if(session('tautan'))
-                <div class="rounded-lg border border-green-200 bg-green-50 p-2 text-xs space-y-1 max-w-[16rem]">
-                    <p class="font-semibold text-green-800">Link siap dikirim</p>
-                    <a href="{{ session('tautan')['wa'] }}" target="_blank" rel="noopener" class="btn-primary btn-sm w-full justify-center">Buka WhatsApp</a>
-                    <button type="button" class="btn-light btn-sm w-full justify-center" onclick="navigator.clipboard.writeText(@js(session('tautan')['pesan'])); this.innerText='Tersalin ✓'">Salin pesan</button>
+                <div class="rounded-lg border border-green-200 bg-green-50 p-2 text-xs">
+                    <p class="font-semibold text-green-800 mb-1.5">Link siap dikirim</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <a href="{{ session('tautan')['wa'] }}" target="_blank" rel="noopener" class="btn-primary btn-sm justify-center">Buka WhatsApp</a>
+                        <button type="button" class="btn-light btn-sm justify-center" onclick="navigator.clipboard.writeText(@js(session('tautan')['pesan'])); this.innerText='Tersalin ✓'">Salin pesan</button>
+                    </div>
                 </div>
             @endif
         </div>
@@ -133,7 +149,7 @@
             <div x-show="activeTab === 'profil'" x-cloak>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                     <div>
-                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Informasi Pribadi</h4>
+                        <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Informasi Pribadi</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Tempat Kelahiran</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->tempat_lahir ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Tanggal Kelahiran</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->tanggal_lahir ? \Carbon\Carbon::parse($anggotaJemaat->tanggal_lahir)->isoFormat('D MMMM Y') : '-' }} <span class="text-xs text-slate-400 normal-case">({{ $anggotaJemaat->tanggal_lahir ? \Carbon\Carbon::parse($anggotaJemaat->tanggal_lahir)->age . ' Tahun' : '' }})</span></td></tr>
@@ -146,7 +162,7 @@
                         </table>
                     </div>
                     <div>
-                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Kontak & Domisili</h4>
+                        <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Kontak & Domisili</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Nomor HP/Telepon</td><td class="py-2.5 font-mono text-sm font-medium text-slate-900">{{ $anggotaJemaat->telepon ?? '-' }}</td></tr>
                             <tr><td class="py-2.5 font-bold w-1/3 text-xs align-top">Alamat Tinggal</td><td class="py-2.5 bg-slate-50 p-3 rounded-lg border border-slate-200 text-xs leading-relaxed">{{ $anggotaJemaat->alamat_lengkap ?? '-' }}</td></tr>
@@ -231,7 +247,7 @@
             <div x-show="activeTab === 'renstra'" x-cloak>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                     <div>
-                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Indikator Kesejahteraan Domestik</h4>
+                        <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Indikator Kesejahteraan Domestik</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/2 text-xs">Profesi Utama</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->pekerjaan_utama ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/2 text-xs">Legalitas Hak Tinggal</td><td class="py-2.5 font-bold text-slate-900">{{ $anggotaJemaat->status_kepemilikan_rumah ?? '-' }}</td></tr>
@@ -240,7 +256,7 @@
                         </table>
                     </div>
                     <div>
-                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Indeks Kapabilitas Digital & Ekonomi</h4>
+                        <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Indeks Kapabilitas Digital & Ekonomi</h4>
                         <table class="w-full text-sm text-slate-700 mb-6">
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/2 text-xs">Kepemilikan Smartphone</td><td class="py-2.5 font-bold {{ $anggotaJemaat->punya_smartphone ? 'text-green-700' : 'text-red-700' }}">{{ $anggotaJemaat->punya_smartphone ? 'TERSEDIA' : 'TIDAK TERSEDIA' }}</td></tr>
                             <tr><td class="py-2.5 font-bold w-1/2 text-xs">Akses Jaringan Internet</td><td class="py-2.5 font-bold {{ $anggotaJemaat->akses_internet ? 'text-green-700' : 'text-red-700' }}">{{ $anggotaJemaat->akses_internet ? 'MEMADAI' : 'BLANK SPOT' }}</td></tr>
@@ -283,7 +299,7 @@
 
                 <div class="border-slate-800 pt-6">
                     <div class="flex justify-between items-center mb-4">
-                        <h4 class="text-xs font-semibold text-slate-800">Register Kartu Keluarga</h4>
+                        <h4 class="card-title">Register Kartu Keluarga</h4>
                         @if($anggotaJemaat->nomor_kk)
                             <span class="text-xs font-mono font-bold bg-slate-100 border border-slate-300 px-3 py-1 rounded-lg shadow-sm">NO. KK: {{ $anggotaJemaat->nomor_kk }}</span>
                         @endif

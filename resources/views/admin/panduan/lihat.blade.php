@@ -16,7 +16,7 @@
 <div class="grid gap-6 lg:grid-cols-3">
     <div class="space-y-6 lg:col-span-2">
         <div class="card p-5">
-            <h3 class="font-semibold text-slate-900 mb-2">Tugas pokok di aplikasi</h3>
+            <h3 class="card-title mb-2">Tugas pokok di aplikasi</h3>
             <ul class="list-disc pl-5 space-y-1 text-sm text-slate-700">@foreach($info['tugas'] as $t)<li>{{ $t }}</li>@endforeach</ul>
             @if(! empty($info['catatan']))<div class="alert-info mt-4 text-sm">{{ $info['catatan'] }}</div>@endif
         </div>
@@ -41,7 +41,7 @@
     </div>
 
     <div class="card p-5 self-start">
-        <h3 class="font-semibold text-slate-900 mb-3">Petunjuk umum</h3>
+        <h3 class="card-title mb-3">Petunjuk umum</h3>
         <div class="space-y-4">
             @foreach($buku['umum'] as [$judul, $langkah])
                 <div>

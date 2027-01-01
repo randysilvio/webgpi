@@ -19,7 +19,7 @@
         
         {{-- PANEL I: KEDUDUKAN STRUKTURAL --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Kedudukan & Wilayah Kerja</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">I. Kedudukan & Wilayah Kerja</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
@@ -82,7 +82,7 @@
 
         {{-- PANEL II: PERSONAL & SK --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">II. Identitas Personal & Legalitas SK</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">II. Identitas Personal & Legalitas SK</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>

@@ -18,10 +18,10 @@
         <div class="flex flex-wrap gap-2">
             @foreach($tabs as $kunci => $nama)
                 <a href="{{ route('admin.posts.index', array_filter(['status' => $kunci])) }}"
-                   class="px-3.5 py-1.5 rounded-[3px] text-sm font-medium border transition {{ (string) $tab === (string) $kunci ? 'bg-brand-800 text-white border-brand-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
+                   class="px-3.5 py-1.5 rounded-md text-sm font-medium border transition {{ (string) $tab === (string) $kunci ? 'bg-brand-800 text-white border-brand-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50' }}">
                     {{ $nama }}
                     @if($kunci === 'pending' && $redaksi && $pendingCount)
-                        <span class="ml-1 rounded-[3px] bg-emas-100 text-emas-700 text-xs font-semibold px-1.5">{{ $pendingCount }}</span>
+                        <span class="ml-1 rounded-md bg-emas-100 text-emas-700 text-xs font-semibold px-1.5">{{ $pendingCount }}</span>
                     @endif
                 </a>
             @endforeach

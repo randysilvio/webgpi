@@ -19,13 +19,11 @@
     .stola { background: linear-gradient(90deg, #d9b24a 0 2px, {{ \App\Support\Tema::LITURGIS[\App\Support\Tema::warnaLiturgis()][1] }} 2px calc(100% - 2px), #d9b24a calc(100% - 2px)); }
 
     /* Pilihan pencarian (Select2) mengikuti gaya isian. */
-    .select2-container--default .select2-selection--single { border-color: #bcc1cc !important; border-radius: 3px !important; }
+    .select2-container--default .select2-selection--single { border-color: #bcc1cc !important; border-radius: var(--sudut-kecil, 3px) !important; }
 
-    #sidebar-nav { scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .3) transparent; }
     @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
     @media print {
         #sidebar, header, footer, .no-print { display: none !important; }
         main { padding: 0 !important; max-width: none !important; }
-        .lg\:pl-64 { padding-left: 0 !important; }
     }
 </style>

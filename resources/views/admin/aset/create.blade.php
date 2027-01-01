@@ -19,7 +19,7 @@
         
         {{-- KELOMPOK 1: INFORMASI IDENTITAS ASET --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Identitas & Klasifikasi Barang</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">I. Identitas & Klasifikasi Barang</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
@@ -60,7 +60,7 @@
 
         {{-- KELOMPOK 2: NILAI & LEGALITAS --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">II. Dokumen Legalitas & Nilai Kapital</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">II. Dokumen Legalitas & Nilai Kapital</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
@@ -95,7 +95,7 @@
 
         {{-- KELOMPOK 3: FISIK & LAMPIRAN --}}
         <div class="bg-slate-100 border border-slate-300 p-5 rounded-lg shadow-sm">
-            <h4 class="font-bold text-slate-800 text-sm border-b border-slate-300 pb-2 mb-4">III. Penempatan & Bukti Fisik</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">III. Penempatan & Bukti Fisik</h4>
             
             <div class="mb-6">
                 <label class="label">Lokasi Keberadaan Barang</label>

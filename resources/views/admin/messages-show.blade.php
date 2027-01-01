@@ -26,7 +26,7 @@
         
         {{-- Card Header: Subjek & Pengirim --}}
         <div class="bg-slate-50 p-6 border-b border-slate-100">
-            <h1 class="text-xl md:text-2xl font-bold text-slate-800 mb-4 leading-tight">{{ $message->subject }}</h1>
+            <h1 class="page-title mb-4">{{ $message->subject }}</h1>
             
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 text-sm">
                 <div class="flex items-start gap-3">

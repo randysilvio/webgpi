@@ -26,7 +26,7 @@
     <form method="POST" action="{{ route('admin.disiplin.putuskan', $d) }}" class="card mb-5 border-amber-300" x-data="{ tolak: false }">
         @csrf
         <div class="card-body">
-            <h3 class="font-semibold text-slate-900 mb-1">{{ $bolehMpk ? 'Keputusan MPK' : 'Keputusan MPS' }}</h3>
+            <h3 class="card-title mb-1">{{ $bolehMpk ? 'Keputusan MPK' : 'Keputusan MPS' }}</h3>
             <p class="text-sm text-slate-600 mb-3">{{ $bolehMpk ? 'Terima keputusan Majelis Jemaat (diteruskan ke MPS) atau tolak.' : 'Kukuhkan atau batalkan tindakan disiplin ini.' }}</p>
             <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
                 <input type="text" name="nomor" class="input" placeholder="Nomor keputusan (opsional)">
@@ -63,7 +63,7 @@
             <div class="card">
                 <div class="card-body">
                     <div class="flex items-center justify-between mb-3">
-                        <h3 class="font-semibold text-slate-900">Penggembalaan (Jurnal Pastoral)</h3>
+                        <h3 class="card-title">Penggembalaan (Jurnal Pastoral)</h3>
                         @if($bolehTulisJurnal)
                             <a href="{{ route('admin.jurnal.create', ['anggota' => $d->anggota_jemaat_id]) }}" class="btn-primary btn-sm">Catat penggembalaan</a>
                         @endif
@@ -89,7 +89,7 @@
         @if($bolehKelola && $d->berjalan)
             <div class="card" x-data="{ mode: null }">
                 <div class="card-body space-y-3">
-                    <h3 class="font-semibold text-slate-900">Evaluasi</h3>
+                    <h3 class="card-title">Evaluasi</h3>
                     <div class="flex gap-2">
                         <button type="button" class="btn-light btn-sm" @click="mode = 'pulih'">Pulihkan</button>
                         <button type="button" class="btn-light btn-sm" @click="mode = 'panjang'">Perpanjang</button>
@@ -113,7 +113,7 @@
 
         <div class="card">
             <div class="card-body">
-                <h3 class="font-semibold text-slate-900 mb-2">Riwayat</h3>
+                <h3 class="card-title mb-2">Riwayat</h3>
                 <ol class="text-sm space-y-2">
                     @foreach(array_reverse((array) $d->riwayat) as $r)
                         <li class="border-l-2 border-slate-200 pl-3">

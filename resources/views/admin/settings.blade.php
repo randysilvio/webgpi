@@ -33,7 +33,7 @@
         @endphp
         <div class="card overflow-hidden">
             <div class="card-body pb-3">
-                <h3 class="text-sm font-semibold text-slate-900">Hak akses per peran</h3>
+                <h3 class="card-title">Hak akses per peran</h3>
                 <p class="text-xs text-slate-500 mt-1">Ditetapkan dalam sistem agar menu selalu sama dengan izin server dan tidak ada dua bidang yang mengubah data yang sama. <strong>Kelola</strong> = dapat menambah/mengubah (klasis &amp; jemaat hanya untuk wilayahnya), <strong>Lihat</strong> = baca saja. Peran pengguna diatur di menu Pengguna.</p>
             </div>
             <div class="overflow-x-auto">
@@ -72,7 +72,7 @@
 
         {{-- 1. IDENTITAS WEBSITE --}}
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus mt-8">
-            <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">
+            <h3 class="card-title mb-4 border-b border-slate-200 pb-2">
                 Identitas Eksternal Portal
             </h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -106,7 +106,7 @@
 
         {{-- 2. KONTEN LANDING PAGE --}}
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
-            <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">
+            <h3 class="card-title mb-4 border-b border-slate-200 pb-2">
                 Konten Beranda Terbuka
             </h3>
             <div class="space-y-6">
@@ -144,7 +144,7 @@
 
         {{-- 3. KONTAK & ALAMAT --}}
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
-            <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">
+            <h3 class="card-title mb-4 border-b border-slate-200 pb-2">
                 Kontak Resmi & Jam Kerja
             </h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -173,7 +173,7 @@
 
         {{-- 4. MEDIA SOSIAL & FOOTER --}}
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
-            <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">
+            <h3 class="card-title mb-4 border-b border-slate-200 pb-2">
                 Publikasi Media Sosial
             </h3>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">

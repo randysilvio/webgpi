@@ -136,7 +136,7 @@
     <template x-if="tautan">
         <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4" @keydown.escape.window="tautan = null">
             <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 space-y-4" @click.outside="tautan = null">
-                <h3 class="text-lg font-semibold text-slate-900">Link untuk keluarga <span x-text="tautan.nama"></span></h3>
+                <h3 class="card-title">Link untuk keluarga <span x-text="tautan.nama"></span></h3>
                 <p class="text-sm text-slate-600" x-show="!tautan.adaNomor">Nomor HP keluarga ini belum tercatat. WhatsApp akan meminta Anda memilih kontak.</p>
                 <textarea readonly class="input text-xs h-40" x-text="tautan.pesan"></textarea>
                 <div class="flex flex-wrap gap-2 justify-end">

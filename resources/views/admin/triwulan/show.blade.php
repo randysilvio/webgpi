@@ -57,15 +57,15 @@
             </form>
         @else
             <div class="card"><div class="card-body space-y-4 text-sm">
-                <div><h4 class="font-semibold text-slate-900 mb-1">I. Kegiatan pelayanan</h4><p class="whitespace-pre-line">{{ $l->kegiatan ?: '–' }}</p></div>
-                <div><h4 class="font-semibold text-slate-900 mb-1">II. Masalah dan penanganannya</h4><p class="whitespace-pre-line">{{ $l->masalah ?: '–' }}</p></div>
-                <div><h4 class="font-semibold text-slate-900 mb-1">III. Rencana triwulan berikutnya</h4><p class="whitespace-pre-line">{{ $l->rencana ?: '–' }}</p></div>
+                <div><h4 class="card-title mb-1">I. Kegiatan pelayanan</h4><p class="whitespace-pre-line">{{ $l->kegiatan ?: '–' }}</p></div>
+                <div><h4 class="card-title mb-1">II. Masalah dan penanganannya</h4><p class="whitespace-pre-line">{{ $l->masalah ?: '–' }}</p></div>
+                <div><h4 class="card-title mb-1">III. Rencana triwulan berikutnya</h4><p class="whitespace-pre-line">{{ $l->rencana ?: '–' }}</p></div>
             </div></div>
         @endif
     </div>
     <div class="card">
         <div class="card-body">
-            <h3 class="font-semibold text-slate-900 mb-1">Statistik (otomatis)</h3>
+            <h3 class="card-title mb-1">Statistik (otomatis)</h3>
             <p class="hint mb-3">Diperbarui setiap kali laporan disimpan. Angka mutasi dihitung untuk triwulan ini saja.</p>
             <table class="w-full text-sm">
                 @foreach((array) $l->statistik as $k => $v)

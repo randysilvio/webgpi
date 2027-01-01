@@ -8,7 +8,7 @@
 <div class="max-w-4xl space-y-6">
     <div>
         <a href="{{ route('admin.wadah.kegiatan.index') }}" class="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1">Kegiatan wadah</a>
-        <h1 class="text-xl font-semibold text-slate-900 mt-2">{{ $kegiatan->exists ? 'Ubah laporan kegiatan' : 'Catat laporan kegiatan' }}</h1>
+        <h1 class="page-title mt-2">{{ $kegiatan->exists ? 'Ubah laporan kegiatan' : 'Catat laporan kegiatan' }}</h1>
     </div>
 
     <form method="POST" enctype="multipart/form-data"

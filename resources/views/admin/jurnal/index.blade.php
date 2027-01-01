@@ -4,7 +4,7 @@
 
 @section('content')
     <div class="mb-6">
-        <h2 class="text-xl font-bold text-slate-800">Pangkalan Data Pastoral</h2>
+        <h2 class="page-title">Pangkalan Data Pastoral</h2>
         <p class="text-sm text-slate-600 mt-1">Sistem dokumentasi rekam jejak, analisis konteks, dan resolusi pelayanan Jemaat.</p>
     </div>
 
@@ -24,7 +24,7 @@
     {{-- TABEL ARSIP FORMAL --}}
     <div class="bg-white border border-slate-200/80 rounded-2xl shadow-halus overflow-hidden">
         <div class="p-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
-            <h3 class="font-medium text-slate-700 text-sm">Indeks Dokumen Jurnal</h3>
+            <h3 class="card-title">Indeks Dokumen Jurnal</h3>
             
             <form method="GET" action="{{ route('admin.jurnal.index') }}" class="flex gap-2">
                 <select name="kategori" class="input" onchange="this.form.submit()">
@@ -59,7 +59,7 @@
                                 <div class="text-xs text-slate-500 mt-1">{{ $jurnal->pendeta->nama_lengkap ?? 'N/A' }}</div>
                             </td>
                             <td class="px-6 py-2.5">
-                                <span class="inline-block px-3 py-1 text-xs font-bold bg-slate-200 text-slate-700 border border-slate-300">{{ $jurnal->kategori }}</span>
+                                <span class="rounded inline-block px-3 py-1 text-xs font-bold bg-slate-200 text-slate-700 border border-slate-300">{{ $jurnal->kategori }}</span>
                                 @if($jurnal->rahasia)<span class="badge-bahaya ml-1">Rahasia</span>@endif
                             </td>
                             <td class="px-6 py-2.5 text-xs text-slate-600 leading-relaxed">

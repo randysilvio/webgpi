@@ -19,7 +19,7 @@
     <div class="space-y-6 max-w-5xl mx-auto">
         
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Informasi Klasifikasi</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">I. Informasi Klasifikasi</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <x-form-input label="Nama Klasis" name="nama_klasis" value="{{ $klasis->nama_klasis }}" required />
                 <x-form-input label="Kode Klasis" name="kode_klasis" value="{{ $klasis->kode_klasis }}" required />
@@ -31,7 +31,7 @@
         </div>
 
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">II. Kontak & Lokasi</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">II. Kontak & Lokasi</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <x-form-input label="Telepon Kantor" name="telepon_kantor" value="{{ $klasis->telepon_kantor }}" />
                 <x-form-input type="email" label="Email Resmi" name="email_klasis" value="{{ $klasis->email_klasis }}" />
@@ -43,7 +43,7 @@
         </div>
 
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">III. Wilayah Pelayanan di Peta</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">III. Wilayah Pelayanan di Peta</h4>
             @include('admin.klasis._peta')
             <div class="mt-4">
                 <label class="label">Foto Kantor Baru (Opsional)</label>

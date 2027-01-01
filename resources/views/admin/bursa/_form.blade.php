@@ -2,7 +2,7 @@
 @php $m = $bursa ?? null; @endphp
 <div class="space-y-6">
     <div class="bg-slate-50 border border-slate-200 p-4 rounded-lg shadow-sm">
-        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-2">Informasi Administratif</h4>
+        <h4 class="card-title border-b border-slate-300 pb-2 mb-2">Informasi Administratif</h4>
         <p class="text-xs text-slate-600">Dokumen masuk ke Pangkalan Data Sinode dan dilindungi sistem otorisasi. Dokumen berbayar wajib diverifikasi sebelum dapat diunduh oleh pendeta.</p>
     </div>
 

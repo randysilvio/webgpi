@@ -21,7 +21,7 @@
         {{-- INFO READONLY (STRUKTURAL TETAP) --}}
         <div class="bg-slate-100 border border-slate-300 p-5 rounded-lg shadow-sm flex items-start gap-4">
             <div>
-                <h4 class="text-xs font-semibold text-slate-800 mb-1">Parameter Kedudukan (Bersifat Tetap)</h4>
+                <h4 class="card-title mb-1">Parameter Kedudukan (Bersifat Tetap)</h4>
                 <p class="text-xs text-slate-600 leading-relaxed font-bold">
                     Klasifikasi Wadah: <span class="text-brand-800">{{ $program->jenisWadah->nama_wadah }}</span> <br>
                     Hierarki Pelaksanaan: <span class="text-slate-900">{{ strtoupper($program->tingkat) }}</span>
@@ -34,7 +34,7 @@
 
         {{-- STATUS & RINCIAN --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Progres & Rincian Teknis Program</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">I. Progres & Rincian Teknis Program</h4>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <div>

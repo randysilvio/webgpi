@@ -16,7 +16,8 @@
         </div>
         
         <div class="flex-1 text-center md:text-left">
-            <h1 class="text-2xl font-semibold text-slate-900 leading-tight mb-1">{{ $klasis->nama_klasis }}</h1>
+            <a href="{{ route('admin.klasis.index') }}" class="aksi gap-1 mb-1"><i data-lucide="chevron-left" class="w-4 h-4"></i>Indeks Wilayah</a>
+            <h1 class="page-title mb-1">{{ $klasis->nama_klasis }}</h1>
             <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs font-bold text-slate-600 mb-3">
                 <span class="bg-slate-100 text-slate-800 px-2 py-0.5 rounded-lg border border-slate-300 font-mono">Kode {{ $klasis->kode_klasis }}</span>
                 <span>Pusat: {{ $klasis->pusat_klasis ?? '-' }}</span>
@@ -32,16 +33,11 @@
             </div>
         </div>
         
-        <div class="flex flex-col gap-2 shrink-0 w-full md:w-auto mt-4 md:mt-0">
-            <a href="{{ route('admin.klasis.index') }}" class="btn-light">
-                Indeks Wilayah
-            </a>
-            @hasanyrole('Super Admin|Admin Bidang 3')
-            <a href="{{ route('admin.klasis.edit', $klasis->id) }}" class="btn-primary">
-                Modifikasi
-            </a>
-            @endhasanyrole
+        @hasanyrole('Super Admin|Admin Bidang 3')
+        <div class="shrink-0 w-full md:w-auto grid grid-flow-col auto-cols-fr md:auto-cols-auto gap-2">
+            <a href="{{ route('admin.klasis.edit', $klasis->id) }}" class="btn-primary">Modifikasi</a>
         </div>
+        @endhasanyrole
     </div>
 
     {{-- MENU TAB FORMAL --}}
@@ -61,7 +57,7 @@
             <div x-show="activeTab === 'profil'" x-cloak>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                     <div>
-                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Legalitas & Sejarah</h4>
+                        <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Legalitas & Sejarah</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">SK Pembentukan</td><td class="py-2.5 font-bold text-slate-900">{{ $klasis->nomor_sk_pembentukan ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Tgl Berdiri</td><td class="py-2.5 font-bold text-slate-900">{{ $klasis->tanggal_pembentukan ? $klasis->tanggal_pembentukan->translatedFormat('d M Y') : '-' }}</td></tr>
@@ -70,7 +66,7 @@
                         </table>
                     </div>
                     <div>
-                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Kontak & Lokasi Geografis</h4>
+                        <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Kontak & Lokasi Geografis</h4>
                         <table class="w-full text-sm text-slate-700 mb-4">
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Telepon Kantor</td><td class="py-2.5 font-mono text-sm font-medium text-slate-900">{{ $klasis->telepon_kantor ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Surel (Email)</td><td class="py-2.5 text-sm font-medium text-slate-900">{{ $klasis->email_klasis ?? '-' }}</td></tr>

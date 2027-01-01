@@ -67,7 +67,7 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {{-- Pie Chart --}}
         <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
-            <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">Komposisi Keanggotaan</h3>
+            <h3 class="card-title mb-4 border-b border-slate-200 pb-2">Komposisi Keanggotaan</h3>
             <div class="relative h-64">
                 <canvas id="wadahPieChart"></canvas>
             </div>
@@ -75,7 +75,7 @@
 
         {{-- Bar Chart --}}
         <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus">
-            <h3 class="text-xs font-semibold text-slate-800 mb-4 border-b border-slate-200 pb-2">Distribusi Populasi Berdasarkan Usia</h3>
+            <h3 class="card-title mb-4 border-b border-slate-200 pb-2">Distribusi Populasi Berdasarkan Usia</h3>
             <div class="relative h-64">
                 <canvas id="wadahBarChart"></canvas>
             </div>
@@ -84,7 +84,7 @@
 
     {{-- 3. KARTU DETAIL DEMOGRAFI KATEGORIAL --}}
     <div class="mt-8">
-        <h3 class="text-xs font-semibold text-slate-900 mb-4 flex items-center border-b border-slate-200 pb-2">
+        <h3 class="card-title mb-4 flex items-center border-b border-slate-200 pb-2">
             Matriks Rincian Demografi
         </h3>
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-6">

@@ -21,7 +21,7 @@
             
             {{-- PANEL KIRI: INFO UTAMA --}}
             <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus h-full">
-                <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Identitas & Legalitas Jemaat</h4>
+                <h4 class="card-title border-b border-slate-300 pb-2 mb-4">I. Identitas & Legalitas Jemaat</h4>
                 
                 <div class="space-y-4">
                     <div>
@@ -77,7 +77,7 @@
 
             {{-- PANEL KANAN: KONTAK & MEDIA --}}
             <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus h-full flex flex-col">
-                <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">II. Kontak & Media Dokumentasi</h4>
+                <h4 class="card-title border-b border-slate-300 pb-2 mb-4">II. Kontak & Media Dokumentasi</h4>
                 
                 <div class="space-y-4 flex-grow">
                     <div>

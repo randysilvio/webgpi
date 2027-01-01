@@ -20,17 +20,18 @@ class Menu
             [
                 'judul' => null,
                 'item' => [
-                    ['label' => 'Beranda', 'ikon' => 'layout-dashboard', 'route' => 'admin.dashboard', 'aktif' => 'admin.dashboard'],
+                    ['label' => 'Beranda', 'ikon' => 'house', 'route' => 'admin.dashboard', 'aktif' => 'admin.dashboard'],
                     ['label' => 'Buku Panduan', 'ikon' => 'book-open', 'route' => 'admin.panduan.index', 'aktif' => 'admin.panduan.*'],
                 ],
             ],
             [
                 'judul' => 'Data Jemaat',
+                'ikon' => 'book-user',
                 'item' => [
                     ['label' => 'Anggota Jemaat', 'ikon' => 'users', 'route' => 'admin.anggota-jemaat.index', 'aktif' => 'admin.anggota-jemaat.*', 'akses' => 'anggota'],
                     ['label' => 'Sensus & Pembaruan Data', 'ikon' => 'clipboard-check', 'route' => 'admin.sensus.index', 'aktif' => 'admin.sensus.*', 'akses' => 'sensus', 'lencana' => 'sensus'],
                     ['label' => 'Pindah & Atestasi', 'ikon' => 'arrow-right-left', 'route' => 'admin.atestasi.index', 'aktif' => 'admin.atestasi.*', 'akses' => 'anggota', 'lencana' => 'atestasi'],
-                    ['label' => 'Sektor & Unit', 'ikon' => 'map-pinned', 'route' => 'admin.sektor.index', 'aktif' => 'admin.sektor.*', 'akses' => 'anggota'],
+                    ['label' => 'Sektor & Unit', 'ikon' => 'map-pin', 'route' => 'admin.sektor.index', 'aktif' => 'admin.sektor.*', 'akses' => 'anggota'],
                     ['label' => 'Jemaat', 'ikon' => 'church', 'route' => 'admin.jemaat.index', 'aktif' => 'admin.jemaat.*', 'akses' => 'jemaat_lihat'],
                     ['label' => 'Klasis', 'ikon' => 'map', 'route' => 'admin.klasis.index', 'aktif' => 'admin.klasis.*', 'akses' => 'klasis_lihat'],
                     ['label' => 'Struktur Organisasi', 'ikon' => 'network', 'route' => 'admin.struktur.index', 'aktif' => 'admin.struktur.*', 'akses' => 'struktur'],
@@ -38,62 +39,68 @@ class Menu
             ],
             [
                 'judul' => 'Pelayanan',
+                'ikon' => 'church',
                 'item' => [
                     ['label' => 'Baptisan', 'ikon' => 'droplet', 'route' => 'admin.sakramen.baptis.index', 'aktif' => 'admin.sakramen.baptis.*', 'akses' => 'sakramen'],
                     ['label' => 'Sidi', 'ikon' => 'book-open-check', 'route' => 'admin.sakramen.sidi.index', 'aktif' => 'admin.sakramen.sidi.*', 'akses' => 'sakramen'],
-                    ['label' => 'Pernikahan', 'ikon' => 'heart-handshake', 'route' => 'admin.sakramen.nikah.index', 'aktif' => 'admin.sakramen.nikah.*', 'akses' => 'sakramen'],
+                    ['label' => 'Pernikahan', 'ikon' => 'gem', 'route' => 'admin.sakramen.nikah.index', 'aktif' => 'admin.sakramen.nikah.*', 'akses' => 'sakramen'],
                     ['label' => 'Pejabat Gerejawi', 'ikon' => 'user-check', 'route' => 'admin.tata-gereja.pejabat.index', 'aktif' => 'admin.tata-gereja.pejabat.*', 'akses' => 'tata_gereja'],
                     ['label' => 'Pemilihan Majelis', 'ikon' => 'vote', 'route' => 'admin.pemilihan.index', 'aktif' => 'admin.pemilihan.*', 'akses' => 'pemilihan', 'lencana' => 'pemilihan'],
                     ['label' => 'Sidang & Keputusan', 'ikon' => 'gavel', 'route' => 'admin.tata-gereja.sidang.index', 'aktif' => 'admin.tata-gereja.sidang.*', 'akses' => 'tata_gereja', 'lencana' => 'sidang'],
-                    ['label' => 'Buku Rakersis', 'ikon' => 'book-open-check', 'route' => 'admin.buku-sidang.index', 'aktif' => 'admin.buku-sidang.*', 'akses' => 'buku_sidang'],
+                    ['label' => 'Buku Rakersis', 'ikon' => 'book-text', 'route' => 'admin.buku-sidang.index', 'aktif' => 'admin.buku-sidang.*', 'akses' => 'buku_sidang'],
                 ],
             ],
             [
                 'judul' => 'Portal Pendeta',
+                'ikon' => 'book-open-text',
                 'item' => [
-                    ['label' => 'Jurnal Pastoral', 'ikon' => 'notebook-pen', 'route' => 'admin.jurnal.index', 'aktif' => 'admin.jurnal.*', 'akses' => 'jurnal'],
-                    ['label' => 'Disiplin Gereja', 'ikon' => 'shield-alert', 'route' => 'admin.disiplin.index', 'aktif' => 'admin.disiplin.*', 'akses' => 'disiplin', 'lencana' => 'disiplin'],
+                    ['label' => 'Jurnal Pastoral', 'ikon' => 'notebook-text', 'route' => 'admin.jurnal.index', 'aktif' => 'admin.jurnal.*', 'akses' => 'jurnal'],
+                    ['label' => 'Disiplin Gereja', 'ikon' => 'scale', 'route' => 'admin.disiplin.index', 'aktif' => 'admin.disiplin.*', 'akses' => 'disiplin', 'lencana' => 'disiplin'],
                     ['label' => 'Katalog Tata Ibadah', 'ikon' => 'library', 'route' => 'admin.bursa.index', 'aktif' => 'admin.bursa.index|admin.bursa.create|admin.bursa.edit', 'akses' => 'bursa'],
-                    ['label' => 'Permohonan Unduhan', 'ikon' => 'file-check-2', 'route' => 'admin.bursa.transaksi.index', 'aktif' => 'admin.bursa.transaksi.*', 'akses' => 'bursa', 'lencana' => 'bursa'],
+                    ['label' => 'Permohonan Unduhan', 'ikon' => 'file-down', 'route' => 'admin.bursa.transaksi.index', 'aktif' => 'admin.bursa.transaksi.*', 'akses' => 'bursa', 'lencana' => 'bursa'],
                 ],
             ],
             [
                 'judul' => 'Kategorial',
+                'ikon' => 'users-round',
                 'item' => [
-                    ['label' => 'Ringkasan Wadah', 'ikon' => 'layers', 'route' => 'admin.wadah.ringkasan', 'aktif' => 'admin.wadah.ringkasan', 'akses' => 'wadah'],
-                    ['label' => 'Anggota Wadah', 'ikon' => 'users-round', 'route' => 'admin.wadah.anggota.index', 'aktif' => 'admin.wadah.anggota.*', 'akses' => 'wadah'],
-                    ['label' => 'Pengurus', 'ikon' => 'user-cog', 'route' => 'admin.wadah.pengurus.index', 'aktif' => 'admin.wadah.pengurus.*', 'akses' => 'wadah'],
+                    ['label' => 'Ringkasan Wadah', 'ikon' => 'clipboard-list', 'route' => 'admin.wadah.ringkasan', 'aktif' => 'admin.wadah.ringkasan', 'akses' => 'wadah'],
+                    ['label' => 'Anggota Wadah', 'ikon' => 'users', 'route' => 'admin.wadah.anggota.index', 'aktif' => 'admin.wadah.anggota.*', 'akses' => 'wadah'],
+                    ['label' => 'Pengurus', 'ikon' => 'user-check', 'route' => 'admin.wadah.pengurus.index', 'aktif' => 'admin.wadah.pengurus.*', 'akses' => 'wadah'],
                     ['label' => 'Program Kerja', 'ikon' => 'list-checks', 'route' => 'admin.wadah.program.index', 'aktif' => 'admin.wadah.program.*', 'akses' => 'wadah'],
-                    ['label' => 'Kegiatan', 'ikon' => 'calendar-check', 'route' => 'admin.wadah.kegiatan.index', 'aktif' => 'admin.wadah.kegiatan.*', 'akses' => 'wadah'],
+                    ['label' => 'Kegiatan', 'ikon' => 'calendar-days', 'route' => 'admin.wadah.kegiatan.index', 'aktif' => 'admin.wadah.kegiatan.*', 'akses' => 'wadah'],
                     ['label' => 'Anggaran & Kas Wadah', 'ikon' => 'wallet', 'route' => 'admin.wadah.anggaran.index', 'aktif' => 'admin.wadah.anggaran.*|admin.wadah.transaksi.*', 'akses' => 'wadah'],
                     ['label' => 'Laporan Keuangan Wadah', 'ikon' => 'file-text', 'route' => 'admin.wadah.laporan.index', 'aktif' => 'admin.wadah.laporan.*', 'akses' => 'wadah'],
-                    ['label' => 'Statistik Kategorial', 'ikon' => 'bar-chart-3', 'route' => 'admin.wadah.statistik.index', 'aktif' => 'admin.wadah.statistik.*', 'akses' => 'wadah'],
-                    ['label' => 'Jenis Wadah', 'ikon' => 'settings-2', 'route' => 'admin.wadah.jenis.index', 'aktif' => 'admin.wadah.jenis.*', 'akses' => 'wadah_master'],
+                    ['label' => 'Statistik Kategorial', 'ikon' => 'chart-column', 'route' => 'admin.wadah.statistik.index', 'aktif' => 'admin.wadah.statistik.*', 'akses' => 'wadah'],
+                    ['label' => 'Jenis Wadah', 'ikon' => 'list', 'route' => 'admin.wadah.jenis.index', 'aktif' => 'admin.wadah.jenis.*', 'akses' => 'wadah_master'],
                 ],
             ],
             [
                 'judul' => 'Keuangan',
+                'ikon' => 'landmark',
                 'item' => [
-                    ['label' => 'Kas Jemaat', 'ikon' => 'wallet-cards', 'route' => 'admin.keuangan-jemaat.index', 'aktif' => 'admin.keuangan-jemaat.*', 'akses' => 'keuangan_jemaat'],
+                    ['label' => 'Kas Jemaat', 'ikon' => 'wallet', 'route' => 'admin.keuangan-jemaat.index', 'aktif' => 'admin.keuangan-jemaat.*', 'akses' => 'keuangan_jemaat'],
                     ['label' => 'APB Jemaat', 'ikon' => 'calculator', 'route' => 'admin.anggaran-jemaat.index', 'aktif' => 'admin.anggaran-jemaat.*', 'akses' => 'keuangan_jemaat', 'lencana' => 'apb_jemaat'],
-                    ['label' => 'Buku Kas Sinode/Klasis', 'ikon' => 'landmark', 'route' => 'admin.perbendaharaan.transaksi.index', 'aktif' => 'admin.perbendaharaan.transaksi.*', 'akses' => 'keuangan_induk'],
-                    ['label' => 'Rencana Anggaran', 'ikon' => 'scale', 'route' => 'admin.perbendaharaan.anggaran.index', 'aktif' => 'admin.perbendaharaan.anggaran.*', 'akses' => 'keuangan_induk', 'lencana' => 'apb'],
-                    ['label' => 'Pemantauan Laporan', 'ikon' => 'calendar-check-2', 'route' => 'admin.perbendaharaan.laporan.pemantauan', 'aktif' => 'admin.perbendaharaan.laporan.pemantauan', 'akses' => 'keuangan_pantau'],
+                    ['label' => 'Buku Kas Sinode/Klasis', 'ikon' => 'book-text', 'route' => 'admin.perbendaharaan.transaksi.index', 'aktif' => 'admin.perbendaharaan.transaksi.*', 'akses' => 'keuangan_induk'],
+                    ['label' => 'Rencana Anggaran', 'ikon' => 'file-spreadsheet', 'route' => 'admin.perbendaharaan.anggaran.index', 'aktif' => 'admin.perbendaharaan.anggaran.*', 'akses' => 'keuangan_induk', 'lencana' => 'apb'],
+                    ['label' => 'Pemantauan Laporan', 'ikon' => 'calendar-check', 'route' => 'admin.perbendaharaan.laporan.pemantauan', 'aktif' => 'admin.perbendaharaan.laporan.pemantauan', 'akses' => 'keuangan_pantau'],
                     ['label' => 'Pemeriksaan BPP', 'ikon' => 'file-search', 'route' => 'admin.bpp.index', 'aktif' => 'admin.bpp.*', 'akses' => 'bpp'],
-                    ['label' => 'Aset & Inventaris', 'ikon' => 'package', 'route' => 'admin.perbendaharaan.aset.index', 'aktif' => 'admin.perbendaharaan.aset.*', 'akses' => 'aset'],
+                    ['label' => 'Aset & Inventaris', 'ikon' => 'archive', 'route' => 'admin.perbendaharaan.aset.index', 'aktif' => 'admin.perbendaharaan.aset.*', 'akses' => 'aset'],
                     ['label' => 'Kode Akun', 'ikon' => 'list-ordered', 'route' => 'admin.perbendaharaan.mata-anggaran.index', 'aktif' => 'admin.perbendaharaan.mata-anggaran.*', 'akses' => 'mata_anggaran'],
                 ],
             ],
             [
                 'judul' => 'Kepegawaian',
+                'ikon' => 'briefcase',
                 'item' => [
                     ['label' => 'Pegawai & Pendeta', 'ikon' => 'id-card', 'route' => 'admin.kepegawaian.pegawai.index', 'aktif' => 'admin.kepegawaian.pegawai.*|admin.kepegawaian.usulan.create', 'akses' => 'pegawai_lihat'],
-                    ['label' => 'Sirkulasi Pegawai', 'ikon' => 'refresh-cw', 'route' => 'admin.kepegawaian.sirkulasi', 'aktif' => 'admin.kepegawaian.sirkulasi*|admin.kepegawaian.usulan|admin.kepegawaian.dug', 'akses' => 'pegawai_lihat', 'lencana' => 'usulan_mutasi'],
-                    ['label' => 'Mutasi', 'ikon' => 'arrow-left-right', 'route' => 'admin.mutasi.index', 'aktif' => 'admin.mutasi.*', 'akses' => 'pegawai_kelola'],
+                    ['label' => 'Sirkulasi Pegawai', 'ikon' => 'arrow-left-right', 'route' => 'admin.kepegawaian.sirkulasi', 'aktif' => 'admin.kepegawaian.sirkulasi*|admin.kepegawaian.usulan|admin.kepegawaian.dug', 'akses' => 'pegawai_lihat', 'lencana' => 'usulan_mutasi'],
+                    ['label' => 'Mutasi', 'ikon' => 'file-pen-line', 'route' => 'admin.mutasi.index', 'aktif' => 'admin.mutasi.*', 'akses' => 'pegawai_kelola'],
                 ],
             ],
             [
                 'judul' => 'Persuratan',
+                'ikon' => 'mail',
                 'item' => [
                     ['label' => 'Surat Masuk', 'ikon' => 'inbox', 'route' => 'admin.e-office.surat-masuk.index', 'aktif' => 'admin.e-office.surat-masuk.*', 'akses' => 'surat', 'lencana' => 'surat'],
                     ['label' => 'Surat Keluar', 'ikon' => 'send', 'route' => 'admin.e-office.surat-keluar.index', 'aktif' => 'admin.e-office.surat-keluar.*', 'akses' => 'surat'],
@@ -101,30 +108,33 @@ class Menu
             ],
             [
                 'judul' => 'Laporan',
+                'ikon' => 'file-text',
                 'item' => [
                     ['label' => 'Laporan Triwulan', 'ikon' => 'clipboard-list', 'route' => 'admin.triwulan.index', 'aktif' => 'admin.triwulan.*', 'akses' => 'triwulan', 'lencana' => 'triwulan'],
                     ['label' => 'Visitasi', 'ikon' => 'route', 'route' => 'admin.visitasi.index', 'aktif' => 'admin.visitasi.*', 'akses' => 'visitasi'],
-                    ['label' => 'Rekap Jiwa & Sentralisasi', 'ikon' => 'users-round', 'route' => 'admin.laporan.jiwa.index', 'aktif' => 'admin.laporan.jiwa.*', 'akses' => 'laporan'],
-                    ['label' => 'Laporan Renstra', 'ikon' => 'pie-chart', 'route' => 'admin.laporan.renstra.index', 'aktif' => 'admin.laporan.renstra.*', 'akses' => 'laporan'],
+                    ['label' => 'Rekap Jiwa & Sentralisasi', 'ikon' => 'users', 'route' => 'admin.laporan.jiwa.index', 'aktif' => 'admin.laporan.jiwa.*', 'akses' => 'laporan'],
+                    ['label' => 'Laporan Renstra', 'ikon' => 'chart-pie', 'route' => 'admin.laporan.renstra.index', 'aktif' => 'admin.laporan.renstra.*', 'akses' => 'laporan'],
                     ['label' => 'Laporan Keuangan', 'ikon' => 'file-spreadsheet', 'route' => 'admin.perbendaharaan.laporan.gabungan', 'aktif' => 'admin.perbendaharaan.laporan.gabungan', 'akses' => 'keuangan_induk'],
-                    ['label' => 'Realisasi Anggaran', 'ikon' => 'trending-up', 'route' => 'admin.perbendaharaan.laporan.realisasi', 'aktif' => 'admin.perbendaharaan.laporan.realisasi', 'akses' => 'keuangan_induk'],
+                    ['label' => 'Realisasi Anggaran', 'ikon' => 'chart-line', 'route' => 'admin.perbendaharaan.laporan.realisasi', 'aktif' => 'admin.perbendaharaan.laporan.realisasi', 'akses' => 'keuangan_induk'],
                 ],
             ],
             [
                 'judul' => 'Website',
+                'ikon' => 'globe',
                 'item' => [
                     ['label' => 'Berita', 'ikon' => 'newspaper', 'route' => 'admin.posts.index', 'aktif' => 'admin.posts.*', 'akses' => 'berita', 'lencana' => 'berita'],
-                    ['label' => 'Tampilan & Popup', 'ikon' => 'palette', 'route' => 'admin.tampilan', 'aktif' => 'admin.tampilan*|admin.popup.*', 'akses' => 'web'],
-                    ['label' => 'Layanan', 'ikon' => 'layout-grid', 'route' => 'admin.services.index', 'aktif' => 'admin.services.*', 'akses' => 'web'],
+                    ['label' => 'Tampilan & Popup', 'ikon' => 'monitor', 'route' => 'admin.tampilan', 'aktif' => 'admin.tampilan*|admin.popup.*', 'akses' => 'web'],
+                    ['label' => 'Layanan', 'ikon' => 'list', 'route' => 'admin.services.index', 'aktif' => 'admin.services.*', 'akses' => 'web'],
                     ['label' => 'Pesan Masuk', 'ikon' => 'mail', 'route' => 'admin.messages', 'aktif' => 'admin.messages*', 'akses' => 'web', 'lencana' => 'pesan'],
                 ],
             ],
             [
                 'judul' => 'Sistem',
+                'ikon' => 'settings',
                 'item' => [
-                    ['label' => 'Pengguna', 'ikon' => 'shield-check', 'route' => 'admin.users.index', 'aktif' => 'admin.users.*', 'akses' => 'pengguna'],
-                    ['label' => 'Pengaturan', 'ikon' => 'settings', 'route' => 'admin.settings', 'aktif' => 'admin.settings', 'akses' => 'web'],
-                    ['label' => 'Pemeriksaan Sistem', 'ikon' => 'clipboard-check', 'route' => 'admin.pemeriksaan.index', 'aktif' => 'admin.pemeriksaan.*', 'akses' => 'pengguna'],
+                    ['label' => 'Pengguna', 'ikon' => 'user-cog', 'route' => 'admin.users.index', 'aktif' => 'admin.users.*', 'akses' => 'pengguna'],
+                    ['label' => 'Pengaturan', 'ikon' => 'sliders-horizontal', 'route' => 'admin.settings', 'aktif' => 'admin.settings', 'akses' => 'web'],
+                    ['label' => 'Pemeriksaan Sistem', 'ikon' => 'shield-check', 'route' => 'admin.pemeriksaan.index', 'aktif' => 'admin.pemeriksaan.*', 'akses' => 'pengguna'],
                 ],
             ],
         ];
@@ -147,7 +157,7 @@ class Menu
             }));
 
             if ($items) {
-                $hasil[] = ['judul' => $grup['judul'], 'item' => $items];
+                $hasil[] = ['judul' => $grup['judul'], 'ikon' => $grup['ikon'] ?? null, 'item' => $items];
             }
         }
 

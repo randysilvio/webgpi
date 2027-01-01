@@ -8,7 +8,7 @@
     {{-- 1. HEADER --}}
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <h2 class="text-xl font-bold text-slate-800">Manajemen Info Popup</h2>
+            <h2 class="page-title">Manajemen Info Popup</h2>
             <p class="text-sm text-slate-500">Atur pengumuman visual atau banner yang muncul otomatis saat pengguna mengakses portal.</p>
         </div>
     </div>
@@ -103,16 +103,16 @@
                                 {{-- Kolom Status --}}
                                 <td class="px-6 py-2.5 align-middle text-left">
                                     @if($popup->is_active && now()->between($popup->mulai_tanggal, $popup->selesai_tanggal))
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-[3px] text-xs font-semibold bg-green-100 text-green-700 border border-green-200">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-green-100 text-green-700 border border-green-200">
                                             <span class="w-1.5 h-1.5 bg-green-500 rounded-full mr-1.5"></span>
                                             Running
                                         </span>
                                     @elseif(!$popup->is_active)
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-[3px] text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 text-slate-500 border border-slate-200">
                                             Disabled
                                         </span>
                                     @else
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded-[3px] text-xs font-semibold bg-orange-50 text-orange-600 border border-orange-100">
+                                        <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-orange-50 text-orange-600 border border-orange-100">
                                             Expired
                                         </span>
                                     @endif

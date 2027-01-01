@@ -42,7 +42,7 @@
             </div>
             <div class="mt-3 flex flex-wrap gap-2">
                 <template x-for="s in keluarga.keluarga" :key="s.id">
-                    <a :href="`?anggota=${s.id}`" class="inline-flex items-center gap-1.5 rounded-[3px] border px-3 py-1.5 text-sm hover:bg-slate-50"
+                    <a :href="`?anggota=${s.id}`" class="inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm hover:bg-slate-50"
                        :class="target && target.id === s.id ? 'border-brand-600 bg-brand-50' : 'border-slate-200'">
                         <span x-text="s.nama"></span><span class="text-slate-400 text-xs" x-text="s.hubungan || ''"></span>
                     </a>

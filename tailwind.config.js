@@ -29,7 +29,11 @@ export default {
                 green: hijau, emerald: hijau,
                 amber: kuning, yellow: kuning, orange: kuning, emas: kuning,
             },
-            borderRadius: { md: '3px', lg: '3px', xl: '3px', '2xl': '4px', '3xl': '4px' },
+            // Sudut mengikuti --sudut* yang diisi panel admin (layouts.partials.gaya-sidebar); tanpa itu (situs publik, cetak) sudut kecil seperti biasa.
+            borderRadius: {
+                DEFAULT: 'var(--sudut-mini, .25rem)', md: 'var(--sudut-kecil, 3px)', lg: 'var(--sudut-kecil, 3px)',
+                xl: 'var(--sudut, 3px)', '2xl': 'var(--sudut, 4px)', '3xl': 'var(--sudut, 4px)',
+            },
             letterSpacing: { wide: '0', wider: '0', widest: '0' },
             boxShadow: { halus: 'none', sm: 'none', DEFAULT: 'none', md: 'none', lg: '0 6px 20px rgba(10, 25, 59, .14)', xl: '0 6px 20px rgba(10, 25, 59, .14)', '2xl': '0 10px 32px rgba(10, 25, 59, .2)' },
         },

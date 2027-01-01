@@ -39,7 +39,7 @@
     {{-- LANGKAH BERIKUTNYA --}}
     <div class="xl:col-span-2 card border-brand-200">
         <div class="card-body">
-            <h3 class="font-semibold text-slate-900 mb-2">Langkah berikutnya</h3>
+            <h3 class="card-title mb-2">Langkah berikutnya</h3>
             @switch($p->tahap)
                 @case('dps')
                     <p class="text-sm text-slate-600 mb-3">{{ $jumlahPemilih }} anggota sidi memenuhi syarat, {{ $pemilih->where('memenuhi', false)->count() }} tidak. Periksa daftar di bawah (keberatan/usul perubahan), lalu umumkan pada ibadah Minggu dan tempel 14 hari.</p>
@@ -129,7 +129,7 @@
 
     <div class="card">
         <div class="card-body">
-            <h3 class="font-semibold text-slate-900 mb-2">Jadwal baku {{ $p->tahun }}</h3>
+            <h3 class="card-title mb-2">Jadwal baku {{ $p->tahun }}</h3>
             <ul class="text-sm space-y-2">
                 @foreach($p->jadwal() as [$nama, $dasar, $target, $realisasi])
                     <li class="flex justify-between gap-2">

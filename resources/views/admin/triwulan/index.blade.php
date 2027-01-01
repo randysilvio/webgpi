@@ -17,7 +17,7 @@
     <div class="card mb-5 {{ $wajib && $wajib->status !== 'Draft' && $wajib->status !== 'Dikembalikan' ? '' : 'border-amber-300' }}">
         <div class="card-body flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h3 class="font-semibold text-slate-900">Triwulan {{ $romawi[$twW - 1] }} {{ $tW }}</h3>
+                <h3 class="card-title">Triwulan {{ $romawi[$twW - 1] }} {{ $tW }}</h3>
                 <p class="text-sm text-slate-600">
                     @if(! $wajib) Belum dibuat. @else Status: <span class="{{ $wajib->kelas }}">{{ $wajib->status }}</span>. @endif
                     Diserahkan paling lambat {{ $batas->translatedFormat('d F Y') }}.
@@ -38,7 +38,7 @@
 @if($masuk->isNotEmpty())
     <div class="card overflow-hidden mb-5">
         <div class="p-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <h3 class="font-semibold text-slate-900">Laporan {{ $level === 'klasis' ? 'jemaat' : 'klasis' }} masuk</h3>
+            <h3 class="card-title">Laporan {{ $level === 'klasis' ? 'jemaat' : 'klasis' }} masuk</h3>
             <form method="GET" class="flex gap-2">
                 <select name="triwulan" class="input" onchange="this.form.submit()">@foreach([1, 2, 3, 4] as $i)<option value="{{ $i }}" @selected($tw === $i)>Triwulan {{ $romawi[$i - 1] }}</option>@endforeach</select>
                 <input type="number" name="tahun" value="{{ $tahun }}" class="input w-24" onchange="this.form.submit()">
@@ -64,7 +64,7 @@
 
 @if($saya->isNotEmpty())
     <div class="card overflow-hidden">
-        <div class="p-4 border-b border-slate-200"><h3 class="font-semibold text-slate-900">Arsip laporan</h3></div>
+        <div class="p-4 border-b border-slate-200"><h3 class="card-title">Arsip laporan</h3></div>
         <div class="table-wrap">
             <table class="table-base">
                 <thead><tr><th>Periode</th><th>Status</th><th></th></tr></thead>

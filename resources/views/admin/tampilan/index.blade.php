@@ -140,7 +140,7 @@
               x-data="{ mode: @js(old('mode', $tema['mode'])), pilih: @js(old('tema', $tema['tema'])) }">
             @csrf @method('PUT')
             <div class="card p-5 space-y-4">
-                <h3 class="font-semibold text-slate-900">Cara memilih tema</h3>
+                <h3 class="card-title">Cara memilih tema</h3>
                 <div class="grid gap-3 md:grid-cols-3">
                     @foreach(['otomatis' => ['Otomatis', 'Mengikuti kalender gerejawi (lihat jadwal di bawah).'], 'manual' => ['Pilih sendiri', 'Satu tema, boleh dengan jadwal tayang.'], 'mati' => ['Mati', 'Situs selalu tampil biasa.']] as $m => [$n, $k])
                         <label class="flex gap-3 rounded-xl border p-4 cursor-pointer" :class="mode === '{{ $m }}' ? 'border-brand-600 bg-brand-50' : 'border-slate-200'">
@@ -186,7 +186,7 @@
             </div>
 
             <div class="card p-5" x-show="mode !== 'mati'">
-                <h3 class="font-semibold text-slate-900">Ucapan, warna & logo tematik</h3>
+                <h3 class="card-title">Ucapan, warna & logo tematik</h3>
                 <p class="text-sm text-slate-500 mb-4">Kosongkan ucapan untuk memakai ucapan bawaan (tahun dan angka HUT terisi sendiri). Warna custom dan logo tematik (mis. logo HUT) bersifat opsional; logo tampil di samping logo situs selama tema berlaku.</p>
                 @foreach(['warna.*', 'logo.*'] as $kolom)
                     @foreach($errors->get($kolom) as $pesan)<p class="field-error">{{ is_array($pesan) ? implode(' ', $pesan) : $pesan }}</p>@endforeach
@@ -276,7 +276,7 @@
             <form method="POST" action="{{ route('admin.popup.store') }}" enctype="multipart/form-data" class="card p-5 space-y-4 self-start"
                   x-data="{ pratinjau: null }">
                 @csrf
-                <h3 class="font-semibold text-slate-900">Popup baru</h3>
+                <h3 class="card-title">Popup baru</h3>
                 <div>
                     <label class="label">Judul</label>
                     <input name="judul" value="{{ old('judul') }}" class="input" required maxlength="150" placeholder="mis. Ibadah Natal Sinode 2026">

@@ -41,7 +41,7 @@
             {{-- Kolom Detail Dokumen --}}
             <div class="md:w-2/3 p-8">
                 <div class="mb-6 border-b border-slate-200 pb-4">
-                    <h1 class="text-2xl font-semibold text-slate-900 mb-2">{{ $aset->nama_aset }}</h1>
+                    <h1 class="page-title mb-2">{{ $aset->nama_aset }}</h1>
                     <div class="flex flex-wrap gap-2">
                         <span class="bg-slate-100 text-slate-800 text-xs font-mono font-bold px-2 py-1 rounded-lg border border-slate-300">
                             {{ $aset->kode_aset }}

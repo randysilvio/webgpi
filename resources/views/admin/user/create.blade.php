@@ -19,7 +19,7 @@
 
             {{-- PANEL INFORMASI AKUN & PASSWORD --}}
             <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-                <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Informasi Kredensial Akun</h4>
+                <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Informasi Kredensial Akun</h4>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <div>
@@ -53,7 +53,7 @@
 
             {{-- PANEL OTORISASI & ROLE --}}
             <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-                <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Penetapan Otoritas (Role) & Penugasan</h4>
+                <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Penetapan Otoritas (Role) & Penugasan</h4>
                 
                 <div id="roles-container" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
                     @foreach($roles as $role)
@@ -69,7 +69,7 @@
 
                 {{-- Konteks Dinamis Wilayah Kerja --}}
                 <div id="context-section" class="hidden bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-4">
-                    <h4 class="text-sm font-medium text-slate-700 mb-2 border-b border-slate-200 pb-2">Detail Integrasi Wilayah & Pangkalan Data</h4>
+                    <h4 class="card-title mb-2 border-b border-slate-200 pb-2">Detail Integrasi Wilayah & Pangkalan Data</h4>
                     @foreach(['jenis_wadah_id', 'klasis_id', 'jemaat_id'] as $kolom)
                         @error($kolom) <p class="text-red-600 text-xs">{{ $message }}</p> @enderror
                     @endforeach

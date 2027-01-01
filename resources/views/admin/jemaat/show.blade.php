@@ -15,7 +15,8 @@
             @endif
         </div>
         <div class="flex-1 text-center md:text-left">
-            <h1 class="text-2xl font-semibold text-slate-900 leading-tight mb-1">{{ $jemaat->nama_jemaat }}</h1>
+            <a href="{{ route('admin.jemaat.index') }}" class="aksi gap-1 mb-1"><i data-lucide="chevron-left" class="w-4 h-4"></i>Indeks Wilayah</a>
+            <h1 class="page-title mb-1">{{ $jemaat->nama_jemaat }}</h1>
             <div class="flex flex-wrap items-center justify-center md:justify-start gap-2 text-xs font-bold text-slate-600 mb-3">
                 <span class="bg-brand-100 text-brand-800 px-2 py-0.5 rounded-lg border border-brand-200 font-mono">Kode {{ $jemaat->kode_jemaat ?? 'N/A' }}</span>
                 <span>{{ $jemaat->klasis->nama_klasis ?? 'Pusat Sinode' }}</span>
@@ -43,18 +44,11 @@
                 </p>
             @endif
         </div>
-        <div class="flex flex-col gap-2 shrink-0 w-full md:w-auto mt-4 md:mt-0">
-            <a href="{{ route('admin.jemaat.index') }}" class="btn-light">
-                Indeks Wilayah
-            </a>
+        <div class="shrink-0 w-full md:w-auto grid grid-flow-col auto-cols-fr md:auto-cols-auto gap-2">
             @if(\App\Support\Akses::boleh('jemaat_ubah'))
-            <a href="{{ route('admin.jemaat.edit', $jemaat->id) }}" class="btn-primary">
-                Modifikasi
-            </a>
+                <a href="{{ route('admin.jemaat.edit', $jemaat->id) }}" class="btn-primary">Modifikasi</a>
             @endif
-            <a href="{{ route('admin.jemaat.cetak', $jemaat->id) }}" target="_blank" class="btn-light">
-                Cetak Profil
-            </a>
+            <a href="{{ route('admin.jemaat.cetak', $jemaat->id) }}" target="_blank" class="btn-light">Cetak Profil</a>
         </div>
     </div>
 
@@ -78,14 +72,14 @@
             <div x-show="activeTab === 'profil'" x-cloak>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-8">
                     <div>
-                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Informasi Umum</h4>
+                        <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Informasi Umum</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Jenis Pelayanan</td><td class="py-2.5 font-bold text-slate-900">{{ $jemaat->jenis_jemaat }}</td></tr>
                             <tr><td class="py-2.5 font-bold w-1/3 text-xs">Tanggal Peresmian</td><td class="py-2.5 font-bold text-slate-900">{{ $jemaat->tanggal_berdiri ? \Carbon\Carbon::parse($jemaat->tanggal_berdiri)->isoFormat('D MMMM Y') : 'Belum Terdata' }}</td></tr>
                         </table>
                     </div>
                     <div>
-                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Kontak & Lokasi</h4>
+                        <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Kontak & Lokasi</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Telepon Sekretariat</td><td class="py-2.5 font-mono text-sm font-medium text-slate-900">{{ $jemaat->telepon_kantor ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2.5 font-bold w-1/3 text-xs">Surat Elektronik</td><td class="py-2.5 text-brand-800 font-bold">{{ $jemaat->email_jemaat ?? '-' }}</td></tr>

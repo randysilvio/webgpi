@@ -19,7 +19,7 @@
         
         {{-- PANEL I: IDENTITAS UTAMA --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Identitas Klasis</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">I. Identitas Klasis</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <x-form-input label="Nama Klasis" name="nama_klasis" required placeholder="Contoh: Klasis Fakfak" />
                 <x-form-input label="Kode Klasis" name="kode_klasis" required placeholder="Contoh: K-01" />
@@ -32,7 +32,7 @@
 
         {{-- PANEL II: KONTAK & ALAMAT --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">II. Kontak & Alamat</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">II. Kontak & Alamat</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                 <x-form-input label="Telepon Kantor" name="telepon_kantor" />
                 <x-form-input type="email" label="Email Resmi" name="email_klasis" />
@@ -45,7 +45,7 @@
 
         {{-- PANEL III: PETA DIGITAL --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">III. Wilayah Pelayanan di Peta</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">III. Wilayah Pelayanan di Peta</h4>
             @include('admin.klasis._peta')
             <div class="mt-4">
                 <label class="label">Foto Kantor Klasis</label>

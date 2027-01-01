@@ -47,7 +47,7 @@
                 <div class="card-body">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <div>
-                            <h3 class="font-semibold text-slate-900">{{ $s->nama }}
+                            <h3 class="card-title">{{ $s->nama }}
                                 <span class="{{ $lewat ? 'badge-bahaya' : 'badge-netral' }} ml-1">{{ $s->kk }} KK · {{ $s->jiwa }} jiwa</span>
                                 @if($lewat)<span class="text-xs text-red-700 ml-1">melebihi {{ $maksS }} KK — pertimbangkan pemekaran sektor</span>@endif
                             </h3>
@@ -140,7 +140,7 @@
                 @csrf
                 <input type="hidden" name="jenis" value="sektor">
                 <div class="card-body space-y-2">
-                    <h3 class="font-semibold text-slate-900">Tambah sektor</h3>
+                    <h3 class="card-title">Tambah sektor</h3>
                     <input name="nama" class="input w-full" placeholder="mis. Sektor Betlehem" required>
                     @error('nama')<p class="field-error">{{ $message }}</p>@enderror
                     <button class="btn-primary btn-sm w-full">Tambah</button>
@@ -150,7 +150,7 @@
 
         <div class="card">
             <div class="card-body">
-                <h3 class="font-semibold text-slate-900 mb-1">KK belum bersektor</h3>
+                <h3 class="card-title mb-1">KK belum bersektor</h3>
                 @if($tanpaSektor->isEmpty())
                     <p class="text-sm text-slate-500">Semua KK aktif sudah masuk sektor.</p>
                 @elseif($bolehUbah && $sektor->isNotEmpty())

@@ -20,7 +20,7 @@
     <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
             <a href="{{ route('admin.wadah.anggaran.index') }}" class="text-sm text-slate-500 hover:text-brand-700 inline-flex items-center gap-1">Anggaran wadah</a>
-            <h1 class="text-xl font-semibold text-slate-900 mt-2">{{ $anggaran->nama_pos_anggaran }}</h1>
+            <h1 class="page-title mt-2">{{ $anggaran->nama_pos_anggaran }}</h1>
             <p class="text-sm text-slate-500 mt-1">{{ $anggaran->jenisWadah->nama_wadah ?? '-' }} · {{ $unit }} · Tahun {{ $anggaran->tahun_anggaran }}</p>
         </div>
         <div class="flex flex-wrap gap-2">

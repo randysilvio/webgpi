@@ -25,7 +25,7 @@
 @if($antrean->isNotEmpty())
 <div class="card mb-6 border-amber-300">
     <div class="card-body">
-        <h3 class="font-semibold text-slate-900 mb-1">Menunggu pengesahan Anda ({{ $antrean->count() }})</h3>
+        <h3 class="card-title mb-1">Menunggu pengesahan Anda ({{ $antrean->count() }})</h3>
         <p class="text-sm text-slate-600 mb-4">Periksa berkas keputusan, lalu sahkan atau kembalikan dengan catatan.</p>
         <div class="space-y-3">
             @foreach($antrean as $a)
@@ -68,7 +68,7 @@
 @if($bolehCatat)
 <div class="card mb-6" x-data="{ tingkat: @js(old('tingkat_sidang', $tingkatPilihan[0] ?? '')), jenis: @js(old('jenis_sidang', 'Rapat Kerja')), sudah: {{ old('sudah_disahkan') ? 'true' : 'false' }} }">
     <div class="card-body">
-        <h3 class="font-semibold text-slate-900 mb-4">Catat hasil sidang</h3>
+        <h3 class="card-title mb-4">Catat hasil sidang</h3>
         <form action="{{ route('admin.tata-gereja.sidang.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">

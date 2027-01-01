@@ -8,7 +8,7 @@
     {{-- Header & Filter --}}
     <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-halus flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <h4 class="text-lg font-semibold text-slate-900">Konsolidasi Keuangan Terpadu</h4>
+            <h4 class="card-title">Konsolidasi Keuangan Terpadu</h4>
             <p class="text-xs text-slate-600 mt-1">Gabungan Kas Umum (Induk) & Program Wadah Kategorial.</p>
         </div>
         
@@ -70,7 +70,7 @@
         {{-- PENERIMAAN --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-halus overflow-hidden">
             <div class="bg-slate-100 px-5 py-3 border-b border-slate-300">
-                <h3 class="font-semibold text-slate-800 text-xs">I. Rincian Pendapatan</h3>
+                <h3 class="card-title">I. Rincian Pendapatan</h3>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-xs">
@@ -104,7 +104,7 @@
         {{-- BELANJA --}}
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-halus overflow-hidden">
             <div class="bg-slate-100 px-5 py-3 border-b border-slate-300">
-                <h3 class="font-semibold text-slate-800 text-xs">II. Rincian Belanja</h3>
+                <h3 class="card-title">II. Rincian Belanja</h3>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-xs">
@@ -148,7 +148,7 @@
 
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-halus overflow-hidden mb-8">
         <div class="bg-slate-100 px-6 py-4 border-b border-slate-300">
-            <h3 class="font-semibold text-slate-800 text-xs">Analisa Kesehatan Rasio Keuangan</h3>
+            <h3 class="card-title">Analisa Kesehatan Rasio Keuangan</h3>
         </div>
         <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-8">
             <div class="min-w-0 overflow-x-auto">

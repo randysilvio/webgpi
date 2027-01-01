@@ -20,7 +20,7 @@
             
             {{-- PANEL INFORMASI AKUN --}}
             <div class="bg-white border border-slate-200/80 p-6 rounded-2xl shadow-halus">
-                <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Informasi Klasifikasi Akun</h4>
+                <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Informasi Klasifikasi Akun</h4>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                     <div>

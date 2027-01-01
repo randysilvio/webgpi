@@ -27,7 +27,7 @@
                     </div>
                 </td>
                 <td class="px-6 py-2.5 text-left">
-                    <span class="inline-block px-3 py-1 text-xs font-bold bg-slate-200 text-slate-700 border border-slate-300">{{ $materi->kategori }}</span>
+                    <span class="rounded inline-block px-3 py-1 text-xs font-bold bg-slate-200 text-slate-700 border border-slate-300">{{ $materi->kategori }}</span>
                 </td>
                 <td class="px-6 py-2.5 text-right font-mono text-sm font-bold text-slate-800">
                     {{ $materi->harga_dokumen == 0 ? 'GRATIS' : 'Rp ' . number_format($materi->harga_dokumen, 0, ',', '.') }}

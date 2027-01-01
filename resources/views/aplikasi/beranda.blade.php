@@ -27,15 +27,14 @@
 @section('content')
 <div class="max-w-2xl mx-auto space-y-5" x-data="berandaAplikasi()" x-init="muat()">
     {{-- Sapaan --}}
-    <div class="relative bg-brand-800 text-white p-5 pl-10">
-        <span class="stola absolute inset-y-0 left-3 w-3" aria-hidden="true"></span>
+    <div class="rounded-2xl bg-brand-800 text-white p-5">
         <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
                 <p class="text-sm text-white/70">Selamat melayani,</p>
-                <p class="text-lg font-bold truncate">{{ auth()->user()->name }}</p>
+                <p class="text-xl truncate" style="font-family: Marcellus, serif">{{ auth()->user()->name }}</p>
                 <p class="text-sm text-white/80 truncate">{{ $wilayah }}</p>
             </div>
-            <span class="shrink-0 inline-flex items-center gap-1.5 rounded-[3px] px-2 py-1 text-xs font-semibold"
+            <span class="shrink-0 inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-semibold"
                   :class="online ? 'bg-white/15 text-white' : 'bg-rose-500 text-white'">
                 <span x-text="online ? 'Tersambung' : 'Tanpa sinyal'"></span>
             </span>
@@ -44,7 +43,7 @@
         @if($total)
             <div class="mt-4">
                 <div class="flex justify-between text-sm"><span>Sensus {{ now()->year }}</span><span><b>{{ $total->sudah }}</b> / {{ $total->kk }} KK, {{ $total->persen }}%</span></div>
-                <div class="mt-1.5 h-2 bg-white/25 overflow-hidden"><div class="h-full bg-white" style="width: {{ $total->persen }}%"></div></div>
+                <div class="mt-1.5 h-2 rounded-full bg-white/25 overflow-hidden"><div class="h-full bg-white" style="width: {{ $total->persen }}%"></div></div>
             </div>
         @endif
     </div>
@@ -85,19 +84,19 @@
     </template>
 
     {{-- Pekerjaan utama --}}
-    <div class="grid grid-cols-2 sm:grid-cols-3 border-l border-t border-slate-200 bg-white">
+    <div class="grid grid-cols-2 sm:grid-cols-3 overflow-hidden rounded-2xl border border-slate-200 bg-white">
         @foreach($menu as $item)
             @php $jumlah = isset($item['lencana']) ? \App\Support\Menu::lencana($item['lencana']) : 0; @endphp
-            <a href="{{ route($item['route'], $item['param'] ?? []) }}" class="relative border-r border-b border-slate-200 p-4 min-h-[7rem] hover:bg-slate-50 active:bg-brand-50">
+            <a href="{{ route($item['route'], $item['param'] ?? []) }}" class="relative -mr-px -mb-px border-r border-b border-slate-200 p-4 min-h-[7rem] hover:bg-slate-50 active:bg-brand-50">
                 <i data-lucide="{{ $item['ikon'] }}" class="w-6 h-6 text-brand-700"></i>
                 <span class="block mt-2.5 font-semibold leading-snug text-brand-800">{{ $item['label'] }}</span>
                 <span class="block mt-0.5 text-xs text-slate-600">{{ $keterangan[$item['route']] ?? '' }}</span>
                 @if($jumlah > 0)
-                    <span class="absolute top-3.5 right-3.5 rounded-[3px] bg-rose-500 text-white text-xs font-bold min-w-[1.6rem] h-6 px-1.5 grid place-items-center">{{ $jumlah > 99 ? '99+' : $jumlah }}</span>
+                    <span class="absolute top-3.5 right-3.5 rounded-md bg-rose-500 text-white text-xs font-bold min-w-[1.6rem] h-6 px-1.5 grid place-items-center">{{ $jumlah > 99 ? '99+' : $jumlah }}</span>
                 @endif
             </a>
         @endforeach
-        @if($menu->count() % 2)<span class="border-r border-b border-slate-200 bg-slate-50 sm:hidden" aria-hidden="true"></span>@endif
+        @if($menu->count() % 2)<span class="bg-slate-50 sm:hidden" aria-hidden="true"></span>@endif
     </div>
 
     {{-- Anggota yang terakhir dibuka di perangkat ini --}}

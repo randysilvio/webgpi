@@ -20,7 +20,7 @@
 
         {{-- PANEL I: IDENTITAS DASAR --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Informasi Identitas Diri</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">I. Informasi Identitas Diri</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div>
@@ -101,7 +101,7 @@
 
         {{-- PANEL II: KEDINASAN --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">II. Penugasan & Kedinasan</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">II. Penugasan & Kedinasan</h4>
             
             @include('admin.pegawai._klasifikasi')
 
@@ -132,7 +132,7 @@
 
         {{-- PANEL III: KONTAK & MEDIA --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">III. Kontak & Foto Diri</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">III. Kontak & Foto Diri</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="space-y-6">

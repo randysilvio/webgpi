@@ -17,7 +17,7 @@
             </div>
         </div>
         <div class="flex-grow text-center md:text-left">
-            <h1 class="text-2xl font-semibold text-slate-900">{{ $pegawai->gelar_depan }} {{ $pegawai->nama_lengkap }} {{ $pegawai->gelar_belakang }}</h1>
+            <h1 class="page-title">{{ $pegawai->gelar_depan }} {{ $pegawai->nama_lengkap }} {{ $pegawai->gelar_belakang }}</h1>
             <p class="text-xs font-mono font-bold text-slate-600 mt-1">NIPG: {{ $pegawai->nipg ?? '-' }}</p>
             
             <div class="flex flex-wrap justify-center md:justify-start gap-2 mt-4">
@@ -37,7 +37,7 @@
                 <span>{{ $pegawai->klasis->nama_klasis ?? 'Pusat Sinode' }}</span>
             </div>
         </div>
-        <div class="flex-shrink-0 flex flex-col md:flex-row gap-2">
+        <div class="flex-shrink-0 flex flex-wrap items-center gap-2">
             @if($bisaKelola)
             <a href="{{ route('admin.kepegawaian.pegawai.edit', $pegawai->id) }}" class="btn-light">
                 Ubah Data
@@ -92,7 +92,7 @@
             <div x-show="activeTab === 'profil'">
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-6">
                     <div>
-                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Informasi Kelahiran & Sipil</h4>
+                        <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Informasi Kelahiran & Sipil</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Tempat, Tgl Lahir</td><td class="py-2">{{ $pegawai->tempat_lahir ?? '-' }}, {{ $pegawai->tanggal_lahir ? \Carbon\Carbon::parse($pegawai->tanggal_lahir)->translatedFormat('d M Y') : '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Jenis Kelamin</td><td class="py-2">{{ $pegawai->jenis_kelamin == 'L' ? 'Laki-laki' : 'Perempuan' }}</td></tr>
@@ -102,7 +102,7 @@
                         </table>
                     </div>
                     <div>
-                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Informasi Kontak & Kedinasan</h4>
+                        <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Informasi Kontak & Kedinasan</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Alamat Saat Ini</td><td class="py-2">{{ $pegawai->alamat_domisili ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/3 text-xs">Ponsel / WhatsApp</td><td class="py-2 font-mono text-xs">{{ $pegawai->no_hp ?? '-' }}</td></tr>
@@ -115,7 +115,7 @@
                         </table>
                     </div>
                     <div class="md:col-span-2">
-                        <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">Administrasi Kepegawaian</h4>
+                        <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Administrasi Kepegawaian</h4>
                         <table class="w-full text-sm text-slate-700">
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/4 text-xs">Status Kepegawaian</td><td class="py-2">{{ $pegawai->status_kepegawaian ?? '-' }}</td><td class="py-2 font-bold w-1/4 text-xs">Golongan / Jabatan</td><td class="py-2">{{ $pegawai->golongan_terakhir ?? '-' }} / {{ $pegawai->jabatan_terakhir ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold text-xs">TMT Pegawai</td><td class="py-2">{{ $pegawai->tmt_pegawai?->translatedFormat('d M Y') ?? '-' }}</td><td class="py-2 font-bold text-xs">Estimasi Pensiun</td><td class="py-2">{{ $pegawai->tanggal_pensiun?->translatedFormat('d M Y') ?? '-' }}</td></tr>
@@ -131,7 +131,7 @@
             {{-- TAB 2: SK --}}
             <div x-show="activeTab === 'sk'" x-cloak>
                 <div class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4">
-                    <h4 class="text-sm font-semibold text-slate-800">Kepangkatan & Jabatan</h4>
+                    <h4 class="card-title">Kepangkatan & Jabatan</h4>
                     @if($bisaKelola)<button onclick="toggleModal('modalSK')" class="btn-primary">Tambah SK</button>@endif
                 </div>
                 <div class="border-l-2 border-slate-200 pl-6 space-y-6">
@@ -168,7 +168,7 @@
             {{-- TAB 3: PENDIDIKAN --}}
             <div x-show="activeTab === 'pendidikan'" x-cloak>
                 <div class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4">
-                    <h4 class="text-sm font-semibold text-slate-800">Latar Belakang Studi</h4>
+                    <h4 class="card-title">Latar Belakang Studi</h4>
                     @if($bisaKelola)<button onclick="toggleModal('modalPendidikan')" class="btn-primary">Tambah Pendidikan</button>@endif
                 </div>
                 <div class="overflow-x-auto">
@@ -210,7 +210,7 @@
             {{-- TAB 4: KELUARGA --}}
             <div x-show="activeTab === 'keluarga'" x-cloak>
                 <div class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4">
-                    <h4 class="text-sm font-semibold text-slate-800">Tanggungan Keluarga</h4>
+                    <h4 class="card-title">Tanggungan Keluarga</h4>
                     @if($bisaKelola)<button onclick="toggleModal('modalKeluarga')" class="btn-primary">Tambah Tanggungan</button>@endif
                 </div>
                 <div class="overflow-x-auto">
@@ -272,7 +272,7 @@
             {{-- TAB 5: MUTASI --}}
             <div x-show="activeTab === 'mutasi'" x-cloak>
                 <div class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4">
-                    <h4 class="text-sm font-semibold text-slate-800">Jejak Penugasan</h4>
+                    <h4 class="card-title">Jejak Penugasan</h4>
                     @if($bisaKelola)
                     <a href="{{ route('admin.kepegawaian.pegawai.mutasi.create', $pegawai->id) }}" class="btn-primary">Catat Mutasi Baru</a>
                     @endif
@@ -305,7 +305,7 @@
 <div id="modalSK" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-brand-800/70 p-4">
     <div class="bg-white rounded-2xl shadow-halus w-full max-w-lg border border-slate-200/80 overflow-hidden">
         <div class="bg-slate-100 border-b border-slate-200 px-6 py-4 flex justify-between items-center">
-            <h3 class="text-xs font-semibold text-slate-800">Catat Riwayat SK</h3>
+            <h3 class="card-title">Catat Riwayat SK</h3>
             <button type="button" onclick="toggleModal('modalSK')" class="text-slate-400 hover:text-red-600"><i data-lucide="x"></i></button>
         </div>
         <form action="{{ route('admin.kepegawaian.sk.store') }}" method="POST" enctype="multipart/form-data">
@@ -360,7 +360,7 @@
 <div id="modalPendidikan" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-brand-800/70 p-4">
     <div class="bg-white rounded-2xl shadow-halus w-full max-w-lg border border-slate-200/80 overflow-hidden">
         <div class="bg-slate-100 border-b border-slate-200 px-6 py-4 flex justify-between items-center">
-            <h3 class="text-xs font-semibold text-slate-800">Tambah Studi Akademik</h3>
+            <h3 class="card-title">Tambah Studi Akademik</h3>
             <button type="button" onclick="toggleModal('modalPendidikan')" class="text-slate-400 hover:text-red-600"><i data-lucide="x"></i></button>
         </div>
         <form action="{{ route('admin.kepegawaian.pendidikan.store') }}" method="POST" enctype="multipart/form-data">
@@ -415,7 +415,7 @@
 <div id="modalKeluarga" class="fixed inset-0 z-[100] hidden flex items-center justify-center bg-brand-800/70 p-4">
     <div class="bg-white rounded-2xl shadow-halus w-full max-w-lg border border-slate-200/80 overflow-hidden">
         <div class="bg-slate-100 border-b border-slate-200 px-6 py-4 flex justify-between items-center">
-            <h3 class="text-xs font-semibold text-slate-800">Tambah Tanggungan Keluarga</h3>
+            <h3 class="card-title">Tambah Tanggungan Keluarga</h3>
             <button type="button" onclick="toggleModal('modalKeluarga')" class="text-slate-400 hover:text-red-600"><i data-lucide="x"></i></button>
         </div>
         <form action="{{ route('admin.kepegawaian.keluarga.store') }}" method="POST">

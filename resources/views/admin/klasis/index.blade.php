@@ -77,7 +77,7 @@
                                 <div class="mt-1">{{ $klasis->telepon_kantor ?? '-' }}</div>
                             </td>
                             <td class="px-6 py-2.5 text-left">
-                                <span class="bg-brand-50 text-brand-800 border border-brand-200 px-3 py-1 rounded-[3px] text-xs font-bold">{{ $klasis->jemaat_count }}</span>
+                                <span class="bg-brand-50 text-brand-800 border border-brand-200 px-3 py-1 rounded-md text-xs font-bold">{{ $klasis->jemaat_count }}</span>
                             </td>
                             <td class="px-6 py-2.5 text-left">
                                 <div class="flex gap-4">

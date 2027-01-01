@@ -47,6 +47,27 @@ class PindaiKtpTest extends TestCase
         $this->admin->assignRole('Admin Jemaat');
     }
 
+    public function test_menu_tindakan_di_biodata_mengikuti_hak_akun(): void
+    {
+        $url = route('admin.anggota-jemaat.show', $this->kepala->id);
+        $atestasi = route('admin.atestasi.create', ['anggota' => $this->kepala->id]);
+
+        $this->actingAs($this->admin)->get($url)->assertOk()
+            ->assertSeeInOrder(['Modifikasi', 'Tindakan lain', 'Cetak KK', 'Pindai KTP', 'Link pembaruan data'])
+            ->assertSee($atestasi, false);
+
+        // Akun yang hanya melihat: satu tombol cetak saja, tanpa menu.
+        $pendeta = User::create(['name' => 'Pendeta Uji', 'email' => 'pdt-'.Str::random(6).'@contoh.test', 'password' => bcrypt('rahasia123'),
+            'jemaat_id' => $this->jemaat->id, 'klasis_id' => $this->jemaat->klasis_id]);
+        $pendeta->assignRole('Pendeta');
+        $this->actingAs($pendeta)->get($url)->assertOk()->assertSee('Cetak KK')
+            ->assertDontSee('Tindakan lain')->assertDontSee('Modifikasi')->assertDontSee($atestasi, false);
+
+        // Sudah pindah: data masih bisa dibetulkan dan dicetak, tindakan lain tidak ada.
+        $this->kepala->update(['status_keanggotaan' => 'Pindah']);
+        $this->actingAs($this->admin)->get($url)->assertOk()->assertSee('Modifikasi')->assertSee('Cetak KK')->assertDontSee('Tindakan lain');
+    }
+
     public function test_mencocokkan_pemilik_ktp(): void
     {
         $cocok = fn (array $q) => $this->actingAs($this->admin)->getJson(route('admin.sensus.ktp.cocok', $q + ['jemaat_id' => $this->jemaat->id]));

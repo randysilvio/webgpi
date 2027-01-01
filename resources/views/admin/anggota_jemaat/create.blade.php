@@ -22,7 +22,7 @@
         
         {{-- SECTION 1: DATA PRIBADI --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">I. Identitas Diri & Demografi</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">I. Identitas Diri & Demografi</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div>
                     <label class="label">Nama Lengkap (Sesuai KTP) <span class="text-red-600">*</span></label>
@@ -107,7 +107,7 @@
 
         {{-- SECTION 2: KEANGGOTAAN GEREJA --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">II. Administrasi Organisasi Jemaat</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">II. Administrasi Organisasi Jemaat</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <div>
                     <label class="label">Instansi Jemaat <span class="text-red-600">*</span></label>
@@ -182,7 +182,7 @@
 
         {{-- SECTION 3: HUBUNGAN KELUARGA --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
-            <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-4">III. Struktur Silsilah & Kartu Keluarga</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">III. Struktur Silsilah & Kartu Keluarga</h4>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="bg-slate-50 p-4 border border-slate-200 rounded-lg">
                     <label class="label">Tautan Data Biologis Ayah</label>
@@ -207,7 +207,7 @@
 
         {{-- SECTION 4: ANALISIS RENSTRA --}}
         <div class="bg-slate-100 border border-slate-300 p-5 rounded-lg shadow-sm">
-            <h4 class="font-bold text-slate-800 text-sm border-b border-slate-300 pb-2 mb-4">IV. Analisis Kesejahteraan & Kapabilitas Digital (Renstra)</h4>
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">IV. Analisis Kesejahteraan & Kapabilitas Digital (Renstra)</h4>
             
             <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
                 <div>

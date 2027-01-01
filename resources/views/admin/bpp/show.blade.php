@@ -29,7 +29,7 @@
             <form method="POST" action="{{ route('admin.bpp.update', $p) }}" class="card">
                 @csrf @method('PUT')
                 <div class="card-body space-y-3">
-                    <h3 class="font-semibold text-slate-900">Hasil pemeriksaan</h3>
+                    <h3 class="card-title">Hasil pemeriksaan</h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div><label class="label">Nomor surat tugas BPP</label><input name="nomor_surat_tugas" value="{{ $p->nomor_surat_tugas }}" class="input w-full"></div>
                         <div><label class="label">Tanggal pemeriksaan</label><input type="date" name="tanggal_periksa" value="{{ optional($p->tanggal_periksa)->toDateString() }}" class="input w-full">@error('tanggal_periksa')<p class="field-error">{{ $message }}</p>@enderror</div>
@@ -58,7 +58,7 @@
 
     <div class="card">
         <div class="card-body">
-            <h3 class="font-semibold text-slate-900 mb-3">Temuan & tindak lanjut</h3>
+            <h3 class="card-title mb-3">Temuan & tindak lanjut</h3>
             @foreach($p->temuan as $i => $t)
                 <div class="border border-slate-200 rounded-lg p-3 mb-3" x-data="{ buka: false }">
                     <div class="flex justify-between gap-2">

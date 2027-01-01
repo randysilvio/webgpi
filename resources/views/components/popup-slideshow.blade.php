@@ -22,7 +22,7 @@
     <div class="relative w-full max-w-5xl" @mouseenter="jeda = true" @mouseleave="jeda = false"
          @touchstart.passive="mulaiX = $event.touches[0].clientX; jeda = true"
          @touchend="jeda = false; if (mulaiX !== null) { const d = $event.changedTouches[0].clientX - mulaiX; if (Math.abs(d) > 45) geser(d < 0 ? 1 : -1); mulaiX = null }">
-        <button type="button" @click="tutup()" class="absolute -top-3 -right-3 z-20 grid place-items-center h-10 w-10 rounded-[3px] bg-white text-slate-800 shadow-lg hover:bg-slate-100 text-2xl leading-none" aria-label="Tutup">&times;</button>
+        <button type="button" @click="tutup()" class="absolute -top-3 -right-3 z-20 grid place-items-center h-10 w-10 rounded-md bg-white text-slate-800 shadow-lg hover:bg-slate-100 text-2xl leading-none" aria-label="Tutup">&times;</button>
 
         <template x-for="(s, i) in slide" :key="s.id">
             <figure x-show="aktif === i" x-transition:enter="transition duration-300" x-transition:enter-start="opacity-0 scale-[.98]" x-transition:enter-end="opacity-100 scale-100" class="text-center">
@@ -33,15 +33,15 @@
                 </a>
                 <figcaption class="mt-3 flex flex-wrap items-center justify-center gap-3 text-white">
                     <span class="text-sm sm:text-base font-semibold" x-text="s.judul"></span>
-                    <a x-show="s.tautan" :href="s.tautan" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-[3px] bg-white px-3 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100">Selengkapnya</a>
+                    <a x-show="s.tautan" :href="s.tautan" target="_blank" rel="noopener" class="inline-flex items-center gap-1 rounded-md bg-white px-3 py-1 text-xs font-bold text-slate-900 hover:bg-slate-100">Selengkapnya</a>
                 </figcaption>
             </figure>
         </template>
 
         <template x-if="slide.length > 1">
             <div>
-                <button type="button" @click="geser(-1)" class="absolute left-2 top-[calc(50%-28px)] -translate-y-1/2 grid place-items-center h-10 w-10 rounded-[3px] bg-white text-slate-900 shadow hover:bg-white text-xl" aria-label="Sebelumnya">&lsaquo;</button>
-                <button type="button" @click="geser(1)" class="absolute right-2 top-[calc(50%-28px)] -translate-y-1/2 grid place-items-center h-10 w-10 rounded-[3px] bg-white text-slate-900 shadow hover:bg-white text-xl" aria-label="Berikutnya">&rsaquo;</button>
+                <button type="button" @click="geser(-1)" class="absolute left-2 top-[calc(50%-28px)] -translate-y-1/2 grid place-items-center h-10 w-10 rounded-md bg-white text-slate-900 shadow hover:bg-white text-xl" aria-label="Sebelumnya">&lsaquo;</button>
+                <button type="button" @click="geser(1)" class="absolute right-2 top-[calc(50%-28px)] -translate-y-1/2 grid place-items-center h-10 w-10 rounded-md bg-white text-slate-900 shadow hover:bg-white text-xl" aria-label="Berikutnya">&rsaquo;</button>
                 <div class="mt-3 flex items-center justify-center gap-2">
                     <template x-for="(s, i) in slide" :key="'t' + s.id">
                         <button type="button" @click="ke(i)" class="h-2.5 rounded-full transition-all" :class="aktif === i ? 'w-7 bg-white' : 'w-2.5 bg-white/45 hover:bg-white/70'" :aria-label="'Pengumuman ' + (i + 1)"></button>

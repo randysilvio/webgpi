@@ -83,7 +83,7 @@
             <div class="card">
                 <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="font-semibold text-slate-800">Susunan buku (urutan daftar isi)</h2>
+                        <h2 class="card-title">Susunan buku (urutan daftar isi)</h2>
                         <p class="text-xs text-slate-500">Kolom <b>Hal.</b> = halaman awal tiap bagian di buku. Bagian awal bernomor i, ii, …; isi bernomor 1, 2, ….</p>
                     </div>
                     <label class="inline-flex items-center gap-2 text-sm text-slate-700">
@@ -219,7 +219,7 @@
             {{-- Pratinjau --}}
             <div class="card" x-show="hasilUrl" x-cloak>
                 <div class="px-5 py-3 border-b border-slate-100 flex items-center justify-between">
-                    <h2 class="font-semibold text-slate-800">Pratinjau buku (<span x-text="total"></span> halaman)</h2>
+                    <h2 class="card-title">Pratinjau buku (<span x-text="total"></span> halaman)</h2>
                     <a :href="hasilUrl" download="{{ \Illuminate\Support\Str::slug('Buku Hasil '.$buku->judul) }}.pdf" class="btn-light btn-sm">Unduh hasil ini</a>
                 </div>
                 <iframe :src="hasilUrl" class="w-full" style="height: 80vh" title="Pratinjau buku"></iframe>
@@ -230,7 +230,7 @@
         <div class="space-y-6">
             @if($bolehUbah)
                 <div class="card card-body text-sm text-slate-600 space-y-2">
-                    <h2 class="font-semibold text-slate-800">Langkah singkat</h2>
+                    <h2 class="card-title">Langkah singkat</h2>
                     <ol class="list-decimal pl-5 space-y-1">
                         <li>Lengkapi <b>keterangan buku</b> di bawah (tema, tanggal, pimpinan rapat).</li>
                         <li>Tekan <b>Templat</b> pada tiap bagian: berkas Word F4 sudah terisi data sistem. Teks berlatar kuning wajib diperiksa.</li>

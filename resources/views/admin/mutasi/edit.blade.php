@@ -22,7 +22,7 @@
 
         <div class="bg-white rounded-2xl shadow-halus border border-slate-200/80 overflow-hidden">
             <div class="px-6 py-4 border-b border-slate-100 bg-slate-50">
-                <h3 class="font-medium text-slate-700 text-sm">Form Koreksi Mutasi</h3>
+                <h3 class="card-title">Form Koreksi Mutasi</h3>
             </div>
             
             <div class="p-6 space-y-6">

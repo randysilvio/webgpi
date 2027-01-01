@@ -27,7 +27,7 @@
         <div class="space-y-6" id="form-container" x-data="{ kategori: @js($kategoriAwal ?? old('kategori', $dipilih ? 'Penggembalaan: Perkunjungan' : '')), rahasia: @js((bool) old('rahasia')) }">
             {{-- PANEL INFORMASI OTORISASI --}}
             <div class="bg-slate-50 border border-slate-200 p-4 rounded-lg shadow-sm">
-                <h4 class="text-base font-semibold text-slate-900 border-b border-slate-300 pb-2 mb-3">Informasi Identifikasi Dokumen</h4>
+                <h4 class="card-title border-b border-slate-300 pb-2 mb-3">Informasi Identifikasi Dokumen</h4>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
                     <div>
                         <span class="block text-[13px] font-medium text-slate-700">Lokasi Penugasan (Pemilik Dokumen)</span>

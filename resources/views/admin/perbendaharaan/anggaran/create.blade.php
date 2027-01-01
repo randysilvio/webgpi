@@ -56,7 +56,7 @@
             @if($jenis !== $jenisAktif)
                 @php $jenisAktif = $jenis; @endphp
                 <div class="flex items-center justify-between mt-6 mb-2 px-1">
-                    <h3 class="font-semibold text-slate-800 flex items-center gap-2">
+                    <h3 class="card-title flex items-center gap-2">
                         <span class="w-2 h-2 rounded-full {{ $jenis === 'Pendapatan' ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
                         {{ $jenis === 'Pendapatan' ? 'I. Pendapatan' : 'II. Belanja' }}
                     </h3>

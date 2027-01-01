@@ -22,7 +22,7 @@
             {{ substr($pejabat->anggotaJemaat->nama_lengkap ?? 'X', 0, 1) }}
         </div>
         <div class="text-center md:text-left">
-            <h3 class="text-2xl font-semibold text-slate-900">{{ $pejabat->anggotaJemaat->nama_lengkap ?? 'Data Terhapus' }}</h3>
+            <h3 class="page-title">{{ $pejabat->anggotaJemaat->nama_lengkap ?? 'Data Terhapus' }}</h3>
             <p class="text-[13px] font-medium text-slate-700 mt-1">
                 {{ $pejabat->anggotaJemaat->jemaat->nama_jemaat ?? 'Jemaat Tidak Diketahui' }}
             </p>
@@ -37,7 +37,7 @@
     {{-- TABEL RIWAYAT JABATAN --}}
     <div class="bg-white border border-slate-200/80 rounded-2xl shadow-halus overflow-hidden mt-6">
         <div class="px-6 py-4 bg-slate-50 border-b border-slate-200">
-            <h4 class="text-xs font-semibold text-slate-800">Histori Masa Bakti Pelayanan</h4>
+            <h4 class="card-title">Histori Masa Bakti Pelayanan</h4>
         </div>
         <div class="p-6">
             <table class="w-full text-left border-collapse">

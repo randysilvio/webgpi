@@ -25,7 +25,7 @@
                 {{ substr($user->name, 0, 1) }}
             </div>
             <div class="text-center md:text-left flex-grow">
-                <h1 class="text-2xl font-semibold text-slate-900">{{ $user->name }}</h1>
+                <h1 class="page-title">{{ $user->name }}</h1>
                 <p class="text-sm font-medium text-slate-600 mt-1">{{ $user->email }}</p>
                 <div class="mt-3 flex flex-wrap gap-2 justify-center md:justify-start">
                     @forelse($user->roles as $role)

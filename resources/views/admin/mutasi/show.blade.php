@@ -43,7 +43,7 @@
                     @endif
                 </div>
                 <div class="ml-4 flex-1">
-                    <h3 class="text-lg font-semibold text-slate-900">{{ $mutasi->pegawai->nama_lengkap ?? 'Personel Telah Dihapus' }}</h3>
+                    <h3 class="card-title">{{ $mutasi->pegawai->nama_lengkap ?? 'Personel Telah Dihapus' }}</h3>
                     <p class="text-[13px] font-medium text-slate-700 mt-1">NIP/NIPG: {{ $mutasi->pegawai->nipg ?? $mutasi->pegawai->nip ?? '-' }}</p>
                 </div>
                 <div class="text-right">

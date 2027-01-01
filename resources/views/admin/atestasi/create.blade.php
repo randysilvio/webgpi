@@ -6,7 +6,7 @@
 <div class="max-w-3xl space-y-6">
     <div>
         <a href="{{ route('admin.atestasi.index', ['arah' => 'keluar']) }}" class="text-sm text-slate-500 hover:text-slate-800">Atestasi</a>
-        <h1 class="mt-2 text-xl font-semibold text-slate-900">Terbitkan atestasi</h1>
+        <h1 class="page-title mt-2">Terbitkan atestasi</h1>
         <p class="mt-1 text-sm text-slate-500">Surat pindah keanggotaan. Untuk tujuan di GPI Papua, anggota baru pindah setelah jemaat tujuan menerima surat ini.</p>
     </div>
 

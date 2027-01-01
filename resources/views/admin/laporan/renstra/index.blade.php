@@ -10,7 +10,7 @@
     {{-- HEADER & PENGATURAN --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-halus overflow-hidden">
         <div class="bg-slate-100 px-6 py-4 flex flex-col md:flex-row justify-between items-start md:items-center border-b border-slate-200 gap-4">
-            <h2 class="text-slate-900 font-semibold text-sm">
+            <h2 class="card-title">
                 Pusat Analisis Rencana Strategis (RENSTRA)
             </h2>
             <a href="{{ route('admin.laporan.renstra.print', request()->all()) }}" target="_blank" class="btn-primary">
@@ -175,25 +175,25 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {{-- Chart 1: Demografi Usia --}}
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-halus">
-            <h4 class="font-semibold text-slate-800 text-xs border-b border-slate-200 pb-3 mb-5">Distribusi Kategori Usia</h4>
+            <h4 class="card-title border-b border-slate-200 pb-3 mb-5">Distribusi Kategori Usia</h4>
             <div class="h-64"><canvas id="chartUsia"></canvas></div>
         </div>
 
         {{-- Chart 2: Pendidikan --}}
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-halus">
-            <h4 class="font-semibold text-slate-800 text-xs border-b border-slate-200 pb-3 mb-5">Tingkat Pendidikan Terakhir</h4>
+            <h4 class="card-title border-b border-slate-200 pb-3 mb-5">Tingkat Pendidikan Terakhir</h4>
             <div class="h-64"><canvas id="chartPendidikan"></canvas></div>
         </div>
 
         {{-- Chart 3: Kondisi Rumah (Pie) --}}
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-halus">
-            <h4 class="font-semibold text-slate-800 text-xs border-b border-slate-200 pb-3 mb-5">Indikator Kondisi Hunian</h4>
+            <h4 class="card-title border-b border-slate-200 pb-3 mb-5">Indikator Kondisi Hunian</h4>
             <div class="h-64 flex justify-center"><canvas id="chartRumah"></canvas></div>
         </div>
 
         {{-- List: Aset Ekonomi --}}
         <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-halus">
-            <h4 class="font-semibold text-slate-800 text-xs border-b border-slate-200 pb-3 mb-5">Kapital Aset Ekonomi (Sektor Tertinggi)</h4>
+            <h4 class="card-title border-b border-slate-200 pb-3 mb-5">Kapital Aset Ekonomi (Sektor Tertinggi)</h4>
             <div class="space-y-5">
                 @foreach($statsAset as $aset => $jml)
                 <div>

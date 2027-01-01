@@ -29,7 +29,7 @@
 <div class="grid gap-6 lg:grid-cols-3">
     @foreach($perJenjang as $jenjang => $daftar)
         <div class="card p-5">
-            <h3 class="font-semibold text-slate-900 mb-1">Jenjang {{ $jenjang }}</h3>
+            <h3 class="card-title mb-1">Jenjang {{ $jenjang }}</h3>
             <p class="text-xs text-slate-500 mb-4">{{ count($daftar) }} peran</p>
             <div class="divide-y divide-slate-100">
                 @foreach($daftar as $peran)

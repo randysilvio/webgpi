@@ -42,14 +42,14 @@
             <form id="hapus-visitasi" method="POST" action="{{ route('admin.visitasi.destroy', $v) }}" class="hidden">@csrf @method('DELETE')</form>
         @else
             <div class="card"><div class="card-body space-y-4 text-sm">
-                <div><h4 class="font-semibold text-slate-900 mb-1">Hasil & temuan</h4><p class="whitespace-pre-line">{{ $v->temuan ?: '–' }}</p></div>
-                <div><h4 class="font-semibold text-slate-900 mb-1">Rekomendasi</h4><p class="whitespace-pre-line">{{ $v->rekomendasi ?: '–' }}</p></div>
+                <div><h4 class="card-title mb-1">Hasil & temuan</h4><p class="whitespace-pre-line">{{ $v->temuan ?: '–' }}</p></div>
+                <div><h4 class="card-title mb-1">Rekomendasi</h4><p class="whitespace-pre-line">{{ $v->rekomendasi ?: '–' }}</p></div>
             </div></div>
         @endif
     </div>
     <div class="card">
         <div class="card-body">
-            <h3 class="font-semibold text-slate-900 mb-2">Tindak lanjut {{ $v->jemaat ? 'jemaat' : 'klasis' }}</h3>
+            <h3 class="card-title mb-2">Tindak lanjut {{ $v->jemaat ? 'jemaat' : 'klasis' }}</h3>
             @if($bolehTindakLanjut)
                 <form method="POST" action="{{ route('admin.visitasi.update', $v) }}" class="space-y-2">
                     @csrf @method('PUT') <input type="hidden" name="aksi" value="tindak_lanjut">
