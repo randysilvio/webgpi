@@ -189,6 +189,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
         Route::post('kantor', 'kantor')->name('kantor');
         Route::get('cetak', 'cetak')->name('cetak');
         Route::get('cari-warga', 'cariWarga')->name('cari-warga');
+        Route::get('cari-pegawai', 'cariPegawai')->name('cari-pegawai');
         Route::put('{struktur}', 'update')->whereNumber('struktur')->name('update');
         Route::delete('{struktur}', 'destroy')->whereNumber('struktur')->name('destroy');
     });

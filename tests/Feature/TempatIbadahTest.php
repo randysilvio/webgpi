@@ -64,8 +64,8 @@ class TempatIbadahTest extends TestCase
         $this->jadikanKmj($tugas);
         $this->assertSame($tugas->nipg, Kop::pejabat('jemaat', 'Ketua', null, $this->jemaat->id)->nipg);
         $this->get(route('admin.jemaat.cetak', $this->jemaat))->assertOk();
-        $this->get(route('admin.struktur.index', ['lingkup' => 'jemaat', 'jemaat_id' => $this->jemaat->id]))->assertOk()
-            ->assertSee('bertugas di JEMAAT EDEN WERI')->assertSee('beribadah di JEMAAT EDEN WERI');
+        $this->getJson(route('admin.struktur.cari-pegawai', ['lingkup' => 'jemaat', 'jemaat_id' => $this->jemaat->id]))->assertOk()
+            ->assertSeeInOrder(['bertugas di JEMAAT EDEN WERI', 'beribadah di JEMAAT EDEN WERI']);
     }
 
     public function test_jemaat_yang_hanya_dihadiri_pendeta_tetap_butuh_pendeta(): void

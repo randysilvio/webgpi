@@ -11,6 +11,7 @@ use App\Models\PejabatGerejawi;
 use App\Models\StrukturOrganisasi;
 use App\Support\Akses;
 use App\Support\BaganStruktur;
+use App\Support\CariNama;
 use App\Support\Kop;
 use App\Support\LembarBagan;
 use App\Support\Wilayah;
@@ -48,7 +49,6 @@ class StrukturOrganisasiController extends Controller
         $perBadan = $baris->groupBy('badan');
 
         $bolehUbah = $this->bolehUbah($lingkup, $klasis, $jemaat);
-        $pegawai = $bolehUbah ? $this->pilihanPegawai($lingkup, $klasis, $jemaat) : collect();
 
         $daftarKlasis = Wilayah::level() === 'sinode' ? Klasis::orderBy('nama_klasis')->get(['id', 'nama_klasis']) : collect();
         $daftarJemaat = in_array(Wilayah::level(), ['sinode', 'klasis'], true) && $klasis
@@ -64,7 +64,7 @@ class StrukturOrganisasiController extends Controller
         $ttd = Kop::ttd($jemaat, $klasis);
 
         return view('admin.struktur.index', compact(
-            'lingkup', 'klasis', 'jemaat', 'perBadan', 'bolehUbah', 'pegawai',
+            'lingkup', 'klasis', 'jemaat', 'perBadan', 'bolehUbah',
             'daftarKlasis', 'daftarJemaat', 'periodeBaku', 'kop', 'ttd', 'ganda'
         ));
     }
@@ -390,6 +390,7 @@ class StrukturOrganisasiController extends Controller
             $data['anggota_jemaat_id'] = null;
             $data['nama_manual'] = null;
         } elseif (! empty($data['anggota_jemaat_id'])) {
+            $data['pegawai_id'] = null;
             $data['nama_manual'] = null;
         }
 
@@ -453,7 +454,59 @@ class StrukturOrganisasiController extends Controller
             ->get(['id', 'nama_lengkap', 'gelar_depan', 'gelar_belakang', 'nipg', 'jenis_pegawai', 'jabatan_terakhir', 'jemaat_id', 'klasis_id', ...($ibadah ? ['jemaat_ibadah_id'] : [])]);
     }
 
-    /** Anggota yang menjabat penatua/diaken/pengajar di wilayah (untuk Majelis/MPK/MPS unsur non-pendeta). */
+    /** Banyaknya nama yang ditampilkan sekali cari. */
+    private const HASIL_CARI = 20;
+
+    /** Cari pendeta/pegawai: nama, NIPG, atau tempat tugas. Tanpa kata cari: yang paling mungkin lebih dulu. */
+    public function cariPegawai(Request $request)
+    {
+        [$lingkup, $klasis, $jemaat] = $this->sasaran($request);
+        abort_unless($this->bolehUbah($lingkup, $klasis, $jemaat), 403, Wilayah::PESAN_TOLAK);
+
+        $semua = $this->pilihanPegawai($lingkup, $klasis, $jemaat)->filter(fn ($p) => match ((string) $request->query('saring')) {
+            'pendeta' => $p->jenis_pegawai === 'Pendeta',
+            'pegawai' => $p->jenis_pegawai !== 'Pendeta',
+            'tugas' => $jemaat && (int) $p->jemaat_id === $jemaat->id,
+            'ibadah' => $jemaat && (int) $p->jemaat_ibadah_id === $jemaat->id,
+            'klasis' => $klasis && (int) $p->klasis_id === $klasis->id,
+            default => true,
+        });
+        $tempat = fn ($p) => match (true) {
+            (bool) $p->jemaat => 'bertugas di '.$p->jemaat->nama_jemaat,
+            $p->belumDitempatkan() => 'beribadah di '.($p->jemaatIbadah->nama_jemaat ?? 'jemaat lain'),
+            default => $p->klasis->nama_klasis ?? 'Kantor Sinode',
+        };
+
+        return $this->hasilCari($request, $semua, fn ($p) => [$p->nama_lengkap, implode(' ', [$p->jemaat?->nama_jemaat, $p->jemaatIbadah?->nama_jemaat, $p->klasis?->nama_klasis, $p->jenis_pegawai]), $p->nipg], 'pegawai_id',
+            fn ($p) => ['teks' => StrukturOrganisasi::namaPegawai($p), 'info' => $p->jenis_pegawai.' · '.$tempat($p).($p->nipg && ! str_starts_with($p->nipg, 'BELUM-') ? ' · NIPG '.$p->nipg : '')],
+            'Belum ada pendeta atau pegawai aktif pada pilihan ini.');
+    }
+
+    /** Saring, urutkan, dan beri tanda jabatan yang sedang dipegang. */
+    private function hasilCari(Request $request, $semua, \Closure $isi, string $kolom, \Closure $baris, string $kosong)
+    {
+        $kata = trim((string) $request->query('q'));
+        $mirip = false;
+        if (CariNama::kata($kata)) {
+            ['hasil' => $semua, 'mirip' => $mirip] = CariNama::saring($kata, $semua, $isi);
+        }
+        $jumlah = $semua->count();
+        $tampil = $semua->take(self::HASIL_CARI)->values();
+        $menjabat = StrukturOrganisasi::with(['klasis:id,nama_klasis', 'jemaat:id,nama_jemaat'])->where('aktif', true)->whereIn($kolom, $tampil->pluck('id'))->get()->groupBy($kolom);
+
+        return response()->json([
+            'hasil' => $tampil->map(fn ($o) => ['id' => $o->id] + $baris($o) + [
+                'menjabat' => isset($menjabat[$o->id]) ? 'Sedang menjabat: '.$menjabat[$o->id]->map(fn ($s) => trim($s->sebutan().' '.($s->jemaat->nama_jemaat ?? $s->klasis->nama_klasis ?? '')))->implode('; ') : null,
+            ]),
+            'pesan' => match (true) {
+                $jumlah === 0 => $kata === '' ? $kosong : 'Tidak ditemukan. Coba sebagian nama saja, atau pilih “Semua”.',
+                $mirip => 'Tidak ada yang persis. Ini nama yang mirip:',
+                $jumlah > self::HASIL_CARI => 'Menampilkan '.self::HASIL_CARI.' dari '.$jumlah.'. Ketik nama untuk mempersempit.',
+                default => '',
+            },
+        ]);
+    }
+
     /**
      * Cari warga jemaat untuk diisi pada struktur (majelis jemaat atau warga terpilih).
      * Lingkup jemaat: warga jemaat itu; klasis: warga jemaat-jemaat klasis itu; sinode: seluruh warga.
@@ -463,26 +516,50 @@ class StrukturOrganisasiController extends Controller
         [$lingkup, $klasis, $jemaat] = $this->sasaran($request);
         abort_unless($this->bolehUbah($lingkup, $klasis, $jemaat), 403, Wilayah::PESAN_TOLAK);
 
-        $kata = trim((string) $request->query('q'));
-        if (mb_strlen($kata) < 2) {
-            return response()->json([]);
-        }
-
-        $q = AnggotaJemaat::query()->aktif()->with('jemaat:id,nama_jemaat')
-            ->where(fn ($w) => $w->where('nama_lengkap', 'like', '%'.$kata.'%')->orWhere('nomor_buku_induk', $kata));
+        $q = AnggotaJemaat::query()->aktif()
+            ->when($request->query('saring') === 'sidi', fn ($q) => $q->whereNotNull('tanggal_sidi'))
+            ->when($request->query('saring') === 'majelis', fn ($q) => $q->whereIn('id', PejabatGerejawi::where('status_aktif', 'Aktif')->select('anggota_jemaat_id')));
         if ($lingkup === 'jemaat') {
             $q->where('jemaat_id', $jemaat->id);
         } elseif ($lingkup === 'klasis') {
             $q->whereIn('jemaat_id', Jemaat::where('klasis_id', $klasis->id)->select('id'));
         }
 
-        $hasil = $q->orderBy('nama_lengkap')->limit(15)->get(['id', 'nama_lengkap', 'jemaat_id', 'tanggal_sidi', 'tanggal_lahir']);
-        $jabatan = PejabatGerejawi::where('status_aktif', 'Aktif')->whereIn('anggota_jemaat_id', $hasil->pluck('id'))->pluck('jabatan', 'anggota_jemaat_id');
+        $semua = $this->calonWarga($q, CariNama::kata((string) $request->query('q')));
+        $namaJemaat = Jemaat::whereIn('id', $semua->pluck('jemaat_id')->unique())->pluck('nama_jemaat', 'id');
+        $jabatan = PejabatGerejawi::where('status_aktif', 'Aktif')->whereIn('anggota_jemaat_id', $semua->pluck('id'))->pluck('jabatan', 'anggota_jemaat_id');
+        // Yang sedang menjadi majelis paling atas bila sama cocoknya.
+        $semua = $semua->sortByDesc(fn ($a) => isset($jabatan[$a->id]))->values();
 
-        return response()->json($hasil->map(fn ($a) => [
-            'id' => $a->id,
-            'teks' => $a->nama_lengkap.($a->jemaat ? ' · '.$a->jemaat->nama_jemaat : ''),
-            'info' => trim(($jabatan[$a->id] ?? '').($a->tanggal_sidi ? '' : ' (belum tercatat sidi)')),
-        ])->sortByDesc(fn ($a) => $a['info'] !== '' && ! str_contains($a['info'], 'belum'))->values());
+        return $this->hasilCari($request, $semua, fn ($a) => [$a->nama_lengkap, $namaJemaat[$a->jemaat_id] ?? '', $a->nomor_buku_induk], 'anggota_jemaat_id',
+            fn ($a) => ['teks' => $a->nama_lengkap, 'info' => implode(' · ', array_filter([$jabatan[$a->id] ?? null, $namaJemaat[$a->jemaat_id] ?? null, $a->tanggal_lahir ? 'lahir '.substr($a->tanggal_lahir, 0, 4) : null, $a->tanggal_sidi ? null : 'belum tercatat sidi']))],
+            'Ketik nama warga yang dicari.');
+    }
+
+    /** Warga yang mungkin dimaksud; wilayah kecil dibaca semua, wilayah besar dipersempit dulu di database. */
+    private function calonWarga($q, array $kata)
+    {
+        $kolom = ['id', 'nama_lengkap', 'jemaat_id', 'nomor_buku_induk', 'tanggal_sidi', 'tanggal_lahir'];
+        $q->orderBy('nama_lengkap');
+        if (! $kata) {
+            // Belum mengetik: tawarkan penatua, diaken, dan pengajar.
+            return (clone $q)->whereIn('id', PejabatGerejawi::where('status_aktif', 'Aktif')->select('anggota_jemaat_id'))->toBase()->limit(200)->get($kolom);
+        }
+        if ((clone $q)->count() <= 5000) {
+            return $q->toBase()->get($kolom);
+        }
+        $tepat = clone $q;
+        foreach ($kata as $k) {
+            $tepat->where(fn ($w) => $w->where('nama_lengkap', 'like', "%$k%")->orWhere('nomor_buku_induk', 'like', "%$k%")
+                ->orWhereIn('jemaat_id', Jemaat::where('nama_jemaat', 'like', "%$k%")->select('id')));
+        }
+        $hasil = $tepat->toBase()->limit(500)->get($kolom);
+
+        // Tidak ada: ambil yang awal atau akhir salah satu katanya sama, lalu dinilai kemiripannya.
+        return $hasil->isNotEmpty() ? $hasil : $q->where(function ($w) use ($kata) {
+            foreach ($kata as $k) {
+                $w->orWhere('nama_lengkap', 'like', '%'.substr($k, 0, 3).'%')->orWhere('nama_lengkap', 'like', '%'.substr($k, -3).'%');
+            }
+        })->toBase()->limit(5000)->get($kolom);
     }
 }

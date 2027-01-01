@@ -10,12 +10,15 @@
         default => 'Majelis Pekerja Sinode GPI Papua',
     };
     $param = fn ($tambah = []) => array_filter(['lingkup' => $lingkup, 'klasis_id' => $klasis?->id, 'jemaat_id' => $jemaat?->id] + $tambah);
-    $opsiPegawai = $pegawai->map(fn ($p) => ['id' => $p->id, 'teks' => \App\Models\StrukturOrganisasi::namaPegawai($p).' — '.$p->jenis_pegawai.match (true) {
-        (bool) $p->jemaat => ' · bertugas di '.$p->jemaat->nama_jemaat,
-        (bool) $p->belumDitempatkan() => ' · beribadah di '.($p->jemaatIbadah->nama_jemaat ?? 'jemaat lain'),
-        default => $p->klasis ? ' · '.$p->klasis->nama_klasis : '',
-    }]);
-    $urlCariWarga = route('admin.struktur.cari-warga', $param());
+    $urlCari = ['pegawai' => route('admin.struktur.cari-pegawai', $param()), 'anggota' => route('admin.struktur.cari-warga', $param())];
+    $saringan = [
+        'pegawai' => ['' => 'Semua'] + match ($lingkup) {
+            'jemaat' => ['tugas' => 'Bertugas di sini', 'ibadah' => 'Beribadah di sini'],
+            'klasis' => ['klasis' => 'Di klasis ini', 'pendeta' => 'Pendeta', 'pegawai' => 'Pengajar & pegawai'],
+            default => ['pendeta' => 'Pendeta', 'pegawai' => 'Pengajar & pegawai'],
+        },
+        'anggota' => ['' => 'Semua', 'majelis' => 'Penatua, diaken, pengajar', 'sidi' => 'Sudah sidi'],
+    ];
 @endphp
 
 @section('content')
@@ -95,7 +98,7 @@
     @foreach(\App\Models\StrukturOrganisasi::BADAN[$lingkup] as $kodeBadan => $namaBadan)
         @php $daftar = $perBadan->get($kodeBadan, collect()); @endphp
         @continue($daftar->isEmpty() && $kodeBadan !== array_key_first(\App\Models\StrukturOrganisasi::BADAN[$lingkup]) && ! $bolehUbah)
-        <div class="card" x-data="{ tambah: false }">
+        <div class="card" x-data="{ tambah: @js(old('_form') === 'baru-'.$kodeBadan) }">
             <div class="card-head">
                 <h3 class="card-title">{{ $namaBadan }}</h3>
                 @if($bolehUbah && $kodeBadan !== \App\Models\StrukturOrganisasi::BADAN_KANTOR)
@@ -142,7 +145,7 @@
                     <table class="table-base">
                         <thead><tr><th>Jabatan</th><th>Nama</th><th>NIPG</th><th>Periode</th><th></th></tr></thead>
                             @foreach($daftar as $s)
-                            <tbody x-data="{ ubah: false }">
+                            <tbody x-data="{ ubah: @js(old('_form') === 'ubah-'.$s->id) }">
                                 <tr class="{{ $s->aktif ? '' : 'opacity-50' }}">
                                     <td>
                                         <span class="font-medium">{{ $s->jabatan }}</span>
@@ -170,7 +173,7 @@
                                 @if($bolehUbah)
                                     <tr x-show="ubah" x-cloak>
                                         <td colspan="5" class="bg-slate-50">
-                                            @include('admin.struktur._form', ['s' => $s, 'aksi' => route('admin.struktur.update', $s->id), 'metode' => 'PUT', 'kodeBadan' => $kodeBadan])
+                                            <div class="sticky left-4 w-[calc(100vw-4rem)] md:static md:w-auto">@include('admin.struktur._form', ['s' => $s, 'aksi' => route('admin.struktur.update', $s->id), 'metode' => 'PUT', 'kodeBadan' => $kodeBadan])</div>
                                         </td>
                                     </tr>
                                 @endif
@@ -191,3 +194,7 @@
     <p class="text-xs text-slate-500">Tata Gereja GPI Papua 2022: Ketua dan Sekretaris MPS harus Pendeta; anggota MPS/MPK berusia paling tinggi {{ \App\Models\StrukturOrganisasi::USIA_MAKS }} tahun saat dipilih; masa pelayanan {{ \App\Models\StrukturOrganisasi::MASA }} tahun. Sistem menolak Ketua/Sekretaris MPS bukan pendeta dan memberi peringatan untuk usia dan masa pelayanan.</p>
 </div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('js/pilih-nama.js') }}?v={{ filemtime(public_path('js/pilih-nama.js')) }}"></script>
+@endpush

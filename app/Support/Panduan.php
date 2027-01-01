@@ -157,7 +157,7 @@ class Panduan
             'Susunan MPS, MPK, Majelis Jemaat, Bendahara, bidang dan sub bidang, serta Badan Pengawas Perbendaharaan. Satu-satunya tempat mengisi jabatan: kop, tanda tangan surat, data klasis, situs, dan bagan cetak mengikuti dari sini.',
             [
                 'Pilih lingkup, klik “Siapkan jabatan sesuai Tata Gereja” bila masih kosong, atau “Lengkapi susunan” untuk menambah jabatan yang belum ada. Nama yang sudah diisi tidak berubah.',
-                'Klik “Ubah” pada baris jabatan, lalu pilih pegawai/pendeta atau warga jemaat. Jangan membuat baris baru untuk jabatan yang sudah ada.',
+                'Klik “Ubah” pada baris jabatan, lalu ketik sebagian nama, NIPG, atau tempat tugas pada kotak cari dan pilih orangnya. Urutan kata bebas dan ejaan lama (Johanis/Yohanis) tetap ditemukan. Saringan seperti “Bertugas di sini” mempersempit daftar. Jangan membuat baris baru untuk jabatan yang sudah ada.',
                 'Ketua Majelis Jemaat (KMJ) dipilih di sini. Pendeta yang bertugas atau beribadah di jemaat tidak otomatis menjadi KMJ; bila belum dipilih, nama pada tanda tangan surat dikosongkan.',
                 'Sistem menolak jabatan ganda: satu jabatan satu orang, dan satu orang satu jabatan per lingkup. Anggota majelis dan bendahara boleh merangkap satu bidang/sub bidang.',
                 'Pergantian pejabat: nonaktifkan baris lama (hilangkan centang Aktif), lalu tambahkan pejabat baru.',
