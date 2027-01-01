@@ -11,6 +11,8 @@
         $atestasiTerbuka = $a->atestasi()->where('status', 'diajukan')->first();
         $bisaAtestasi = \App\Support\Akses::bolehUbah('anggota') && auth()->user()->can('edit anggota jemaat') && ! $atestasiTerbuka && $masihTercatat;
         $bisaKtp = \App\Support\Akses::bolehUbah('anggota') && $masihTercatat;
+        $bisaKepala = $bisaKtp && $a->status_keanggotaan === 'Aktif' && $a->status_dalam_keluarga !== 'Kepala Keluarga'
+            && ! \App\Support\Keluarga::kepalaAktif(\App\Support\Keluarga::anggota($a));
         $bisaTautan = \App\Models\TautanKeluarga::tersedia() && \App\Support\Akses::bolehUbah('sensus') && $masihTercatat;
         $usulanMenunggu = $bisaTautan
             ? \App\Models\UsulanPerubahan::menunggu()->where(fn ($q) => $q->where('anggota_jemaat_id', $a->id)->orWhere('kepala_id', $a->id))->count()
@@ -52,7 +54,7 @@
                     };
                 @endphp
                 <span class="px-3 py-1 rounded-lg text-xs font-semibold {{ $statusClass }}">
-                    Status: {{ $anggotaJemaat->status_keanggotaan }}
+                    Status: {{ $anggotaJemaat->status_keanggotaan }}{{ $anggotaJemaat->keterangan_status ? ' · '.$anggotaJemaat->keterangan_status : '' }}
                     @if($anggotaJemaat->status_keanggotaan === 'Meninggal' && $anggotaJemaat->tanggal_meninggal)
                         &middot; {{ \Illuminate\Support\Carbon::parse($anggotaJemaat->tanggal_meninggal)->locale('id')->isoFormat('D MMMM Y') }}{{ $anggotaJemaat->tempat_pemakaman ? ', dimakamkan di '.$anggotaJemaat->tempat_pemakaman : '' }}
                     @endif
@@ -101,6 +103,12 @@
                         @if($bisaTautan)
                             <form method="POST" action="{{ route('admin.sensus.tautan', $anggotaJemaat->id) }}">@csrf
                                 <button class="{{ $itemTindakan }}" title="Kirim link pembaruan data keluarga lewat WhatsApp"><i data-lucide="link" class="w-4 h-4 text-slate-500"></i>Link pembaruan data</button>
+                            </form>
+                        @endif
+                        @if($bisaKepala)
+                            <form method="POST" action="{{ route('admin.sensus.kepala') }}">@csrf
+                                <input type="hidden" name="anggota_id" value="{{ $anggotaJemaat->id }}">
+                                <button class="{{ $itemTindakan }}" title="Keluarga ini belum punya kepala keluarga yang aktif"><i data-lucide="user-check" class="w-4 h-4 text-slate-500"></i>Jadikan kepala keluarga</button>
                             </form>
                         @endif
                         @if($bisaAtestasi)
@@ -323,6 +331,7 @@
                                     </td>
                                     <td class="px-5 py-2.5 text-left">
                                         <span class="text-xs font-bold text-slate-600 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded-lg">{{ $keluarga->status_dalam_keluarga }}</span>
+                                        @if($keluarga->status_keanggotaan !== 'Aktif')<span class="ml-1 text-xs text-slate-500">{{ $keluarga->keterangan_status ?: $keluarga->status_keanggotaan }}</span>@endif
                                     </td>
                                     <td class="px-5 py-2.5 text-left font-mono font-bold text-slate-700 text-xs">
                                         {{ $keluarga->tanggal_lahir ? \Carbon\Carbon::parse($keluarga->tanggal_lahir)->age . ' tahun' : '-' }}

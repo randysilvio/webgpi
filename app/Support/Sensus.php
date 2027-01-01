@@ -15,6 +15,8 @@ class Sensus
 {
     private static ?bool $kolomVerifikasi = null;
 
+    private static ?bool $kolomAlasan = null;
+
     public static function adaKolomVerifikasi(): bool
     {
         return static::$kolomVerifikasi ??= Schema::hasColumn('anggota_jemaat', 'terakhir_diverifikasi');
@@ -23,6 +25,13 @@ class Sensus
     public static function lupakan(): void
     {
         static::$kolomVerifikasi = null;
+        static::$kolomAlasan = null;
+    }
+
+    /** Kolom alasan_tidak_aktif sudah ada? (kode bisa tiba di server sebelum migrate). */
+    public static function adaKolomAlasan(): bool
+    {
+        return static::$kolomAlasan ??= Schema::hasColumn('anggota_jemaat', 'alasan_tidak_aktif');
     }
 
     /** Tandai seluruh keluarga anggota ini sudah diverifikasi hari ini. */
@@ -72,6 +81,10 @@ class Sensus
                     $isi['tempat_pemakaman'] = $data['tempat_pemakaman'] ?? null;
                 }
                 $anggota->update($isi);
+                array_push($catatan, ...JabatanOtomatis::ambilCatatan());
+                if ($perlu = Keluarga::perluKepala($anggota)) {
+                    $catatan[] = $perlu;
+                }
             } elseif ($anggota) {
                 if ($ubah->isNotEmpty()) {
                     $anggota->update($ubah->all());

@@ -19,18 +19,12 @@
             <div>
                 <h3 class="card-title">Triwulan {{ $romawi[$twW - 1] }} {{ $tW }}</h3>
                 <p class="text-sm text-slate-600">
-                    @if(! $wajib) Belum dibuat. @else Status: <span class="{{ $wajib->kelas }}">{{ $wajib->status }}</span>. @endif
+                    Status: <span class="{{ $wajib->kelas }}">{{ $wajib->status }}</span>.
+                    @if($wajib->status === 'Draft') Statistik sudah terisi, tinggal menulis uraian kegiatan lalu kirim. @endif
                     Diserahkan paling lambat {{ $batas->translatedFormat('d F Y') }}.
                 </p>
             </div>
-            @if($wajib)
-                <a href="{{ route('admin.triwulan.show', $wajib) }}" class="btn-primary">{{ in_array($wajib->status, ['Draft', 'Dikembalikan']) ? 'Lanjutkan' : 'Buka' }}</a>
-            @else
-                <form method="POST" action="{{ route('admin.triwulan.buat') }}">
-                    @csrf <input type="hidden" name="tahun" value="{{ $tW }}"><input type="hidden" name="triwulan" value="{{ $twW }}">
-                    <button class="btn-primary">Buat laporan (statistik otomatis)</button>
-                </form>
-            @endif
+            <a href="{{ route('admin.triwulan.show', $wajib) }}" class="btn-primary">{{ in_array($wajib->status, ['Draft', 'Dikembalikan']) ? 'Lengkapi' : 'Buka' }}</a>
         </div>
     </div>
 @endif

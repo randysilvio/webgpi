@@ -26,6 +26,7 @@ class RiwayatAnggota extends Model
         'nomor_kk' => 'No. KK', 'kode_keluarga_internal' => 'Kode keluarga', 'status_dalam_keluarga' => 'Status dalam keluarga',
         'nama_kepala_keluarga' => 'Kepala keluarga', 'tanggal_lahir' => 'Tanggal lahir', 'tempat_lahir' => 'Tempat lahir',
         'jenis_kelamin' => 'Jenis kelamin', 'status_pernikahan' => 'Status pernikahan', 'status_keanggotaan' => 'Status keanggotaan',
+        'alasan_tidak_aktif' => 'Alasan tidak aktif', 'tempat_rantau' => 'Tempat merantau',
         'kategori_keanggotaan' => 'Kategori', 'sektor_pelayanan' => 'Sektor', 'unit_pelayanan' => 'Unit',
         'tanggal_baptis' => 'Tanggal baptis', 'tanggal_sidi' => 'Tanggal sidi', 'tanggal_masuk_jemaat' => 'Tanggal masuk',
         'tanggal_meninggal' => 'Tanggal meninggal', 'tempat_pemakaman' => 'Tempat pemakaman', 'alamat_lengkap' => 'Alamat',

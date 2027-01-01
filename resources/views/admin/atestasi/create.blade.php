@@ -52,7 +52,7 @@
 
                 @if($keluarga->isNotEmpty())
                     <div class="mt-5 pt-5 border-t border-slate-100">
-                        <p class="text-sm font-medium text-slate-900">Sertakan anggota keluarga (KK {{ $anggota->nomor_kk }})</p>
+                        <p class="text-sm font-medium text-slate-900">Sertakan anggota keluarga {{ $anggota->nomor_kk ? '(KK '.$anggota->nomor_kk.')' : '(No. KK belum ada)' }}</p>
                         <div class="mt-3 space-y-2">
                             @foreach($keluarga as $k)
                                 <label class="flex items-center gap-3 text-sm">

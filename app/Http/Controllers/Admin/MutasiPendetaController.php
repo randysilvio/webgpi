@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\AnggotaJemaat;
 use App\Models\MutasiPendeta;
+use App\Models\RiwayatAnggota;
 use App\Models\Pegawai;
 use App\Models\Klasis;
 use App\Models\Jemaat;
@@ -188,10 +190,15 @@ class MutasiPendetaController extends Controller
             $catatanKeluarga = '';
             if ($keluarga->isNotEmpty()) {
                 if (! $keluarLayanan && $tujuanJemaatId) {
-                    foreach ($keluarga as $k) {
-                        $k->update(['jemaat_id' => $tujuanJemaatId, 'tanggal_masuk_jemaat' => $mutasi->tanggal_efektif ?? now()->toDateString()]);
+                    $ikut = $keluarga->filter(fn ($k) => (int) $k->jemaat_id !== (int) $tujuanJemaatId);
+                    foreach ($ikut as $k) {
+                        // Sektor dan unit jemaat lama tidak berlaku di jemaat baru.
+                        $k->update(['jemaat_id' => $tujuanJemaatId, 'sektor_pelayanan' => null, 'unit_pelayanan' => null,
+                            'tanggal_masuk_jemaat' => $mutasi->tanggal_efektif ?? now()->toDateString()]);
                     }
-                    $catatanKeluarga = ' '.$keluarga->count().' anggota keluarga pendeta ikut dipindahkan ke jemaat tujuan.';
+                    if ($ikut->isNotEmpty()) {
+                        $catatanKeluarga = ' '.$ikut->count().' anggota keluarga pendeta ikut dipindahkan ke jemaat tujuan; sektor dan unitnya ditentukan di jemaat baru.';
+                    }
                 } else {
                     $catatanKeluarga = ' Tinjau kategori '.$keluarga->count().' anggota keluarga pendeta yang masih tercatat di jemaat lama.';
                 }
@@ -210,7 +217,8 @@ class MutasiPendetaController extends Controller
             DB::commit();
             
             return redirect()->route('admin.kepegawaian.pegawai.show', $pegawai->id)
-                             ->with('success', 'Arsip mutasi dan penyesuaian wilayah kedinasan personel berhasil diproses.'.$catatanKeluarga);
+                             ->with('success', 'Arsip mutasi dan penyesuaian wilayah kedinasan personel berhasil diproses.'.$catatanKeluarga)
+                             ->with('warning', implode(' ', \App\Support\JabatanOtomatis::ambilCatatan()) ?: null);
                              
         } catch (\Exception $e) {
             DB::rollBack();
@@ -260,6 +268,28 @@ class MutasiPendetaController extends Controller
         return redirect()->route('admin.mutasi.show', $mutasi->id)->with('success', 'Data historis SK Mutasi berhasil dikoreksi.');
     }
 
+    /** Sektor, unit, dan tanggal masuk warga sebelum ikut pindah lewat mutasi ini, dari riwayat perubahannya. */
+    private function dataSebelumPindah(AnggotaJemaat $warga, MutasiPendeta $mutasi): array
+    {
+        if (! RiwayatAnggota::tersedia()) {
+            return [];
+        }
+        $pindah = RiwayatAnggota::where('anggota_jemaat_id', $warga->id)->where('aksi', 'diubah')
+            ->where('created_at', '>=', $mutasi->created_at)->latest('id')->get()
+            ->first(fn ($r) => (int) ($r->perubahan['jemaat_id'][0] ?? 0) === (int) $mutasi->asal_jemaat_id
+                && (int) ($r->perubahan['jemaat_id'][1] ?? 0) === (int) $mutasi->tujuan_jemaat_id);
+
+        // Mutasi lama (sebelum sektor dikosongkan) tidak mencatat perubahan sektor: nilainya dibiarkan.
+        $lama = [];
+        foreach (['sektor_pelayanan', 'unit_pelayanan', 'tanggal_masuk_jemaat'] as $kolom) {
+            if (isset($pindah->perubahan[$kolom])) {
+                $lama[$kolom] = $pindah->perubahan[$kolom][0];
+            }
+        }
+
+        return $lama;
+    }
+
     /**
      * Membatalkan/Menghapus Mutasi
      */
@@ -299,7 +329,7 @@ class MutasiPendetaController extends Controller
                             ->where('kategori_keanggotaan', 'Keluarga Pendeta')
                             ->where('jemaat_id', $mutasi->tujuan_jemaat_id)
                             ->get()
-                            ->each(fn ($k) => $k->update(['jemaat_id' => $mutasi->asal_jemaat_id]))
+                            ->each(fn ($k) => $k->update(['jemaat_id' => $mutasi->asal_jemaat_id] + $this->dataSebelumPindah($k, $mutasi)))
                             ->count();
                         if ($jumlah) {
                             $catatan = ' '.$jumlah.' anggota keluarga pendeta dikembalikan ke jemaat asal.';
@@ -314,7 +344,8 @@ class MutasiPendetaController extends Controller
                 $mutasi->delete();
                 return $catatan;
             });
-            return redirect()->route('admin.mutasi.index')->with('success', 'Mutasi dibatalkan; penempatan dan status personel dikembalikan seperti sebelum mutasi.'.$catatan);
+            return redirect()->route('admin.mutasi.index')->with('success', 'Mutasi dibatalkan; penempatan dan status personel dikembalikan seperti sebelum mutasi.'.$catatan)
+                ->with('warning', implode(' ', \App\Support\JabatanOtomatis::ambilCatatan()) ?: null);
         } catch (\Exception $e) {
             return redirect()->back()->with('error', 'Gagal menghapus mutasi.');
         }

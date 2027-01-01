@@ -12,12 +12,13 @@
 } }
 </script>
 <script src="{{ asset('js/pindai-kk.js') }}?v=6"></script>
+@include('admin.sensus._sektor-js')
 
-<div class="space-y-6" x-data="pindaiKK(@js(old('anggota') ? ['nomor_kk' => old('nomor_kk'), 'alamat' => old('alamat_lengkap'), 'anggota' => array_values(old('anggota'))] : null))">
+<div class="space-y-6" x-data="pindaiKK(@js(old('anggota') ? ['nomor_kk' => old('nomor_kk'), 'alamat' => old('alamat_lengkap'), 'sektor' => old('sektor_pelayanan'), 'unit' => old('unit_pelayanan'), 'anggota' => array_values(old('anggota'))] : null))">
     <div class="page-head flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="page-title">Pindai Kartu Keluarga</h1>
-            <p class="page-sub">Foto KK, data terbaca otomatis, periksa sebentar, lalu simpan. Foto diproses di perangkat ini dan tidak diunggah.</p>
+            <p class="page-sub">Pilih sektor, foto KK, periksa tabel hasilnya, lalu simpan. Belum ada yang tersimpan sebelum tombol Simpan ditekan. Foto diproses di perangkat ini dan tidak diunggah.</p>
         </div>
         <div class="flex gap-2">
             <a href="{{ route('admin.sensus.ktp', array_filter(['jemaat_id' => $jemaat?->id])) }}" class="btn-light">Pindai KTP</a>
@@ -26,9 +27,9 @@
     </div>
 
     <form method="POST" action="{{ route('admin.sensus.pindai.simpan') }}" class="space-y-6 offline-ready" data-luring-label="Pindai KK" data-luring-ringkas="[name='nomor_kk']" @submit="mengirim = true"
-          @luring-tersimpan="mengirim = false; hasil = null; gambar = null; pdf = null; teksPdf = null; status = 'Tersimpan di perangkat; dikirim otomatis saat sinyal kembali. Silakan pindai KK berikutnya.'">
+          @luring-tersimpan="mengirim = false; hasil = null; terhapus = null; gambar = null; pdf = null; teksPdf = null; status = 'Tersimpan di perangkat; dikirim otomatis saat sinyal kembali. Silakan pindai KK berikutnya.'">
         @csrf
-        {{-- 1. Jemaat & foto --}}
+        {{-- 1. Jemaat, sektor/unit, lalu foto --}}
         <div class="card card-body space-y-4">
             <div class="grid gap-4 md:grid-cols-3">
                 @if($jemaatList->isNotEmpty())
@@ -43,13 +44,14 @@
                     <input type="hidden" name="jemaat_id" value="{{ $jemaat?->id }}">
                     <div><label class="label">Jemaat</label><p class="font-medium text-slate-800 pt-2">{{ $jemaat?->nama_jemaat ?? '-' }}</p></div>
                 @endif
-                <div class="md:col-span-2">
+                @include('admin.sensus._sektor')
+                <div class="md:col-span-3">
                     <label class="label">Foto atau PDF Kartu Keluarga</label>
                     <div class="flex flex-wrap gap-2">
-                        <label class="btn-primary cursor-pointer">Ambil foto
+                        <label class="btn-primary cursor-pointer" :class="!sektorSiap() && 'opacity-50 pointer-events-none'">Ambil foto
                             <input type="file" accept="image/*" capture="environment" class="hidden" @change="pilihFoto($event)">
                         </label>
-                        <label class="btn-light cursor-pointer" title="Foto dari galeri, hasil scanner (PDF/JPG), atau KK elektronik (PDF)">Unggah foto / PDF
+                        <label class="btn-light cursor-pointer" :class="!sektorSiap() && 'opacity-50 pointer-events-none'" title="Foto dari galeri, hasil scanner (PDF/JPG), atau KK elektronik (PDF)">Unggah foto / PDF
                             <input type="file" accept="image/*,application/pdf,.pdf" class="hidden" @change="pilihFoto($event)">
                         </label>
                         <select class="input w-auto py-1" x-show="pdf && pdf.jumlah > 1" x-model.number="halaman" @change="muatHalaman()" title="Halaman PDF">
@@ -58,9 +60,10 @@
                         <button type="button" class="btn-light" x-show="gambar" @click="putar(-90)" title="Putar ke kiri"><i data-lucide="rotate-ccw"></i></button>
                         <button type="button" class="btn-light" x-show="gambar" @click="putar(90)" title="Putar ke kanan"><i data-lucide="rotate-cw"></i></button>
                         <button type="button" class="btn-primary" x-show="gambar" :disabled="sibuk" @click="baca()"><span x-text="sibuk ? 'Membaca…' : 'Baca ulang'"></span></button>
-                        <button type="button" class="btn-ghost" @click="isiManual()" x-show="!hasil">Isi tanpa foto</button>
+                        <button type="button" class="btn-ghost" @click="isiManual()" x-show="!hasil && sektorSiap()">Isi tanpa foto</button>
                     </div>
-                    <p class="hint mt-2">Tips: letakkan KK di permukaan datar, cahaya terang tanpa bayangan, seluruh kartu masuk bingkai. Hasil scanner (PDF/JPG, 200–300 dpi) paling akurat; KK elektronik (PDF dari Dukcapil) dibaca langsung tanpa OCR.</p>
+                    <p class="hint mt-2 text-amber-700" x-show="!sektorSiap()">Pilih sektor keluarga ini terlebih dahulu.</p>
+                    <p class="hint mt-2" x-show="sektorSiap()">Tips: letakkan KK di permukaan datar, cahaya terang tanpa bayangan, seluruh kartu masuk bingkai. Hasil scanner (PDF/JPG, 200–300 dpi) paling akurat; KK elektronik (PDF dari Dukcapil) dibaca langsung tanpa OCR.</p>
                 </div>
             </div>
             <p class="text-sm" :class="galat ? 'text-red-700' : 'text-slate-600'" x-show="status" x-text="status"></p>
@@ -83,15 +86,6 @@
                             <label class="label">Alamat</label>
                             <input type="text" name="alamat_lengkap" x-model="hasil.alamat" class="input" maxlength="500">
                         </div>
-                        <div>
-                            <label class="label">Sektor pelayanan</label>
-                            <input type="text" name="sektor_pelayanan" value="{{ old('sektor_pelayanan') }}" class="input" list="daftar-sektor" maxlength="50">
-                            <datalist id="daftar-sektor">@foreach($sektorList as $s)<option value="{{ $s }}">@endforeach</datalist>
-                        </div>
-                        <div>
-                            <label class="label">Unit pelayanan</label>
-                            <input type="text" name="unit_pelayanan" value="{{ old('unit_pelayanan') }}" class="input" maxlength="50">
-                        </div>
                     </div>
                 </div>
 
@@ -103,13 +97,19 @@
                     <div class="table-wrap">
                         <table class="table-base text-sm">
                             <thead><tr>
-                                <th>Nama lengkap</th><th>NIK</th><th>JK</th><th>Tempat lahir</th><th>Tgl lahir</th><th>Hubungan</th><th>Status nikah</th>
-                                <th>Pendidikan</th><th>Pekerjaan</th><th>Gol. darah</th><th>Nama ayah</th><th>Nama ibu</th><th></th>
+                                <th class="w-10"><span class="sr-only">Hapus baris</span></th><th>Nama lengkap</th><th>Keterangan</th><th>Hubungan</th><th>NIK</th><th>JK</th><th>Tempat lahir</th><th>Tgl lahir</th><th>Status nikah</th>
+                                <th>Pendidikan</th><th>Pekerjaan</th><th>Gol. darah</th><th>Nama ayah</th><th>Nama ibu</th>
                             </tr></thead>
                             <tbody>
                             <template x-for="(a, i) in hasil.anggota" :key="i">
-                                <tr class="align-top">
+                                <tr class="align-top" :class="tidakTinggal(a) && 'bg-slate-50'">
+                                    <td class="px-2"><button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-xl leading-none text-red-600 hover:bg-red-50" @click="hapusBaris(i)" :aria-label="`Hapus baris ${a.nama_lengkap || i + 1}`" title="Hapus baris ini">&times;</button></td>
                                     <td><input type="text" :name="`anggota[${i}][nama_lengkap]`" x-model="a.nama_lengkap" class="input py-1 min-w-[11rem]" required></td>
+                                    <td>
+                                        @include('admin.sensus._keadaan', ['o' => 'a', 'nama' => ['`anggota[${i}][keadaan]`', '`anggota[${i}][tempat_rantau]`', '`anggota[${i}][sektor_pelayanan]`', '`anggota[${i}][unit_pelayanan]`']])
+                                        <p class="text-xs text-amber-700 mt-1" x-show="bedaAgama(a.agama)">Agama di KK: <span x-text="a.agama"></span></p>
+                                    </td>
+                                    <td><select :name="`anggota[${i}][status_dalam_keluarga]`" x-model="a.status_dalam_keluarga" class="input py-1 min-w-[10rem]"><option value="">—</option>@foreach($pilihan['hubungan'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
                                     <td>
                                         <input type="text" :name="`anggota[${i}][nik]`" x-model="a.nik" class="input py-1 font-mono min-w-[10.5rem]" maxlength="16" inputmode="numeric">
                                         <template x-for="m in cekNik(a)"><p class="text-xs text-amber-700 mt-1" x-text="m"></p></template>
@@ -118,22 +118,27 @@
                                     <td><input type="text" :name="`anggota[${i}][tempat_lahir]`" x-model="a.tempat_lahir" class="input py-1 min-w-[7rem]"></td>
                                     <td><input type="date" :name="`anggota[${i}][tanggal_lahir]`" x-model="a.tanggal_lahir" class="input py-1">
                                         <p class="text-xs text-slate-500" x-show="a.dari_nik">diambil dari NIK</p></td>
-                                    <td><select :name="`anggota[${i}][status_dalam_keluarga]`" x-model="a.status_dalam_keluarga" class="input py-1 min-w-[10rem]"><option value="">—</option>@foreach($pilihan['hubungan'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
                                     <td><select :name="`anggota[${i}][status_pernikahan]`" x-model="a.status_pernikahan" class="input py-1 min-w-[9rem]"><option value="">—</option>@foreach($pilihan['nikah'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
                                     <td><select :name="`anggota[${i}][pendidikan_terakhir]`" x-model="a.pendidikan_terakhir" class="input py-1 min-w-[10rem]"><option value="">—</option>@foreach($pilihan['pendidikan'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
                                     <td><input type="text" :name="`anggota[${i}][pekerjaan_utama]`" x-model="a.pekerjaan_utama" class="input py-1 min-w-[9rem]"></td>
                                     <td><select :name="`anggota[${i}][golongan_darah]`" x-model="a.golongan_darah" class="input py-1 min-w-[5rem]"><option value="">—</option>@foreach($pilihan['darah'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
                                     <td><input type="text" :name="`anggota[${i}][nama_ayah]`" x-model="a.nama_ayah" class="input py-1 min-w-[9rem]"></td>
                                     <td><input type="text" :name="`anggota[${i}][nama_ibu]`" x-model="a.nama_ibu" class="input py-1 min-w-[9rem]"></td>
-                                    <td><button type="button" class="aksi-hapus" @click="hasil.anggota.splice(i, 1)" title="Hapus baris">Hapus</button></td>
                                 </tr>
                             </template>
                             </tbody>
                         </table>
                     </div>
+                    <div class="card-body space-y-2 border-t border-slate-100 text-sm" x-show="terhapus || masalahKepala() || hasil.anggota.length">
+                        <p x-show="terhapus">Baris <b x-text="terhapus?.baris.nama_lengkap || 'kosong'"></b> dihapus dari tabel. <button type="button" class="text-brand-700 underline" @click="kembalikan()">Kembalikan</button></p>
+                        <p class="text-red-700" x-show="masalahKepala() === 'ganda'">Ada lebih dari satu kepala keluarga. Ubah kolom Hubungan sehingga hanya satu orang.</p>
+                        <p class="text-amber-800" x-show="masalahKepala() === 'kosong'">Belum ada kepala keluarga yang tinggal di sini, sehingga KK ini tidak terhitung.
+                            <button type="button" class="btn-light btn-sm ml-1" @click="jadikanKepala(calonKepala())"><span x-text="`Jadikan ${hasil.anggota[calonKepala()]?.nama_lengkap || 'anggota pertama'} kepala keluarga`"></span></button></p>
+                        <p class="text-slate-600"><b x-text="hasil.anggota.filter((a) => !tidakTinggal(a)).length"></b> orang tercatat aktif<span x-show="hasil.anggota.some((a) => tidakTinggal(a))">, <b x-text="hasil.anggota.filter((a) => tidakTinggal(a)).length"></b> tercatat Tidak Aktif (merantau/beda agama) dan tidak masuk hitungan jiwa maupun sentralisasi</span>.</p>
+                    </div>
                     <div class="card-body flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
                         <p class="text-xs text-slate-500">Anggota yang NIK-nya sudah ada di jemaat ini akan diperbarui, bukan digandakan. Data gerejawi (baptis, sidi) dilengkapi kemudian.</p>
-                        <button class="btn-primary" :disabled="mengirim || !hasil.anggota.length"><span x-text="mengirim ? 'Menyimpan…' : 'Simpan ke data anggota'"></span></button>
+                        <button class="btn-primary" :disabled="mengirim || !hasil.anggota.length || masalahKepala() === 'ganda'"><span x-text="mengirim ? 'Menyimpan…' : 'Simpan ke data anggota'"></span></button>
                     </div>
                 </div>
             </div>
@@ -145,10 +150,15 @@
     function pindaiKK(awal) {
         let layanan = null;
         let dokPdf = null; // di luar state Alpine: objek pdf.js tidak boleh dibungkus Proxy
-        const kosong = () => ({ nama_lengkap: '', nik: '', jenis_kelamin: '', tempat_lahir: '', tanggal_lahir: '', status_dalam_keluarga: '', status_pernikahan: '', pendidikan_terakhir: '', pekerjaan_utama: '', golongan_darah: '', nama_ayah: '', nama_ibu: '', dari_nik: false });
+        const kosong = () => ({ nama_lengkap: '', nik: '', jenis_kelamin: '', tempat_lahir: '', tanggal_lahir: '', status_dalam_keluarga: '', status_pernikahan: '', pendidikan_terakhir: '', pekerjaan_utama: '', golongan_darah: '', nama_ayah: '', nama_ibu: '', dari_nik: false, agama: '', keadaan: 'tinggal', tempat_rantau: '', sektor_lain: '', unit_lain: '' });
+        const bedaAgama = (agama) => !!agama && !/kristen|protestan/i.test(agama);
 
         return {
-            hasil: awal ? { catatan: [], ...awal, anggota: awal.anggota.map((a) => ({ ...kosong(), ...a })) } : null,
+            ...window.pilihSektor(awal),
+            bedaAgama,
+            // Isian yang dikembalikan server memakai nama kolom sektor_pelayanan/unit_pelayanan per orang.
+            hasil: awal ? { catatan: [], ...awal, anggota: awal.anggota.map((a) => ({ ...kosong(), ...a, sektor_lain: a.sektor_pelayanan || '', unit_lain: a.unit_pelayanan || '' })) } : null,
+            terhapus: null,
             gambar: null, sudut: 0, sibuk: false, mengirim: false, status: '', galat: false,
             pdf: null, halaman: 1, teksPdf: null,
 
@@ -262,10 +272,11 @@
                         data = window.PindaiKK.gabungkanHasil(data, window.PindaiKK.urai(res2.results || []));
                     }
                     }
-                    this.hasil = { ...data, anggota: data.anggota.length ? data.anggota : [kosong()] };
+                    this.terhapus = null;
+                    this.hasil = { ...data, anggota: data.anggota.length ? data.anggota.map((a) => ({ ...kosong(), ...a, keadaan: bedaAgama(a.agama) ? 'beda_agama' : 'tinggal' })) : [kosong()] };
                     const detik = ((performance.now() - mulai) / 1000).toFixed(1);
                     this.status = data.anggota.length
-                        ? `Terbaca ${data.anggota.length} anggota dalam ${detik} detik${langsung ? ' (langsung dari teks PDF, tanpa OCR)' : ''}. Periksa kolom berwarna kuning, lalu simpan.`
+                        ? `Terbaca ${data.anggota.length} anggota dalam ${detik} detik${langsung ? ' (langsung dari teks PDF, tanpa OCR)' : ''}. Periksa tabel di bawah, lalu simpan.`
                         : 'Tabel anggota tidak terbaca. Coba putar foto, foto ulang lebih dekat, atau isi manual.';
                     this.galat = !data.anggota.length;
                     ketemu = data.anggota.length > 0;
@@ -281,8 +292,31 @@
                 return ketemu;
             },
 
-            isiManual() { this.hasil = { nomor_kk: '', alamat: '', catatan: [], anggota: [kosong()] }; this.$nextTick(() => window.lucide && lucide.createIcons()); },
+            isiManual() { this.terhapus = null; this.hasil = { nomor_kk: '', alamat: '', catatan: [], anggota: [kosong()] }; this.$nextTick(() => window.lucide && lucide.createIcons()); },
             tambah() { this.hasil.anggota.push(kosong()); this.$nextTick(() => window.lucide && lucide.createIcons()); },
+
+            hapusBaris(i) { this.terhapus = { i, baris: this.hasil.anggota.splice(i, 1)[0] }; },
+            kembalikan() { this.hasil.anggota.splice(this.terhapus.i, 0, this.terhapus.baris); this.terhapus = null; },
+
+            tidakTinggal(a) { return a.keadaan === 'merantau' || a.keadaan === 'beda_agama'; },
+            /** Satu KK satu kepala keluarga yang aktif: '' bila benar, 'ganda', atau 'kosong'. */
+            masalahKepala() {
+                const aktif = this.hasil.anggota.filter((a) => !this.tidakTinggal(a));
+                const n = aktif.filter((a) => a.status_dalam_keluarga === 'Kepala Keluarga').length;
+                return n > 1 ? 'ganda' : (aktif.length && !n ? 'kosong' : '');
+            },
+            /** Istri yang tinggal di sini, atau anggota tertua. */
+            calonKepala() {
+                const aktif = this.hasil.anggota.map((a, i) => ({ a, i })).filter((o) => !this.tidakTinggal(o.a));
+                const istri = aktif.find((o) => o.a.status_dalam_keluarga === 'Istri');
+                return (istri || aktif.sort((x, y) => (x.a.tanggal_lahir || '9999').localeCompare(y.a.tanggal_lahir || '9999'))[0] || { i: 0 }).i;
+            },
+            jadikanKepala(i) {
+                this.hasil.anggota.forEach((a, n) => {
+                    if (n === i) a.status_dalam_keluarga = 'Kepala Keluarga';
+                    else if (a.status_dalam_keluarga === 'Kepala Keluarga') a.status_dalam_keluarga = 'Famili Lain';
+                });
+            },
 
             /** Pemeriksaan NIK: 16 angka, dan cocok dengan tanggal lahir & jenis kelamin. */
             cekNik(a) {

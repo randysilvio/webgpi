@@ -177,9 +177,14 @@ class Pemeriksaan
         // NIK kembar sudah ditolak database; yang lolos adalah orang yang sama dengan NIK kosong atau salah ketik.
         $kembar = $a()->where('status_keanggotaan', 'Aktif')->whereNotNull('tanggal_lahir')->groupBy('nama_lengkap', 'tanggal_lahir')->havingRaw('count(*) > 1')->pluck('nama_lengkap');
         $this->nihil($kembar, 'Tidak ada anggota yang tercatat dua kali', 'nama dan tanggal lahir yang sama', 'Periksa apakah orangnya tercatat dua kali.', 'awas');
-        $kk = $a()->where('status_keanggotaan', 'Aktif')->where('status_keluarga', 'Kepala Keluarga')->whereNotNull('nomor_kk')->where('nomor_kk', '!=', '')
+        $kk = $a()->where('status_keanggotaan', 'Aktif')->where('status_dalam_keluarga', 'Kepala Keluarga')->whereNotNull('nomor_kk')->where('nomor_kk', '!=', '')
             ->groupBy('nomor_kk', 'jemaat_id')->havingRaw('count(*) > 1')->selectRaw('min(nama_lengkap) as nama')->pluck('nama');
         $this->nihil($kk, 'Setiap keluarga punya satu kepala keluarga', 'keluarga dengan kepala keluarga ganda', 'Perbaiki status keluarga pada data anggota.');
+        $tanpa = $a()->whereRaw("COALESCE(NULLIF(nomor_kk, ''), NULLIF(kode_keluarga_internal, '')) IS NOT NULL")
+            ->groupByRaw("jemaat_id, COALESCE(NULLIF(nomor_kk, ''), kode_keluarga_internal)")
+            ->havingRaw("SUM(status_keanggotaan = 'Aktif') > 0 AND COALESCE(SUM(status_keanggotaan = 'Aktif' AND status_dalam_keluarga = 'Kepala Keluarga'), 0) = 0")
+            ->selectRaw("MIN(CASE WHEN status_keanggotaan = 'Aktif' THEN nama_lengkap END) as nama")->pluck('nama');
+        $this->nihil($tanpa, 'Setiap keluarga aktif punya kepala keluarga aktif', 'keluarga yang KK-nya tidak terhitung', 'Pilih kepala keluarga di halaman Sensus jemaatnya.', 'awas');
         $this->nihil($a()->where('tanggal_lahir', '>', today())->pluck('nama_lengkap'), 'Tanggal lahir masuk akal', 'anggota dengan tanggal lahir di masa depan', 'Perbaiki tanggal lahirnya.');
         $this->nihil($a()->where('status_keanggotaan', 'Aktif')->whereNotNull('tanggal_meninggal')->pluck('nama_lengkap'), 'Anggota yang meninggal tidak berstatus aktif', 'anggota meninggal masih aktif', 'Ubah status keanggotaannya.');
     }

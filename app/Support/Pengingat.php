@@ -24,6 +24,7 @@ class Pengingat
         'belum_sidi'    => ['Warga 17 tahun ke atas belum sidi (calon katekisasi)', 'book-open-check'],
         'belum_baptis'  => ['Warga belum tercatat baptis', 'droplet'],
         'tanpa_sektor'  => ['Warga belum punya sektor/unit pelayanan', 'map-pin-off'],
+        'tamu_lama'     => ['Jemaat tamu lebih dari '.AnggotaJemaat::BATAS_TAMU_BULAN.' bulan, perlu didata sebagai anggota', 'user-plus'],
         'belum_lengkap' => ['Data warga belum lengkap (tanggal lahir / jenis kelamin)', 'file-warning'],
         'nik_salah'     => ['NIK tidak cocok dengan tanggal lahir / jenis kelamin, atau bukan 16 angka', 'id-card'],
     ];
@@ -51,6 +52,8 @@ class Pengingat
             'belum_baptis' => $q->dihitung()->whereNull('tanggal_baptis'),
             'tanpa_sektor' => $q->aktif()->where(fn ($w) => $w->whereNull('sektor_pelayanan')->orWhere('sektor_pelayanan', '')
                 ->orWhereNull('unit_pelayanan')->orWhere('unit_pelayanan', '')),
+            'tamu_lama' => $q->aktif()->where('kategori_keanggotaan', 'Jemaat Tamu')
+                ->whereRaw('COALESCE(tanggal_masuk_jemaat, DATE(created_at)) < ?', [now()->subMonths(AnggotaJemaat::BATAS_TAMU_BULAN)->toDateString()]),
             'belum_lengkap' => $q->aktif()->where(fn ($w) => $w->whereNull('tanggal_lahir')->orWhereNull('jenis_kelamin')->orWhere('jenis_kelamin', '')),
             'nik_salah' => $q->aktif()->whereRaw(Nik::sqlBermasalah()),
             default => $q,
@@ -60,7 +63,43 @@ class Pengingat
     /** Jumlah per pengingat di wilayah pengguna (hanya yang ada isinya). */
     public static function ringkasan(): Collection
     {
-        return static::pelayanan()->merge(static::gerejawi())->merge(static::keuangan())->values();
+        return static::pelayanan()->merge(static::gerejawi())->merge(static::masaJabatan())->merge(static::keuangan())->values();
+    }
+
+    /**
+     * Masa jabatan yang berakhir tahun ini atau sudah lewat. Hanya mengingatkan: pergantian tetap diputuskan kantor.
+     */
+    public static function masaJabatan(): Collection
+    {
+        $daftar = collect();
+        $level = Wilayah::level();
+        if (! in_array($level, ['jemaat', 'klasis', 'sinode'], true)) {
+            return $daftar;
+        }
+        try {
+            // Majelis Jemaat dipilih di jemaat; klasis ikut memantau jemaatnya.
+            if ($level !== 'sinode' && Akses::boleh('tata_gereja')) {
+                $q = \App\Models\PejabatGerejawi::query()->habis();
+                Wilayah::scopeRelasi($q, 'anggotaJemaat');
+                if ($n = $q->count()) {
+                    $daftar->push(['kode' => 'masa_pejabat', 'label' => 'Masa jabatan Penatua/Diaken berakhir tahun ini atau sudah lewat', 'ikon' => 'calendar-x',
+                        'jumlah' => $n, 'url' => route('admin.tata-gereja.pejabat.index', ['habis' => 1])]);
+                }
+            }
+            if (Akses::boleh('struktur') && \App\Models\StrukturOrganisasi::tersedia()) {
+                $n = \App\Models\StrukturOrganisasi::lingkup($level, Wilayah::klasisId(), Wilayah::jemaatId())->where('aktif', true)
+                    ->where(fn ($q) => $q->whereNotNull('pegawai_id')->orWhereNotNull('anggota_jemaat_id')->orWhere('nama_manual', '<>', ''))
+                    ->where('periode_selesai', '<=', now()->year)->count();
+                if ($n) {
+                    $daftar->push(['kode' => 'masa_struktur', 'label' => 'Jabatan di struktur organisasi berakhir tahun ini atau sudah lewat', 'ikon' => 'calendar-x',
+                        'jumlah' => $n, 'url' => route('admin.struktur.index')]);
+                }
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+
+        return $daftar;
     }
 
     /** Pengingat tata gereja: disiplin, sektor, pemilihan majelis, visitasi. */
@@ -101,10 +140,10 @@ class Pengingat
                     default => null,
                 };
                 if ($milik) {
-                    $l = \App\Models\LaporanTriwulan::where($milik)->where('tahun', $t)->where('triwulan', $tw)->first();
+                    $l = \App\Models\LaporanTriwulan::milik($milik)->where('tahun', $t)->where('triwulan', $tw)->first();
                     if (! $l || in_array($l->status, ['Draft', 'Dikembalikan'], true)) {
                         $batas = \App\Models\LaporanTriwulan::batas($t, $tw);
-                        $daftar->push(['kode' => 'triwulan', 'label' => 'Laporan triwulan '.['I', 'II', 'III', 'IV'][$tw - 1].' '.$t.($l && $l->status === 'Dikembalikan' ? ' dikembalikan untuk diperbaiki' : ' belum dikirim (batas '.$batas->translatedFormat('d M').')'),
+                        $daftar->push(['kode' => 'triwulan', 'label' => 'Laporan triwulan '.['I', 'II', 'III', 'IV'][$tw - 1].' '.$t.($l && $l->status === 'Dikembalikan' ? ' dikembalikan untuk diperbaiki' : ' siap dilengkapi dan dikirim (batas '.$batas->translatedFormat('d M').')'),
                             'ikon' => 'clipboard-list', 'jumlah' => 1, 'url' => route('admin.triwulan.index')]);
                     }
                 }

@@ -10,7 +10,6 @@ use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use App\Support\Wilayah;
 
 class AsetController extends Controller
@@ -143,16 +142,13 @@ class AsetController extends Controller
             $data['foto_aset_path'] = $request->file('foto_aset')->store('foto_aset', 'privat');
         }
 
-        // Auto Generate Kode Aset jika kosong
-        if (empty($data['kode_aset'])) {
-            do {
-                $data['kode_aset'] = 'AST-' . date('Y') . '-' . strtoupper(Str::random(5));
-            } while (AsetGereja::withTrashed()->where('kode_aset', $data['kode_aset'])->exists());
-        }
+        // Kode berurutan per kantor; dikunci agar dua petugas tidak mendapat nomor yang sama.
+        \Illuminate\Support\Facades\Cache::lock('kode-aset', 10)->block(8, function () use (&$data) {
+            $data['kode_aset'] = ($data['kode_aset'] ?? null) ?: AsetGereja::kodeBaru($data['klasis_id'] ?? null, $data['jemaat_id'] ?? null);
+            AsetGereja::create($data);
+        });
 
-        AsetGereja::create($data);
-
-        return redirect()->route('admin.perbendaharaan.aset.index')->with('success', 'Buku Aset berhasil dicatat.');
+        return redirect()->route('admin.perbendaharaan.aset.index')->with('success', 'Aset dicatat dengan kode '.$data['kode_aset'].'.');
     }
 
     /**

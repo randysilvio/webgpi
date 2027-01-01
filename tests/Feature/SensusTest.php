@@ -183,6 +183,83 @@ class SensusTest extends TestCase
         $this->get(route('admin.sensus.pindai'))->assertOk()->assertSee('pindai-kk.js');
     }
 
+    public function test_pindai_kk_mencatat_perantau_dan_beda_agama_tanpa_menghitungnya(): void
+    {
+        $admin = $this->adminJemaat();
+        $kirim = fn (array $anggota, string $sektor = 'Sektor 2') => $this->actingAs($admin)->post(route('admin.sensus.pindai.simpan'), [
+            'jemaat_id' => $this->jemaat->id, 'nomor_kk' => '9203011111110019', 'sektor_pelayanan' => $sektor, 'unit_pelayanan' => 'Unit 3', 'anggota' => $anggota,
+        ]);
+        $ambil = fn (string $nik) => AnggotaJemaat::where('nik', $nik)->firstOrFail();
+        $sebelum = \App\Support\Hitungan::jemaat($this->jemaat->id);
+
+        $ayah = ['nama_lengkap' => 'Ahmad Uji', 'nik' => '9203011203780019', 'status_dalam_keluarga' => 'Kepala Keluarga', 'keadaan' => 'beda_agama'];
+        $ibu = ['nama_lengkap' => 'Ruth Uji', 'nik' => '9203015507820019', 'status_dalam_keluarga' => 'Kepala Keluarga', 'keadaan' => 'tinggal'];
+        $anak = ['nama_lengkap' => 'Yakob Uji', 'nik' => '9203011005030019', 'status_dalam_keluarga' => 'Anak', 'keadaan' => 'merantau', 'tempat_rantau' => 'Makassar'];
+        $adik = ['nama_lengkap' => 'Lea Uji', 'nik' => '9203015005060019', 'status_dalam_keluarga' => 'Anak', 'keadaan' => 'sektor_lain', 'sektor_pelayanan' => 'Sektor 5', 'unit_pelayanan' => 'Unit 9'];
+        $kirim([$ayah, $ibu, $anak, $adik])->assertSessionHasNoErrors()->assertSessionHas('success');
+
+        $this->assertSame(['Tidak Aktif', 'Beda agama', 'Famili Lain'], array_values($ambil($ayah['nik'])->only(['status_keanggotaan', 'alasan_tidak_aktif', 'status_dalam_keluarga'])));
+        $this->assertSame('Merantau: Makassar', $ambil($anak['nik'])->keterangan_status);
+        $this->assertSame('Kepala Keluarga', $ambil($ibu['nik'])->status_dalam_keluarga);
+        $this->assertSame(['Sektor 5', 'Unit 9'], array_values($ambil($adik['nik'])->only(['sektor_pelayanan', 'unit_pelayanan'])));
+        $sesudah = \App\Support\Hitungan::jemaat($this->jemaat->id);
+        $this->assertSame([2, 1], [$sesudah->jiwa - $sebelum->jiwa, $sesudah->kk - $sebelum->kk], 'Hanya ibu dan adik dihitung, KK tetap satu');
+
+        // Pindai ulang KK lama (ayah kepala, ibu istri): status, kepala keluarga, dan sektor sendiri tidak dibalik.
+        $kirim([['keadaan' => 'tinggal'] + $ayah, ['status_dalam_keluarga' => 'Istri'] + $ibu, ['keadaan' => 'tinggal'] + $adik], 'Sektor 3')->assertSessionHas('success');
+        $kirim([$ayah, ['status_dalam_keluarga' => 'Istri'] + $ibu, ['keadaan' => 'tinggal'] + $anak, ['keadaan' => 'tinggal'] + $adik], 'Sektor 3')->assertSessionHas('success')->assertSessionHas('warning');
+        $this->assertSame('Kepala Keluarga', $ambil($ibu['nik'])->status_dalam_keluarga);
+        $this->assertSame('Sektor 3', $ambil($ibu['nik'])->sektor_pelayanan);
+        $this->assertSame('Sektor 5', $ambil($adik['nik'])->sektor_pelayanan);
+        $this->assertSame('Tidak Aktif', $ambil($anak['nik'])->status_keanggotaan, 'Perantau tidak aktif kembali diam-diam');
+
+        // Dua kepala keluarga yang sama-sama tinggal di sini ditolak.
+        $kirim([$ibu, ['nama_lengkap' => 'Dua Kepala', 'status_dalam_keluarga' => 'Kepala Keluarga']])->assertSessionHas('error');
+        $this->assertFalse(AnggotaJemaat::where('nama_lengkap', 'Dua Kepala')->exists());
+
+        // Kembali dari rantau: alasan hilang dengan sendirinya.
+        $ambil($anak['nik'])->update(['status_keanggotaan' => 'Aktif']);
+        $this->assertNull($ambil($anak['nik'])->keterangan_status);
+        $this->actingAs($admin)->get(route('admin.anggota-jemaat.show', $ambil($ayah['nik'])))->assertOk()->assertSee('Beda agama');
+    }
+
+    public function test_ibu_menjadi_kepala_keluarga_setelah_ayah_tiada(): void
+    {
+        $admin = $this->adminJemaat();
+        $dasar = ['jemaat_id' => $this->jemaat->id, 'nomor_kk' => '9203011111110029', 'status_keanggotaan' => 'Aktif'];
+        $ayah = AnggotaJemaat::create($dasar + ['nama_lengkap' => 'Ayah Contoh', 'status_dalam_keluarga' => 'Kepala Keluarga', 'nama_kepala_keluarga' => 'Ayah Contoh']);
+        $ibu = AnggotaJemaat::create($dasar + ['nama_lengkap' => 'Ibu Contoh', 'status_dalam_keluarga' => 'Istri', 'nama_kepala_keluarga' => 'Ayah Contoh']);
+        $jadikan = fn () => $this->actingAs($admin)->post(route('admin.sensus.kepala'), ['anggota_id' => $ibu->id]);
+
+        $jadikan()->assertSessionHas('error');
+        $this->assertSame('Istri', $ibu->fresh()->status_dalam_keluarga, 'Ayah masih aktif');
+
+        $ayah->update(['status_keanggotaan' => 'Meninggal', 'tanggal_meninggal' => now()->toDateString()]);
+        $kk = \App\Support\Hitungan::jemaat($this->jemaat->id)->kk;
+        $this->get(route('admin.sensus.index'))->assertOk()->assertSee('Keluarga tanpa kepala keluarga aktif')->assertSee('Ibu Contoh');
+        $this->get(route('admin.anggota-jemaat.show', $ibu))->assertOk()->assertSee('Jadikan kepala keluarga');
+
+        $jadikan()->assertSessionHas('success');
+        $this->assertSame(['Kepala Keluarga', 'Ibu Contoh'], array_values($ibu->fresh()->only(['status_dalam_keluarga', 'nama_kepala_keluarga'])));
+        $this->assertSame($kk + 1, \App\Support\Hitungan::jemaat($this->jemaat->id)->kk);
+        $this->assertSame($ibu->id, $ibu->fresh()->kepalaKeluarga->id);
+        $this->get(route('admin.sensus.index'))->assertDontSee('Keluarga tanpa kepala keluarga aktif')->assertSee('Ibu Contoh');
+
+        $pendeta = $this->pengguna('Pendeta', ['jemaat_id' => $this->jemaat->id]);
+        $this->actingAs($pendeta)->post(route('admin.sensus.kepala'), ['anggota_id' => $ibu->id])->assertForbidden();
+    }
+
+    public function test_layar_pindai_menawarkan_sektor_sebelum_foto(): void
+    {
+        $sektor = \App\Models\SektorUnit::create(['jemaat_id' => $this->jemaat->id, 'jenis' => 'sektor', 'nama' => 'Sektor Baku']);
+        \App\Models\SektorUnit::create(['jemaat_id' => $this->jemaat->id, 'jenis' => 'unit', 'nama' => 'Unit Baku', 'induk_id' => $sektor->id]);
+        $this->assertContains(['nama' => 'Sektor Baku', 'unit' => ['Unit Baku']], \App\Models\SektorUnit::peta($this->jemaat->id));
+        $this->actingAs($this->adminJemaat());
+        foreach (['admin.sensus.pindai', 'admin.sensus.ktp'] as $r) {
+            $this->get(route($r))->assertOk()->assertSeeInOrder(['Sektor Baku', 'Ambil foto', 'Merantau (kuliah/kerja)']);
+        }
+    }
+
     public function test_struktur_cari_warga_jemaat(): void
     {
         $this->actingAs($this->adminJemaat())

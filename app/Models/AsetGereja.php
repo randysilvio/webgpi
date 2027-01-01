@@ -36,6 +36,24 @@ class AsetGereja extends Model
     ];
 
     /**
+     * Kode aset berurutan per kantor: AST-SINODE-0001, AST-<kode klasis>-0001, AST-<kode jemaat>-0001.
+     * Nomor aset yang sudah dihapus tidak dipakai ulang karena labelnya mungkin masih tertempel.
+     */
+    public static function kodeBaru(?int $klasisId, ?int $jemaatId): string
+    {
+        $kantor = match (true) {
+            (bool) $jemaatId => Jemaat::whereKey($jemaatId)->value('kode_jemaat') ?: 'J'.$jemaatId,
+            (bool) $klasisId => Klasis::whereKey($klasisId)->value('kode_klasis') ?: 'K'.$klasisId,
+            default => 'SINODE',
+        };
+        $awalan = 'AST-'.mb_strtoupper(mb_substr(trim(preg_replace('/[^A-Za-z0-9]+/', '-', $kantor), '-'), 0, 30)).'-';
+        $akhir = static::withTrashed()->where('kode_aset', 'like', $awalan.'%')->pluck('kode_aset')
+            ->map(fn ($k) => substr($k, strlen($awalan)))->filter(fn ($n) => ctype_digit($n))->max(fn ($n) => (int) $n);
+
+        return $awalan.sprintf('%04d', (int) $akhir + 1);
+    }
+
+    /**
      * Relasi ke Klasis (Lokasi aset di tingkat Klasis)
      */
     public function klasis()

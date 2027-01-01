@@ -153,7 +153,7 @@
 
         // 2. SOLUSI PENCARIAN KEPALA KELUARGA YANG AKURAT
         $namaKepalaKeluarga = '-';
-        $kepalaKeluargaObject = $keluarga->where('status_dalam_keluarga', 'Kepala Keluarga')->first();
+        $kepalaKeluargaObject = $keluarga->where('status_dalam_keluarga', 'Kepala Keluarga')->sortBy(fn ($k) => $k->status_keanggotaan !== 'Aktif')->first();
         
         if ($kepalaKeluargaObject) {
             $namaKepalaKeluarga = $kepalaKeluargaObject->nama_lengkap;

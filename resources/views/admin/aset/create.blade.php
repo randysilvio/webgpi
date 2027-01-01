@@ -32,7 +32,7 @@
                 <div>
                     <label class="label">Nomor Registrasi / Kode Aset</label>
                     <input type="text" name="kode_aset" value="{{ old('kode_aset') }}" 
-                        placeholder="Biarkan kosong untuk penomoran otomatis sistem" 
+                        placeholder="Otomatis, berurutan per kantor"
                         class="input w-full font-mono">
                     @error('kode_aset') <p class="text-red-600 text-xs mt-1">{{ $message }}</p> @enderror
                 </div>

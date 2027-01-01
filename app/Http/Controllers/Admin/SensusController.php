@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AnggotaJemaat;
 use App\Models\Jemaat;
 use App\Models\Klasis;
+use App\Models\SektorUnit;
 use App\Models\TautanKeluarga;
 use App\Models\UsulanPerubahan;
 use App\Support\Akses;
@@ -94,6 +95,7 @@ class SensusController extends Controller
 
         return view('admin.sensus.index', [
             'jemaat' => $jemaat, 'progres' => $progres, 'judulProgres' => $judulProgres, 'total' => $total,
+            'tanpaKepala' => $jemaat ? Keluarga::tanpaKepala($jemaat->id) : collect(),
             'keluarga' => $keluarga, 'tautanTerakhir' => $tautanTerakhir ?? collect(), 'sektorList' => $sektorList ?? collect(),
             'jumlahAntrean' => $jumlahAntrean, 'klasisList' => $klasisList, 'jemaatList' => $jemaatList,
             'siap' => TautanKeluarga::tersedia(), 'bolehUbah' => Akses::bolehUbah('sensus'), 'bolehPindai' => Akses::bolehUbah('anggota'),
@@ -133,6 +135,24 @@ class SensusController extends Controller
         $n = Sensus::tandaiKeluarga($anggota);
 
         return back()->with('success', "Data keluarga {$anggota->nama_lengkap} ditandai sudah diverifikasi ($n orang).");
+    }
+
+    /** Tetapkan kepala keluarga, mis. ibu setelah ayah meninggal atau merantau. */
+    public function kepala(Request $request)
+    {
+        abort_unless(Akses::bolehUbah('anggota'), 403, 'Mengubah kepala keluarga hanya oleh kantor jemaat/klasis.');
+        $anggota = AnggotaJemaat::findOrFail($request->validate(['anggota_id' => 'required|integer'])['anggota_id']);
+        Wilayah::pastikanJemaat($anggota->jemaat_id);
+        if ($anggota->status_keanggotaan !== 'Aktif') {
+            return back()->with('error', 'Kepala keluarga harus berstatus Aktif di jemaat ini.');
+        }
+        $aktif = Keluarga::kepalaAktif(Keluarga::anggota($anggota));
+        if ($aktif && $aktif->id !== $anggota->id) {
+            return back()->with('error', "{$aktif->nama_lengkap} masih tercatat sebagai kepala keluarga yang aktif. Perbarui dulu statusnya (meninggal, pindah, atau tidak aktif).");
+        }
+        Keluarga::jadikanKepala($anggota);
+
+        return back()->with('success', "{$anggota->nama_lengkap} sekarang tercatat sebagai kepala keluarga.");
     }
 
     public function antrean(Request $request)
@@ -211,7 +231,7 @@ class SensusController extends Controller
         return view('admin.sensus.pindai', [
             'jemaat' => $jemaat, 'jemaatList' => $jemaatList,
             'pilihan' => KolomSensus::PILIHAN,
-            'sektorList' => $jemaat ? AnggotaJemaat::where('jemaat_id', $jemaat->id)->whereNotNull('sektor_pelayanan')->where('sektor_pelayanan', '<>', '')->distinct()->orderBy('sektor_pelayanan')->pluck('sektor_pelayanan') : collect(),
+            'sektorPeta' => SektorUnit::peta($jemaat?->id),
         ]);
     }
 
@@ -227,6 +247,10 @@ class SensusController extends Controller
             'unit_pelayanan' => 'nullable|string|max:50',
             'anggota' => 'required|array|min:1|max:20',
             'anggota.*.nama_lengkap' => 'nullable|string|max:255',
+            'anggota.*.keadaan' => 'nullable|in:'.implode(',', array_keys(Keluarga::KEADAAN)),
+            'anggota.*.tempat_rantau' => 'nullable|string|max:100',
+            'anggota.*.sektor_pelayanan' => 'nullable|string|max:50',
+            'anggota.*.unit_pelayanan' => 'nullable|string|max:50',
         ], ['anggota.required' => 'Belum ada anggota keluarga yang terbaca.']);
         Wilayah::pastikanJemaat((int) $data['jemaat_id']);
 
@@ -237,12 +261,24 @@ class SensusController extends Controller
             return back()->withInput()->with('error', 'Isi minimal satu nama anggota keluarga.');
         }
 
+        $tidakTinggal = fn ($a) => in_array($a['keadaan'] ?? '', ['merantau', 'beda_agama'], true);
+        $peranKepala = fn ($a) => KolomSensus::rapikan('status_dalam_keluarga', $a['status_dalam_keluarga'] ?? null) === 'Kepala Keluarga';
+        if ($baris->filter(fn ($a) => $peranKepala($a) && ! $tidakTinggal($a))->count() > 1) {
+            return back()->withInput()->with('error', 'Satu KK hanya punya satu kepala keluarga. Ubah kolom Hubungan pada baris yang lain.');
+        }
+
         $dilewati = [];
         $baru = 0;
         $diperbarui = 0;
         $kepalaId = null;
 
-        DB::transaction(function () use ($baris, $jemaatId, $nomorKk, $data, &$dilewati, &$baru, &$diperbarui, &$kepalaId) {
+        DB::transaction(function () use ($baris, $jemaatId, $nomorKk, $data, $peranKepala, &$dilewati, &$baru, &$diperbarui, &$kepalaId) {
+            // Keadaan sebelum disimpan: kepala yang aktif dan sektor acuan keluarga ini.
+            $serumahLama = $nomorKk ? AnggotaJemaat::where('jemaat_id', $jemaatId)->where('nomor_kk', $nomorKk)->whereIn('status_keanggotaan', Keluarga::STATUS_DI_RUMAH)->orderByRaw(Keluarga::URUTAN)->get() : collect();
+            $kepalaLama = Keluarga::kepalaAktif($serumahLama);
+            $acuan = $serumahLama->isNotEmpty() ? clone Keluarga::kepala($serumahLama) : null;
+            $kepalaBaru = null;
+            $pertama = null;
             $kode = ($nomorKk ? AnggotaJemaat::where('jemaat_id', $jemaatId)->where('nomor_kk', $nomorKk)->whereNotNull('kode_keluarga_internal')->value('kode_keluarga_internal') : null)
                 ?? Keluarga::kodeBaru();
 
@@ -279,26 +315,72 @@ class SensusController extends Controller
                     'nomor_kk' => $nomorKk,
                     'kode_keluarga_internal' => $kode,
                     'alamat_lengkap' => trim((string) ($data['alamat_lengkap'] ?? '')) ?: null,
-                    'sektor_pelayanan' => $data['sektor_pelayanan'] ?? null,
-                    'unit_pelayanan' => $data['unit_pelayanan'] ?? null,
                 ], fn ($v) => $v !== null && $v !== '');
 
+                $keadaan = $isi['keadaan'] ?? 'tinggal';
+                $status = Keluarga::statusDari($keadaan, $isi['tempat_rantau'] ?? null);
+                $nama = $nilai['nama_lengkap'];
+
+                // Sektor & unit: milik keluarga, kecuali orang ini memang tinggal di sektor lain.
+                if ($keadaan === 'sektor_lain' && trim((string) ($isi['sektor_pelayanan'] ?? '')) !== '') {
+                    $keluarga += Keluarga::isiSektor($isi['sektor_pelayanan'], $isi['unit_pelayanan'] ?? null, $ada);
+                } elseif ($ada && Keluarga::sektorSendiri($ada, $acuan)) {
+                    if (($data['sektor_pelayanan'] ?? null) && $ada->sektor_pelayanan !== $data['sektor_pelayanan']) {
+                        $dilewati[] = "$nama tetap di {$ada->sektor_pelayanan} (dicatat berbeda dari keluarganya).";
+                    }
+                } else {
+                    $keluarga += Keluarga::isiSektor($data['sektor_pelayanan'] ?? null, $data['unit_pelayanan'] ?? null, $ada);
+                }
+
                 if ($ada) {
-                    $ada->update($nilai + $keluarga);
+                    if (! in_array($ada->status_keanggotaan, Keluarga::STATUS_DI_RUMAH, true)) {
+                        $dilewati[] = "$nama tercatat {$ada->status_keanggotaan}; statusnya tidak diubah oleh pindai KK.";
+                        $status = [];
+                    } elseif ($status['status_keanggotaan'] === 'Aktif') {
+                        if ($ada->status_keanggotaan === 'Tidak Aktif') {
+                            $dilewati[] = "$nama tetap Tidak Aktif".($ada->keterangan_status ? " ({$ada->keterangan_status})" : '').'. Bila sudah kembali, ubah statusnya lewat Modifikasi.';
+                        }
+                        $status = [];
+                    }
+                    // KK lama masih menulis ayah sebagai kepala: peran yang sudah ditetapkan di jemaat tidak dibalik.
+                    if ($kepalaLama && $ada->id === $kepalaLama->id && ! $peranKepala($isi) && isset($nilai['status_dalam_keluarga'])) {
+                        $peranDiKk = $nilai['status_dalam_keluarga'];
+                        unset($nilai['status_dalam_keluarga']);
+                    }
+                    $ada->update($nilai + $keluarga + $status);
                     $diperbarui++;
                     $orang = $ada;
                 } else {
                     $orang = AnggotaJemaat::create($nilai + $keluarga + [
-                        'jemaat_id' => $jemaatId, 'status_keanggotaan' => 'Aktif',
-                        'kategori_keanggotaan' => AnggotaJemaat::KATEGORI_DIHITUNG, 'tanggal_masuk_jemaat' => now()->toDateString(),
-                    ]);
+                        'jemaat_id' => $jemaatId,
+                        'kategori_keanggotaan' => AnggotaJemaat::KATEGORI_DIHITUNG,
+                        'tanggal_masuk_jemaat' => $keadaan === 'beda_agama' ? null : now()->toDateString(),
+                    ] + $status);
                     $baru++;
                 }
                 if (Sensus::adaKolomVerifikasi()) {
                     AnggotaJemaat::whereKey($orang->id)->update(['terakhir_diverifikasi' => now()->toDateString()]);
                 }
-                if (($nilai['status_dalam_keluarga'] ?? null) === 'Kepala Keluarga' || ! $kepalaId) {
-                    $kepalaId = ($nilai['status_dalam_keluarga'] ?? null) === 'Kepala Keluarga' ? $orang->id : ($kepalaId ?? $orang->id);
+                $pertama ??= $orang;
+                if ($peranKepala($isi) && $orang->status_keanggotaan === 'Aktif') {
+                    $kepalaBaru = $orang;
+                }
+            }
+
+            // Satu KK satu kepala yang aktif; ibu boleh menjadi kepala bila ayah sudah tidak ada.
+            $kepala = $kepalaBaru ?? $kepalaLama?->fresh();
+            if ($kepala && $kepala->status_keanggotaan === 'Aktif') {
+                $diKk = $baris->pluck('nama_lengkap')->map(fn ($n) => KolomSensus::rapikan('nama_lengkap', $n));
+                foreach (Keluarga::jadikanKepala($kepala, $kepalaLama && $kepala->id !== $kepalaLama->id ? ($peranDiKk ?? 'Famili Lain') : 'Famili Lain') as $lama) {
+                    if ($lama->status_keanggotaan === 'Aktif' && ! $diKk->contains($lama->nama_lengkap)) {
+                        $dilewati[] = "{$lama->nama_lengkap} (kepala keluarga sebelumnya) tidak ada di KK ini tetapi masih tercatat Aktif. Bila sudah meninggal atau pindah, perbarui statusnya.";
+                    }
+                }
+                $kepalaId = $kepala->id;
+            } elseif ($pertama) {
+                $kepalaId = $pertama->id;
+                if ($perlu = Keluarga::perluKepala($pertama)) {
+                    $dilewati[] = $perlu;
                 }
             }
         });

@@ -32,7 +32,7 @@
 
     {{-- STATISTIK --}}
     @if($level !== 'none')
-        <div class="card grid grid-cols-2 lg:flex divide-slate-200 lg:divide-x [&>*]:flex-1 [&>*]:border-0 [&>*]:rounded-none">
+        <div class="card overflow-hidden grid grid-cols-2 lg:flex divide-slate-200 lg:divide-x [&>*]:flex-1 [&>*]:border-0 [&>*]:rounded-none">
             @if(in_array($level, ['sinode', 'klasis']))
                 <div class="stat">
                     <p class="stat-label">Klasis</p>
@@ -169,7 +169,7 @@
                         </div>
                     @endif
                     @if($pengingat->isNotEmpty())
-                        <ul class="divide-y divide-slate-200 border-t border-slate-100 mt-2">
+                        <ul class="divide-y divide-slate-200 {{ $ulangTahun->isNotEmpty() || $hutNikah->isNotEmpty() ? 'border-t border-slate-200 mt-2' : '' }}">
                             @foreach($pengingat as $p)
                                 <li>
                                     <a href="{{ $p['url'] }}" class="flex items-center gap-3 px-5 py-3 hover:bg-slate-50 transition">

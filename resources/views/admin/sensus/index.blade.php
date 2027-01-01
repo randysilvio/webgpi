@@ -67,6 +67,37 @@
         </div>
     </div>
 
+    {{-- Keluarga yang KK-nya tidak terhitung karena kepalanya meninggal, pindah, merantau, atau beda agama --}}
+    @if($tanpaKepala->isNotEmpty())
+        <div class="card">
+            <div class="card-head"><h2 class="card-title">Keluarga tanpa kepala keluarga aktif ({{ $tanpaKepala->count() }})</h2></div>
+            <p class="card-body pb-0 text-sm text-slate-600">KK berikut tidak masuk hitungan sampai kepala keluarganya ditetapkan. Ibu dapat menjadi kepala keluarga.</p>
+            <div class="table-wrap">
+                <table class="table-base">
+                    <thead><tr><th>Kepala sebelumnya</th><th>Sektor</th><th>Kepala keluarga baru</th></tr></thead>
+                    <tbody>
+                    @foreach($tanpaKepala as $t)
+                        <tr>
+                            <td>{{ $t->lama->nama_lengkap ?? 'Belum pernah ditetapkan' }}@if($t->lama)<p class="text-xs text-slate-500">{{ $t->lama->status_keanggotaan }}</p>@endif</td>
+                            <td class="text-sm">{{ $t->calon->sektor_pelayanan ?: '-' }}</td>
+                            <td>
+                                @if($bolehPindai)
+                                    <form method="POST" action="{{ route('admin.sensus.kepala') }}" class="flex flex-wrap items-center gap-2">@csrf
+                                        <select name="anggota_id" class="input w-auto py-1" aria-label="Kepala keluarga baru">
+                                            @foreach($t->anggota as $o)<option value="{{ $o->id }}" @selected($o->id === $t->calon->id)>{{ $o->nama_lengkap }}{{ $o->status_dalam_keluarga ? ' ('.$o->status_dalam_keluarga.')' : '' }}</option>@endforeach
+                                        </select>
+                                        <button class="btn-sm btn-primary">Tetapkan</button>
+                                    </form>
+                                @else {{ $t->calon->nama_lengkap }} @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    @endif
+
     {{-- Daftar keluarga --}}
     @if($keluarga)
         <div class="card">

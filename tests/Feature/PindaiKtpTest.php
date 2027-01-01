@@ -148,4 +148,28 @@ class PindaiKtpTest extends TestCase
         $pendeta->assignRole('Pendeta');
         $this->actingAs($pendeta)->post(route('admin.sensus.ktp.simpan'), ['jemaat_id' => $this->jemaat->id, 'nilai' => ['nama_lengkap' => 'X'], 'tujuan' => 'baru'])->assertForbidden();
     }
+
+    public function test_ktp_ibu_jadi_kepala_dan_perantau_tidak_dihitung(): void
+    {
+        $kirim = fn (array $isi) => $this->actingAs($this->admin)->post(route('admin.sensus.ktp.simpan'), $isi + ['jemaat_id' => $this->jemaat->id]);
+        $baru = ['tujuan' => 'keluarga', 'keluarga_id' => $this->istri->id, 'status_dalam_keluarga' => 'Kepala Keluarga'];
+
+        // Ayah masih aktif: kepala keluarga tidak diganti.
+        $kirim($baru + ['nilai' => ['nama_lengkap' => 'Nenek Kambu', 'nik' => '9203014101500001']])->assertSessionHas('warning');
+        $this->assertSame('Istri', AnggotaJemaat::where('nama_lengkap', 'Nenek Kambu')->value('status_dalam_keluarga'));
+
+        // Ayah merantau: tercatat Tidak Aktif dan ada peringatan, lalu anggota lain dapat menjadi kepala.
+        $kirim(['anggota_id' => $this->kepala->id, 'keadaan' => 'merantau', 'tempat_rantau' => 'Sorong'])->assertSessionHas('warning');
+        $this->assertSame('Merantau: Sorong', $this->kepala->fresh()->keterangan_status);
+        $kirim($baru + ['nilai' => ['nama_lengkap' => 'Ibu Baru', 'nik' => '9203014101700001'], 'keadaan' => 'tinggal'])->assertSessionMissing('warning');
+        $this->assertSame('Kepala Keluarga', AnggotaJemaat::where('nama_lengkap', 'Ibu Baru')->value('status_dalam_keluarga'));
+        $this->assertSame('Famili Lain', $this->kepala->fresh()->status_dalam_keluarga);
+
+        // Satu orang di sektor lain: keluarganya tidak ikut berubah, juga saat KTP berikutnya disimpan.
+        $kirim(['anggota_id' => $this->istri->id, 'keadaan' => 'sektor_lain', 'sektor_lain' => 'Sektor 9', 'sektor_pelayanan' => 'Sektor Uji']);
+        $this->assertSame('Sektor 9', $this->istri->fresh()->sektor_pelayanan);
+        $kirim(['anggota_id' => $this->kepala->id, 'sektor_pelayanan' => 'Sektor 4']);
+        $this->assertSame('Sektor 4', $this->kepala->fresh()->sektor_pelayanan);
+        $this->assertSame('Sektor 9', $this->istri->fresh()->sektor_pelayanan);
+    }
 }

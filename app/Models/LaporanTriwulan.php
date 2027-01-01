@@ -62,6 +62,20 @@ class LaporanTriwulan extends Model
         return $this->belongsTo(Klasis::class, 'klasis_id');
     }
 
+    /** Laporan satu kantor. Jemaat dikenali dari jemaatnya saja, agar tidak dibuat ganda bila jemaat dipindah klasis. */
+    public function scopeMilik($q, array $milik)
+    {
+        return $milik['lingkup'] === 'jemaat'
+            ? $q->where('lingkup', 'jemaat')->where('jemaat_id', $milik['jemaat_id'])
+            : $q->where('lingkup', 'klasis')->where('klasis_id', $milik['klasis_id']);
+    }
+
+    /** Laporan jemaat-jemaat yang sekarang berada di klasis ini. */
+    public function scopeJemaatKlasis($q, $klasisId)
+    {
+        return $q->where('lingkup', 'jemaat')->whereIn('jemaat_id', Jemaat::where('klasis_id', $klasisId)->select('id'));
+    }
+
     /** [awal, akhir] triwulan. */
     public static function rentang(int $tahun, int $tw): array
     {
@@ -81,6 +95,27 @@ class LaporanTriwulan extends Model
         $d = ($hariIni ?? now())->copy()->startOfMonth()->subMonths(3);
 
         return [(int) $d->year, (int) ceil($d->month / 3)];
+    }
+
+    /**
+     * Draf laporan dengan statistik terisi; dibuat sendiri begitu triwulan berakhir (saat kantor membuka halamannya).
+     * $milik = ['lingkup' => , 'klasis_id' => , 'jemaat_id' => ].
+     */
+    public static function siapkan(array $milik, int $tahun, int $tw): self
+    {
+        $kunci = 'laporan-triwulan:'.implode(':', [$milik['lingkup'], $milik['jemaat_id'] ?? $milik['klasis_id'], $tahun, $tw]);
+
+        return \Illuminate\Support\Facades\Cache::lock($kunci, 10)->block(8, function () use ($milik, $tahun, $tw) {
+            $l = static::milik($milik)->where('tahun', $tahun)->where('triwulan', $tw)->orderByDesc('dikirim_pada')->first()
+                ?? new static($milik + ['tahun' => $tahun, 'triwulan' => $tw]);
+            if (! $l->exists) {
+                $l->status = 'Draft';
+                $l->statistik = $l->hitungStatistik();
+                $l->save();
+            }
+
+            return $l;
+        });
     }
 
     public function getNamaPeriodeAttribute(): string

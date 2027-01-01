@@ -27,13 +27,14 @@ class LaporanTriwulanController extends Controller
         $tw = min(4, max(1, $request->integer('triwulan') ?: $twW));
 
         $milik = $this->milik();
-        $saya = $milik ? LaporanTriwulan::where($milik)->orderByDesc('tahun')->orderByDesc('triwulan')->limit(12)->get() : collect();
-        $wajib = $milik ? LaporanTriwulan::where($milik)->where('tahun', $tW)->where('triwulan', $twW)->first() : null;
+        // Draf triwulan yang baru berakhir sudah tersedia tanpa menekan tombol apa pun.
+        $wajib = $milik ? LaporanTriwulan::siapkan($milik, $tW, $twW) : null;
+        $saya = $milik ? LaporanTriwulan::milik($milik)->orderByDesc('tahun')->orderByDesc('triwulan')->limit(12)->get() : collect();
 
         // Laporan dari bawah: klasis melihat jemaatnya, sinode melihat klasis.
         $masuk = collect();
         if ($level === 'klasis') {
-            $ada = LaporanTriwulan::where('lingkup', 'jemaat')->where('klasis_id', Wilayah::klasisId())->where('tahun', $tahun)->where('triwulan', $tw)->get()->keyBy('jemaat_id');
+            $ada = LaporanTriwulan::jemaatKlasis(Wilayah::klasisId())->where('tahun', $tahun)->where('triwulan', $tw)->get()->keyBy('jemaat_id');
             $masuk = Jemaat::where('klasis_id', Wilayah::klasisId())->orderBy('nama_jemaat')->get(['id', 'nama_jemaat'])
                 ->map(fn ($j) => (object) ['nama' => $j->nama_jemaat, 'laporan' => $ada->get($j->id)]);
         } elseif ($level === 'sinode') {
@@ -57,19 +58,16 @@ class LaporanTriwulanController extends Controller
             return back()->with('error', 'Triwulan itu belum dimulai.');
         }
 
-        $l = LaporanTriwulan::firstOrNew($milik + ['tahun' => $data['tahun'], 'triwulan' => $data['triwulan']]);
-        if (! $l->exists) {
-            $l->status = 'Draft';
-            $l->statistik = $l->hitungStatistik();
-            $l->save();
-        }
-
-        return redirect()->route('admin.triwulan.show', $l);
+        return redirect()->route('admin.triwulan.show', LaporanTriwulan::siapkan($milik, (int) $data['tahun'], (int) $data['triwulan']));
     }
 
     public function show(LaporanTriwulan $triwulan)
     {
         $this->pastikanLihat($triwulan);
+        // Draf selalu menampilkan angka terbaru; laporan yang sudah dikirim tidak berubah.
+        if ($triwulan->status === 'Draft' && $this->bolehIsi($triwulan)) {
+            $triwulan->statistik = $triwulan->hitungStatistik();
+        }
 
         return view('admin.triwulan.show', [
             'l' => $triwulan->load(['jemaat', 'klasis']),
@@ -147,7 +145,8 @@ class LaporanTriwulanController extends Controller
         }
         $m = $this->milik();
 
-        return $m && $m['lingkup'] === $l->lingkup && (int) $m['klasis_id'] === (int) $l->klasis_id && (int) $m['jemaat_id'] === (int) $l->jemaat_id;
+        return $m && $m['lingkup'] === $l->lingkup
+            && ($l->lingkup === 'jemaat' ? (int) $m['jemaat_id'] === (int) $l->jemaat_id : (int) $m['klasis_id'] === (int) $l->klasis_id);
     }
 
     private function bolehPeriksa(LaporanTriwulan $l): bool
@@ -161,7 +160,7 @@ class LaporanTriwulanController extends Controller
         }
 
         return $l->lingkup === 'jemaat'
-            ? Wilayah::level() === 'klasis' && (int) Wilayah::klasisId() === (int) $l->klasis_id
+            ? Wilayah::level() === 'klasis' && (int) Wilayah::klasisId() === (int) $l->jemaat?->klasis_id
             : $u->hasAnyRole(['Admin Sinode', 'Admin Bidang 1']);
     }
 
@@ -179,7 +178,7 @@ class LaporanTriwulanController extends Controller
         }
         $u = Auth::user();
         if (Wilayah::level() === 'klasis') {
-            return LaporanTriwulan::where('lingkup', 'jemaat')->where('klasis_id', Wilayah::klasisId())->where('status', 'Dikirim')->count();
+            return LaporanTriwulan::jemaatKlasis(Wilayah::klasisId())->where('status', 'Dikirim')->count();
         }
         if ($u->hasAnyRole(['Super Admin', 'Admin Sinode', 'Admin Bidang 1'])) {
             return LaporanTriwulan::where('lingkup', 'klasis')->where('status', 'Dikirim')->count();

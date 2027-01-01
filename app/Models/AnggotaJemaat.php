@@ -28,6 +28,9 @@ class AnggotaJemaat extends Model
     public const BATAS_TAMU_BULAN = 6;
     public const KATEGORI_DIHITUNG = 'Anggota';
 
+    /** Sebab seseorang tercatat Tidak Aktif (tidak dihitung, termasuk untuk sentralisasi). */
+    public const ALASAN_TIDAK_AKTIF = ['Merantau', 'Beda agama'];
+
     protected $fillable = [
         // Identitas & Kontak
         'nama_lengkap', 'nik', 'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin',
@@ -38,7 +41,7 @@ class AnggotaJemaat extends Model
         'nomor_buku_induk', 'jemaat_id', 
         'sektor_pelayanan', 'unit_pelayanan',
         'tanggal_baptis', 'tempat_baptis', 'tanggal_sidi', 'tempat_sidi',
-        'tanggal_masuk_jemaat', 'status_keanggotaan', 'tanggal_pernyataan_keluar', 'tanggal_diumumkan_keluar', 'asal_gereja_sebelumnya',
+        'tanggal_masuk_jemaat', 'status_keanggotaan', 'alasan_tidak_aktif', 'tempat_rantau', 'tanggal_pernyataan_keluar', 'tanggal_diumumkan_keluar', 'asal_gereja_sebelumnya',
         'kategori_keanggotaan', 'pegawai_id', 'keterangan_kategori',
         'nomor_atestasi', 'jabatan_pelayan_khusus', 'wadah_kategorial', 'keterlibatan_lain',
         'tanggal_meninggal', 'tempat_pemakaman',
@@ -134,12 +137,14 @@ class AnggotaJemaat extends Model
     {
         if (!empty($this->kode_keluarga_internal)) {
             return $this->hasOne(AnggotaJemaat::class, 'kode_keluarga_internal', 'kode_keluarga_internal')
-                         ->where('status_dalam_keluarga', 'Kepala Keluarga');
+                         ->where('status_dalam_keluarga', 'Kepala Keluarga')
+                         ->orderByRaw("status_keanggotaan <> 'Aktif'");
         }
 
         if (!empty($this->nomor_kk)) {
             return $this->hasOne(AnggotaJemaat::class, 'nomor_kk', 'nomor_kk')
-                         ->where('status_dalam_keluarga', 'Kepala Keluarga');
+                         ->where('status_dalam_keluarga', 'Kepala Keluarga')
+                         ->orderByRaw("status_keanggotaan <> 'Aktif'");
         }
         
         return $this->hasOne(AnggotaJemaat::class, 'id', 'id')->whereRaw('1 = 0');
@@ -156,6 +161,13 @@ class AnggotaJemaat extends Model
             if ($anggota->kategori_keanggotaan === self::KATEGORI_DIHITUNG) {
                 $anggota->keterangan_kategori = null;
             }
+            // Alasan hanya berlaku selama berstatus Tidak Aktif.
+            if ($anggota->status_keanggotaan !== 'Tidak Aktif' && $anggota->alasan_tidak_aktif) {
+                $anggota->alasan_tidak_aktif = null;
+            }
+            if ($anggota->alasan_tidak_aktif !== 'Merantau' && $anggota->tempat_rantau) {
+                $anggota->tempat_rantau = null;
+            }
             if ($anggota->isDirty('kategori_keanggotaan') && ($anggota->exists || $anggota->kategori_keanggotaan !== self::KATEGORI_DIHITUNG)) {
                 $anggota->kategori_diubah_oleh = \Illuminate\Support\Facades\Auth::id();
                 $anggota->kategori_diubah_pada = now();
@@ -168,6 +180,8 @@ class AnggotaJemaat extends Model
         // Riwayat perubahan: siapa mengubah apa dan kapan.
         static::created(fn (AnggotaJemaat $anggota) => RiwayatAnggota::catat($anggota, 'dibuat'));
         static::updated(fn (AnggotaJemaat $anggota) => RiwayatAnggota::catat($anggota, 'diubah'));
+        // Jabatan dan status pasangan mengikuti warga yang meninggal atau pindah.
+        static::updated(fn (AnggotaJemaat $anggota) => \App\Support\JabatanOtomatis::dariAnggota($anggota));
         static::deleted(fn (AnggotaJemaat $anggota) => RiwayatAnggota::catat($anggota, 'dihapus'));
     }
 
@@ -198,6 +212,12 @@ class AnggotaJemaat extends Model
     public function getDihitungAttribute(): bool
     {
         return $this->status_keanggotaan === 'Aktif' && ($this->kategori_keanggotaan ?? self::KATEGORI_DIHITUNG) === self::KATEGORI_DIHITUNG;
+    }
+
+    /** Alasan status Tidak Aktif untuk ditampilkan, mis. "Merantau: Makassar". */
+    public function getKeteranganStatusAttribute(): ?string
+    {
+        return $this->alasan_tidak_aktif ? $this->alasan_tidak_aktif.($this->tempat_rantau ? ': '.$this->tempat_rantau : '') : null;
     }
 
     public function scopeAktif(Builder $query): void

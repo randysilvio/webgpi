@@ -153,6 +153,7 @@
                         <p class="text-xs text-slate-500 mt-1">PP No. 1 Pasal 2 ayat 2b dan Pasal 3 ayat 5. Pindah ke gereja seazas dengan surat? Terbitkan Surat Atestasi lewat menu Pindah &amp; Atestasi.</p>
                     </div>
                     @endif
+                    @include('admin.anggota_jemaat._alasan', ['anggota' => $anggotaJemaat])
                     <div x-show="status === 'Meninggal'" x-cloak class="grid grid-cols-2 gap-2 mt-2">
                         <div><label class="label">Tanggal meninggal</label><input type="date" name="tanggal_meninggal" value="{{ old('tanggal_meninggal', $anggotaJemaat->tanggal_meninggal ? \Illuminate\Support\Carbon::parse($anggotaJemaat->tanggal_meninggal)->toDateString() : null) }}" class="input w-full" max="{{ now()->toDateString() }}">@error('tanggal_meninggal')<p class="field-error">{{ $message }}</p>@enderror</div>
                         <div><label class="label">Tempat pemakaman</label><input type="text" name="tempat_pemakaman" value="{{ old('tempat_pemakaman', $anggotaJemaat->tempat_pemakaman) }}" class="input w-full" maxlength="150"></div>

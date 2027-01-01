@@ -12,8 +12,15 @@
     >
         {{-- SLOT FILTERS --}}
         <x-slot name="filters">
+            @if(request()->boolean('habis'))
+                <div class="alert alert-info !mb-4 flex items-center justify-between gap-3">
+                    <span>Menampilkan: <strong>masa jabatan berakhir tahun ini atau sudah lewat</strong></span>
+                    <a href="{{ route('admin.tata-gereja.pejabat.index') }}" class="btn-light btn-sm">Tampilkan semua</a>
+                </div>
+            @endif
             <form action="{{ route('admin.tata-gereja.pejabat.index') }}" method="GET" class="grid grid-cols-1 md:grid-cols-4 gap-4">
                 
+                @if(request()->boolean('habis'))<input type="hidden" name="habis" value="1">@endif
                 {{-- Filter Jabatan --}}
                 <x-form-select name="jabatan" onchange="this.form.submit()">
                     <option value="">Semua Jabatan</option>
@@ -27,6 +34,7 @@
                     <option value="Aktif" {{ request('status') == 'Aktif' ? 'selected' : '' }}>Aktif</option>
                     <option value="Demisioner" {{ request('status') == 'Demisioner' ? 'selected' : '' }}>Demisioner</option>
                     <option value="Emeritus" {{ request('status') == 'Emeritus' ? 'selected' : '' }}>Emeritus</option>
+                    <option value="Non-Aktif" {{ request('status') == 'Non-Aktif' ? 'selected' : '' }}>Non-Aktif</option>
                 </x-form-select>
 
                 {{-- Search --}}

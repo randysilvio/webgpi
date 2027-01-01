@@ -503,10 +503,10 @@ class FakfakDataContohSeeder extends Seeder
 
     private function triwulan(): void
     {
-        $unit = [['klasis', $this->klasis->id, null], ...$this->jemaat->map(fn ($j) => ['jemaat', null, $j->id])->all()];
+        $unit = [['klasis', $this->klasis->id, null], ...$this->jemaat->map(fn ($j) => ['jemaat', $this->klasis->id, $j->id])->all()];
         foreach ($unit as [$lingkup, $k, $j]) {
             foreach ([1, 2, 3, 4] as $tw) {
-                if (LaporanTriwulan::where('lingkup', $lingkup)->where('klasis_id', $k)->where('jemaat_id', $j)->where('tahun', $this->th)->where('triwulan', $tw)->exists()) {
+                if (LaporanTriwulan::milik(['lingkup' => $lingkup, 'klasis_id' => $k, 'jemaat_id' => $j])->where('tahun', $this->th)->where('triwulan', $tw)->exists()) {
                     continue;
                 }
                 $status = $tw < 4 ? 'Diterima' : ($lingkup === 'klasis' ? 'Draft' : 'Dikirim');

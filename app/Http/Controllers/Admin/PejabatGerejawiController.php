@@ -30,6 +30,9 @@ class PejabatGerejawiController extends Controller
         if ($request->filled('status')) {
             $query->where('status_aktif', $request->status);
         }
+        if ($request->boolean('habis')) {
+            $query->habis();
+        }
         if ($request->filled('search')) {
             $query->whereHas('anggotaJemaat', fn ($q) => $q->where('nama_lengkap', 'like', "%{$request->search}%"));
         }

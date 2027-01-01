@@ -77,9 +77,11 @@ class AtestasiController extends Controller
                 return redirect()->route('admin.anggota-jemaat.show', $anggota->id)->with('error', $alasan);
             }
 
-            if ($anggota->nomor_kk) {
+            // Satu keluarga = No. KK yang sama, atau kode keluarga bila No. KK Dukcapil belum ada.
+            if ($anggota->nomor_kk || $anggota->kode_keluarga_internal) {
+                $kolom = $anggota->nomor_kk ? 'nomor_kk' : 'kode_keluarga_internal';
                 $keluarga = AnggotaJemaat::where('jemaat_id', $anggota->jemaat_id)
-                    ->where('nomor_kk', $anggota->nomor_kk)
+                    ->where($kolom, $anggota->{$kolom})
                     ->whereKeyNot($anggota->id)
                     ->whereIn('status_keanggotaan', self::BISA_PINDAH)
                     ->whereDoesntHave('atestasi', fn ($q) => $q->where('status', 'diajukan'))
@@ -166,7 +168,8 @@ class AtestasiController extends Controller
             ? 'Surat atestasi diterbitkan dan dikirim ke jemaat tujuan. Anggota pindah setelah jemaat tujuan menerima.'
             : 'Surat atestasi diterbitkan. Status keanggotaan diubah menjadi "Keluar" (pindah ke gereja lain).';
 
-        return redirect()->route('admin.atestasi.show', $atestasi->id)->with('success', $pesan);
+        return redirect()->route('admin.atestasi.show', $atestasi->id)->with('success', $pesan)
+            ->with('warning', implode(' ', \App\Support\JabatanOtomatis::ambilCatatan()) ?: null);
     }
 
     public function show(Atestasi $atestasi)
@@ -204,7 +207,11 @@ class AtestasiController extends Controller
                 }
                 $a->update([
                     'jemaat_id'              => $atestasi->jemaat_tujuan_id,
-                    'status_keanggotaan'     => 'Aktif',
+                    // Anggota keluarga yang beda agama ikut pindah bersama KK, tetapi tetap tidak dihitung.
+                    'status_keanggotaan'     => $a->alasan_tidak_aktif === 'Beda agama' ? 'Tidak Aktif' : 'Aktif',
+                    // Sektor dan unit jemaat lama tidak berlaku di jemaat baru.
+                    'sektor_pelayanan'       => null,
+                    'unit_pelayanan'         => null,
                     'nomor_atestasi'         => $atestasi->nomor_surat,
                     'asal_gereja_sebelumnya' => 'GPI Papua - Jemaat '.($asal->nama_jemaat ?? '-'),
                     'tanggal_masuk_jemaat'   => now()->toDateString(),
@@ -214,7 +221,8 @@ class AtestasiController extends Controller
             $atestasi->update(['status' => 'diterima', 'diproses_oleh' => Auth::id(), 'diproses_pada' => now()]);
         });
 
-        return redirect()->route('admin.atestasi.show', $atestasi->id)->with('success', 'Atestasi diterima. Anggota kini tercatat di jemaat Anda.');
+        return redirect()->route('admin.atestasi.show', $atestasi->id)->with('success', 'Atestasi diterima. Anggota kini tercatat di jemaat Anda; tentukan sektor dan unitnya.')
+            ->with('warning', implode(' ', \App\Support\JabatanOtomatis::ambilCatatan()) ?: null);
     }
 
     public function tolak(Request $request, Atestasi $atestasi)

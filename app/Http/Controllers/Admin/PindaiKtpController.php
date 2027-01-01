@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AnggotaJemaat;
 use App\Models\Jemaat;
+use App\Models\SektorUnit;
 use App\Support\Akses;
 use App\Support\Keluarga;
 use App\Support\KolomSensus;
@@ -61,7 +62,7 @@ class PindaiKtpController extends Controller
             'keluarga' => $konteks ? $this->ringkas($konteks) : null,
             'pilihan' => KolomSensus::PILIHAN,
             'label' => collect(self::KOLOM_KTP)->mapWithKeys(fn ($k) => [$k => KolomSensus::label($k)]),
-            'sektorList' => $jemaat ? AnggotaJemaat::where('jemaat_id', $jemaat->id)->whereNotNull('sektor_pelayanan')->where('sektor_pelayanan', '<>', '')->distinct()->orderBy('sektor_pelayanan')->pluck('sektor_pelayanan') : collect(),
+            'sektorPeta' => SektorUnit::peta($jemaat?->id),
         ]);
     }
 
@@ -115,11 +116,13 @@ class PindaiKtpController extends Controller
         $hasil = AnggotaJemaat::where('jemaat_id', $jemaatId)->whereIn('status_keanggotaan', Keluarga::STATUS_DI_RUMAH)
             ->where(fn ($w) => $w->where('nama_lengkap', 'like', '%'.$q.'%')->orWhere('nomor_kk', 'like', $q.'%')->orWhere('nik', 'like', $q.'%'))
             ->orderByRaw(Keluarga::URUTAN)->orderBy('nama_lengkap')->limit(15)
-            ->get(['id', 'nama_lengkap', 'status_dalam_keluarga', 'alamat_lengkap', 'nomor_kk']);
+            ->get(['id', 'nama_lengkap', 'status_dalam_keluarga', 'alamat_lengkap', 'nomor_kk', 'sektor_pelayanan', 'unit_pelayanan']);
 
         return response()->json($hasil->map(fn ($a) => [
             'id' => $a->id,
             'teks' => $a->nama_lengkap,
+            'sektor' => (string) $a->sektor_pelayanan,
+            'unit' => (string) $a->unit_pelayanan,
             'info' => collect([$a->status_dalam_keluarga, $a->nomor_kk ? 'KK '.$a->nomor_kk : null, \Illuminate\Support\Str::limit((string) $a->alamat_lengkap, 40)])->filter()->implode(' · '),
         ]));
     }
@@ -132,7 +135,11 @@ class PindaiKtpController extends Controller
             'anggota_id' => 'nullable|integer|exists:anggota_jemaat,id',
             'tujuan' => 'nullable|in:keluarga,baru',
             'keluarga_id' => 'nullable|integer|exists:anggota_jemaat,id',
-            'status_dalam_keluarga' => 'nullable|in:Istri,Anak,Famili Lain',
+            'status_dalam_keluarga' => 'nullable|in:Kepala Keluarga,Istri,Anak,Famili Lain',
+            'keadaan' => 'nullable|in:'.implode(',', array_keys(Keluarga::KEADAAN)),
+            'tempat_rantau' => 'nullable|string|max:100',
+            'sektor_lain' => 'nullable|string|max:50',
+            'unit_lain' => 'nullable|string|max:50',
             'alamat_lengkap' => 'nullable|string|max:500',
             'nomor_kk' => 'nullable|string|max:30',
             'sektor_pelayanan' => 'nullable|string|max:50',
@@ -183,14 +190,20 @@ class PindaiKtpController extends Controller
         }
 
         $catatan = [];
-        $orang = DB::transaction(function () use ($request, $anggota, $nilai, $jemaatId, &$catatan) {
+        $keadaan = $request->input('keadaan');
+        $status = Keluarga::statusDari($keadaan, $request->input('tempat_rantau'));
+        $orang = DB::transaction(function () use ($request, $anggota, $nilai, $jemaatId, $keadaan, $status, &$catatan) {
             if ($anggota) {
+                // Keadaan hanya diubah bila dipilih, dan hanya untuk yang masih tercatat serumah.
+                if ($keadaan && in_array($anggota->status_keanggotaan, Keluarga::STATUS_DI_RUMAH, true)) {
+                    $nilai += $status;
+                }
                 if ($nilai) {
                     $anggota->update($nilai);
                 }
                 $orang = $anggota;
             } else {
-                $dasar = ['jemaat_id' => $jemaatId, 'status_keanggotaan' => 'Aktif', 'kategori_keanggotaan' => AnggotaJemaat::KATEGORI_DIHITUNG, 'tanggal_masuk_jemaat' => now()->toDateString()];
+                $dasar = $status + ['jemaat_id' => $jemaatId, 'kategori_keanggotaan' => AnggotaJemaat::KATEGORI_DIHITUNG, 'tanggal_masuk_jemaat' => $keadaan === 'beda_agama' ? null : now()->toDateString()];
                 $ref = $request->input('tujuan') === 'keluarga' && $request->filled('keluarga_id') ? AnggotaJemaat::find($request->integer('keluarga_id')) : null;
                 if ($ref && (int) $ref->jemaat_id === $jemaatId) {
                     // Ikut keluarga yang ada: No. KK / kode keluarga, alamat, sektor, unit.
@@ -201,11 +214,27 @@ class PindaiKtpController extends Controller
                         AnggotaJemaat::whereKey($serumah->pluck('id'))->update(['kode_keluarga_internal' => $kode]);
                         $kepala->kode_keluarga_internal = $kode;
                     }
+                    $peran = $request->input('status_dalam_keluarga') ?: 'Anak';
+                    $jadiKepala = $peran === 'Kepala Keluarga';
+                    if ($jadiKepala && ($kepalaAktif = Keluarga::kepalaAktif($serumah))) {
+                        // Ayah masih aktif: kepala keluarga tidak diganti dari sini.
+                        $catatan[] = "{$kepalaAktif->nama_lengkap} masih tercatat sebagai kepala keluarga yang aktif, jadi kepala keluarga tidak diganti. Perbarui dulu statusnya bila sudah meninggal atau pindah.";
+                        $jadiKepala = false;
+                    } elseif ($jadiKepala && $status['status_keanggotaan'] !== 'Aktif') {
+                        $catatan[] = 'Yang merantau atau beda agama tidak dapat menjadi kepala keluarga di data jemaat.';
+                        $jadiKepala = false;
+                    }
+                    if ($peran === 'Kepala Keluarga' && ! $jadiKepala) {
+                        $peran = ($nilai['jenis_kelamin'] ?? null) === 'Perempuan' ? 'Istri' : 'Famili Lain';
+                    }
                     $orang = AnggotaJemaat::create($nilai + $dasar + [
-                        'status_dalam_keluarga' => $request->input('status_dalam_keluarga') ?: 'Anak',
+                        'status_dalam_keluarga' => $peran,
                         'nomor_kk' => $kepala->nomor_kk, 'kode_keluarga_internal' => $kepala->kode_keluarga_internal,
                         'alamat_lengkap' => $kepala->alamat_lengkap, 'sektor_pelayanan' => $kepala->sektor_pelayanan, 'unit_pelayanan' => $kepala->unit_pelayanan,
                     ]);
+                    if ($jadiKepala) {
+                        Keluarga::jadikanKepala($orang);
+                    }
                 } else {
                     // Keluarga baru: pemilik KTP sebagai kepala keluarga.
                     $orang = AnggotaJemaat::create($nilai + $dasar + ['status_dalam_keluarga' => 'Kepala Keluarga', 'kode_keluarga_internal' => Keluarga::kodeBaru()]);
@@ -227,21 +256,30 @@ class PindaiKtpController extends Controller
             } elseif ($nomorKk && strlen($nomorKk) !== 16) {
                 $catatan[] = 'No. KK harus 16 angka; tidak disimpan.';
             }
-            foreach (['sektor_pelayanan', 'unit_pelayanan'] as $k) {
-                if (trim((string) $request->input($k)) !== '') {
-                    $keluarga[$k] = trim($request->input($k));
-                }
-            }
             $alamat = trim((string) $request->input('alamat_lengkap'));
             if ($alamat !== '' && $request->input('terapkan_alamat') === 'keluarga') {
                 $keluarga['alamat_lengkap'] = $alamat;
             } elseif ($alamat !== '' && $request->input('terapkan_alamat') === 'sendiri' && $alamat !== $orang->alamat_lengkap) {
                 $orang->update(['alamat_lengkap' => $alamat]);
             }
-            if ($keluarga) {
-                foreach ($serumah as $s) {
-                    $s->update($keluarga);
+            // Sektor & unit berlaku serumah, kecuali untuk anggota yang dicatat tinggal di sektor lain.
+            $kepala = clone Keluarga::kepala($serumah);
+            $sektorLain = $keadaan === 'sektor_lain' && trim((string) $request->input('sektor_lain')) !== '';
+            $sendiri = ! $sektorLain && Keluarga::sektorSendiri($orang, $kepala);
+            foreach ($serumah as $s) {
+                $iniOrangnya = $s->id === $orang->id;
+                $isi = $keluarga;
+                if ($iniOrangnya && $sektorLain) {
+                    $isi += Keluarga::isiSektor($request->input('sektor_lain'), $request->input('unit_lain'), $s);
+                } elseif ($iniOrangnya || (! $sendiri && ! Keluarga::sektorSendiri($s, $kepala))) {
+                    $isi += Keluarga::isiSektor($request->input('sektor_pelayanan'), $request->input('unit_pelayanan'), $s);
                 }
+                if ($isi) {
+                    $s->update($isi);
+                }
+            }
+            if ($perlu = Keluarga::perluKepala($orang->fresh())) {
+                $catatan[] = $perlu;
             }
 
             if (Sensus::adaKolomVerifikasi()) {
@@ -275,12 +313,23 @@ class PindaiKtpController extends Controller
             'id' => $a->id,
             'nama' => $a->nama_lengkap,
             'hubungan' => $a->status_dalam_keluarga,
+            'status' => $a->status_keanggotaan,
+            'keadaan' => match (true) {
+                $a->status_keanggotaan === 'Aktif' => Keluarga::sektorSendiri($a, $kepala) ? 'sektor_lain' : 'tinggal',
+                $a->alasan_tidak_aktif === 'Merantau' => 'merantau',
+                $a->alasan_tidak_aktif === 'Beda agama' => 'beda_agama',
+                default => '',
+            },
+            'tempat_rantau' => (string) $a->tempat_rantau,
+            'adaKepala' => (bool) Keluarga::kepalaAktif($serumah),
             'url' => route('admin.anggota-jemaat.show', $a->id),
             'nilai' => $nilai,
             'alamat' => (string) $a->alamat_lengkap,
             'nomor_kk' => (string) $a->nomor_kk,
-            'sektor' => (string) $a->sektor_pelayanan,
-            'unit' => (string) $a->unit_pelayanan,
+            'sektor' => (string) ($kepala?->sektor_pelayanan ?: $a->sektor_pelayanan),
+            'unit' => (string) ($kepala?->sektor_pelayanan ? $kepala->unit_pelayanan : $a->unit_pelayanan),
+            'sektor_lain' => (string) $a->sektor_pelayanan,
+            'unit_lain' => (string) $a->unit_pelayanan,
             'kepala' => $kepala?->nama_lengkap,
             'keluarga' => $serumah->map(fn ($s) => [
                 'id' => $s->id, 'nama' => $s->nama_lengkap, 'hubungan' => $s->status_dalam_keluarga,

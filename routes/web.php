@@ -240,6 +240,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
         Route::get('pindai-ktp/cari-keluarga', [\App\Http\Controllers\Admin\PindaiKtpController::class, 'cariKeluarga'])->name('ktp.cari');
         Route::post('pindai-ktp', [\App\Http\Controllers\Admin\PindaiKtpController::class, 'simpan'])->name('ktp.simpan');
         Route::post('tautan/{anggota}', 'tautan')->whereNumber('anggota')->name('tautan');
+        Route::post('kepala-keluarga', 'kepala')->name('kepala');
         Route::post('tandai/{anggota}', 'tandai')->whereNumber('anggota')->name('tandai');
         Route::post('usulan/setujui-semua', 'setujuiSemua')->name('usulan.setujui-semua');
         Route::post('usulan/{usulan}/setujui', 'setujui')->whereNumber('usulan')->name('usulan.setujui');

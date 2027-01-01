@@ -128,6 +128,7 @@
                         <option value="Keluar">Keluar (Pindah Gereja/Agama Lain)</option>
                         <option value="Meninggal">Meninggal Dunia</option>
                     </select>
+                    @include('admin.anggota_jemaat._alasan', ['anggota' => null])
                     <div x-show="status === 'Meninggal'" x-cloak class="grid grid-cols-2 gap-2 mt-2">
                         <div><label class="label">Tanggal meninggal</label><input type="date" name="tanggal_meninggal" value="{{ old('tanggal_meninggal') }}" class="input w-full" max="{{ now()->toDateString() }}">@error('tanggal_meninggal')<p class="field-error">{{ $message }}</p>@enderror</div>
                         <div><label class="label">Tempat pemakaman</label><input type="text" name="tempat_pemakaman" value="{{ old('tempat_pemakaman') }}" class="input w-full" maxlength="150"></div>

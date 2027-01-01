@@ -193,6 +193,7 @@ class SakramenNikahController extends Controller
 
         $catatan = $istri->wasChanged('jemaat_id') ? ' '.$istri->nama_lengkap.' kini tercatat di jemaat suami.' : '';
         $catatan .= $suami->nomor_kk ? '' : ' Nomor KK keluarga baru dapat diisi setelah KK dari Dukcapil terbit.';
+        $catatan .= rtrim(' '.implode(' ', \App\Support\JabatanOtomatis::ambilCatatan()));
 
         return redirect()->route('admin.sakramen.nikah.index')->with('success', 'Pernikahan '.$suami->nama_lengkap.' & '.$istri->nama_lengkap.' berhasil dicatat. Status keluarga keduanya sudah diperbarui.'.$catatan);
     }

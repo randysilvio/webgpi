@@ -212,6 +212,8 @@ class AnggotaJemaatController extends Controller
             'tanggal_meninggal' => 'nullable|required_if:status_keanggotaan,Meninggal|date|before_or_equal:today',
             'tempat_pemakaman' => 'nullable|string|max:150',
             'status_keanggotaan' => 'required|in:Aktif,Tidak Aktif,Pindah,Keluar,Meninggal',
+            'alasan_tidak_aktif' => ['nullable', Rule::in(AnggotaJemaat::ALASAN_TIDAK_AKTIF)],
+            'tempat_rantau' => 'nullable|string|max:100',
             'asal_gereja_sebelumnya' => 'nullable|string|max:150',
             'nomor_atestasi' => 'nullable|string|max:50',
             'kategori_keanggotaan' => 'nullable|in:Anggota,Jemaat Tamu,Keluarga Pendeta',
@@ -239,6 +241,9 @@ class AnggotaJemaatController extends Controller
             unset($validatedData['tanggal_meninggal'], $validatedData['tempat_pemakaman']); // sebelum migrate di server
         }
 
+        if (! \App\Support\Sensus::adaKolomAlasan()) {
+            unset($validatedData['alasan_tidak_aktif'], $validatedData['tempat_rantau']); // sebelum migrate di server
+        }
         $this->pastikanOrangTua($validatedData);
         if (! Wilayah::bolehJemaat($validatedData['jemaat_id'])) {
             return redirect()->back()->with('error', 'Anda hanya bisa menambah anggota untuk Jemaat dalam wilayah pelayanan Anda.')->withInput();
@@ -355,6 +360,8 @@ class AnggotaJemaatController extends Controller
             'tanggal_meninggal' => 'nullable|date|before_or_equal:today',
             'tempat_pemakaman' => 'nullable|string|max:150',
             'status_keanggotaan' => 'required|in:Aktif,Tidak Aktif,Pindah,Keluar,Meninggal',
+            'alasan_tidak_aktif' => ['nullable', Rule::in(AnggotaJemaat::ALASAN_TIDAK_AKTIF)],
+            'tempat_rantau' => 'nullable|string|max:100',
             'tanggal_pernyataan_keluar' => 'nullable|date|before_or_equal:today',
             'tanggal_diumumkan_keluar' => 'nullable|date|before_or_equal:today|after_or_equal:tanggal_pernyataan_keluar',
             'asal_gereja_sebelumnya' => 'nullable|string|max:150',
@@ -384,6 +391,9 @@ class AnggotaJemaatController extends Controller
 
         // Keluar atas kemauan sendiri (pindah gereja/agama lain): wajib pernyataan tertulis dan diumumkan
         // dalam Ibadah Minggu (PP 1 Pasal 2 ayat 2b, Pasal 3 ayat 5). Data lama berstatus Keluar tidak terpengaruh.
+        if (! \App\Support\Sensus::adaKolomAlasan()) {
+            unset($validatedData['alasan_tidak_aktif'], $validatedData['tempat_rantau']); // sebelum migrate di server
+        }
         $this->pastikanOrangTua($validatedData, $anggotaJemaat);
         $kolomKeluar = \Illuminate\Support\Facades\Schema::hasColumn('anggota_jemaat', 'tanggal_pernyataan_keluar');
         if ($kolomKeluar && $validatedData['status_keanggotaan'] === 'Keluar' && $anggotaJemaat->status_keanggotaan !== 'Keluar') {
@@ -413,6 +423,12 @@ class AnggotaJemaatController extends Controller
             // Perpindahan antar jemaat: tingkat jemaat tidak boleh; klasis hanya di dalam klasisnya.
             if (Wilayah::level() === 'jemaat' || ! Wilayah::bolehJemaat($validatedData['jemaat_id'])) {
                 return redirect()->back()->with('error', 'Anggota tidak dapat dipindahkan ke jemaat di luar wilayah Anda dari formulir ini. Terbitkan surat atestasi lewat tombol "Atestasi" di halaman anggota.')->withInput();
+            }
+            // Sektor/unit jemaat lama tidak berlaku di jemaat baru; isian yang sengaja diganti tetap dipakai.
+            foreach (['sektor_pelayanan', 'unit_pelayanan'] as $kolom) {
+                if (($validatedData[$kolom] ?? null) === $anggotaJemaat->{$kolom}) {
+                    $validatedData[$kolom] = null;
+                }
             }
         }
 
@@ -451,7 +467,8 @@ class AnggotaJemaatController extends Controller
 
             $anggotaJemaat->update($validatedData);
              return redirect()->route('admin.anggota-jemaat.show', $anggotaJemaat->id)
-                              ->with('success', 'Data Anggota Jemaat berhasil diperbarui.');
+                              ->with('success', 'Data Anggota Jemaat berhasil diperbarui.')
+                              ->with('warning', implode(' ', array_filter([...\App\Support\JabatanOtomatis::ambilCatatan(), \App\Support\Keluarga::perluKepala($anggotaJemaat)])) ?: null);
         } catch (\Exception $e) {
             Log::error('Gagal update data: ' . $e->getMessage());
             return redirect()->back()

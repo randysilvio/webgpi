@@ -69,6 +69,37 @@ class SektorUnit extends Model
         ];
     }
 
+    /**
+     * Sektor beserta unitnya untuk pilihan berjenjang: daftar baku, ditambah nama yang sudah dipakai di data anggota.
+     * Hasil: [ ['nama' => 'Sektor 1', 'unit' => ['Unit 1', 'Unit 2']], ... ]
+     */
+    public static function peta(?int $jemaatId): array
+    {
+        if (! $jemaatId) {
+            return [];
+        }
+        $peta = [];
+        if (static::tersedia()) {
+            $semua = static::where('jemaat_id', $jemaatId)->get(['id', 'jenis', 'nama', 'induk_id']);
+            foreach ($semua->where('jenis', 'sektor') as $s) {
+                $peta[$s->nama] = $semua->where('jenis', 'unit')->where('induk_id', $s->id)->pluck('nama')->all();
+            }
+        }
+        $terpakai = AnggotaJemaat::where('jemaat_id', $jemaatId)->where('sektor_pelayanan', '<>', '')
+            ->distinct()->get(['sektor_pelayanan', 'unit_pelayanan']);
+        foreach ($terpakai as $t) {
+            $peta[$t->sektor_pelayanan] ??= [];
+            if ($t->unit_pelayanan) {
+                $peta[$t->sektor_pelayanan][] = $t->unit_pelayanan;
+            }
+        }
+        ksort($peta, SORT_NATURAL);
+
+        return collect($peta)->map(fn ($unit, $nama) => [
+            'nama' => (string) $nama, 'unit' => collect($unit)->unique()->sort(SORT_NATURAL)->values()->all(),
+        ])->values()->all();
+    }
+
     /** Perbarui angka jumlah sektor/unit di data jemaat. */
     public static function segarkanJemaat(int $jemaatId): void
     {
