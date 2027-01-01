@@ -9,10 +9,12 @@ use App\Models\Jemaat;
 use App\Models\JurnalPelayanan;
 use App\Models\Klasis;
 use App\Models\Pegawai;
+use App\Support\JabatanOtomatis;
 use App\Support\Wilayah;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -194,9 +196,18 @@ class DisiplinGerejaController extends Controller
         } else {
             return back()->with('error', 'Catatan ini tidak sedang menunggu keputusan.');
         }
-        $disiplin->save();
+        $jabatan = DB::transaction(function () use ($disiplin) {
+            $jabatan = JabatanOtomatis::dariDisiplin($disiplin);
+            if ($jabatan) {
+                $disiplin->catat('Jabatan dihentikan', implode(', ', $jabatan));
+            }
+            $disiplin->save();
 
-        return back()->with('success', 'Keputusan dicatat: '.$disiplin->label.'.');
+            return $jabatan;
+        });
+
+        return back()->with('success', 'Keputusan dicatat: '.$disiplin->label.'.'.($jabatan ? ' Jabatan yang dihentikan: '.implode(', ', $jabatan).'.' : ''))
+            ->with('warning', implode(' ', JabatanOtomatis::ambilCatatan()) ?: null);
     }
 
     /** Perpanjangan bila belum tampak perubahan (Pasal 4 ayat 3). */

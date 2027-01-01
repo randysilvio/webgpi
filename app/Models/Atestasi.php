@@ -55,6 +55,30 @@ class Atestasi extends Model
         return $this->belongsTo(User::class, 'diproses_oleh');
     }
 
+    /** Surat yang belum dijawab jemaat tujuan selama ini diingatkan ke jemaat asal. */
+    public const HARI_LAMA = 30;
+
+    /** Catat ke agenda surat keluar jemaat asal dengan nomor surat yang sama. */
+    public function arsipkan(Jemaat $asal, array $nama): void
+    {
+        SuratKeluar::firstOrCreate(
+            ['no_surat' => $this->nomor_surat, 'klasis_id' => $asal->klasis_id, 'jemaat_id' => $asal->id],
+            [
+                'tanggal_surat' => $this->tanggal_surat,
+                'tujuan_surat' => mb_substr($this->tujuan_label, 0, 255),
+                'perihal' => mb_strimwidth($this->jenis_surat.' a.n. '.implode(', ', $nama), 0, 250, '…'),
+                'sifat_surat' => 'Biasa',
+                'ringkasan' => 'Tercatat otomatis dari menu Pindah & Atestasi.',
+            ]
+        );
+    }
+
+    public function tandaiArsip(string $keterangan): void
+    {
+        $surat = SuratKeluar::where('no_surat', $this->nomor_surat)->where('jemaat_id', $this->jemaat_asal_id)->first();
+        $surat?->update(['ringkasan' => trim($surat->ringkasan.' '.$keterangan)]);
+    }
+
     public function scopeTerbuka(Builder $query): Builder
     {
         return $query->where('status', 'diajukan');

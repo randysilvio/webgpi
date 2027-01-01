@@ -49,6 +49,15 @@ class Jemaat extends Model
         'tanggal_update_statistik' => 'date',
     ];
 
+    protected static function booted(): void
+    {
+        static::updated(function (Jemaat $j) {
+            if ($j->wasChanged('klasis_id')) {
+                \App\Support\PindahKlasis::dariJemaat($j);
+            }
+        });
+    }
+
     public function klasis()
     {
         return $this->belongsTo(Klasis::class, 'klasis_id');

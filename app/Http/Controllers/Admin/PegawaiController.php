@@ -163,7 +163,8 @@ class PegawaiController extends Controller
             $pegawai->sinkronAksesLogin($jenisLama);
         });
 
-        return redirect()->route('admin.kepegawaian.pegawai.show', $pegawai->id)->with('success', 'Data diperbarui dengan sukses.');
+        return redirect()->route('admin.kepegawaian.pegawai.show', $pegawai->id)->with('success', 'Data diperbarui dengan sukses.')
+            ->with('warning', implode(' ', \App\Support\JabatanOtomatis::ambilCatatan()) ?: null);
     }
 
     public function destroy(Pegawai $pegawai)

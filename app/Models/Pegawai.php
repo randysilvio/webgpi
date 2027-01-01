@@ -66,6 +66,11 @@ class Pegawai extends Model
         'tanggal_tahbisan' => 'date',
     ];
 
+    protected static function booted(): void
+    {
+        static::updated(fn (Pegawai $p) => \App\Support\JabatanOtomatis::dariPegawai($p));
+    }
+
     /** Semua status aktif yang sah => label tampilan. Satu sumber untuk form, validasi, dan mutasi. */
     public const STATUS_AKTIF = [
         'Aktif'         => 'Aktif',

@@ -12,7 +12,7 @@
             <h1 class="page-title mt-2">{{ $atestasi->jenis_surat }} {{ $atestasi->nomor_surat }}</h1>
             <p class="mt-1 text-sm text-slate-500">Diterbitkan {{ $atestasi->tanggal_surat->translatedFormat('d F Y') }}{{ $atestasi->pembuat ? ' oleh '.$atestasi->pembuat->name : '' }}</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <span class="{{ $atestasi->status_kelas }}">{{ $atestasi->status_label }}</span>
             <a href="{{ route('admin.atestasi.cetak', $atestasi->id) }}" target="_blank" class="btn-light">Cetak surat</a>
             @php
@@ -26,10 +26,14 @@
         </div>
     </div>
 
+    @if($peringatanDisiplin)
+        <div class="alert alert-warning"><i data-lucide="triangle-alert" class="w-5 h-5 mt-0.5"></i><span>{{ $peringatanDisiplin }}</span></div>
+    @endif
+
     {{-- Tindakan --}}
     @if($menunggu && $bolehUbah && $pihakTujuan)
         <div class="card card-body border-amber-200 bg-amber-50/40">
-            <p class="text-sm font-semibold text-slate-900">Menunggu keputusan jemaat {{ $atestasi->jemaatTujuan->nama_jemaat }}</p>
+            <p class="text-sm font-semibold text-slate-900">Menunggu keputusan {{ $atestasi->tujuan_label }}</p>
             <p class="mt-1 text-sm text-slate-600">Dengan menerima, {{ $atestasi->anggota->count() }} anggota berikut dipindahkan ke jemaat Anda dan tercatat aktif mulai hari ini.</p>
             <div class="mt-4 flex flex-wrap gap-2">
                 <form method="POST" action="{{ route('admin.atestasi.terima', $atestasi->id) }}" onsubmit="return confirm('Terima atestasi dan pindahkan anggota ke jemaat Anda?')">
@@ -49,7 +53,7 @@
         </div>
     @elseif($menunggu && $bolehUbah && $pihakAsal)
         <div class="card card-body flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <p class="text-sm text-slate-600">Surat sudah dikirim. Anggota tetap tercatat di jemaat asal sampai jemaat {{ $atestasi->jemaatTujuan->nama_jemaat ?? 'tujuan' }} menerimanya.</p>
+            <p class="text-sm text-slate-600">Surat sudah dikirim. Anggota tetap tercatat di jemaat asal sampai {{ $atestasi->jemaatTujuan ? $atestasi->tujuan_label : 'jemaat tujuan' }} menerimanya.</p>
             <form method="POST" action="{{ route('admin.atestasi.batal', $atestasi->id) }}" onsubmit="return confirm('Batalkan atestasi ini?')">
                 @csrf
                 <button type="submit" class="btn-light">Batalkan surat</button>

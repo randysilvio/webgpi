@@ -146,6 +146,25 @@ class DisiplinGereja extends Model
         return static::query()->berlaku()->where('pegawai_id', $pegawaiId)->latest('mulai')->first();
     }
 
+    /**
+     * Peringatan untuk surat pindah. Perkara disiplin bersifat rahasia: nama hanya ditulis bagi yang
+     * berwenang; petugas lain cukup diarahkan berbicara dengan Ketua Majelis Jemaat.
+     */
+    public static function peringatanPindah(array $anggotaIds): ?string
+    {
+        if (! $anggotaIds || ! static::tersedia()) {
+            return null;
+        }
+        $d = static::query()->berlaku()->where('subjek', 'anggota')->whereIn('anggota_jemaat_id', $anggotaIds)->get();
+        if ($d->isEmpty()) {
+            return null;
+        }
+
+        return \App\Support\Akses::boleh('disiplin')
+            ? $d->map(fn ($x) => $x->nama.' sedang dalam penggembalaan disiplin sampai '.$x->selesai->translatedFormat('d F Y'))->implode('; ').'. Bicarakan dengan majelis jemaat asal dan tujuan sebelum surat diproses.'
+            : 'Sebelum surat ini diproses, hubungi Pendeta (Ketua Majelis Jemaat) asal mengenai penggembalaan anggota dalam surat ini.';
+    }
+
     public function getLabelAttribute(): string
     {
         return self::STATUS[$this->status][0] ?? $this->status;

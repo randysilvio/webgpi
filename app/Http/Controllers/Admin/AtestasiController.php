@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AnggotaJemaat;
 use App\Models\Atestasi;
+use App\Models\DisiplinGereja;
 use App\Models\Jemaat;
 use App\Models\Setting;
 use App\Support\Wilayah;
@@ -95,7 +96,9 @@ class AtestasiController extends Controller
                 ->groupBy(fn ($j) => $j->klasis->nama_klasis ?? 'Tanpa klasis')->sortKeys()
             : collect();
 
-        return view('admin.atestasi.create', compact('anggota', 'keluarga', 'jemaatTujuan'));
+        return view('admin.atestasi.create', compact('anggota', 'keluarga', 'jemaatTujuan') + [
+            'peringatanDisiplin' => $anggota ? DisiplinGereja::peringatanPindah($keluarga->pluck('id')->push($anggota->id)->all()) : null,
+        ]);
     }
 
     public function store(Request $request)
@@ -153,6 +156,7 @@ class AtestasiController extends Controller
                 'diproses_pada'    => $antarJemaat ? null : now(),
             ]);
             $atestasi->anggota()->attach($semua->pluck('id'));
+            $atestasi->arsipkan($utama->jemaat, $semua->pluck('nama_lengkap')->all());
 
             // Ke gereja lain: keanggotaan di GPI Papua berakhir sekarang (status "Keluar").
             if (! $antarJemaat) {
@@ -165,8 +169,8 @@ class AtestasiController extends Controller
         });
 
         $pesan = $antarJemaat
-            ? 'Surat atestasi diterbitkan dan dikirim ke jemaat tujuan. Anggota pindah setelah jemaat tujuan menerima.'
-            : 'Surat atestasi diterbitkan. Status keanggotaan diubah menjadi "Keluar" (pindah ke gereja lain).';
+            ? 'Surat atestasi diterbitkan dan dikirim ke jemaat tujuan. Anggota pindah setelah jemaat tujuan menerima. Surat juga tercatat di Surat Keluar.'
+            : 'Surat atestasi diterbitkan. Status keanggotaan diubah menjadi "Keluar" (pindah ke gereja lain). Surat juga tercatat di Surat Keluar.';
 
         return redirect()->route('admin.atestasi.show', $atestasi->id)->with('success', $pesan)
             ->with('warning', implode(' ', \App\Support\JabatanOtomatis::ambilCatatan()) ?: null);
@@ -180,7 +184,9 @@ class AtestasiController extends Controller
         $pihakTujuan = $atestasi->jemaat_tujuan_id && Wilayah::bolehJemaat($atestasi->jemaat_tujuan_id);
         $pihakAsal = Wilayah::bolehJemaat($atestasi->jemaat_asal_id);
 
-        return view('admin.atestasi.show', compact('atestasi', 'pihakTujuan', 'pihakAsal'));
+        return view('admin.atestasi.show', compact('atestasi', 'pihakTujuan', 'pihakAsal') + [
+            'peringatanDisiplin' => in_array($atestasi->status, ['diajukan', 'diterima'], true) ? DisiplinGereja::peringatanPindah($atestasi->anggota->modelKeys()) : null,
+        ]);
     }
 
     public function cetak(Atestasi $atestasi)
@@ -243,6 +249,7 @@ class AtestasiController extends Controller
         abort_unless(Wilayah::bolehJemaat($atestasi->jemaat_asal_id), 403, 'Hanya jemaat asal yang dapat membatalkan atestasi ini.');
 
         $atestasi->update(['status' => 'dibatalkan', 'diproses_oleh' => Auth::id(), 'diproses_pada' => now()]);
+        $atestasi->tandaiArsip('Dibatalkan jemaat asal pada '.now()->translatedFormat('d F Y').'.');
 
         return redirect()->route('admin.atestasi.show', $atestasi->id)->with('success', 'Atestasi dibatalkan.');
     }

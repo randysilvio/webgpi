@@ -199,7 +199,7 @@ class JemaatController extends Controller
 
         $jemaat->update($validatedData);
 
-        return redirect()->route('admin.jemaat.index')->with('success', 'Data Jemaat berhasil diperbarui.');
+        return redirect()->route('admin.jemaat.index')->with('success', 'Data Jemaat berhasil diperbarui.'.\App\Support\PindahKlasis::ambilCatatan());
     }
 
     public function destroy(Jemaat $jemaat)

@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AnggotaJemaat;
+use App\Models\Atestasi;
 use App\Models\SakramenNikah;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -63,7 +64,7 @@ class Pengingat
     /** Jumlah per pengingat di wilayah pengguna (hanya yang ada isinya). */
     public static function ringkasan(): Collection
     {
-        return static::pelayanan()->merge(static::gerejawi())->merge(static::masaJabatan())->merge(static::keuangan())->values();
+        return static::pelayanan()->merge(static::atestasiLama())->merge(static::gerejawi())->merge(static::masaJabatan())->merge(static::keuangan())->values();
     }
 
     /**
@@ -100,6 +101,19 @@ class Pengingat
         }
 
         return $daftar;
+    }
+
+    /** Atestasi yang belum dijawab jemaat tujuan: diingatkan ke jemaat asal agar menghubungi jemaat tujuan. */
+    private static function atestasiLama(): Collection
+    {
+        if (Wilayah::level() !== 'jemaat' || ! Akses::boleh('anggota')) {
+            return collect();
+        }
+        $n = Atestasi::terbuka()->where('jemaat_asal_id', Wilayah::jemaatId())
+            ->where('created_at', '<', now()->subDays(Atestasi::HARI_LAMA))->count();
+
+        return $n ? collect([['kode' => 'atestasi_lama', 'label' => 'Atestasi keluar belum dijawab jemaat tujuan lebih dari '.Atestasi::HARI_LAMA.' hari', 'ikon' => 'arrow-right-left',
+            'jumlah' => $n, 'url' => route('admin.atestasi.index', ['arah' => 'keluar', 'status' => 'diajukan'])]]) : collect();
     }
 
     /** Pengingat tata gereja: disiplin, sektor, pemilihan majelis, visitasi. */

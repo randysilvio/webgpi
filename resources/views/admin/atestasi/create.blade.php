@@ -10,6 +10,10 @@
         <p class="mt-1 text-sm text-slate-500">Surat pindah keanggotaan. Untuk tujuan di GPI Papua, anggota baru pindah setelah jemaat tujuan menerima surat ini.</p>
     </div>
 
+    @if($peringatanDisiplin)
+        <div class="alert alert-warning !mb-0"><i data-lucide="triangle-alert" class="w-5 h-5 mt-0.5"></i><span>{{ $peringatanDisiplin }}</span></div>
+    @endif
+
     @unless($anggota)
         {{-- Langkah 1: pilih anggota --}}
         <form method="GET" action="{{ route('admin.atestasi.create') }}" class="card card-body space-y-4">

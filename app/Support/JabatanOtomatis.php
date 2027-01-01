@@ -3,6 +3,8 @@
 namespace App\Support;
 
 use App\Models\AnggotaJemaat;
+use App\Models\DisiplinGereja;
+use App\Models\Pegawai;
 use App\Models\PejabatGerejawi;
 use App\Models\SakramenNikah;
 use App\Models\SektorUnit;
@@ -14,6 +16,7 @@ use App\Models\WadahKategorialPengurus;
  *  - meninggal, pindah, keluar, atau berpindah jemaat: pejabat gerejawi, pengurus wadah,
  *    dan koordinator sektor/unit dinonaktifkan;
  *  - meninggal: status pernikahan pasangannya menjadi "Cerai Mati".
+ *  - disiplin "dibebaskan dari pelayanan dalam jabatan" dikukuhkan MPS: jabatannya dihentikan.
  * Bagan struktur organisasi dikelola manual; di sini hanya diberitahukan.
  */
 class JabatanOtomatis
@@ -37,15 +40,47 @@ class JabatanOtomatis
             self::$catatan[] = $a->nama_lengkap.' tidak lagi menjabat '.implode(', ', $jabatan).' (dinonaktifkan otomatis).';
         }
         if (StrukturOrganisasi::tersedia()) {
-            $bagan = StrukturOrganisasi::where('aktif', true)->where('anggota_jemaat_id', $a->id)
-                ->when(! $berakhir, fn ($q) => static::diTempatLama($q, $a, 'lingkup'))->get()->map->sebutan()->all();
-            if ($bagan) {
-                self::$catatan[] = $a->nama_lengkap.' masih ada di bagan struktur sebagai '.implode(', ', $bagan).'; pilih penggantinya di menu Struktur Organisasi.';
-            }
+            static::catatBagan($a->nama_lengkap, StrukturOrganisasi::where('anggota_jemaat_id', $a->id)
+                ->when(! $berakhir, fn ($q) => static::diTempatLama($q, $a, 'lingkup')));
         }
         if ($berakhir && $a->status_keanggotaan === 'Meninggal' && ($pasangan = static::pasangan($a))) {
             $pasangan->update(['status_pernikahan' => 'Cerai Mati']);
             self::$catatan[] = 'Status pernikahan '.$pasangan->nama_lengkap.' menjadi Cerai Mati.';
+        }
+    }
+
+    /** Pegawai emeritus, pensiun, diberhentikan, keluar, atau meninggal: ingatkan bila namanya masih di bagan. */
+    public static function dariPegawai(Pegawai $p): void
+    {
+        if ($p->wasChanged('status_aktif') && $p->sudahNonaktif() && StrukturOrganisasi::tersedia()) {
+            static::catatBagan($p->nama_lengkap, StrukturOrganisasi::where('pegawai_id', $p->id));
+        }
+    }
+
+    /**
+     * Keputusan MPS mengukuhkan disiplin huruf d (dibebaskan dari pelayanan dalam jabatan).
+     * Pemulihan jabatan tidak otomatis: posisinya mungkin sudah diisi orang lain.
+     *
+     * @return array<string> nama jabatan yang dihentikan
+     */
+    public static function dariDisiplin(DisiplinGereja $d): array
+    {
+        if ($d->status !== 'dikukuhkan' || ! in_array('d', (array) $d->bentuk, true) || $d->selesai?->lt(today())) {
+            return [];
+        }
+        $jabatan = $d->subjek === 'anggota' && $d->anggota ? static::hentikan($d->anggota, true) : [];
+        if (StrukturOrganisasi::tersedia() && ($id = $d->subjek === 'anggota' ? $d->anggota_jemaat_id : $d->pegawai_id)) {
+            static::catatBagan($d->nama, StrukturOrganisasi::where($d->subjek === 'anggota' ? 'anggota_jemaat_id' : 'pegawai_id', $id));
+        }
+
+        return $jabatan;
+    }
+
+    private static function catatBagan(string $nama, $query): void
+    {
+        $bagan = $query->where('aktif', true)->get()->map->sebutan()->all();
+        if ($bagan) {
+            self::$catatan[] = $nama.' masih ada di bagan struktur sebagai '.implode(', ', $bagan).'; pilih penggantinya di menu Struktur Organisasi.';
         }
     }
 
