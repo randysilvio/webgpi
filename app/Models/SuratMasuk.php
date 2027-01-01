@@ -18,6 +18,10 @@ class SuratMasuk extends Model
 
     protected $casts = ['disposisi_at' => 'datetime'];
 
+    /** Kolom status_disposisi berisi 'Belum' (bawaan) atau 'Sudah', tidak pernah kosong. */
+    public function scopeBelumDidisposisi($q) { return $q->where('status_disposisi', '!=', 'Sudah'); }
+    public function sudahDidisposisi(): bool { return $this->status_disposisi === 'Sudah'; }
+
     public function klasis() { return $this->belongsTo(Klasis::class); }
     public function pendisposisi() { return $this->belongsTo(User::class, 'disposisi_oleh'); }
     public function jemaat() { return $this->belongsTo(Jemaat::class); }

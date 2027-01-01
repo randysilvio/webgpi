@@ -57,7 +57,10 @@ class KlasisImport implements ToCollection, WithHeadingRow, WithMultipleSheets
                     $klasis->{$k} = $k === 'tanggal_pembentukan' ? KolomAnggota::tanggal($v) : (is_string($v) ? trim($v) : $v);
                 }
                 $nipg = trim((string) ($row['nipg_ketua_mpk'] ?? ''));
-                if ($nipg !== '' && ($p = Pegawai::where('nipg', $nipg)->first())) {
+                // Ketua yang sudah ditetapkan di Struktur Organisasi tidak ditimpa impor (satu sumber).
+                $diStruktur = ! $baru && \App\Models\StrukturOrganisasi::lingkup('klasis', $klasis->id)->where('badan', 'MPK')->where('jabatan', 'Ketua')
+                    ->where('aktif', true)->where(fn ($q) => $q->whereNotNull('pegawai_id')->orWhereNotNull('anggota_jemaat_id'))->exists();
+                if ($nipg !== '' && ! $diStruktur && ($p = Pegawai::where('nipg', $nipg)->first())) {
                     $klasis->ketua_mpk_pendeta_id = $p->id;
                 }
                 $klasis->save();

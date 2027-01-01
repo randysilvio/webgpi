@@ -76,6 +76,24 @@ class PanduanTest extends TestCase
         $this->assertStringContainsString('Panduan-pengurus-wadah-klasis.pdf', (string) $pdf->headers->get('content-disposition'));
     }
 
+    public function test_panduan_mengikuti_jenjang_akun(): void
+    {
+        $lihat = fn (string $slug) => $this->get(route('admin.panduan.lihat', $slug));
+
+        $this->actingAs($this->pengguna('Admin Bidang 3'))->get(route('admin.panduan.index'))->assertSee('Jenjang Sinode')->assertSee('Jenjang Jemaat');
+        $lihat('admin-jemaat')->assertOk();
+
+        $this->actingAs($this->pengguna('Admin Klasis'))->get(route('admin.panduan.index'))->assertDontSee('Jenjang Sinode')->assertSee('Jenjang Klasis')->assertSee('Jenjang Jemaat');
+        $lihat('admin-jemaat')->assertOk();
+        $lihat('super-admin')->assertForbidden();
+        $this->get(route('admin.panduan.unduh', 'admin-sinode'))->assertForbidden();
+
+        $this->actingAs($this->pengguna('Pendeta'))->get(route('admin.panduan.index'))->assertDontSee('Jenjang Sinode')->assertDontSee('Jenjang Klasis')->assertSee('Jenjang Jemaat');
+        $lihat('pendeta')->assertOk()->assertSee('Cetak bagan')->assertDontSee('Lengkapi susunan');
+        $lihat('admin-klasis')->assertForbidden();
+        $lihat('admin-jemaat')->assertOk()->assertSee('Lengkapi susunan');
+    }
+
     public function test_menu_panduan_tampil_untuk_semua_peran(): void
     {
         $this->actingAs($this->pengguna('Pendeta'))->get(route('admin.panduan.index'))->assertOk();

@@ -65,7 +65,7 @@ class Panduan
                 'Mengelola buku induk pegawai dan pendeta, riwayat SK, pendidikan, dan keluarga.',
                 'Menetapkan mutasi berdasarkan usulan MPK dan peta sirkulasi pegawai.',
                 'Mendaftarkan dan memperbarui data klasis serta jemaat.',
-                'Menyusun Struktur Organisasi tingkat sinode yang dipakai di kop dan tanda tangan surat.',
+                'Menyusun Struktur Organisasi tingkat sinode dan Kantor Perwakilan (dipakai di kop, tanda tangan surat, dan bagan cetak).',
             ],
         ],
         'Admin Bidang 4' => [
@@ -145,14 +145,30 @@ class Panduan
     /** Petunjuk per menu (kunci = nama route menu). */
     public const MENU = [
         'admin.dashboard' => ['Halaman pertama setelah masuk: ringkasan jumlah klasis/jemaat/anggota, keuangan, tugas yang menunggu, aksi cepat, dan pengingat (ulang tahun, HUT nikah).', ['Periksa kotak “Perlu ditindaklanjuti” setiap kali masuk.', 'Gunakan tombol aksi cepat untuk pekerjaan yang paling sering.']],
-        'admin.panduan.index' => ['Buku panduan ini: baca di layar atau unduh PDF untuk peran Anda maupun peran lain.', ['Pilih peran, lalu klik Baca atau PDF.', 'Gunakan “Unduh semua peran” untuk bahan pelatihan.']],
+        'admin.panduan.index' => ['Buku panduan ini, sesuai jenjang akun Anda: akun sinode membuka semua panduan, akun klasis panduan klasis dan jemaat, akun jemaat panduan jemaat saja.', ['Panduan untuk akun Anda ada di bagian atas; klik Baca atau PDF.', 'Gunakan “Unduh semua” untuk bahan pelatihan di jenjang Anda.']],
         'admin.anggota-jemaat.index' => ['Buku induk anggota jemaat beserta keluarganya.', ['Cari dengan nama, NIK, atau No. KK pada kotak cari di atas.', 'Klik “Tambah” untuk anggota baru; isi data pribadi, keluarga, lalu baptis/sidi/nikah bila ada.', 'Ubah status menjadi Pindah/Meninggal/Keluar bila terjadi perubahan. Status Keluar wajib disertai tanggal pernyataan tertulis dan tanggal pengumuman.', 'Gunakan saringan “Jemaat tamu > 6 bulan” untuk mendaftarkan tamu sebagai anggota (PP No. 1 Pasal 3 ayat 6).']],
         'admin.sensus.index' => ['Pembaruan data keluarga secara berkala.', ['Kirim link pembaruan ke tiap keluarga lewat WhatsApp.', 'Atau pindai Kartu Keluarga / KTP elektronik; foto diproses di perangkat dan tidak diunggah.', 'Periksa usulan perubahan dari warga, koreksi bila perlu, lalu setujui. Data resmi baru berubah setelah disetujui.']],
         'admin.atestasi.index' => ['Surat pindah keanggotaan.', ['Pilih “Buat”: antar jemaat GPI Papua menghasilkan Surat Keterangan Pindah; ke gereja lain menghasilkan Surat Atestasi (PP No. 1 Pasal 3).', 'Cetak surat (F4) dan serahkan kepada anggota.', 'Jemaat tujuan menerima atau menolak kedatangan pada tab Masuk; data anggota berpindah otomatis setelah diterima.']],
         'admin.sektor.index' => ['Sektor dan unit pelayanan beserta koordinatornya (PP No. 1 Pasal 22–23).', ['Pilih jemaat, tambahkan sektor dan unit, lalu tetapkan koordinator.', 'Hubungkan keluarga ke sektor/unit agar statistik per sektor terbaca.']],
         'admin.jemaat.index' => ['Data jemaat: alamat, status (Jemaat Mandiri, Bakal Jemaat, Pos Pelayanan), dan statistik.', ['Buka jemaat untuk melihat profil, statistik, dan peta.', 'Ubah data jemaat bila ada perubahan alamat atau status.']],
-        'admin.klasis.index' => ['Data klasis dan jemaat-jemaat di dalamnya.', ['Buka klasis untuk melihat jemaat, statistik, dan pejabat.']],
-        'admin.struktur.index' => ['Susunan MPS, MPK, Majelis Jemaat, dan Bendahara. Nama di sini otomatis dipakai di kop dan tanda tangan surat.', ['Pilih lingkup (sinode/klasis/jemaat), klik “Siapkan susunan baku” bila masih kosong.', 'Isi setiap jabatan dengan memilih pegawai/pendeta atau anggota jemaat.', 'Bendahara dicatat di bagian Bendahara (pegawai yang diangkat dengan SK), bukan sebagai anggota majelis.']],
+        'admin.klasis.index' => ['Data klasis dan jemaat-jemaat di dalamnya.', ['Buka klasis untuk melihat jemaat, statistik, dan pejabat.', 'Nama Ketua MPK mengikuti menu Struktur Organisasi, tidak diisi di data klasis.']],
+        'admin.struktur.index' => [
+            'Susunan MPS, MPK, Majelis Jemaat, Bendahara, bidang dan sub bidang, serta Badan Pengawas Perbendaharaan. Satu-satunya tempat mengisi jabatan: kop, tanda tangan surat, data klasis, situs, dan bagan cetak mengikuti dari sini.',
+            [
+                'Pilih lingkup, klik “Siapkan jabatan sesuai Tata Gereja” bila masih kosong, atau “Lengkapi susunan” untuk menambah jabatan yang belum ada. Nama yang sudah diisi tidak berubah.',
+                'Klik “Ubah” pada baris jabatan, lalu pilih pegawai/pendeta atau warga jemaat. Jangan membuat baris baru untuk jabatan yang sudah ada.',
+                'Sistem menolak jabatan ganda: satu jabatan satu orang, dan satu orang satu jabatan per lingkup. Anggota majelis dan bendahara boleh merangkap satu bidang/sub bidang.',
+                'Pergantian pejabat: nonaktifkan baris lama (hilangkan centang Aktif), lalu tambahkan pejabat baru.',
+                'Foto pegawai/pendeta diambil dari data pegawai; foto penatua, diaken, dan warga diunggah di formulir jabatan.',
+                'Klik “Cetak bagan”, pilih ukuran (F4 sampai spanduk 2 × 3 m) dan dengan atau tanpa foto, lalu “Cetak / Simpan PDF”. Kirim PDF ke percetakan karena tidak pecah; pakai JPG hanya bila diminta.',
+                'Bila muncul peringatan “kurang tajam”, ganti foto atau logo dengan berkas yang lebih besar, atau pilih ukuran cetak yang lebih kecil.',
+            ],
+            [
+                'Pilih lingkup untuk melihat susunan pejabatnya.',
+                'Klik “Cetak bagan”, pilih ukuran (F4 sampai spanduk 2 × 3 m) dan dengan atau tanpa foto, lalu “Cetak / Simpan PDF”. Untuk percetakan, kirim PDF.',
+                'Bila ada nama atau jabatan yang keliru, sampaikan kepada kantor pemilik data.',
+            ],
+        ],
         'admin.sakramen.baptis.index' => ['Catatan baptisan kudus.', ['Klik “Tambah”, pilih anggota, isi tanggal, tempat, pendeta, dan saksi.', 'Cetak surat baptis (A4) dari daftar.']],
         'admin.sakramen.sidi.index' => ['Catatan peneguhan sidi.', ['Klik “Tambah”, pilih anggota, isi tanggal dan pendeta yang meneguhkan.', 'Cetak surat sidi (A4).']],
         'admin.sakramen.nikah.index' => ['Catatan peneguhan dan pemberkatan nikah.', ['Klik “Tambah”, pilih kedua mempelai dan saksi, isi tanggal dan tempat.', 'Cetak surat nikah (A4).']],
@@ -205,7 +221,7 @@ class Panduan
         ['Masuk dan keluar', ['Buka gpipapua.org lalu klik “Masuk”, atau buka aplikasi Android/Windows GPI Papua.', 'Masukkan email dan kata sandi dari admin sinode.', 'Selalu klik nama Anda di kanan atas lalu “Keluar” bila memakai perangkat bersama.']],
         ['Mengganti kata sandi', ['Klik nama Anda di kanan atas → Profil.', 'Isi kata sandi lama dan kata sandi baru, lalu simpan. Jangan berbagi akun dengan orang lain.']],
         ['Membaca layar', ['Menu di sebelah kiri hanya menampilkan modul yang boleh Anda buka.', 'Angka merah di menu menandakan pekerjaan yang menunggu.', 'Bila tertulis “mode baca”, data hanya dapat dilihat; perubahan dilakukan pemilik modul.']],
-        ['Mencetak', ['Surat dan laporan dicetak pada kertas F4 (21,59 × 33 cm), margin kiri 4 cm dan sisi lain 3 cm. Surat sakramen memakai A4.', 'Nama penanda tangan diambil otomatis dari Struktur Organisasi.']],
+        ['Mencetak', ['Surat dan laporan dicetak pada kertas F4 (21,59 × 33 cm), margin kiri 4 cm dan sisi lain 3 cm. Surat sakramen memakai A4.', 'Nama penanda tangan diambil otomatis dari Struktur Organisasi.', 'Bagan struktur organisasi dicetak mendatar, dari F4 sampai spanduk 2 × 3 m. Pada jendela cetak pilih “Simpan sebagai PDF” dengan skala 100%.']],
         ['Bila ada kendala', ['Catat halaman dan pesan yang muncul, lalu hubungi admin sinode.', 'Pesan “di luar wilayah pelayanan Anda” berarti data milik klasis/jemaat lain atau akun belum dihubungkan ke wilayahnya.']],
     ];
 
@@ -234,6 +250,19 @@ class Panduan
         }
 
         return $hasil;
+    }
+
+    /**
+     * Peran yang panduannya boleh dibuka akun ini, menurut jenjang tertingginya:
+     * sinode -> semua; klasis -> klasis dan jemaat; jemaat -> jemaat saja.
+     */
+    public static function terlihat(?\App\Models\User $user): array
+    {
+        $jenjang = collect($user?->getRoleNames() ?? [])
+            ->map(fn ($r) => array_search(self::PERAN[$r]['jenjang'] ?? null, self::JENJANG, true))
+            ->filter(fn ($i) => $i !== false)->min();
+
+        return $jenjang === null ? [] : array_slice(static::perJenjang(), $jenjang, null, true);
     }
 
     /** Apakah peran boleh membuka/mengubah modul (dihitung dari matriks Akses). */
@@ -284,9 +313,14 @@ class Panduan
                     continue;
                 }
                 [$tujuan, $langkah] = self::MENU[$m['route']] ?? ['', []];
+                $mode = static::kelola($peran, $modul) ? 'Kelola' : 'Baca';
+                // Petunjuk khusus mode baca (unsur ketiga) bila langkah mengubah data tidak berlaku.
+                if ($mode === 'Baca') {
+                    $langkah = self::MENU[$m['route']][2] ?? $langkah;
+                }
                 $item[] = [
                     'label' => $m['label'],
-                    'mode' => static::kelola($peran, $modul) ? 'Kelola' : 'Baca',
+                    'mode' => $mode,
                     'tujuan' => $tujuan,
                     'langkah' => $langkah,
                 ];

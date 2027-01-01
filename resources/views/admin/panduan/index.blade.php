@@ -6,9 +6,9 @@
 <div class="page-head">
     <div>
         <h2 class="page-title">Buku Panduan Pengguna</h2>
-        <p class="page-sub">Panduan per peran dari sinode sampai jemaat. Daftar menu dan wewenang disusun otomatis dari hak akses aplikasi, jadi selalu sesuai dengan yang tampil setelah masuk. Unduh sebagai PDF (F4) untuk dicetak atau dibagikan saat pelatihan.</p>
+        <p class="page-sub">Panduan sesuai jenjang akun Anda. Daftar menu dan wewenang disusun otomatis dari hak akses aplikasi, jadi selalu sesuai dengan yang tampil setelah masuk. Unduh sebagai PDF (F4) untuk dicetak atau dibagikan saat pelatihan.</p>
     </div>
-    <a href="{{ route('admin.panduan.unduh-semua') }}" class="btn-light">Unduh semua peran</a>
+    <a href="{{ route('admin.panduan.unduh-semua') }}" class="btn-light">Unduh semua</a>
 </div>
 
 @if($milik->isNotEmpty())

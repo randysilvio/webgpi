@@ -170,7 +170,7 @@ class Menu
         try {
             return match ($jenis) {
                 'berita' => Akses::boleh('web') ? Post::where('status', 'pending')->count() : 0,
-                'surat'  => Wilayah::scopeKolom(SuratMasuk::query())->whereNull('status_disposisi')->count(),
+                'surat'  => Wilayah::scopeKolom(SuratMasuk::belumDidisposisi())->count(),
                 'bursa'  => auth()->user()->hasAnyRole(['Super Admin', 'Admin Bidang 1'])
                     ? TransaksiMateri::where('status_pembayaran', 'Menunggu Verifikasi')->count() : 0,
                 'pesan'  => \App\Models\Message::where('is_read', false)->count(),

@@ -10,10 +10,16 @@ use App\Models\Pegawai;
 use App\Models\PejabatGerejawi;
 use App\Models\StrukturOrganisasi;
 use App\Support\Akses;
+use App\Support\BaganStruktur;
 use App\Support\Kop;
+use App\Support\LembarBagan;
 use App\Support\Wilayah;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -47,46 +53,148 @@ class StrukturOrganisasiController extends Controller
             : collect();
 
         $periodeBaku = $baris->where('aktif', true)->whereNotNull('periode_mulai')->sortByDesc('periode_mulai')->first();
+        // Data lama yang terlanjur ganda ditampilkan agar dirapikan.
+        $ganda = $baris->where('aktif', true)->filter(fn ($s) => StrukturOrganisasi::bentrok($s->only([
+            'lingkup', 'klasis_id', 'jemaat_id', 'badan', 'jabatan', 'bidang', 'pegawai_id', 'anggota_jemaat_id', 'aktif',
+        ]), $s->id))->map(fn ($s) => $s->sebutan().($s->nama ? ' ('.$s->nama.')' : ''))->unique()->values();
         $kop = Kop::untuk($jemaat, $klasis);
         $ttd = Kop::ttd($jemaat, $klasis);
 
         return view('admin.struktur.index', compact(
             'lingkup', 'klasis', 'jemaat', 'perBadan', 'bolehUbah', 'pegawai',
-            'daftarKlasis', 'daftarJemaat', 'periodeBaku', 'kop', 'ttd'
+            'daftarKlasis', 'daftarJemaat', 'periodeBaku', 'kop', 'ttd', 'ganda'
         ));
     }
 
-    /** Siapkan jabatan baku menurut Tata Gereja (sekali klik), nama dipilih kemudian. */
+    /**
+     * Lengkapi jabatan yang belum ada menurut Tata Gereja. Aman diulang: jabatan yang sudah ada
+     * (beserta namanya) tidak digandakan dan tidak dihapus.
+     */
     public function siapkan(Request $request)
     {
         [$lingkup, $klasis, $jemaat] = $this->sasaran($request);
         $this->pastikanUbah($lingkup, $klasis, $jemaat);
+        $request->validate(['periode_mulai' => 'nullable|integer|min:1950|max:'.(now()->year + 10)]);
 
-        $badan = array_key_first(StrukturOrganisasi::BADAN[$lingkup]);
-        $ada = StrukturOrganisasi::lingkup($lingkup, $klasis?->id, $jemaat?->id)->where('badan', $badan)->where('aktif', true)->exists();
-        if ($ada) {
-            return back()->with('warning', 'Susunan '.$badan.' sudah ada. Tambahkan jabatan satu per satu bila perlu.');
+        $jumlah = $this->terkunci(fn () => $this->lengkapi($lingkup, $klasis, $jemaat, $request->integer('periode_mulai') ?: null));
+        Kop::lupakan();
+
+        return $jumlah
+            ? back()->with('success', $jumlah.' penyesuaian susunan disimpan. Pilih nama pejabat pada baris yang masih kosong.')
+            : back()->with('success', 'Susunan sudah lengkap menurut Tata Gereja.');
+    }
+
+    private function lengkapi(string $lingkup, ?Klasis $klasis, ?Jemaat $jemaat, ?int $mulai): int
+    {
+        $pemilik = ['lingkup' => $lingkup, 'klasis_id' => $klasis?->id, 'jemaat_id' => $jemaat?->id];
+        $semua = fn () => StrukturOrganisasi::lingkup($lingkup, $klasis?->id, $jemaat?->id)->where('aktif', true)->orderBy('urutan')->orderBy('id')->get();
+        $majelis = StrukturOrganisasi::MAJELIS[$lingkup];
+        $jumlah = 0;
+
+        $ada = $semua();
+        // Data lama: Bendahara di bawah majelis dipindahkan ke bagiannya sendiri (bukan dibuat baru).
+        $lama = $ada->where('badan', $majelis)->firstWhere('jabatan', 'Bendahara');
+        if ($lama && ! $ada->where('badan', StrukturOrganisasi::BADAN_BENDAHARA)->firstWhere('jabatan', 'Bendahara')) {
+            $lama->update(['badan' => StrukturOrganisasi::BADAN_BENDAHARA]);
+            $jumlah++;
+        }
+        // KOMINFO dibina Wakil Ketua III, bukan Wakil Sekretaris (Petunjuk Teknis).
+        foreach ($ada->where('badan', $majelis)->where('jabatan', 'Wakil Sekretaris') as $s) {
+            if (preg_match('/kominfo|komunikasi/i', (string) $s->bidang)) {
+                $s->update(['bidang' => null]);
+                $jumlah++;
+            }
+        }
+        foreach ($ada->where('badan', $majelis) as $s) {
+            $baku = StrukturOrganisasi::BIDANG_WAKIL[$s->jabatan] ?? null;
+            if ($baku && (! $s->bidang || ($s->jabatan === 'Wakil Ketua III' && $s->bidang === 'Bidang Organisasi'))) {
+                $s->update(['bidang' => $baku]);
+                $jumlah++;
+            }
         }
 
-        $mulai = (int) $request->input('periode_mulai', now()->year);
-        foreach (StrukturOrganisasi::SUSUNAN_BAKU[$lingkup] as $i => [$jabatan, $bidang]) {
-            StrukturOrganisasi::create([
-                'lingkup' => $lingkup, 'klasis_id' => $klasis?->id, 'jemaat_id' => $jemaat?->id,
-                'badan' => $badan, 'jabatan' => $jabatan, 'bidang' => $bidang, 'urutan' => ($i + 1) * 10,
-                'periode_mulai' => $mulai, 'periode_selesai' => $mulai + StrukturOrganisasi::MASA, 'aktif' => true,
-            ]);
+        $ada = $semua();
+        $acuan = $ada->where('badan', $majelis)->whereNotNull('periode_mulai')->sortByDesc('periode_mulai')->first();
+        $mulai ??= $acuan->periode_mulai ?? now()->year;
+        $selesai = $acuan && $acuan->periode_mulai == $mulai && $acuan->periode_selesai ? $acuan->periode_selesai : $mulai + StrukturOrganisasi::MASA;
+
+        foreach (StrukturOrganisasi::susunanLengkap($lingkup) as $badan => $susunan) {
+            $sisa = $ada->where('badan', $badan)->groupBy('jabatan');
+            foreach ($susunan as $i => [$jabatan, $bidang]) {
+                $urutan = ($i + 1) * 10;
+                if ($baris = $sisa->get($jabatan)?->shift()) {
+                    if ($badan === $majelis && $baris->urutan !== $urutan) {
+                        $baris->update(['urutan' => $urutan]);
+                    }
+
+                    continue;
+                }
+                $tetap = $badan === StrukturOrganisasi::BADAN_BENDAHARA; // pegawai dengan SK, tidak berperiode
+                $baru = $pemilik + ['badan' => $badan, 'jabatan' => $jabatan, 'bidang' => $bidang, 'urutan' => $urutan, 'aktif' => true,
+                    'periode_mulai' => $tetap ? null : $mulai, 'periode_selesai' => $tetap ? null : $selesai];
+                // Ketua MPK yang sudah tercatat di data klasis dipakai langsung, tidak diinput ulang.
+                if ($badan === 'MPK' && $jabatan === 'Ketua' && $klasis->ketua_mpk_pendeta_id) {
+                    $isi = $baru + ['pegawai_id' => $klasis->ketua_mpk_pendeta_id];
+                    $baru = StrukturOrganisasi::bentrok($isi) ? $baru : $isi;
+                }
+                StrukturOrganisasi::create($baru);
+                $jumlah++;
+            }
         }
 
-        // Bendahara disiapkan terpisah: pegawai yang ditunjuk dengan SK, bukan anggota majelis (PP 5).
-        $adaBendahara = StrukturOrganisasi::lingkup($lingkup, $klasis?->id, $jemaat?->id)->where('jabatan', 'Bendahara')->where('aktif', true)->exists();
-        if (! $adaBendahara) {
-            StrukturOrganisasi::create([
-                'lingkup' => $lingkup, 'klasis_id' => $klasis?->id, 'jemaat_id' => $jemaat?->id,
-                'badan' => StrukturOrganisasi::BADAN_BENDAHARA, 'jabatan' => 'Bendahara', 'urutan' => 10, 'aktif' => true,
-            ]);
+        return $jumlah;
+    }
+
+    /** Tambah satu Kantor Perwakilan Sinode Wilayah beserta jabatannya (bagan hal. 190). */
+    public function kantor(Request $request)
+    {
+        $this->pastikanUbah('sinode', null, null);
+        $wilayah = Str::squish($request->validate(['wilayah' => 'required|string|max:100'])['wilayah']);
+
+        $dibuat = $this->terkunci(function () use ($wilayah) {
+            if (StrukturOrganisasi::lingkup('sinode')->where('badan', StrukturOrganisasi::BADAN_KANTOR)->where('aktif', true)->where('bidang', $wilayah)->exists()) {
+                return false;
+            }
+            foreach (StrukturOrganisasi::SUSUNAN_KANTOR as $i => $jabatan) {
+                StrukturOrganisasi::create(['lingkup' => 'sinode', 'badan' => StrukturOrganisasi::BADAN_KANTOR, 'jabatan' => $jabatan, 'bidang' => $wilayah,
+                    'urutan' => ($i + 1) * 10, 'periode_mulai' => now()->year, 'periode_selesai' => now()->year + StrukturOrganisasi::MASA, 'aktif' => true]);
+            }
+
+            return true;
+        });
+
+        return $dibuat
+            ? back()->with('success', 'Kantor Perwakilan '.$wilayah.' ditambahkan.')
+            : back()->withErrors(['wilayah' => 'Kantor Perwakilan '.$wilayah.' sudah ada.']);
+    }
+
+    /** Bagan struktur siap cetak, dari F4 sampai spanduk 2 x 3 m, dengan atau tanpa foto. */
+    public function cetak(Request $request)
+    {
+        [$lingkup, $klasis, $jemaat] = $this->sasaran($request);
+        $this->pastikanLihat($lingkup, $klasis, $jemaat);
+
+        $kertas = array_key_exists((string) $request->query('kertas'), LembarBagan::UKURAN) ? (string) $request->query('kertas') : 'a3';
+        $foto = $request->query('foto') !== '0';
+        $kantor = $lingkup === 'sinode' ? trim((string) $request->query('kantor')) : '';
+
+        $baris = StrukturOrganisasi::with(['pegawai', 'anggota'])->lingkup($lingkup, $klasis?->id, $jemaat?->id)
+            ->where('aktif', true)->orderBy('urutan')->orderBy('id')->get();
+        if ($kantor !== '') {
+            $baris = $baris->where('badan', StrukturOrganisasi::BADAN_KANTOR)->where('bidang', $kantor)->values();
+            abort_if($baris->isEmpty(), 404);
         }
 
-        return back()->with('success', 'Jabatan baku '.$badan.' disiapkan. Pilih nama pejabat pada setiap baris.');
+        $nama = $kantor !== '' ? 'Kantor Perwakilan Sinode Wilayah '.$kantor : Kop::ttd($jemaat, $klasis)['badan'];
+        $periode = $baris->whereNotNull('periode_mulai')->sortByDesc('periode_mulai')->first()?->periode;
+        $lembar = LembarBagan::buat($kertas, Kop::untuk($jemaat, $klasis), 'Bagan Struktur '.$nama.($periode ? ' Periode '.$periode : ''),
+            fn (float $rasio) => $kantor !== '' ? BaganStruktur::kantor($baris, $foto, $rasio) : BaganStruktur::majelis($baris, $lingkup, $foto, $rasio));
+
+        return view('admin.struktur.cetak', [
+            'lembar' => $lembar, 'nama' => 'Struktur '.$nama.($periode ? ' '.$periode : ''),
+            'kertas' => $kertas, 'foto' => $foto,
+            'param' => array_filter(['lingkup' => $lingkup, 'klasis_id' => $klasis?->id, 'jemaat_id' => $jemaat?->id, 'kantor' => $kantor]),
+        ]);
     }
 
     public function store(Request $request)
@@ -98,40 +206,69 @@ class StrukturOrganisasiController extends Controller
         $data += ['lingkup' => $lingkup, 'klasis_id' => $klasis?->id, 'jemaat_id' => $jemaat?->id];
         $data['urutan'] ??= (int) StrukturOrganisasi::lingkup($lingkup, $klasis?->id, $jemaat?->id)->where('badan', $data['badan'])->max('urutan') + 10;
 
-        if ($galat = $this->cekAturan($data, $lingkup)) {
-            return back()->withInput()->withErrors($galat);
+        $hasil = $this->terkunci(fn () => $this->cekAturan($data, $lingkup) ?: StrukturOrganisasi::bentrok($data) ?: StrukturOrganisasi::create($data));
+        if (is_array($hasil)) {
+            return back()->withInput()->withErrors($hasil);
         }
-
-        $baris = StrukturOrganisasi::create($data);
+        $this->simpanFoto($request, $hasil);
         Kop::lupakan();
 
-        return back()->with('success', $baris->jabatan.' disimpan.')->with('warning', $this->peringatan($baris));
+        return back()->with('success', $hasil->jabatan.' disimpan.')->with('warning', $this->peringatan($hasil));
     }
 
     public function update(Request $request, StrukturOrganisasi $struktur)
     {
         $this->pastikanUbah($struktur->lingkup, $struktur->klasis, $struktur->jemaat);
 
-        $data = $this->validasi($request, $struktur->lingkup);
-        if ($galat = $this->cekAturan($data, $struktur->lingkup)) {
+        $data = $this->validasi($request, $struktur->lingkup, $struktur);
+        $penuh = $data + $struktur->only(['lingkup', 'klasis_id', 'jemaat_id', 'pegawai_id', 'anggota_jemaat_id']);
+        $galat = $this->terkunci(function () use ($data, $penuh, $struktur) {
+            $galat = $this->cekAturan($penuh, $struktur->lingkup) ?: StrukturOrganisasi::bentrok($penuh, $struktur->id);
+            if (! $galat) {
+                $struktur->update($data);
+            }
+
+            return $galat;
+        });
+        if ($galat) {
             return back()->withInput()->withErrors($galat);
         }
-
-        $struktur->update($data);
+        $struktur = $struktur->fresh(['pegawai', 'anggota']);
+        $this->simpanFoto($request, $struktur);
         Kop::lupakan();
 
-        return back()->with('success', $struktur->jabatan.' diperbarui.')->with('warning', $this->peringatan($struktur->fresh(['pegawai', 'anggota'])));
+        return back()->with('success', $struktur->jabatan.' diperbarui.')->with('warning', $this->peringatan($struktur));
     }
 
     public function destroy(StrukturOrganisasi $struktur)
     {
         $this->pastikanUbah($struktur->lingkup, $struktur->klasis, $struktur->jemaat);
         $struktur->delete();
+        Kop::lupakan();
 
         return back()->with('success', 'Jabatan dihapus dari struktur.');
     }
 
     // ---------------------------------------------------------------------
+
+    /** Pemeriksaan ganda dan penyimpanan berjalan bergantian (klik dua kali / dua admin bersamaan). */
+    private function terkunci(\Closure $kerja)
+    {
+        return Cache::lock('struktur-organisasi', 15)->block(10, fn () => DB::transaction($kerja));
+    }
+
+    /** Foto warga disimpan di data anggota (sekali per orang). Foto pegawai/pendeta dikelola di data pegawai. */
+    private function simpanFoto(Request $request, StrukturOrganisasi $s): void
+    {
+        if (! $request->hasFile('foto') || $s->pegawai_id || ! $s->anggota || ! Wilayah::bolehJemaat($s->anggota->jemaat_id)) {
+            return;
+        }
+        $lama = $s->anggota->foto_path;
+        $s->anggota->forceFill(['foto_path' => $request->file('foto')->store('foto_warga', 'public')])->saveQuietly();
+        if ($lama) {
+            Storage::disk('public')->delete($lama);
+        }
+    }
 
     /** @return array{0:string, 1:?Klasis, 2:?Jemaat} */
     private function sasaran(Request $request): array
@@ -200,21 +337,31 @@ class StrukturOrganisasiController extends Controller
         abort_unless($this->bolehUbah($lingkup, $klasis, $jemaat), 403, 'Anda tidak berwenang mengubah struktur organisasi ini.');
     }
 
-    private function validasi(Request $request, string $lingkup): array
+    private function validasi(Request $request, string $lingkup, ?StrukturOrganisasi $lama = null): array
     {
+        // "ketua " dan "Ketua" dianggap sama agar tidak lolos sebagai dua jabatan.
+        $pilihan = StrukturOrganisasi::pilihanJabatan($lingkup, (string) $request->input('badan'));
+        if ($lama) {
+            $pilihan[] = $lama->jabatan; // nama jabatan lama di luar daftar tetap boleh disimpan
+        }
+        $ketik = Str::squish((string) $request->input('jabatan'));
+        $request->merge(['jabatan' => collect($pilihan)->first(fn ($j) => mb_strtolower($j) === mb_strtolower($ketik)) ?? $ketik, 'bidang' => Str::squish((string) $request->input('bidang')) ?: null]);
+
         $tahun = now()->year + 10;
 
         $data = $request->validate([
             'badan' => ['required', Rule::in(array_keys(StrukturOrganisasi::BADAN[$lingkup]))],
-            'jabatan' => 'required|string|max:80',
-            'bidang' => 'nullable|string|max:120',
+            'jabatan' => ['required', Rule::in($pilihan)],
+            'bidang' => [Rule::requiredIf($request->input('badan') === StrukturOrganisasi::BADAN_KANTOR), 'nullable', 'string', 'max:120'],
             'urutan' => 'nullable|integer|min:0|max:9999',
             'pegawai_id' => 'nullable|integer|exists:pegawai,id',
             'anggota_jemaat_id' => 'nullable|integer|exists:anggota_jemaat,id',
             'periode_mulai' => "nullable|integer|min:1950|max:$tahun",
             'periode_selesai' => "nullable|integer|min:1950|max:$tahun|gte:periode_mulai",
             'aktif' => 'nullable|boolean',
-        ]);
+            'foto' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+        ], ['jabatan.in' => 'Pilih jabatan dari daftar.', 'bidang.required' => 'Isi wilayah kantor perwakilan.']);
+        unset($data['foto']);
 
         $data['aktif'] = $request->boolean('aktif', true);
         $warga = $data['anggota_jemaat_id'] ?? null;
@@ -257,13 +404,15 @@ class StrukturOrganisasiController extends Controller
                 $catatan[] = 'usia '.$s->nama.' sekitar '.$usia.' tahun saat dipilih (Tata Gereja: maks. '.StrukturOrganisasi::USIA_MAKS.' tahun)';
             }
         }
-        if ($s->badan === StrukturOrganisasi::BADAN_BENDAHARA) {
-            return null; // pegawai yang ditunjuk: tidak terikat masa pelayanan majelis
+        // Rangkap di lingkup lain (mis. majelis jemaat sekaligus anggota MPK) dimungkinkan Tata Gereja, tetapi diingatkan.
+        if ($s->aktif && ($s->pegawai_id || $s->anggota_jemaat_id)) {
+            $lain = StrukturOrganisasi::milikOrang($s->pegawai_id, $s->anggota_jemaat_id)->with(['klasis', 'jemaat'])->whereKeyNot($s->id)
+                ->where(fn ($q) => $q->where('lingkup', '!=', $s->lingkup)->orWhere('klasis_id', '!=', $s->klasis_id)->orWhere('jemaat_id', '!=', $s->jemaat_id))->get();
+            foreach ($lain as $l) {
+                $catatan[] = $s->nama.' juga tercatat sebagai '.$l->sebutan().' '.($l->jemaat->nama_jemaat ?? $l->klasis->nama_klasis ?? '');
+            }
         }
-        if ($s->badan !== StrukturOrganisasi::BADAN_BENDAHARA && $s->jabatan === 'Bendahara' && in_array($s->badan, ['Majelis Jemaat', 'MPK', 'MPS'], true)) {
-            $catatan[] = 'Bendahara bukan unsur '.$s->badan.' menurut Tata Gereja; catat pada bagian Bendahara (pegawai yang ditunjuk dengan SK, PP No. 5)';
-        }
-        if ($s->periode_mulai && $s->periode_selesai && $s->periode_selesai - $s->periode_mulai !== StrukturOrganisasi::MASA) {
+        if ($s->badan !== StrukturOrganisasi::BADAN_BENDAHARA && $s->periode_mulai && $s->periode_selesai && $s->periode_selesai - $s->periode_mulai !== StrukturOrganisasi::MASA) {
             $catatan[] = 'masa pelayanan '.$s->periode.' tidak sama dengan '.StrukturOrganisasi::MASA.' tahun';
         }
 

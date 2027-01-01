@@ -39,9 +39,9 @@ class SuratMasukController extends Controller
             });
         }
         if ($request->status === 'menunggu') {
-            $query->whereNull('status_disposisi');
+            $query->belumDidisposisi();
         } elseif ($request->status === 'selesai') {
-            $query->whereNotNull('status_disposisi');
+            $query->where('status_disposisi', 'Sudah');
         }
 
         $surats = $query->latest('tanggal_terima')->latest('id')->paginate(15)->withQueryString();

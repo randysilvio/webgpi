@@ -40,7 +40,7 @@
                 <h2 class="huruf-judul text-[24px] font-bold" style="color: var(--biru)">{{ $namaBadan[$badan] ?? $badan }}</h2>
                 <ul class="mt-4 grid gap-2 sm:grid-cols-2">
                     @foreach($anggota as $s)
-                        <li><span style="color: var(--abu)">{{ $s->jabatan }}:</span> <span class="font-medium">{{ $s->nama }}</span></li>
+                        <li><span style="color: var(--abu)">{{ $s->jabatan }}{{ $badan === \App\Models\StrukturOrganisasi::BADAN_KANTOR && $s->bidang ? ' '.$s->bidang : '' }}:</span> <span class="font-medium">{{ $s->nama }}</span></li>
                     @endforeach
                 </ul>
             </div>

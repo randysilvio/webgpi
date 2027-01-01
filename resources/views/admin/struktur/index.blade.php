@@ -30,8 +30,24 @@
                 <a href="{{ route('admin.struktur.index', ['lingkup' => 'jemaat', 'jemaat_id' => $jemaat?->id ?? \App\Support\Wilayah::jemaatId()]) }}" class="{{ $lingkup === 'jemaat' ? 'btn-primary' : 'btn-light' }} btn-sm">Jemaat</a>
             @endif
             <a href="{{ route('struktur.publik') }}" target="_blank" class="btn-ghost btn-sm">Halaman publik</a>
+            @if($perBadan->isNotEmpty())
+                @if($bolehUbah)
+                    <form method="POST" action="{{ route('admin.struktur.siapkan', $param()) }}">
+                        @csrf
+                        <button class="btn-light btn-sm" title="Menambah jabatan yang belum ada menurut Tata Gereja. Nama yang sudah diisi tidak berubah.">Lengkapi susunan</button>
+                    </form>
+                @endif
+                <a href="{{ route('admin.struktur.cetak', $param()) }}" target="_blank" class="btn-primary btn-sm">Cetak bagan</a>
+            @endif
         </div>
     </div>
+
+    @if($ganda->isNotEmpty())
+        <div class="card card-body border-amber-200 bg-amber-50 text-sm text-amber-800">
+            <p class="font-semibold">Ada jabatan ganda yang perlu dirapikan</p>
+            <p class="mt-1">{{ $ganda->implode('; ') }}. Ubah, nonaktifkan, atau hapus salah satunya.</p>
+        </div>
+    @endif
 
     @if($daftarKlasis->isNotEmpty() || $daftarJemaat->isNotEmpty())
         <form method="GET" class="card card-body flex flex-wrap gap-3 items-end">
@@ -77,10 +93,29 @@
         <div class="card" x-data="{ tambah: false }">
             <div class="card-head">
                 <h3 class="card-title">{{ $namaBadan }}</h3>
-                @if($bolehUbah)
+                @if($bolehUbah && $kodeBadan !== \App\Models\StrukturOrganisasi::BADAN_KANTOR)
                     <button type="button" class="btn-light btn-sm" @click="tambah = !tambah">Tambah jabatan</button>
                 @endif
             </div>
+
+            @if($kodeBadan === \App\Models\StrukturOrganisasi::BADAN_KANTOR)
+                <div class="card-body flex flex-wrap items-end gap-3">
+                    @foreach($daftar->where('aktif', true)->pluck('bidang')->unique()->filter() as $wilayah)
+                        <a href="{{ route('admin.struktur.cetak', $param(['kantor' => $wilayah])) }}" target="_blank" class="btn-light btn-sm">Cetak bagan {{ $wilayah }}</a>
+                    @endforeach
+                    @if($bolehUbah)
+                        <form method="POST" action="{{ route('admin.struktur.kantor') }}" class="flex flex-wrap items-end gap-2">
+                            @csrf
+                            <div>
+                                <label class="label">Wilayah kantor baru</label>
+                                <input type="text" name="wilayah" value="{{ old('wilayah') }}" class="input" required maxlength="100" placeholder="mis. Papua Selatan">
+                                @error('wilayah')<p class="field-error">{{ $message }}</p>@enderror
+                            </div>
+                            <button class="btn-primary">Tambah kantor</button>
+                        </form>
+                    @endif
+                </div>
+            @endif
 
             @if($daftar->isEmpty())
                 <div class="card-body">
@@ -108,7 +143,12 @@
                                         @if($s->bidang)<div class="text-xs text-slate-500">{{ $s->bidang }}</div>@endif
                                         @unless($s->aktif)<span class="badge-netral">Tidak aktif</span>@endunless
                                     </td>
-                                    <td>{!! $s->nama ? e($s->nama) : '<span class="text-amber-700">belum dipilih</span>' !!}</td>
+                                    <td>
+                                        <div class="flex items-center gap-2">
+                                            @if($s->foto)<img src="{{ $s->foto }}" alt="" class="w-8 h-10 object-cover shrink-0">@endif
+                                            <span>{!! $s->nama ? e($s->nama) : '<span class="text-amber-700">belum dipilih</span>' !!}</span>
+                                        </div>
+                                    </td>
                                     <td class="font-mono text-xs">{{ $s->nipg ?? '-' }}</td>
                                     <td>{{ $s->periode ?? '-' }}</td>
                                     <td class="text-right whitespace-nowrap">

@@ -69,7 +69,7 @@
                             <td class="px-6 py-2.5">
                                 <a href="{{ route('admin.klasis.show', $klasis->id) }}" class="font-medium text-slate-900 hover:text-brand-800 text-sm">{{ $klasis->nama_klasis }}</a>
                                 <div class="text-xs text-slate-500 font-bold mt-1">
-                                    {{ $klasis->ketuaMp->nama_lengkap ?? 'Ketua Belum Diatur' }}
+                                    {{ \App\Support\Kop::pejabat('klasis', 'Ketua', $klasis->id)->nama ?? 'Ketua belum diatur' }}
                                 </div>
                             </td>
                             <td class="px-6 py-2.5 text-xs text-slate-600">

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\File;
 
 /**
  * Buku panduan pengguna per peran (sinode, klasis, jemaat): dibaca di layar atau diunduh sebagai PDF F4.
- * Semua pengguna yang sudah masuk boleh membuka panduan peran mana pun (untuk pelatihan & serah terima).
+ * Yang dapat dibuka mengikuti jenjang akun (Panduan::terlihat): sinode semua, klasis klasis+jemaat, jemaat jemaat saja.
  */
 class PanduanController extends Controller
 {
@@ -27,7 +27,7 @@ class PanduanController extends Controller
         $milik = Auth::user()->getRoleNames()->filter(fn ($r) => isset(Panduan::PERAN[$r]))->values();
 
         return view('admin.panduan.index', [
-            'perJenjang' => Panduan::perJenjang(),
+            'perJenjang' => Panduan::terlihat(Auth::user()),
             'milik' => $milik,
         ]);
     }
@@ -44,12 +44,14 @@ class PanduanController extends Controller
         return $this->unduhan([Panduan::untuk($nama)], 'Panduan-'.Panduan::slug($nama));
     }
 
-    /** Satu berkas berisi panduan semua peran, berurutan dari sinode sampai jemaat. */
+    /** Satu berkas berisi semua panduan yang boleh dibuka akun ini, berurutan dari jenjang teratas. */
     public function unduhSemua()
     {
-        $buku = collect(Panduan::perJenjang())->flatten()->map(fn ($p) => Panduan::untuk($p))->all();
+        $terlihat = Panduan::terlihat(Auth::user());
+        abort_if($terlihat === [], 403);
+        $buku = collect($terlihat)->flatten()->map(fn ($p) => Panduan::untuk($p))->all();
 
-        return $this->unduhan($buku, 'Panduan-Semua-Peran');
+        return $this->unduhan($buku, count($terlihat) === count(Panduan::JENJANG) ? 'Panduan-Semua-Peran' : 'Panduan-'.implode('-', array_keys($terlihat)));
     }
 
     /**
@@ -180,6 +182,9 @@ class PanduanController extends Controller
 
     private function peran(string $slug): string
     {
-        return Panduan::dariSlug($slug) ?? abort(404);
+        $peran = Panduan::dariSlug($slug) ?? abort(404);
+        abort_unless(collect(Panduan::terlihat(Auth::user()))->flatten()->contains($peran), 403, 'Panduan ini bukan untuk jenjang akun Anda.');
+
+        return $peran;
     }
 }

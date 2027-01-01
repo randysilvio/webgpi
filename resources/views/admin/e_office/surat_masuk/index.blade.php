@@ -109,7 +109,7 @@
                             @if($s->ringkasan)<div class="text-xs text-slate-500 mt-0.5 line-clamp-2">{{ $s->ringkasan }}</div>@endif
                         </td>
                         <td class="min-w-[12rem]">
-                            @if($s->status_disposisi)
+                            @if($s->sudahDidisposisi())
                                 <span class="badge bg-emerald-100 text-emerald-800">{{ $s->disposisi_kepada ?? 'Sudah' }}</span>
                                 @if($s->disposisi_catatan)<div class="text-xs text-slate-600 mt-1">"{{ $s->disposisi_catatan }}"</div>@endif
                                 @if($s->disposisi_at)<div class="text-xs text-slate-400 mt-0.5">{{ optional($s->pendisposisi)->name }} · {{ $s->disposisi_at->translatedFormat('d M Y H:i') }}</div>@endif

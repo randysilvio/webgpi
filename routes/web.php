@@ -185,6 +185,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
         Route::get('/', 'index')->name('index');
         Route::post('/', 'store')->name('store');
         Route::post('siapkan', 'siapkan')->name('siapkan');
+        Route::post('kantor', 'kantor')->name('kantor');
+        Route::get('cetak', 'cetak')->name('cetak');
         Route::get('cari-warga', 'cariWarga')->name('cari-warga');
         Route::put('{struktur}', 'update')->whereNumber('struktur')->name('update');
         Route::delete('{struktur}', 'destroy')->whereNumber('struktur')->name('destroy');

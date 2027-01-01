@@ -85,7 +85,6 @@ class KlasisController extends Controller
             'email_klasis' => 'nullable|email|max:255',
             'telepon_kantor' => 'nullable|string|max:50',
             'website_klasis' => 'nullable|url',
-            'ketua_mpk_pendeta_id' => 'nullable|exists:pegawai,id', 
             'foto_kantor_path' => 'nullable|image|max:2048',
         ]);
 
@@ -138,7 +137,6 @@ class KlasisController extends Controller
             'email_klasis' => 'nullable|email|max:255',
             'telepon_kantor' => 'nullable|string|max:50',
             'website_klasis' => 'nullable|url',
-            'ketua_mpk_pendeta_id' => 'nullable|exists:pegawai,id',
             'foto_kantor_path' => 'nullable|image|max:2048',
         ]);
 

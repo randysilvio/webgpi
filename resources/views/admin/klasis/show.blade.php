@@ -27,7 +27,7 @@
                     {{ $klasis->jemaat->count() }} Jemaat
                 </span>
                 <span class="px-3 py-1 bg-green-50 border border-green-200 text-green-700 rounded-lg text-xs font-semibold">
-                    Ketua MPK: {{ $klasis->ketuaMp->nama_lengkap ?? 'Belum Ditunjuk' }}
+                    Ketua MPK: {{ \App\Support\Kop::pejabat('klasis', 'Ketua', $klasis->id)->nama ?? 'Belum ditunjuk' }}
                 </span>
             </div>
         </div>
