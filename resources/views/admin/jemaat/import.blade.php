@@ -24,6 +24,7 @@
                     <li>Jangan mengubah format baris pertama (Header Kolom).</li>
                     <li>Kolom <strong class="text-red-700">Nama Jemaat</strong> wajib diisi; <strong class="text-red-700">Nama Klasis</strong> wajib untuk pengguna sinode (pengguna klasis otomatis ke klasisnya). Jemaat yang namanya sudah ada di klasis yang sama akan diperbarui, bukan digandakan.</li>
                     <li>Pastikan <strong>Kode Jemaat</strong> unik (tidak menduplikasi data yang telah ada di server).</li>
+                    <li><strong>Koordinat GPS</strong> (boleh kosong) ditulis lintang, bujur, misalnya -2.9262, 132.2929. Isi <strong>Titik Perkiraan</strong> dengan Ya bila letaknya belum pasti; alamat dan titik perkiraan tidak mengganti yang sudah ada.</li>
                 </ol>
                 <div class="mt-4 pt-4 border-t border-brand-200 flex justify-end">
                     <a href="{{ route('admin.jemaat.export', ['template' => 'yes']) }}" class="btn-light btn-sm">

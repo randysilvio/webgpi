@@ -135,10 +135,11 @@ class DashboardController extends Controller
     {
         // Peta wilayah pelayanan: kantor sinode melihat semua klasis, kantor klasis melihat klasisnya.
         // ?klasis=ID menampilkan satu klasis saja (dipakai di halaman detail klasis).
+        // ?print=1 mencetak; tambah &lingkup=papua agar satu klasis dicetak di atas peta Papua utuh.
         $klasis = collect();
         $level = Wilayah::level();
         if (in_array($level, ['sinode', 'klasis'], true)) {
-            $query = Klasis::withCount('jemaat')->orderBy('kode_klasis');
+            $query = Klasis::withCount('jemaat')->with('jemaat')->orderBy('kode_klasis');
             if ($level === 'klasis') {
                 $query->whereKey(Wilayah::klasisId());
             }
@@ -151,9 +152,10 @@ class DashboardController extends Controller
         $bisaAtur = (bool) $request->user()?->hasAnyRole(['Super Admin', 'Admin Bidang 3']);
         $petaKlasis = \App\Support\PetaWilayah::data($klasis, $bisaAtur);
         $isPrint = $request->has('print');
-        $satuKlasis = $request->filled('klasis') && $klasis->count() === 1 ? $klasis->first() : null;
+        $satuKlasis = ($request->filled('klasis') || $level === 'klasis') && $klasis->count() === 1 ? $klasis->first() : null;
+        $papuaUtuh = ! $satuKlasis || $request->input('lingkup') === 'papua';
         $kop = $satuKlasis ? \App\Support\Kop::untuk(null, $satuKlasis) : \App\Support\Kop::wilayahPengguna();
 
-        return view('admin.peta_widget', compact('petaKlasis', 'isPrint', 'satuKlasis', 'kop'));
+        return view('admin.peta_widget', compact('petaKlasis', 'isPrint', 'satuKlasis', 'papuaUtuh', 'kop'));
     }
 }

@@ -24,6 +24,7 @@ class Klasis extends Model
         'longitude',      
         'warna_peta',
         'arsiran_peta',
+        'titik_perkiraan', // titik kantor baru perkiraan, belum dipastikan
         // ----------------------------------
 
         'wilayah_pelayanan', 

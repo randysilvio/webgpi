@@ -73,6 +73,7 @@ class KlasisController extends Controller
             'kabupaten_kota' => 'nullable|string', // Cadangan pewarnaan bila belum diarsir
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
+            'titik_perkiraan' => 'nullable|boolean',
             'warna_peta' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'arsiran_peta' => 'nullable|string|max:4000000',
             // ----------------------------------------
@@ -125,6 +126,7 @@ class KlasisController extends Controller
             'kabupaten_kota' => 'nullable|string',
             'latitude' => 'nullable|numeric|between:-90,90',
             'longitude' => 'nullable|numeric|between:-180,180',
+            'titik_perkiraan' => 'nullable|boolean',
             'warna_peta' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
             'arsiran_peta' => 'nullable|string|max:4000000',
             // ----------------------------------------
@@ -169,6 +171,11 @@ class KlasisController extends Controller
             $data['arsiran_peta'] = PetaWilayah::bersihkan($data['arsiran_peta']);
         } else {
             unset($data['arsiran_peta']);
+        }
+        if (! PetaWilayah::adaKolomPerkiraan('klasis')) {
+            unset($data['titik_perkiraan']);
+        } elseif (array_key_exists('titik_perkiraan', $data)) {
+            $data['titik_perkiraan'] = (bool) $data['titik_perkiraan'];
         }
         if (array_key_exists('warna_peta', $data) && ! $data['warna_peta']) {
             unset($data['warna_peta']);

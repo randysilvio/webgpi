@@ -6,6 +6,8 @@ use App\Exports\JemaatExport;
 use App\Models\Jemaat;
 use App\Models\Klasis;
 use App\Support\KolomAnggota;
+use App\Support\PetaWilayah;
+use App\Support\Wilayah;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Maatwebsite\Excel\Concerns\ToCollection;
@@ -58,14 +60,20 @@ class JemaatImport implements ToCollection, WithHeadingRow, WithMultipleSheets
             }
 
             try {
-                $jemaat = Jemaat::firstOrNew(['nama_jemaat' => $nama, 'klasis_id' => $klasisId]);
+                // Jemaat yang sama: kodenya sama, atau namanya sama walau beda penulisan. Nama mengikuti berkas.
+                $jemaat = $this->cari($klasisId, $nama, trim((string) ($row['kode_jemaat'] ?? '')));
+                $jemaat->nama_jemaat = $nama;
                 $baru = ! $jemaat->exists;
+                $perkiraan = $this->perkiraan($row);
                 foreach (array_keys(JemaatExport::KOLOM) as $k) {
-                    if (in_array($k, ['nama_klasis', 'nama_jemaat'], true)) {
+                    if (in_array($k, ['nama_klasis', 'nama_jemaat', 'koordinat_gps', 'titik_perkiraan'], true)) {
                         continue;
                     }
                     $v = $row[$k] ?? ($k === 'jumlah_total_jiwa' ? ($row['jumlah_jiwa'] ?? null) : null);
                     if ($v === null || (is_string($v) && trim($v) === '')) {
+                        continue;
+                    }
+                    if ($k === 'alamat_gereja' && $perkiraan && filled($jemaat->alamat_gereja)) {
                         continue;
                     }
                     $jemaat->{$k} = match ($k) {
@@ -75,6 +83,10 @@ class JemaatImport implements ToCollection, WithHeadingRow, WithMultipleSheets
                         'jenis_jemaat' => collect(['Umum', 'Kategorial'])->first(fn ($s) => strtolower($s) === strtolower(trim($v))) ?? 'Umum',
                         default => is_string($v) ? trim($v) : $v,
                     };
+                }
+                if (! $this->isiTitik($jemaat, $row)) {
+                    $this->dilewati[] = "Baris $no ($nama): Koordinat GPS harus lintang, bujur. Contoh: -2.9262, 132.2929.";
+                    continue;
                 }
                 if ($baru) {
                     $jemaat->kode_jemaat ??= 'J-'.date('Y').'-'.strtoupper(Str::random(4));
@@ -89,6 +101,46 @@ class JemaatImport implements ToCollection, WithHeadingRow, WithMultipleSheets
                 $this->dilewati[] = "Baris $no ($nama): ".(str_contains($e->getMessage(), 'Duplicate') ? 'kode atau email jemaat sudah dipakai.' : 'data tidak dapat disimpan.');
             }
         }
+    }
+
+    private function perkiraan(array $row): bool
+    {
+        return in_array(strtolower(trim((string) ($row['titik_perkiraan'] ?? ''))), ['ya', 'y', '1'], true);
+    }
+
+    /** Titik peta. Titik (dan alamat) perkiraan dari berkas tidak mengganti yang sudah ada di sistem. False bila tidak terbaca. */
+    private function isiTitik(Jemaat $jemaat, array $row): bool
+    {
+        $isian = trim((string) ($row['koordinat_gps'] ?? ''));
+        if ($isian === '') {
+            return true;
+        }
+        if (! $titik = PetaWilayah::titik($isian)) {
+            return false;
+        }
+
+        $perkiraan = $this->perkiraan($row);
+        if ($perkiraan && filled($jemaat->koordinat_gps)) {
+            return true;
+        }
+        $jemaat->koordinat_gps = implode(', ', $titik);
+        if (PetaWilayah::adaKolomPerkiraan('jemaat')) {
+            $jemaat->titik_perkiraan = $perkiraan;
+        }
+
+        return true;
+    }
+
+    private function cari(int $klasisId, string $nama, string $kode): Jemaat
+    {
+        $ada = Jemaat::where('klasis_id', $klasisId)->orderBy('id')->get();
+        $namaKlasis = (string) Klasis::whereKey($klasisId)->value('nama_klasis');
+        $kunci = Wilayah::kunciNama($nama, $namaKlasis);
+
+        return ($kode !== '' ? $ada->first(fn ($j) => strcasecmp((string) $j->kode_jemaat, $kode) === 0) : null)
+            ?? $ada->first(fn ($j) => strcasecmp($j->nama_jemaat, $nama) === 0)
+            ?? $ada->first(fn ($j) => Wilayah::kunciNama($j->nama_jemaat, $namaKlasis) === $kunci)
+            ?? new Jemaat(['klasis_id' => $klasisId]);
     }
 
     private function kunciKlasis(string $nama): string

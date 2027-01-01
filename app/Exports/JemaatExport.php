@@ -23,6 +23,8 @@ class JemaatExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSi
         'nama_jemaat'        => ['Nama Jemaat', 'Wajib.', true],
         'kode_jemaat'        => ['Kode Jemaat', 'Kosongkan untuk dibuat otomatis.', false],
         'alamat_gereja'      => ['Alamat Gereja', '', false],
+        'koordinat_gps'      => ['Koordinat GPS', 'Letak gereja di peta: lintang, bujur. Contoh: -2.9262, 132.2929', false],
+        'titik_perkiraan'    => ['Titik Perkiraan', 'Ya = letaknya baru perkiraan (kampung/kota). Kosong atau Tidak = sudah tepat.', false],
         'status_jemaat'      => ['Status Jemaat', 'Mandiri / Bakal Jemaat / Pos Pelayanan (kosong = Mandiri)', false],
         'jenis_jemaat'       => ['Jenis Jemaat', 'Umum / Kategorial (kosong = Umum)', false],
         'tanggal_berdiri'    => ['Tanggal Berdiri', 'TTTT-BB-HH', false],
@@ -63,6 +65,7 @@ class JemaatExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSi
             $baris[] = match ($k) {
                 'nama_klasis' => $jemaat->klasis->nama_klasis ?? '',
                 'tanggal_berdiri' => $jemaat->tanggal_berdiri?->format('Y-m-d'),
+                'titik_perkiraan' => blank($jemaat->koordinat_gps) ? null : ($jemaat->titik_perkiraan ? 'Ya' : 'Tidak'),
                 default => $jemaat->{$k},
             };
         }

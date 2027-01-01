@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\Jemaat;
 use App\Models\Klasis;
+use App\Models\Setting;
 use App\Models\User;
 use App\Support\PetaWilayah;
 use App\Support\Wilayah;
+use Database\Seeders\DataPublikSeeder;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
@@ -112,5 +115,108 @@ class PetaWilayahTest extends TestCase
         Wilayah::reset();
         $this->actingAs($ak)->get(route('admin.dashboard.peta_widget'))->assertOk()
             ->assertSee('Klasis Kaimana')->assertDontSee('Klasis Fakfak')->assertDontSee('"atur":"', false);
+    }
+
+    public function test_titik_menerima_berbagai_penulisan(): void
+    {
+        $this->assertSame([-2.93, 132.3], PetaWilayah::titik('-2.93,132.30'));
+        $this->assertSame([-2.93, 132.3], PetaWilayah::titik(' -2,93, 132,30 '));
+        $this->assertSame([-2.93, 132.3], PetaWilayah::titik('-2,93; 132,30'));
+        foreach ([null, '', '-2.93', 'Fakfak, Wagom', '-95, 132', '-2, 200'] as $salah) {
+            $this->assertNull(PetaWilayah::titik($salah));
+        }
+    }
+
+    public function test_pin_jemaat_dan_lingkup_cetak(): void
+    {
+        Wilayah::reset();
+        $this->seed(RolesAndPermissionsSeeder::class);
+        $fakfak = Klasis::create(['nama_klasis' => 'KLASIS FAKFAK', 'kode_klasis' => 'FFK', 'latitude' => '-2.93', 'longitude' => '132.3']);
+        $kaimana = Klasis::create(['nama_klasis' => 'KLASIS KAIMANA', 'kode_klasis' => 'KMN']);
+        $isi = ['status_jemaat' => 'Mandiri', 'jenis_jemaat' => 'Umum'];
+        $wagom = Jemaat::create($isi + ['klasis_id' => $fakfak->id, 'kode_jemaat' => 'FFK-04', 'nama_jemaat' => 'JEMAAT EDEN WAGOM', 'koordinat_gps' => '-2.924, 132.294', 'titik_perkiraan' => true]);
+        Jemaat::create($isi + ['klasis_id' => $fakfak->id, 'kode_jemaat' => 'FFK-05', 'nama_jemaat' => 'JEMAAT EDEN WERI']);
+        Jemaat::create($isi + ['klasis_id' => $kaimana->id, 'kode_jemaat' => 'KMN-01', 'nama_jemaat' => 'JEMAAT BATU PUTIH', 'koordinat_gps' => '-3.62, 133.73']);
+        $admin = $this->pengguna('Super Admin');
+
+        $peta = fn (array $q = []) => $this->get(route('admin.dashboard.peta_widget', $q))->assertOk();
+        $this->actingAs($admin);
+        $pin = $peta(['klasis' => $fakfak->id])->assertSee('Wilayah klasis saja')->assertSee('Di peta Papua utuh')->viewData('petaKlasis')[0]['pin'];
+        $this->assertSame([1, 2], array_column($pin, 'no'));
+        $this->assertSame([-2.924, 132.294, true], [$pin[0]['lat'], $pin[0]['lng'], $pin[0]['perkiraan']]);
+        $this->assertNull($pin[1]['lat']);
+
+        // Cetakan satu klasis: daftar jemaat klasis itu saja, dengan letaknya di Tanah Papua.
+        $peta(['klasis' => $fakfak->id, 'print' => 1])->assertSee('EDEN WAGOM')->assertSee('EDEN WERI *')->assertSee('Belum ditandai di peta')
+            ->assertSee('Letak di Tanah Papua')->assertSee('const PAPUA_UTUH = false', false)->assertDontSee('BATU PUTIH');
+        $peta(['klasis' => $fakfak->id, 'print' => 1, 'lingkup' => 'papua'])->assertSee('const PAPUA_UTUH = true', false)
+            ->assertDontSee('id="sisipan"', false)->assertSee('EDEN WAGOM')->assertDontSee('BATU PUTIH');
+        // Peta sinode: cetak seluruh Papua atau pilih satu klasis.
+        $peta()->assertSee('Seluruh Papua')->assertSee('Satu klasis saja')->assertSee('klasis='.$kaimana->id, false);
+        $peta(['print' => 1])->assertSee('Jumlah (2 klasis)')->assertSee('const PAPUA_UTUH = true', false);
+
+        // Petugas menandai letak yang tepat; penulisan diseragamkan dan tanda perkiraan hilang.
+        $this->get(route('admin.jemaat.edit', $wagom))->assertOk()->assertSee('Letak di Peta')->assertSee('titikJemaat(', false);
+        $data = $isi + ['nama_jemaat' => $wagom->nama_jemaat, 'kode_jemaat' => 'FFK-04', 'klasis_id' => $fakfak->id];
+        $this->put(route('admin.jemaat.update', $wagom), $data + ['koordinat_gps' => '-2,9251; 132,2951', 'titik_perkiraan' => '0'])->assertSessionHasNoErrors();
+        $wagom->refresh();
+        $this->assertSame('-2.9251, 132.2951', $wagom->koordinat_gps);
+        $this->assertFalse((bool) $wagom->titik_perkiraan);
+        $this->put(route('admin.jemaat.update', $wagom), $data + ['koordinat_gps' => 'dekat pasar'])->assertSessionHasErrors('koordinat_gps');
+        // Formulir lama tanpa isian titik tidak menghapus titik.
+        $this->put(route('admin.jemaat.update', $wagom), $data)->assertSessionHasNoErrors();
+        $this->assertSame('-2.9251, 132.2951', $wagom->fresh()->koordinat_gps);
+
+        // Kantor klasis hanya mendapat pin jemaatnya dan pilihan cetak klasisnya sendiri.
+        $ak = $this->pengguna('Admin Klasis', ['klasis_id' => $kaimana->id]);
+        Wilayah::reset();
+        $this->actingAs($ak);
+        $peta()->assertSee('BATU PUTIH')->assertDontSee('EDEN WAGOM')->assertSee('Wilayah klasis saja')->assertDontSee('Seluruh Papua');
+        $peta(['klasis' => $fakfak->id])->assertDontSee('EDEN WAGOM');
+    }
+
+    public function test_seeder_data_publik_hanya_mengisi_yang_kosong(): void
+    {
+        $data = json_decode(file_get_contents(database_path('data/wilayah-pelayanan.json')), true);
+        $this->assertCount(20, $data['klasis']);
+        foreach ($data['jemaat'] as $kode => $j) {
+            $this->assertArrayHasKey(substr($kode, 0, 3), $data['klasis']);
+            $this->assertTrue($j['lat'] > -9.2 && $j['lat'] < 0.5 && $j['lng'] > 130 && $j['lng'] < 141.1, "$kode di luar Tanah Papua");
+        }
+
+        $isi = ['status_jemaat' => 'Mandiri', 'jenis_jemaat' => 'Umum'];
+        $ffk = Klasis::create(['nama_klasis' => 'KLASIS FAKFAK', 'kode_klasis' => 'FFK', 'pusat_klasis' => 'Wagom']);
+        $ganti = Klasis::create(['nama_klasis' => 'KLASIS KAIMANA', 'kode_klasis' => 'KMN', 'latitude' => '-3.5', 'longitude' => '133.5', 'arsiran_peta' => $this->arsiran()]);
+        $a = Jemaat::create($isi + ['klasis_id' => $ffk->id, 'kode_jemaat' => 'FFK-05', 'nama_jemaat' => 'JEMAAT EDEN WERI']);
+        $b = Jemaat::create($isi + ['klasis_id' => $ffk->id, 'kode_jemaat' => 'FFK-01', 'nama_jemaat' => 'JEMAAT BETHEL', 'koordinat_gps' => '-2.9, 132.2', 'alamat_gereja' => 'Jalan Yos Sudarso']);
+        $s = Setting::utama();
+        $s->update(['contact_address' => 'Jl cendrawasih', 'vision' => 'Visi kami']);
+
+        $this->seed(DataPublikSeeder::class);
+
+        $ffk->refresh();
+        $this->assertSame('Wagom', $ffk->pusat_klasis);
+        $this->assertSame('-2.926', $ffk->latitude);
+        $this->assertTrue((bool) $ffk->titik_perkiraan);
+        $this->assertSame('MultiPolygon', json_decode($ffk->arsiran_peta, true)['features'][0]['geometry']['type']);
+        $this->assertSame(['-3.5', $this->arsiran()], [$ganti->fresh()->latitude, $ganti->fresh()->arsiran_peta]);
+        $this->assertSame('-3.198, 132.656', $a->fresh()->koordinat_gps);
+        $this->assertSame('Kampung Weri, Kabupaten Fakfak', $a->fresh()->alamat_gereja);
+        $this->assertSame(['-2.9, 132.2', 'Jalan Yos Sudarso'], [$b->fresh()->koordinat_gps, $b->fresh()->alamat_gereja]);
+        $this->assertStringContainsString('Imam Bonjol', $s->fresh()->contact_address);
+        $this->assertSame('Visi kami', $s->fresh()->vision);
+
+        // Dijalankan lagi: tidak ada yang berubah, termasuk perbaikan petugas.
+        $a->update(['koordinat_gps' => '-3.2, 132.7', 'titik_perkiraan' => false]);
+        $this->seed(DataPublikSeeder::class);
+        $this->assertSame('-3.2, 132.7', $a->fresh()->koordinat_gps);
+        $this->assertFalse((bool) $a->fresh()->titik_perkiraan);
+
+        // Visi dan misi resmi dipakai bila belum diisi, dan terbaca sebagai lima butir misi.
+        $s->update(['vision' => null]);
+        $this->seed(DataPublikSeeder::class);
+        $vm = Setting::utama()->visiMisi();
+        $this->assertStringStartsWith('Menjadi sebuah institusi', $vm['visi']);
+        $this->assertCount(5, $vm['misi']);
     }
 }

@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Spatie\Permission\Models\Role;
 use Illuminate\Support\Str;
+use Maatwebsite\Excel\Facades\Excel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Support\Akses;
 use App\Support\Wilayah;
@@ -193,8 +194,41 @@ class PegawaiController extends Controller
     }    
 
     /** Ekspor daftar pegawai (sesuai filter) ke CSV yang dapat dibuka di Excel. */
+    public function showImportForm()
+    {
+        return view('admin.pegawai.import');
+    }
+
+    public function import(Request $request)
+    {
+        $request->validate(['import_file' => 'required|file|mimes:xlsx,xls,csv|max:10240'], [
+            'import_file.mimes' => 'Format file harus berupa Excel (.xlsx, .xls) atau CSV.',
+        ]);
+
+        try {
+            @set_time_limit(300);
+            $import = new \App\Imports\PegawaiImport;
+            DB::transaction(fn () => Excel::import($import, $request->file('import_file')));
+        } catch (\Throwable $e) {
+            Log::error('Impor pegawai gagal: '.$e->getMessage());
+
+            return back()->with('error', 'Impor gagal diproses, tidak ada data yang disimpan. Gunakan templat resmi lalu coba lagi.');
+        }
+
+        $pesan = "Impor selesai: {$import->baru} pegawai baru, {$import->diperbarui} sudah terdaftar dan dilengkapi, {$import->keluarga} anggota keluarga ditambahkan."
+            .($import->tanpaNipg ? " {$import->tanpaNipg} orang memakai NIPG sementara (BELUM-…); ganti dengan NIPG resmi." : '');
+        $catatan = $import->dilewati;
+
+        return redirect()->route('admin.kepegawaian.pegawai.index')->with('success', $pesan)
+            ->with('warning', $catatan ? count($catatan).' catatan: '.implode(' ', array_slice($catatan, 0, 8)).(count($catatan) > 8 ? ' …' : '') : null);
+    }
+
     public function export(Request $request)
     {
+        if ($request->query('template') === 'yes') {
+            return Excel::download(new \App\Exports\TemplatPegawaiExport, 'templat_impor_pegawai.xlsx');
+        }
+
         $query = Pegawai::with(['klasis', 'jemaat']);
         Wilayah::scopeKolom($query);
         $this->terapkanFilter($query, $request);

@@ -105,9 +105,14 @@
                     <p class="text-sm text-amber-700" x-show="bedaAgama()">Agama tertulis di KTP: <b x-text="ktp.agama"></b>. Pilih keterangan “Beda agama” bila orang ini hanya dicatat sebagai anggota keluarga: statusnya Tidak Aktif dan tidak dihitung.</p>
                     <p class="text-sm text-amber-700" x-show="ktp.kewarganegaraan && ktp.kewarganegaraan !== 'WNI'">Kewarganegaraan: <b x-text="ktp.kewarganegaraan"></b>.</p>
                     <div class="alert alert-danger" x-show="lain"><span>NIK ini sudah tercatat atas nama <b x-text="lain"></b>. Perpindahan warga antarjemaat dilakukan dengan surat atestasi.</span></div>
-                    <div class="alert alert-info" x-show="cocok && kemungkinan && !yakin"><div class="flex-1">Ada warga bernama sama: <b x-text="cocok?.nama"></b> (<span x-text="cocok?.hubungan || '-'"></span>, keluarga <span x-text="cocok?.kepala"></span>). Orang yang sama?</div>
-                        <button type="button" class="btn-primary btn-sm" @click="yakin = true; aturCentang()">Ya, orang ini</button>
-                        <button type="button" class="btn-light btn-sm" @click="cocok = null; kemungkinan = false; orang = { keadaan: bedaAgama() ? 'beda_agama' : 'tinggal', tempat_rantau: '', sektor_lain: '', unit_lain: '' }">Bukan</button>
+                    <div class="alert alert-info" x-show="cocok && kemungkinan && !yakin"><div class="flex-1 space-y-2">
+                            <p>Sudah ada warga yang mungkin orang yang sama. Pilih dulu supaya tidak tercatat dua kali.</p>
+                            <template x-for="c in calon" :key="c.id">
+                                <div class="flex flex-wrap items-center gap-2"><span class="flex-1"><b x-text="c.nama"></b> (<span x-text="[c.nilai.tanggal_lahir ? 'lahir ' + tampil('tanggal_lahir', c.nilai.tanggal_lahir) : 'tanggal lahir belum ada', c.hubungan, 'keluarga ' + c.kepala].filter(Boolean).join(', ')"></span>)</span>
+                                    <button type="button" class="btn-primary btn-sm" @click="cocok = c; yakin = true; ikutiKeluarga()">Ya, orang ini</button></div>
+                            </template>
+                        </div>
+                        <button type="button" class="btn-light btn-sm" @click="cocok = null; kemungkinan = false; bukanSama = true; orang = { keadaan: bedaAgama() ? 'beda_agama' : 'tinggal', tempat_rantau: '', sektor_lain: '', unit_lain: '' }">Bukan, orang baru</button>
                     </div>
                 </div>
 
@@ -142,8 +147,9 @@
                 </template>
 
                 {{-- B. Belum terdaftar: anggota baru --}}
-                <template x-if="!lain && (!cocok || (kemungkinan && !yakin))">
+                <template x-if="!lain && !cocok">
                     <div class="card">
+                        <input type="hidden" name="bukan_sama" :value="bukanSama ? 1 : 0">
                         <div class="card-head"><h2 class="card-title">Warga baru dari KTP</h2></div>
                         <div class="card-body space-y-5">
                             <div class="grid gap-4 md:grid-cols-4">
@@ -226,8 +232,8 @@
                         </div>
                         <div class="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                             <p class="text-xs text-slate-500">No. KK, sektor, dan unit berlaku untuk semua anggota serumah, kecuali yang dicatat tinggal di sektor lain. Data gerejawi (baptis, sidi) dilengkapi di halaman anggota.</p>
-                            <p x-show="tanpaCek" class="w-full text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Tanpa sinyal: belum bisa dicek apakah orang ini sudah terdaftar. Bila disimpan, data dikirim saat sinyal kembali dan server menolak NIK yang sudah ada.</p>
-                            <button class="btn-primary" :disabled="mengirim || (!cocok && tujuan === 'keluarga' && !keluargaPilih)">
+                            <p x-show="tanpaCek" class="w-full text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">Tanpa sinyal: belum bisa dicek apakah orang ini sudah terdaftar. Bila disimpan, data dikirim saat sinyal kembali dan server memeriksa supaya orang yang sudah terdaftar tidak dibuat dua kali.</p>
+                            <button class="btn-primary" :disabled="mengirim || (cocok && kemungkinan && !yakin) || (!cocok && tujuan === 'keluarga' && !keluargaPilih)">
                                 <span x-text="mengirim ? 'Menyimpan…' : 'Simpan'"></span>
                             </button>
                         </div>
@@ -257,7 +263,7 @@
             cfg, label: @js($label),
             jemaatId: cfg.jemaatId, target: cfg.target, keluarga: cfg.keluarga,
             gambar: null, sudut: 0, sibuk: false, mengirim: false, status: '', galat: false, pdf: null, halaman: 1, teksPdf: null,
-            ktp: null, cocok: null, kemungkinan: false, yakin: false, lain: null, pilih: [],
+            ktp: null, cocok: null, kemungkinan: false, yakin: false, calon: [], bukanSama: false, lain: null, pilih: [],
             tujuan: cfg.keluarga ? 'keluarga' : 'baru',
             keluargaPilih: cfg.keluarga ? { id: cfg.keluarga.id, teks: 'Keluarga ' + cfg.keluarga.kepala } : null,
             q: '', hasilCari: [], terapkanAlamat: '', nomorKk: '', tanpaCek: false,
@@ -384,18 +390,22 @@
             /** Hasil KTP → cocokkan dengan data jemaat → isi bawaan data keluarga. */
             async pakai(data) {
                 this.ktp = { ...kosong(), ...data };
-                this.lain = null; this.yakin = false; this.kemungkinan = false; this.tanpaCek = false;
+                this.lain = null; this.calon = []; this.bukanSama = false; this.yakin = false; this.kemungkinan = false; this.tanpaCek = false;
                 if (this.target) {
                     this.cocok = this.target;
                 } else if (data.nik || data.nama_lengkap) {
                     const url = new URL(this.cfg.urlCocok, location.href);
-                    Object.entries({ jemaat_id: this.jemaatId, nik: data.nik, nama: data.nama_lengkap, tanggal_lahir: data.tanggal_lahir }).forEach(([k, v]) => url.searchParams.set(k, v || ''));
+                    Object.entries({ jemaat_id: this.jemaatId, nik: data.nik, nama: data.nama_lengkap, tanggal_lahir: data.tanggal_lahir, jenis_kelamin: data.jenis_kelamin, keluarga_id: this.keluarga?.id }).forEach(([k, v]) => url.searchParams.set(k, v || ''));
                     const r = await fetch(url, { headers: { Accept: 'application/json' } }).then((x) => x.json()).catch(() => ({ tanpaCek: true }));
                     this.tanpaCek = !!r.tanpaCek;
-                    this.cocok = r.anggota || null; this.kemungkinan = !!r.kemungkinan; this.lain = r.lain || null;
+                    this.cocok = r.anggota || null; this.kemungkinan = !!r.kemungkinan; this.calon = r.calon || []; this.lain = r.lain || null;
                 } else {
                     this.cocok = null;
                 }
+                this.ikutiKeluarga();
+            },
+            /** Isian keluarga dan keterangan mengikuti orang yang cocok, atau keluarga yang sedang dikerjakan. */
+            ikutiKeluarga() {
                 const acuan = this.cocok || this.keluarga;
                 this.nomorKk = acuan?.nomor_kk || '';
                 // Keluarga yang sudah punya sektor mengikuti datanya; selain itu memakai pilihan petugas sebelum memindai.

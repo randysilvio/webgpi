@@ -14,7 +14,7 @@
 <script src="{{ asset('js/pindai-kk.js') }}?v=6"></script>
 @include('admin.sensus._sektor-js')
 
-<div class="space-y-6" x-data="pindaiKK(@js(old('anggota') ? ['nomor_kk' => old('nomor_kk'), 'alamat' => old('alamat_lengkap'), 'sektor' => old('sektor_pelayanan'), 'unit' => old('unit_pelayanan'), 'anggota' => array_values(old('anggota'))] : null))">
+<div class="space-y-6" x-data="pindaiKK(@js(old('anggota') ? ['nomor_kk' => old('nomor_kk'), 'alamat' => old('alamat_lengkap'), 'sektor' => old('sektor_pelayanan'), 'unit' => old('unit_pelayanan'), 'anggota' => array_values(old('anggota'))] : null), @js($tujuan))">
     <div class="page-head flex flex-wrap items-end justify-between gap-4">
         <div>
             <h1 class="page-title">Pindai Kartu Keluarga</h1>
@@ -44,6 +44,22 @@
                     <input type="hidden" name="jemaat_id" value="{{ $jemaat?->id }}">
                     <div><label class="label">Jemaat</label><p class="font-medium text-slate-800 pt-2">{{ $jemaat?->nama_jemaat ?? '-' }}</p></div>
                 @endif
+                <div class="md:col-span-3">
+                    <label class="label" for="cari-keluarga">Lengkapi keluarga yang sudah ada <span class="font-normal text-slate-500">(boleh dikosongkan)</span></label>
+                    <input type="hidden" name="keluarga_id" :value="tujuan?.id || ''">
+                    <p class="text-sm" x-show="tujuan">Semua orang di KK ini masuk ke keluarga <b x-text="tujuan?.teks"></b>
+                        <span x-show="tujuan?.anggota" x-text="`(${tujuan?.anggota?.length} tercatat: ${tujuan?.anggota?.join(', ')})`"></span>.
+                        <button type="button" class="text-brand-700 underline" @click="pilihTujuan(null)">Ganti</button></p>
+                    <div class="relative" x-show="!tujuan">
+                        <input type="search" id="cari-keluarga" class="input" x-model="q" @input.debounce.300ms="cari()" @keydown.enter.prevent placeholder="Cari nama anggota, No. KK, atau NIK" autocomplete="off">
+                        <div class="absolute z-10 mt-1 w-full rounded-xl border border-slate-200 bg-white shadow-lg max-h-64 overflow-auto" x-show="hasilCari.length">
+                            <template x-for="o in hasilCari" :key="o.id">
+                                <button type="button" class="block w-full px-4 py-2 text-left text-sm hover:bg-slate-50" @click="pilihTujuan(o)"><b x-text="o.teks"></b> <span class="text-slate-500" x-text="o.info"></span></button>
+                            </template>
+                        </div>
+                        <p class="hint mt-1">Bila dikosongkan, keluarganya dikenali dari No. KK dan nama yang sudah tercatat.</p>
+                    </div>
+                </div>
                 @include('admin.sensus._sektor')
                 <div class="md:col-span-3">
                     <label class="label">Foto atau PDF Kartu Keluarga</label>
@@ -75,11 +91,14 @@
         <template x-if="hasil">
             <div class="space-y-6">
                 <div class="card card-body space-y-4">
+                    <div class="alert alert-info" x-show="keluarga && !bentrok"><span>KK ini masuk ke keluarga <b x-text="keluarga?.teks"></b>, sekarang tercatat <b x-text="keluarga?.anggota.length"></b> orang. Setelah disimpan, <b x-text="hasil.anggota.filter((a) => a.cek && !a.cek.ada && !a.cek.calon.length).length"></b> orang ditambahkan ke keluarga ini.</span></div>
+                    <div class="alert alert-info" x-show="sudahCek && !keluarga"><span>Keluarga ini belum tercatat dan akan dibuat baru. Bila sebenarnya sudah ada, pilih keluarganya di bagian atas.</span></div>
+                    <div class="alert alert-danger" x-show="tujuan && bentrok"><span>No. KK ini sudah dipakai keluarga <b x-text="bentrok"></b>, bukan keluarga yang dipilih. Periksa nomornya atau ganti keluarganya.</span></div>
                     <template x-for="c in hasil.catatan"><p class="text-sm text-amber-700"><span x-text="c"></span></p></template>
                     <div class="grid gap-4 md:grid-cols-4">
                         <div>
                             <label class="label">No. KK</label>
-                            <input type="text" name="nomor_kk" x-model="hasil.nomor_kk" class="input font-mono" maxlength="16" inputmode="numeric">
+                            <input type="text" name="nomor_kk" x-model="hasil.nomor_kk" @change="periksa()" class="input font-mono" maxlength="16" inputmode="numeric">
                             <p class="field-error" x-show="hasil.nomor_kk && hasil.nomor_kk.replace(/\D/g,'').length !== 16">No. KK harus 16 angka.</p>
                         </div>
                         <div class="md:col-span-3">
@@ -104,19 +123,30 @@
                             <template x-for="(a, i) in hasil.anggota" :key="i">
                                 <tr class="align-top" :class="tidakTinggal(a) && 'bg-slate-50'">
                                     <td class="px-2"><button type="button" class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-xl leading-none text-red-600 hover:bg-red-50" @click="hapusBaris(i)" :aria-label="`Hapus baris ${a.nama_lengkap || i + 1}`" title="Hapus baris ini">&times;</button></td>
-                                    <td><input type="text" :name="`anggota[${i}][nama_lengkap]`" x-model="a.nama_lengkap" class="input py-1 min-w-[11rem]" required></td>
+                                    <td><input type="text" :name="`anggota[${i}][nama_lengkap]`" x-model="a.nama_lengkap" @change="periksa()" class="input py-1 min-w-[11rem]" required>
+                                        <input type="hidden" :name="`anggota[${i}][pilihan]`" :value="a.pilihan || ''">
+                                        <p class="text-xs text-slate-600 mt-1" x-show="a.cek?.ada" :title="a.cek?.ada?.info">Memperbarui <b x-text="a.cek?.ada?.nama"></b></p>
+                                        <p class="text-xs text-slate-600 mt-1" x-show="a.cek && !a.cek.ada && !a.cek.calon.length">Orang baru</p>
+                                        <template x-if="a.cek?.calon.length">
+                                            <select class="input py-1 mt-1 min-w-[15rem] border-amber-500" aria-label="Orang yang sama?" @change="a.pilihan = $event.target.value; periksa()">
+                                                <option value="">Orang yang sama? Pilih</option>
+                                                <template x-for="c in a.cek.calon" :key="c.id"><option :value="c.id" x-text="`Perbarui ${c.nama} (${c.info})`"></option></template>
+                                                <option value="baru">Bukan, orang baru</option>
+                                            </select>
+                                        </template>
+                                        <button type="button" class="text-xs text-brand-700 underline mt-1" x-show="a.pilihan && a.cek && !a.cek.calon.length" @click="a.pilihan = ''; periksa()">Pilih ulang</button></td>
                                     <td>
                                         @include('admin.sensus._keadaan', ['o' => 'a', 'nama' => ['`anggota[${i}][keadaan]`', '`anggota[${i}][tempat_rantau]`', '`anggota[${i}][sektor_pelayanan]`', '`anggota[${i}][unit_pelayanan]`']])
                                         <p class="text-xs text-amber-700 mt-1" x-show="bedaAgama(a.agama)">Agama di KK: <span x-text="a.agama"></span></p>
                                     </td>
                                     <td><select :name="`anggota[${i}][status_dalam_keluarga]`" x-model="a.status_dalam_keluarga" class="input py-1 min-w-[10rem]"><option value="">—</option>@foreach($pilihan['hubungan'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
                                     <td>
-                                        <input type="text" :name="`anggota[${i}][nik]`" x-model="a.nik" class="input py-1 font-mono min-w-[10.5rem]" maxlength="16" inputmode="numeric">
+                                        <input type="text" :name="`anggota[${i}][nik]`" x-model="a.nik" @change="periksa()" class="input py-1 font-mono min-w-[10.5rem]" maxlength="16" inputmode="numeric">
                                         <template x-for="m in cekNik(a)"><p class="text-xs text-amber-700 mt-1" x-text="m"></p></template>
                                     </td>
                                     <td><select :name="`anggota[${i}][jenis_kelamin]`" x-model="a.jenis_kelamin" class="input py-1 min-w-[7.5rem]"><option value="">—</option>@foreach($pilihan['jk'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
                                     <td><input type="text" :name="`anggota[${i}][tempat_lahir]`" x-model="a.tempat_lahir" class="input py-1 min-w-[7rem]"></td>
-                                    <td><input type="date" :name="`anggota[${i}][tanggal_lahir]`" x-model="a.tanggal_lahir" class="input py-1">
+                                    <td><input type="date" :name="`anggota[${i}][tanggal_lahir]`" x-model="a.tanggal_lahir" @change="periksa()" class="input py-1">
                                         <p class="text-xs text-slate-500" x-show="a.dari_nik">diambil dari NIK</p></td>
                                     <td><select :name="`anggota[${i}][status_pernikahan]`" x-model="a.status_pernikahan" class="input py-1 min-w-[9rem]"><option value="">—</option>@foreach($pilihan['nikah'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
                                     <td><select :name="`anggota[${i}][pendidikan_terakhir]`" x-model="a.pendidikan_terakhir" class="input py-1 min-w-[10rem]"><option value="">—</option>@foreach($pilihan['pendidikan'] as $p)<option>{{ $p }}</option>@endforeach</select></td>
@@ -137,8 +167,8 @@
                         <p class="text-slate-600"><b x-text="hasil.anggota.filter((a) => !tidakTinggal(a)).length"></b> orang tercatat aktif<span x-show="hasil.anggota.some((a) => tidakTinggal(a))">, <b x-text="hasil.anggota.filter((a) => tidakTinggal(a)).length"></b> tercatat Tidak Aktif (merantau/beda agama) dan tidak masuk hitungan jiwa maupun sentralisasi</span>.</p>
                     </div>
                     <div class="card-body flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
-                        <p class="text-xs text-slate-500">Anggota yang NIK-nya sudah ada di jemaat ini akan diperbarui, bukan digandakan. Data gerejawi (baptis, sidi) dilengkapi kemudian.</p>
-                        <button class="btn-primary" :disabled="mengirim || !hasil.anggota.length || masalahKepala() === 'ganda'"><span x-text="mengirim ? 'Menyimpan…' : 'Simpan ke data anggota'"></span></button>
+                        <p class="text-xs text-slate-500">Yang sudah terdaftar (NIK sama, nama dan tanggal lahir sama, atau nama sama di keluarga ini) diperbarui, bukan digandakan. Yang meragukan ditanyakan di bawah namanya. Data gerejawi (baptis, sidi) dilengkapi kemudian.</p>
+                        <button class="btn-primary" :disabled="mengirim || adaRagu() || (tujuan && bentrok) || !hasil.anggota.length || masalahKepala() === 'ganda'"><span x-text="mengirim ? 'Menyimpan…' : 'Simpan ke data anggota'"></span></button>
                     </div>
                 </div>
             </div>
@@ -147,20 +177,58 @@
 </div>
 
 <script>
-    function pindaiKK(awal) {
+    function pindaiKK(awal, tujuan) {
         let layanan = null;
         let dokPdf = null; // di luar state Alpine: objek pdf.js tidak boleh dibungkus Proxy
-        const kosong = () => ({ nama_lengkap: '', nik: '', jenis_kelamin: '', tempat_lahir: '', tanggal_lahir: '', status_dalam_keluarga: '', status_pernikahan: '', pendidikan_terakhir: '', pekerjaan_utama: '', golongan_darah: '', nama_ayah: '', nama_ibu: '', dari_nik: false, agama: '', keadaan: 'tinggal', tempat_rantau: '', sektor_lain: '', unit_lain: '' });
+        const kosong = () => ({ nama_lengkap: '', nik: '', jenis_kelamin: '', tempat_lahir: '', tanggal_lahir: '', status_dalam_keluarga: '', status_pernikahan: '', pendidikan_terakhir: '', pekerjaan_utama: '', golongan_darah: '', nama_ayah: '', nama_ibu: '', pilihan: '', cek: null, dari_nik: false, agama: '', keadaan: 'tinggal', tempat_rantau: '', sektor_lain: '', unit_lain: '' });
         const bedaAgama = (agama) => !!agama && !/kristen|protestan/i.test(agama);
 
         return {
-            ...window.pilihSektor(awal),
+            ...window.pilihSektor(awal || tujuan),
+            tujuan, keluarga: null, bentrok: null, sudahCek: false, q: '', hasilCari: [],
             bedaAgama,
             // Isian yang dikembalikan server memakai nama kolom sektor_pelayanan/unit_pelayanan per orang.
             hasil: awal ? { catatan: [], ...awal, anggota: awal.anggota.map((a) => ({ ...kosong(), ...a, sektor_lain: a.sektor_pelayanan || '', unit_lain: a.unit_pelayanan || '' })) } : null,
             terhapus: null,
             gambar: null, sudut: 0, sibuk: false, mengirim: false, status: '', galat: false,
             pdf: null, halaman: 1, teksPdf: null,
+
+            /** Keluarga yang dilengkapi: sektornya dipakai, dan pencocokan diulang. */
+            pilihTujuan(o) {
+                this.tujuan = o; this.q = ''; this.hasilCari = [];
+                if (o?.sektor) this.aturSektor({ sektor: o.sektor, unit: o.unit });
+                if (this.hasil) this.periksa();
+            },
+            async cari() {
+                const jemaat = this.$root.querySelector('[name=jemaat_id]')?.value;
+                if (this.q.trim().length < 2 || !jemaat) { this.hasilCari = []; return; }
+                const url = new URL(@js(route('admin.sensus.ktp.cari')), location.href);
+                url.searchParams.set('jemaat_id', jemaat); url.searchParams.set('q', this.q.trim());
+                this.hasilCari = await fetch(url, { headers: { Accept: 'application/json' } }).then((r) => r.json()).catch(() => []);
+            },
+            urutCek: 0,
+            init() { if (this.hasil) this.periksa(); },
+            /** Tanyakan ke server siapa yang sudah terdaftar. Tanpa sinyal dilewati: server memeriksa lagi saat menyimpan. */
+            async periksa() {
+                const urut = ++this.urutCek;
+                const jemaat = this.$root.querySelector('[name=jemaat_id]')?.value;
+                const baris = this.hasil.anggota;
+                if (!jemaat || !baris.length) return;
+                const kolom = ['nama_lengkap', 'nik', 'tanggal_lahir', 'jenis_kelamin', 'pilihan'];
+                const isi = new FormData();
+                isi.append('jemaat_id', jemaat);
+                isi.append('nomor_kk', this.hasil.nomor_kk || '');
+                isi.append('keluarga_id', this.tujuan?.id || '');
+                baris.forEach((a, i) => kolom.forEach((k) => isi.append(`anggota[${i}][${k}]`, a[k] || '')));
+                const r = await fetch(@js(route('admin.sensus.pindai.cocok')), {
+                    method: 'POST', headers: { Accept: 'application/json', 'X-CSRF-TOKEN': this.$root.querySelector('[name=_token]').value },
+                    body: isi,
+                }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+                if (urut !== this.urutCek) return; // sudah ada pemeriksaan yang lebih baru
+                baris.forEach((a, i) => { a.cek = r ? r.baris[i] : null; });
+                this.keluarga = r?.keluarga || null; this.bentrok = r?.bentrok || null; this.sudahCek = !!r && baris.some((a) => a.nama_lengkap.trim());
+            },
+            adaRagu() { return this.hasil.anggota.some((a) => a.cek?.calon.length); },
 
             pilihFoto(e) {
                 const berkas = e.target.files[0];
@@ -274,6 +342,7 @@
                     }
                     this.terhapus = null;
                     this.hasil = { ...data, anggota: data.anggota.length ? data.anggota.map((a) => ({ ...kosong(), ...a, keadaan: bedaAgama(a.agama) ? 'beda_agama' : 'tinggal' })) : [kosong()] };
+                    this.periksa();
                     const detik = ((performance.now() - mulai) / 1000).toFixed(1);
                     this.status = data.anggota.length
                         ? `Terbaca ${data.anggota.length} anggota dalam ${detik} detik${langsung ? ' (langsung dari teks PDF, tanpa OCR)' : ''}. Periksa tabel di bawah, lalu simpan.`
@@ -295,8 +364,8 @@
             isiManual() { this.terhapus = null; this.hasil = { nomor_kk: '', alamat: '', catatan: [], anggota: [kosong()] }; this.$nextTick(() => window.lucide && lucide.createIcons()); },
             tambah() { this.hasil.anggota.push(kosong()); this.$nextTick(() => window.lucide && lucide.createIcons()); },
 
-            hapusBaris(i) { this.terhapus = { i, baris: this.hasil.anggota.splice(i, 1)[0] }; },
-            kembalikan() { this.hasil.anggota.splice(this.terhapus.i, 0, this.terhapus.baris); this.terhapus = null; },
+            hapusBaris(i) { this.terhapus = { i, baris: this.hasil.anggota.splice(i, 1)[0] }; this.periksa(); },
+            kembalikan() { this.hasil.anggota.splice(this.terhapus.i, 0, this.terhapus.baris); this.terhapus = null; this.periksa(); },
 
             tidakTinggal(a) { return a.keadaan === 'merantau' || a.keadaan === 'beda_agama'; },
             /** Satu KK satu kepala keluarga yang aktif: '' bila benar, 'ganda', atau 'kosong'. */

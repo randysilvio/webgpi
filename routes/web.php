@@ -235,6 +235,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
         Route::get('antrean', 'antrean')->name('antrean');
         Route::get('pindai-kk', 'pindai')->name('pindai');
         Route::post('pindai-kk', 'simpanPindai')->name('pindai.simpan');
+        Route::post('pindai-kk/cocok', 'cocokPindai')->name('pindai.cocok');
         Route::get('pindai-ktp', [\App\Http\Controllers\Admin\PindaiKtpController::class, 'index'])->name('ktp');
         Route::get('pindai-ktp/cocok', [\App\Http\Controllers\Admin\PindaiKtpController::class, 'cocok'])->name('ktp.cocok');
         Route::get('pindai-ktp/cari-keluarga', [\App\Http\Controllers\Admin\PindaiKtpController::class, 'cariKeluarga'])->name('ktp.cari');
@@ -306,6 +307,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
     Route::prefix('kepegawaian')->name('kepegawaian.')->group(function () {
         Route::middleware(Akses::role('pegawai_kelola'))->group(function () {
             Route::get('pegawai-export', [PegawaiController::class, 'export'])->name('pegawai.export');
+            Route::get('pegawai-import', [PegawaiController::class, 'showImportForm'])->name('pegawai.import-form');
+            Route::post('pegawai-import', [PegawaiController::class, 'import'])->name('pegawai.import');
             Route::get('pegawai/create', [PegawaiController::class, 'create'])->name('pegawai.create');
             Route::post('pegawai', [PegawaiController::class, 'store'])->name('pegawai.store');
             Route::get('pegawai/{pegawai}/edit', [PegawaiController::class, 'edit'])->name('pegawai.edit');

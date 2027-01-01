@@ -21,6 +21,7 @@ class PetaWilayah
     private const WARNA_PEMBEDA = [
         '#1D4E89', '#B3392F', '#2F7D4F', '#C98A1B', '#6B3F87', '#1C8C93', '#A8497A', '#7A5230',
         '#7E9A2B', '#4C5B6B', '#D9703A', '#5A7FC0', '#7C1F3A', '#4FA88A', '#A79BC9', '#C9B458',
+        '#E3A6A1', '#1F4D3A', '#9CC7E0', '#8F3F12', '#C3D69B', '#3A2F6B', '#D65F8C', '#5E6B2A',
     ];
 
     private const MAKS_BIDANG = 200;
@@ -30,6 +31,48 @@ class PetaWilayah
         static $ada = null;
 
         return $ada ??= Schema::hasColumn('klasis', 'arsiran_peta');
+    }
+
+    /** Penanda "titik masih perkiraan" pada klasis dan jemaat. */
+    public static function adaKolomPerkiraan(string $tabel): bool
+    {
+        static $ada = [];
+
+        return $ada[$tabel] ??= Schema::hasColumn($tabel, 'titik_perkiraan');
+    }
+
+    /** Koordinat satu isian "lintang, bujur" (koma desimal diterima: "-2,93; 132,30"); null bila tidak sah. */
+    public static function titik(?string $nilai): ?array
+    {
+        $nilai = trim((string) $nilai);
+        $bagian = preg_split('/\s*;\s*|\s*,\s+|\s+/', $nilai);
+        if (count($bagian) !== 2) {
+            $bagian = explode(',', $nilai);
+        }
+        if (count($bagian) !== 2) {
+            return null;
+        }
+        [$lat, $lng] = [self::angka($bagian[0]), self::angka($bagian[1])];
+
+        return $lat !== null && $lng !== null && abs($lat) <= 90 && abs($lng) <= 180 ? [round($lat, 6), round($lng, 6)] : null;
+    }
+
+    /** Jemaat satu klasis berurutan kode untuk pin dan daftar cetakan; lat/lng null bila belum bertitik. */
+    private static function jemaat(Klasis $k): array
+    {
+        return $k->jemaat->sortBy('kode_jemaat', SORT_NATURAL)->values()->map(function ($j, $i) {
+            $titik = self::titik($j->koordinat_gps);
+
+            return [
+                'no' => $i + 1,
+                'nama' => $j->nama_jemaat,
+                'alamat' => $j->alamat_gereja,
+                'lat' => $titik[0] ?? null,
+                'lng' => $titik[1] ?? null,
+                'perkiraan' => (bool) $j->titik_perkiraan,
+                'lihat' => route('admin.jemaat.show', $j->id),
+            ];
+        })->all();
     }
 
     /**
@@ -249,7 +292,9 @@ class PetaWilayah
                 'lat' => $lat !== null && abs($lat) <= 90 ? $lat : null,
                 'lng' => $lng !== null && abs($lng) <= 180 ? $lng : null,
                 'arsiran' => is_array($arsiran) ? $arsiran : null,
+                'perkiraan' => (bool) $k->titik_perkiraan,
                 'jemaat' => $k->jemaat_count ?? null,
+                'pin' => $k->relationLoaded('jemaat') ? self::jemaat($k) : [],
                 'lihat' => route('admin.klasis.show', $k->id),
                 'atur' => $bisaAtur ? route('admin.klasis.edit', $k->id) : null,
             ];

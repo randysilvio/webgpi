@@ -183,6 +183,105 @@ class SensusTest extends TestCase
         $this->get(route('admin.sensus.pindai'))->assertOk()->assertSee('pindai-kk.js');
     }
 
+    public function test_pindai_kk_mengenali_keluarga_data_lama_tanpa_nomor_kk(): void
+    {
+        $admin = $this->adminJemaat();
+        $lama = ['jemaat_id' => $this->jemaat->id, 'status_keanggotaan' => 'Aktif', 'kode_keluarga_internal' => 'LAMA-77', 'sektor_pelayanan' => 'Sektor 2'];
+        $ayah = AnggotaJemaat::create($lama + ['nama_lengkap' => 'Yosep Lama', 'status_dalam_keluarga' => 'Kepala Keluarga', 'tanggal_lahir' => '1975-02-03']);
+        $ibu = AnggotaJemaat::create($lama + ['nama_lengkap' => 'Ana-Maria Lama', 'status_dalam_keluarga' => 'Istri']);
+        $anak = AnggotaJemaat::create($lama + ['nama_lengkap' => 'Yosefina Lama', 'status_dalam_keluarga' => 'Anak', 'tanggal_lahir' => '2003-04-05']);
+        $kakek = AnggotaJemaat::create($lama + ['nama_lengkap' => 'Kakek Lama', 'status_dalam_keluarga' => 'Famili Lain']);
+        $senama = AnggotaJemaat::create(['jemaat_id' => $this->jemaat->id, 'status_keanggotaan' => 'Aktif', 'nama_lengkap' => 'Petrus Senama', 'tanggal_lahir' => '1960-01-01']);
+        $jumlah = fn () => AnggotaJemaat::where('jemaat_id', $this->jemaat->id)->count();
+        $awal = $jumlah();
+        $isi = ['jemaat_id' => $this->jemaat->id, 'nomor_kk' => '9203011111110077', 'sektor_pelayanan' => 'Sektor 2', 'anggota' => [
+            ['nama_lengkap' => 'YOSEP LAMA', 'nik' => '9203010302750077', 'status_dalam_keluarga' => 'Kepala Keluarga'],
+            ['nama_lengkap' => 'ANA MARIA  LAMA', 'tanggal_lahir' => '1979-09-09', 'status_dalam_keluarga' => 'Istri'],
+            ['nama_lengkap' => 'YOSEPINA LAMA', 'tanggal_lahir' => '2003-04-05', 'status_dalam_keluarga' => 'Anak'],
+            ['nama_lengkap' => 'PETRUS SENAMA', 'tanggal_lahir' => '2010-10-10', 'status_dalam_keluarga' => 'Anak'],
+        ]];
+
+        $cek = $this->actingAs($admin)->post(route('admin.sensus.pindai.cocok'), $isi, ['Accept' => 'application/json'])->assertOk();
+        $cek->assertJsonPath('baris.0.ada.id', $ayah->id)->assertJsonPath('baris.1.ada.id', $ibu->id)
+            ->assertJsonPath('baris.2.ada', null)->assertJsonPath('baris.2.calon.0.id', $anak->id)->assertJsonPath('baris.3.calon.0.id', $senama->id)
+            ->assertJsonPath('keluarga.teks', 'Yosep Lama');
+
+        // Yang meragukan belum dipilih: tidak ada yang tersimpan.
+        $this->post(route('admin.sensus.pindai.simpan'), $isi)->assertSessionHas('error');
+        $this->assertSame($awal, $jumlah());
+        $this->assertNull($ayah->fresh()->nomor_kk);
+
+        $isi['anggota'][2]['pilihan'] = (string) $anak->id;
+        $isi['anggota'][3]['pilihan'] = 'baru';
+        $this->post(route('admin.sensus.pindai.simpan'), $isi)->assertSessionHas('success')->assertSessionHas('warning');
+        $this->assertSame($awal + 1, $jumlah(), 'Hanya Petrus yang baru');
+        $this->assertCount(5, \App\Support\Keluarga::anggota($ayah->fresh()), 'Keluarga lama tidak terpecah');
+        $this->assertSame('9203011111110077', $kakek->fresh()->nomor_kk);
+        $this->assertSame('1960-01-01', substr((string) $senama->fresh()->tanggal_lahir, 0, 10));
+
+        // Pindai ulang tanpa pilihan: semuanya dikenali.
+        $this->post(route('admin.sensus.pindai.simpan'), ['anggota' => array_map(fn ($a) => array_diff_key($a, ['pilihan' => 1]), $isi['anggota'])] + $isi)->assertSessionHas('success');
+        $this->assertSame($awal + 1, $jumlah());
+
+        // Anak membuat KK sendiri: keluarga asal tidak ikut terbawa.
+        $this->post(route('admin.sensus.pindai.simpan'), ['nomor_kk' => '9203011111110088', 'anggota' => [
+            ['nama_lengkap' => 'Yosepina Lama', 'tanggal_lahir' => '2003-04-05', 'status_dalam_keluarga' => 'Kepala Keluarga']]] + $isi)->assertSessionHas('success');
+        $this->assertSame('9203011111110088', $anak->fresh()->nomor_kk);
+        $this->assertSame('9203011111110077', $ayah->fresh()->nomor_kk);
+        $this->assertSame('Kepala Keluarga', $ayah->fresh()->status_dalam_keluarga);
+        $this->assertNotSame($ayah->fresh()->kode_keluarga_internal, $anak->fresh()->kode_keluarga_internal);
+        $this->assertSame($awal + 1, $jumlah());
+    }
+
+    public function test_pindai_kk_melengkapi_keluarga_yang_baru_tercatat_satu_orang(): void
+    {
+        $admin = $this->adminJemaat();
+        $serumah = fn ($a) => \App\Support\Keluarga::anggota($a->fresh())->pluck('nama_lengkap')->sort()->values()->all();
+        $kirim = fn (array $isi) => $this->actingAs($admin)->post(route('admin.sensus.pindai.simpan'), $isi + ['jemaat_id' => $this->jemaat->id]);
+        // Keluarga A: satu orang, tanpa No. KK dan tanpa kode keluarga; ibunya tertulis beda dari KK.
+        $a = AnggotaJemaat::create(['jemaat_id' => $this->jemaat->id, 'status_keanggotaan' => 'Aktif', 'nama_lengkap' => 'Mama Sela', 'status_dalam_keluarga' => 'Kepala Keluarga', 'sektor_pelayanan' => 'Sektor 7']);
+        $jumlah = AnggotaJemaat::count();
+
+        $this->actingAs($admin)->get(route('admin.sensus.pindai', ['keluarga' => $a->id]))->assertOk()->assertSee('Mama Sela')->assertSee('name="keluarga_id"', false);
+        $this->get(route('admin.anggota-jemaat.show', $a))->assertOk()->assertSee('Lengkapi keluarga (pindai KK)')->assertSee('Tambah anggota (pindai KTP)');
+
+        // Hanya dua anak yang dipindai: keduanya masuk keluarga A, Mama Sela ikut mendapat No. KK.
+        $anak = [['nama_lengkap' => 'Doni Sela', 'tanggal_lahir' => '2010-01-01', 'status_dalam_keluarga' => 'Anak'], ['nama_lengkap' => 'Rina Sela', 'tanggal_lahir' => '2012-01-01', 'status_dalam_keluarga' => 'Anak']];
+        $kirim(['keluarga_id' => $a->id, 'nomor_kk' => '9203011111110101', 'sektor_pelayanan' => 'Sektor 7', 'anggota' => $anak])->assertSessionHas('success');
+        $this->assertSame(['Doni Sela', 'Mama Sela', 'Rina Sela'], $serumah($a));
+        $this->assertSame(['9203011111110101', 'Kepala Keluarga'], array_values($a->fresh()->only(['nomor_kk', 'status_dalam_keluarga'])));
+
+        // KK lengkap dan diperbarui nomornya: suami ditambah, yang lain diperbarui.
+        $kk = [['nama_lengkap' => 'MAMA SELA', 'tanggal_lahir' => '1985-05-05', 'status_dalam_keluarga' => 'Istri'], ['nama_lengkap' => 'Bapa Sela', 'tanggal_lahir' => '1980-05-05', 'status_dalam_keluarga' => 'Kepala Keluarga'], ...$anak];
+        $kodeA = $a->fresh()->kode_keluarga_internal;
+        $kirim(['keluarga_id' => $a->id, 'nomor_kk' => '9203011111110102', 'anggota' => $kk])->assertSessionHas('success');
+        $this->assertSame($kodeA, $a->fresh()->kode_keluarga_internal, 'No. KK jemaat melekat pada keluarganya');
+        $this->assertSame(['Bapa Sela', 'Doni Sela', 'Mama Sela', 'Rina Sela'], $serumah($a));
+        $this->assertSame($jumlah + 3, AnggotaJemaat::count());
+        $this->assertSame(1, \App\Support\Keluarga::anggota($a->fresh())->where('status_dalam_keluarga', 'Kepala Keluarga')->count());
+
+        $this->assertSame(1, \App\Support\Keluarga::anggota($a->fresh())->pluck('kode_keluarga_internal')->unique()->count());
+        // No. KK tidak terbaca: tetap masuk keluarga A.
+        $kirim(['keluarga_id' => $a->id, 'anggota' => [['nama_lengkap' => 'Bayi Sela', 'tanggal_lahir' => '2026-01-01', 'status_dalam_keluarga' => 'Anak']]])->assertSessionHas('success');
+        $this->assertCount(5, $serumah($a));
+
+        // No. KK milik keluarga lain ditolak, tidak ada yang berubah.
+        $b = AnggotaJemaat::create(['jemaat_id' => $this->jemaat->id, 'status_keanggotaan' => 'Aktif', 'nama_lengkap' => 'Keluarga Be', 'status_dalam_keluarga' => 'Kepala Keluarga', 'nomor_kk' => '9203011111110103']);
+        $kirim(['keluarga_id' => $a->id, 'nomor_kk' => '9203011111110103', 'anggota' => $anak])->assertSessionHas('error');
+        $this->assertCount(5, $serumah($a));
+        $this->assertSame(['Keluarga Be'], $serumah($b));
+
+        // Keluarga jemaat lain tidak dapat dituju.
+        $lain = AnggotaJemaat::create(['jemaat_id' => Jemaat::whereKeyNot($this->jemaat->id)->firstOrFail()->id, 'status_keanggotaan' => 'Aktif', 'nama_lengkap' => 'Orang Jauh']);
+        $kirim(['keluarga_id' => $lain->id, 'anggota' => $anak])->assertSessionHas('error');
+        $this->get(route('admin.sensus.pindai', ['keluarga' => $lain->id]))->assertForbidden();
+
+        // Satu orang yang tercatat dikenali tanpa memilih keluarga, asal nama dan tanggal lahirnya sama.
+        $c = AnggotaJemaat::create(['jemaat_id' => $this->jemaat->id, 'status_keanggotaan' => 'Aktif', 'nama_lengkap' => 'Bapa Ce', 'tanggal_lahir' => '1970-07-07', 'status_dalam_keluarga' => 'Kepala Keluarga']);
+        $kirim(['nomor_kk' => '9203011111110104', 'anggota' => [['nama_lengkap' => 'Bapa Ce', 'tanggal_lahir' => '1970-07-07', 'status_dalam_keluarga' => 'Kepala Keluarga'], ['nama_lengkap' => 'Mama Ce', 'status_dalam_keluarga' => 'Istri']]])->assertSessionHas('success');
+        $this->assertSame(['Bapa Ce', 'Mama Ce'], $serumah($c));
+    }
+
     public function test_pindai_kk_mencatat_perantau_dan_beda_agama_tanpa_menghitungnya(): void
     {
         $admin = $this->adminJemaat();

@@ -168,6 +168,30 @@
     </div>
 </section>
 
+{{-- ===== ARTI LAMBANG (Profil GPI Papua) ===== --}}
+<section id="lambang" class="n-seksi !pb-0">
+    <div class="wadah grid items-center gap-x-16 gap-y-10 lg:grid-cols-12">
+        <div class="lg:col-span-4" data-muncul="kiri">
+            <h2 class="judul-seksi">Arti lambang</h2>
+            <img src="{{ ($setting->logo_path ?? null) && Storage::disk('public')->exists($setting->logo_path) ? Storage::url($setting->logo_path) : asset('aplikasi/ikon-512.png') }}" alt="Lambang GPI Papua" loading="lazy" class="mt-8 w-full max-w-[300px]">
+        </div>
+        <dl class="grid gap-x-12 sm:grid-cols-2 lg:col-span-8" data-muncul>
+            @foreach([
+                ['Salib hitam', 'Penderitaan Kristus. Kami memberitakan Kristus yang disalibkan (1 Korintus 1:23a).'],
+                ['Alkitab putih yang terbuka', 'Kemurnian Injil yang menjadi dasar pemberitaan gereja.'],
+                ['Alfa dan Omega', 'Tuhan adalah yang awal dan yang akhir (Wahyu 1:8).'],
+                ['Lingkaran biru', 'Kasih, pemeliharaan, dan kesetiaan Tuhan yang menyertai senantiasa (Matius 28:20).'],
+                ['Lingkaran kuning kecokelatan', 'Bumi, tempat GPI Papua hadir dan melayani.'],
+            ] as [$bagian, $arti])
+                <div class="border-t py-5 last:sm:col-span-2" style="border-color: #cfd5e2">
+                    <dt class="huruf-judul text-[21px]" style="color: var(--biru)">{{ $bagian }}</dt>
+                    <dd class="mt-1" style="color: var(--abu)">{{ $arti }}</dd>
+                </div>
+            @endforeach
+        </dl>
+    </div>
+</section>
+
 {{-- ===== PELAYANAN: daftar dari panel admin, atau tiga pelayanan bawaan bila belum diisi ===== --}}
 @php
     $layanan = $services->isNotEmpty()
@@ -221,6 +245,8 @@
             <h2 class="judul-seksi lg:col-span-6" data-muncul>{{ $angka($wilayahUrut->sum('jemaat_count')) }} jemaat dalam {{ $wilayahUrut->count() }} klasis di Tanah Papua</h2>
             <p class="lg:col-span-5 lg:col-start-8" style="color: var(--abu)" data-muncul>Setiap klasis menghimpun jemaat di kabupaten dan kota sekitarnya. <a href="#kontak" class="tautan">Tanyakan jemaat terdekat</a></p>
         </div>
+        {{-- Klasis yang banyak disusun dua kolom supaya daftarnya setinggi peta. --}}
+        @php $duaKolom = $peta && $wilayahUrut->count() > 10; @endphp
         <div class="mt-12 grid items-center gap-x-16 gap-y-10 lg:grid-cols-12">
             @if($peta)
                 <div class="relative lg:col-span-7" data-muncul="kiri">
@@ -243,14 +269,14 @@
                     @endforeach
                 </div>
             @endif
-            <ul class="daftar-klasis {{ $peta ? 'lg:col-span-5' : 'lg:col-span-12' }}" data-muncul>
+            <ul class="daftar-klasis {{ $peta ? 'lg:col-span-5' : 'lg:col-span-12' }} {{ $duaKolom ? 'grid grid-cols-2 gap-x-8' : '' }}" data-muncul>
                 @foreach($wilayahUrut as $k)
-                    <li class="flex items-center justify-between gap-6 border-b py-4" style="border-color: #cfd5e2" :class="{ nyala: pilih === {{ $k->id }} }" @mouseenter="pilih = {{ $k->id }}" @mouseleave="pilih = null" @click="pilih = {{ $k->id }}">
+                    <li class="{{ $duaKolom ? 'border-b py-2.5' : 'flex items-center justify-between gap-6 border-b py-4' }}" style="border-color: #cfd5e2" :class="{ nyala: pilih === {{ $k->id }} }" @mouseenter="pilih = {{ $k->id }}" @mouseleave="pilih = null" @click="pilih = {{ $k->id }}">
                         <div class="min-w-0">
-                            <p class="huruf-judul text-[21px]">Klasis {{ $namaKlasis($k->nama_klasis) }}</p>
-                            @if($k->pusat_klasis || $k->kabupaten_kota)<p class="text-[15px]" style="color: var(--abu)">{{ $k->pusat_klasis ?: $k->kabupaten_kota }}</p>@endif
+                            <p class="huruf-judul {{ $duaKolom ? 'text-[17px] leading-snug' : 'text-[21px]' }}">{{ $duaKolom ? '' : 'Klasis ' }}{{ $namaKlasis($k->nama_klasis) }}</p>
+                            @if($k->pusat_klasis || $k->kabupaten_kota)<p class="text-[15px]" style="color: var(--abu)">{{ $k->pusat_klasis ?: $k->kabupaten_kota }}{{ $duaKolom ? ', '.$angka($k->jemaat_count).' jemaat' : '' }}</p>@endif
                         </div>
-                        <p class="whitespace-nowrap"><span class="font-semibold tabular-nums">{{ $angka($k->jemaat_count) }}</span> jemaat</p>
+                        @if(! $duaKolom || ! ($k->pusat_klasis || $k->kabupaten_kota))<p class="whitespace-nowrap"><span class="font-semibold tabular-nums">{{ $angka($k->jemaat_count) }}</span> jemaat</p>@endif
                     </li>
                 @endforeach
             </ul>

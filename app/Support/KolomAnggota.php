@@ -18,6 +18,7 @@ class KolomAnggota
         'nik'                           => ['NIK', '16 digit. Bila diisi, dipakai untuk mencocokkan data lama.', false],
         'nomor_buku_induk'              => ['Nomor Buku Induk', 'Nomor induk jemaat.', false],
         'nomor_kk'                      => ['Nomor KK', 'Nomor Kartu Keluarga (sama untuk satu keluarga).', false],
+        'kode_keluarga_internal'        => ['No. KK Jemaat', 'Nomor keluarga di jemaat, mis. FFK-01-KK-0001 (sama untuk satu keluarga). Berbeda dari Nomor KK Dukcapil yang 16 angka.', false],
         'status_dalam_keluarga'         => ['Status Dalam Keluarga', 'Kepala Keluarga / Istri / Anak / Famili Lain', false],
         'nama_kepala_keluarga'          => ['Nama Kepala Keluarga', 'Nama kepala keluarga.', false],
         'jenis_kelamin'                 => ['Jenis Kelamin', 'Laki-laki / Perempuan (boleh L / P)', false],
@@ -78,6 +79,7 @@ class KolomAnggota
     public const ALIAS = [
         'nama_lengkap'          => ['nama_lengkap_wajib', 'nama_keluarga', 'nama'],
         'nomor_buku_induk'      => ['nij', 'no_induk'],
+        'kode_keluarga_internal' => ['no_kk_jemaat', 'kode_keluarga'],
         'status_dalam_keluarga' => ['status_keluarga', 'hubungan_keluarga', 'shdk'],
         'tanggal_lahir'         => ['tanggal_lahir_yyyy_mm_dd', 'tanggal_lahir_yyyymmdd', 'tgl_lahir'],
         'jenis_kelamin'         => ['jenis_kelamin_laki_lakiperempuan', 'jenis_kelamin_lakilakiperempuan', 'jk'],

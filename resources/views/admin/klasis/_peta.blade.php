@@ -10,6 +10,7 @@
     $awal = [
         'lat' => old('latitude', $k->latitude ?? ''),
         'lng' => old('longitude', $k->longitude ?? ''),
+        'perkiraan' => (bool) old('titik_perkiraan', $k->titik_perkiraan ?? false),
         'warna' => \App\Support\PetaWilayah::warna(old('warna_peta', $k->warna_peta ?? null)),
         'arsiran' => old('arsiran_peta', \App\Support\PetaWilayah::adaKolomArsiran() ? ($k->arsiran_peta ?? '') : ''),
         'lain' => $petaLain ?? [],
@@ -71,6 +72,11 @@
             <button type="button" class="btn-ghost btn-sm text-red-600" x-show="jumlahArsiran > 0" @click="hapusSemua()">Hapus semua arsiran</button>
         </div>
     </div>
+    <input type="hidden" name="titik_perkiraan" value="0">
+    <label class="inline-flex items-center gap-2 text-sm text-slate-700" x-show="lat && lng">
+        <input type="checkbox" name="titik_perkiraan" value="1" x-model="perkiraan" class="rounded border-slate-300">
+        Titik kantor masih perkiraan. Hapus centang bila letaknya sudah tepat.
+    </label>
     <p class="hint" x-text="ringkasan()"></p>
     <input type="hidden" name="arsiran_peta" x-ref="arsiran">
     @error('arsiran_peta') <p class="field-error">{{ $message }}</p> @enderror
@@ -87,7 +93,7 @@ function petaKlasis(awal) {
     const bulat = (n) => Math.round(n * 1e5) / 1e5;
 
     return {
-        mode: '', warna: awal.warna, lat: String(awal.lat ?? ''), lng: String(awal.lng ?? ''),
+        mode: '', perkiraan: awal.perkiraan, warna: awal.warna, lat: String(awal.lat ?? ''), lng: String(awal.lng ?? ''),
         jumlahArsiran: 0, jumlahGambar: 0, kabupatenTerpilih: [],
 
         mulai() {
@@ -122,6 +128,7 @@ function petaKlasis(awal) {
             peta.on('click', (e) => {
                 if (this.mode !== 'titik') return;
                 this.lat = String(bulat(e.latlng.lat)); this.lng = String(bulat(e.latlng.lng));
+                this.perkiraan = false;
                 this.titikDariIsian(false);
             });
             peta.on('pm:create', (e) => {
@@ -213,7 +220,7 @@ function petaKlasis(awal) {
             if (isNaN(la) || isNaN(lo) || Math.abs(la) > 90 || Math.abs(lo) > 180) { if (pin && ! this.lat && ! this.lng) { peta.removeLayer(pin); pin = null; } return; }
             if (! pin) {
                 pin = L.marker([la, lo], { draggable: true, pmIgnore: true, icon: this.ikonPin() }).addTo(peta);
-                pin.on('dragend', () => { const p = pin.getLatLng(); this.lat = String(bulat(p.lat)); this.lng = String(bulat(p.lng)); });
+                pin.on('dragend', () => { this.perkiraan = false; const p = pin.getLatLng(); this.lat = String(bulat(p.lat)); this.lng = String(bulat(p.lng)); });
             } else pin.setLatLng([la, lo]);
             if (geser) peta.panTo([la, lo]);
         },

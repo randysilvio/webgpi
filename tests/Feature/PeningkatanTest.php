@@ -151,6 +151,81 @@ class PeningkatanTest extends TestCase
         $this->assertSame('1980-02-03', substr((string) $kepala->fresh()->tanggal_lahir, 0, 10));
     }
 
+    public function test_impor_anggota_mengikat_keluarga_dan_tidak_menimpa_orang_senama(): void
+    {
+        $jemaat = Jemaat::firstOrFail();
+        $baris = collect([
+            ['nama_lengkap' => 'Uji Senama', 'kode_keluarga_internal' => 'LAMA-1', 'status_dalam_keluarga' => 'Kepala Keluarga', 'tanggal_lahir' => '1970-01-02', 'jenis_kelamin' => 'L'],
+            ['nama_lengkap' => 'Uji Senama', 'kode_keluarga_internal' => 'LAMA-2', 'tanggal_lahir' => null],
+            ['nama_lengkap' => 'Uji Senama', 'kode_keluarga_internal' => 'LAMA-3', 'tanggal_lahir' => null],
+            ['nama_lengkap' => 'Uji Senama', 'kode_keluarga_internal' => 'LAMA-1', 'tanggal_lahir' => '1970-01-02', 'jenis_kelamin' => 'P'],
+            ['nama_lengkap' => 'Uji Anak', 'kode_keluarga_internal' => 'LAMA-1', 'status_dalam_keluarga' => 'Anak', 'tanggal_lahir' => '2001-01-02'],
+            ['nama_lengkap' => 'Uji Anak', 'telepon' => '0811', 'tanggal_lahir' => '2001-01-02'],
+        ])->map(fn ($b) => collect($b));
+
+        $impor = new AnggotaJemaatImport($jemaat->id);
+        $impor->collection($baris);
+        $this->assertSame([5, 1], [$impor->baru, $impor->diperbarui], implode(' ', $impor->dilewati));
+
+        // Berkas yang sama diimpor lagi: tidak ada orang baru dan tiap orang tetap di keluarganya.
+        $lagi = new AnggotaJemaatImport($jemaat->id);
+        $lagi->collection($baris);
+        $this->assertSame([0, 6], [$lagi->baru, $lagi->diperbarui], implode(' ', $lagi->dilewati));
+
+        $anak = AnggotaJemaat::where('nama_lengkap', 'Uji Anak')->sole();
+        $this->assertSame('0811', $anak->telepon);
+        $this->assertCount(3, \App\Support\Keluarga::anggota($anak));
+        $this->assertSame(['LAMA-1', 'LAMA-1', 'LAMA-2', 'LAMA-3'], AnggotaJemaat::where('nama_lengkap', 'Uji Senama')->orderBy('kode_keluarga_internal')->pluck('kode_keluarga_internal')->all());
+    }
+
+    public function test_impor_data_lama_tidak_merusak_data_web_dan_mendaftarkan_sektor(): void
+    {
+        $jemaat = Jemaat::firstOrFail();
+        $sektor = \App\Models\SektorUnit::create(['jemaat_id' => $jemaat->id, 'jenis' => 'sektor', 'nama' => 'Sektor Galilea']);
+        $web = AnggotaJemaat::create(['jemaat_id' => $jemaat->id, 'nama_lengkap' => 'Impor Ayah', 'tanggal_lahir' => '1970-01-02', 'nomor_kk' => '9203011504189999',
+            'status_dalam_keluarga' => 'Kepala Keluarga', 'sektor_pelayanan' => 'Sektor Web', 'unit_pelayanan' => 'Unit Web', 'telepon' => '0812', 'status_keanggotaan' => 'Aktif']);
+        $wafat = AnggotaJemaat::create(['jemaat_id' => $jemaat->id, 'nama_lengkap' => 'Impor Wafat', 'tanggal_lahir' => '1950-01-02', 'status_keanggotaan' => 'Meninggal', 'tanggal_meninggal' => '2026-05-01', 'sektor_pelayanan' => 'Sektor Web']);
+        $baris = collect([
+            ['nama_lengkap' => 'IMPOR  AYAH', 'tanggal_lahir' => '1970-01-02', 'kode_keluarga_internal' => 'LAMA-1', 'status_dalam_keluarga' => 'Kepala Keluarga', 'telepon' => '0899', 'tempat_lahir' => 'Fakfak', 'sektor_pelayanan' => 'Sektor Lama', 'unit_pelayanan' => 'Unit Lama'],
+            ['nama_lengkap' => 'Impor Anak', 'tanggal_lahir' => '2001-01-02', 'kode_keluarga_internal' => 'LAMA-1', 'status_dalam_keluarga' => 'Anak', 'sektor_pelayanan' => 'Sektor Lama'],
+            ['nama_lengkap' => 'Impor Wafat', 'tanggal_lahir' => '1950-01-02', 'status_keanggotaan' => 'Aktif', 'sektor_pelayanan' => ''],
+            ['nama_lengkap' => 'Impor Lain', 'kode_keluarga_internal' => 'LAMA-2', 'sektor_pelayanan' => 'SEKTOR GALILEA', 'unit_pelayanan' => 'Unit 1'],
+            ['nama_lengkap' => 'Impor Lain Dua', 'kode_keluarga_internal' => 'LAMA-3', 'sektor_pelayanan' => 'Efata'],
+        ])->map(fn ($b) => collect($b));
+        // Terdaftar: Efata, Unit 1, serta Sektor Web dan Unit Web yang dipakai keluarga di web.
+        $impor = new AnggotaJemaatImport($jemaat->id, true);
+        $impor->collection($baris);
+        $this->assertSame([3, 2, 4], [$impor->baru, $impor->diperbarui, $impor->sektorBaru], implode(' ', $impor->dilewati));
+
+        $this->assertSame(['Impor Ayah', '0812', 'Fakfak', 'Sektor Web', 'Unit Web', '9203011504189999', null],
+            array_values($web->fresh()->only(['nama_lengkap', 'telepon', 'tempat_lahir', 'sektor_pelayanan', 'unit_pelayanan', 'nomor_kk', 'kode_keluarga_internal'])));
+        $this->assertSame(['Meninggal', '2026-05-01'], [$wafat->fresh()->status_keanggotaan, substr((string) $wafat->fresh()->tanggal_meninggal, 0, 10)]);
+        $anak = AnggotaJemaat::where('nama_lengkap', 'Impor Anak')->sole();
+        $this->assertSame(['9203011504189999', 'Sektor Web', 'Unit Web'], array_values($anak->only(['nomor_kk', 'sektor_pelayanan', 'unit_pelayanan'])), 'Ikut keluarga versi web');
+        $this->assertSame(['Sektor Galilea', 'Unit 1'], array_values(AnggotaJemaat::where('nama_lengkap', 'Impor Lain')->sole()->only(['sektor_pelayanan', 'unit_pelayanan'])));
+        $this->assertSame(['Unit 1'], $sektor->unit()->pluck('nama')->all());
+        $this->assertSame(['Efata', 'Sektor Galilea'], \App\Models\SektorUnit::where('jemaat_id', $jemaat->id)->where('jenis', 'sektor')->whereIn('nama', ['Efata', 'Sektor Galilea', 'Sektor Lama'])->orderBy('nama')->pluck('nama')->all());
+
+        // Nomor induk milik orang lain di web tidak diambil alih, dan orangnya tetap masuk.
+        $web->update(['nomor_buku_induk' => 'UJI-01-00001']);
+        $nomor = new AnggotaJemaatImport($jemaat->id, true);
+        $nomor->collection(collect([
+            collect(['nama_lengkap' => 'Impor Nomor', 'nomor_buku_induk' => 'UJI-01-00001', 'no_kk_jemaat' => 'UJI-01-KK-0001']),
+            collect(['nama_lengkap' => 'Impor Nomor Dua', 'nomor_buku_induk' => 'UJI-01-00002', 'no_kk_jemaat' => 'UJI-01-KK-0001']),
+        ]));
+        $this->assertSame([2, 1], [$nomor->baru, count($nomor->dilewati)]);
+        $this->assertSame('Impor Ayah', $web->fresh()->nama_lengkap);
+        $satu = AnggotaJemaat::where('nama_lengkap', 'Impor Nomor')->sole();
+        $this->assertSame([null, 'UJI-01-KK-0001'], array_values($satu->only(['nomor_buku_induk', 'kode_keluarga_internal'])));
+        $this->assertSame('UJI-01-00002', AnggotaJemaat::where('nama_lengkap', 'Impor Nomor Dua')->sole()->nomor_buku_induk);
+        $this->actingAs($this->admin)->get(route('admin.anggota-jemaat.show', $satu))->assertOk()->assertSee('UJI-01-KK-0001');
+
+        // Cara timpa: isi berkas dipakai, kolom kosong tetap tidak menghapus.
+        (new AnggotaJemaatImport($jemaat->id))->collection(collect([collect(['nama_lengkap' => 'Impor Ayah', 'tanggal_lahir' => '1970-01-02', 'telepon' => '0899', 'sektor_pelayanan' => ''])]));
+        $this->assertSame(['0899', 'Sektor Web'], array_values($web->fresh()->only(['telepon', 'sektor_pelayanan'])));
+        $this->actingAs($this->admin)->get(route('admin.anggota-jemaat.import-form'))->assertOk()->assertSee('Lengkapi yang kosong saja');
+    }
+
     public function test_templat_ekspor_impor_jemaat_bolak_balik(): void
     {
         $this->actingAs($this->admin);

@@ -10,6 +10,7 @@ use App\Models\SektorUnit;
 use App\Models\TautanKeluarga;
 use App\Models\UsulanPerubahan;
 use App\Support\Akses;
+use App\Support\CocokAnggota;
 use App\Support\Keluarga;
 use App\Support\KolomSensus;
 use App\Support\Nik;
@@ -225,14 +226,75 @@ class SensusController extends Controller
     public function pindai(Request $request)
     {
         abort_unless(Akses::bolehUbah('anggota'), 403, 'Pindai KK menambah data anggota; hanya kantor jemaat/klasis.');
-        $jemaat = $this->jemaatTerpilih($request);
+        // Dibuka dari biodata (?keluarga=): KK ini melengkapi keluarga orang tersebut.
+        $idKeluarga = (int) old('keluarga_id', $request->integer('keluarga'));
+        $orang = $idKeluarga ? AnggotaJemaat::find($idKeluarga) : null;
+        if ($orang) {
+            Wilayah::pastikanJemaat($orang->jemaat_id);
+        }
+        $jemaat = $orang ? $orang->jemaat : $this->jemaatTerpilih($request);
         $jemaatList = Wilayah::level() === 'jemaat' ? collect() : Wilayah::scopeKolom(Jemaat::query(), 'id', 'klasis_id')->orderBy('nama_jemaat')->get(['id', 'nama_jemaat']);
 
         return view('admin.sensus.pindai', [
+            'tujuan' => $orang ? $this->ringkasKeluarga($orang) : null,
             'jemaat' => $jemaat, 'jemaatList' => $jemaatList,
             'pilihan' => KolomSensus::PILIHAN,
             'sektorPeta' => SektorUnit::peta($jemaat?->id),
         ]);
+    }
+
+    /** Keluarga tujuan untuk layar pindai KK. */
+    private function ringkasKeluarga(AnggotaJemaat $a): array
+    {
+        $serumah = Keluarga::anggota($a);
+        $kepala = Keluarga::kepala($serumah);
+
+        return [
+            'id' => $a->id, 'teks' => $kepala->nama_lengkap, 'anggota' => $serumah->pluck('nama_lengkap')->all(),
+            'sektor' => (string) $kepala->sektor_pelayanan, 'unit' => (string) $kepala->unit_pelayanan,
+            'nomor_kk' => (string) $kepala->nomor_kk, 'alamat' => (string) $kepala->alamat_lengkap,
+        ];
+    }
+
+    /** Nilai satu baris KK yang dirapikan ke pilihan resmi aplikasi; tanggal lahir & jenis kelamin dilengkapi dari NIK. */
+    private function nilaiPindai(array $isi): array
+    {
+        $nilai = [];
+        foreach (array_keys(KolomSensus::KOLOM) as $k) {
+            $v = KolomSensus::rapikan($k, $isi[$k] ?? null);
+            if ($v !== null && (! KolomSensus::pilihan($k) || in_array($v, KolomSensus::pilihan($k), true))) {
+                $nilai[$k] = $v;
+            }
+        }
+        if (isset($nilai['nik']) && strlen($nilai['nik']) !== 16) {
+            unset($nilai['nik']);
+        }
+        if (isset($nilai['nik']) && ($urai = Nik::urai($nilai['nik']))) {
+            $nilai['tanggal_lahir'] ??= $urai['tanggal_lahir'];
+            $nilai['jenis_kelamin'] ??= $urai['jenis_kelamin'];
+        }
+
+        return $nilai + ['pilihan' => $isi['pilihan'] ?? null];
+    }
+
+    /** Sebelum disimpan: baris mana yang memperbarui data lama, mana yang baru, dan mana yang perlu dipastikan. */
+    public function cocokPindai(Request $request)
+    {
+        abort_unless(Akses::bolehUbah('anggota'), 403);
+        $request->validate(['jemaat_id' => 'required|integer', 'keluarga_id' => 'nullable|integer', 'anggota' => 'required|array|max:20', 'anggota.*' => 'array']);
+        $jemaatId = $request->integer('jemaat_id');
+        Wilayah::pastikanJemaat($jemaatId);
+
+        $cocokan = new CocokAnggota($jemaatId);
+        $nilai = collect($request->input('anggota'))->map(fn ($a) => $this->nilaiPindai($a));
+        $nomorKk = KolomSensus::rapikan('nomor_kk', $request->input('nomor_kk'));
+        $hasil = $cocokan->kk($nilai, $nomorKk, $request->integer('keluarga_id') ?: null);
+        $wakil = $hasil['serumah'] ? AnggotaJemaat::whereKey($hasil['serumah'])->whereIn('status_keanggotaan', Keluarga::STATUS_DI_RUMAH)->first() : null;
+
+        return response()->json(['keluarga' => $wakil ? $this->ringkasKeluarga($wakil) : null, 'bentrok' => $cocokan->pemakaiKk($nomorKk, $hasil['serumah']), 'baris' => $nilai->map(fn ($n, $i) => [
+            'ada' => $hasil['baris'][$i]['id'] ? $cocokan->keterangan($hasil['baris'][$i]['id']) : null,
+            'calon' => array_map(fn ($id) => $cocokan->keterangan($id), $hasil['baris'][$i]['calon']),
+        ])->values()]);
     }
 
     /** Simpan hasil pindai KK yang sudah diperiksa petugas: buat anggota baru atau perbarui yang cocok. */
@@ -247,6 +309,8 @@ class SensusController extends Controller
             'unit_pelayanan' => 'nullable|string|max:50',
             'anggota' => 'required|array|min:1|max:20',
             'anggota.*.nama_lengkap' => 'nullable|string|max:255',
+            'keluarga_id' => 'nullable|integer|exists:anggota_jemaat,id',
+            'anggota.*.pilihan' => 'nullable|string|max:20',
             'anggota.*.keadaan' => 'nullable|in:'.implode(',', array_keys(Keluarga::KEADAAN)),
             'anggota.*.tempat_rantau' => 'nullable|string|max:100',
             'anggota.*.sektor_pelayanan' => 'nullable|string|max:50',
@@ -267,49 +331,61 @@ class SensusController extends Controller
             return back()->withInput()->with('error', 'Satu KK hanya punya satu kepala keluarga. Ubah kolom Hubungan pada baris yang lain.');
         }
 
+        // Cocokkan dulu dengan data jemaat: yang sudah ada diperbarui, yang meragukan ditanyakan, sisanya baru.
+        $nilaiBaris = $baris->map(fn ($a) => $this->nilaiPindai($a));
+        $tujuan = ! empty($data['keluarga_id']) ? AnggotaJemaat::find($data['keluarga_id']) : null;
+        if ($tujuan && (int) $tujuan->jemaat_id !== $jemaatId) {
+            return back()->withInput($request->except('keluarga_id'))->with('error', 'Keluarga tujuan bukan warga jemaat ini. Pilih keluarganya kembali.');
+        }
+        $cocokan = new CocokAnggota($jemaatId);
+        $cocok = $cocokan->kk($nilaiBaris, $nomorKk, $tujuan?->id);
+        if ($tujuan && ($pemakai = $cocokan->pemakaiKk($nomorKk, $cocok['serumah']))) {
+            return back()->withInput()->with('error', "Belum disimpan. No. KK $nomorKk sudah dipakai keluarga $pemakai, bukan keluarga yang Anda pilih. Periksa nomornya, atau pilih keluarga $pemakai.");
+        }
+        $ragu = $nilaiBaris->filter(fn ($n, $i) => $cocok['baris'][$i]['calon'])->pluck('nama_lengkap');
+        if ($ragu->isNotEmpty()) {
+            return back()->withInput()->with('error', 'Belum disimpan. Sudah ada warga yang mungkin orang yang sama dengan '.$ragu->implode(', ').'. Pilih “perbarui” atau “orang baru” di bawah namanya, lalu simpan lagi.');
+        }
+
         $dilewati = [];
         $baru = 0;
         $diperbarui = 0;
         $kepalaId = null;
 
-        DB::transaction(function () use ($baris, $jemaatId, $nomorKk, $data, $peranKepala, &$dilewati, &$baru, &$diperbarui, &$kepalaId) {
+        DB::transaction(function () use ($baris, $nilaiBaris, $cocok, $tujuan, $jemaatId, $nomorKk, $data, $peranKepala, &$dilewati, &$baru, &$diperbarui, &$kepalaId) {
             // Keadaan sebelum disimpan: kepala yang aktif dan sektor acuan keluarga ini.
-            $serumahLama = $nomorKk ? AnggotaJemaat::where('jemaat_id', $jemaatId)->where('nomor_kk', $nomorKk)->whereIn('status_keanggotaan', Keluarga::STATUS_DI_RUMAH)->orderByRaw(Keluarga::URUTAN)->get() : collect();
+            $serumahLama = AnggotaJemaat::whereKey($cocok['serumah'])->whereIn('status_keanggotaan', Keluarga::STATUS_DI_RUMAH)->orderByRaw(Keluarga::URUTAN)->get();
+            $dikenal = collect($cocok['baris'])->pluck('id')->filter();
+            $nomorLama = $serumahLama->first(fn ($a) => $a->nomor_kk)?->nomor_kk;
+            $nomorKk = $nomorKk ?: $nomorLama;
             $kepalaLama = Keluarga::kepalaAktif($serumahLama);
             $acuan = $serumahLama->isNotEmpty() ? clone Keluarga::kepala($serumahLama) : null;
             $kepalaBaru = null;
             $pertama = null;
-            $kode = ($nomorKk ? AnggotaJemaat::where('jemaat_id', $jemaatId)->where('nomor_kk', $nomorKk)->whereNotNull('kode_keluarga_internal')->value('kode_keluarga_internal') : null)
+            $kode = $serumahLama->first(fn ($a) => $a->kode_keluarga_internal)?->kode_keluarga_internal // No. KK jemaat tetap walau KK Dukcapil berganti
+                ?? ($nomorKk ? AnggotaJemaat::where('jemaat_id', $jemaatId)->where('nomor_kk', $nomorKk)->whereNotNull('kode_keluarga_internal')->value('kode_keluarga_internal') : null)
                 ?? Keluarga::kodeBaru();
 
-            foreach ($baris as $isi) {
-                $nilai = [];
-                foreach (array_keys(KolomSensus::KOLOM) as $k) {
-                    $v = KolomSensus::rapikan($k, $isi[$k] ?? null);
-                    if ($v !== null && (! KolomSensus::pilihan($k) || in_array($v, KolomSensus::pilihan($k), true))) {
-                        $nilai[$k] = $v;
-                    }
-                }
-                if (isset($nilai['nik']) && strlen($nilai['nik']) !== 16) {
-                    unset($nilai['nik']);
-                }
-                // Tanggal lahir & jenis kelamin dari NIK bila tidak terbaca.
-                if (isset($nilai['nik']) && ($urai = Nik::urai($nilai['nik']))) {
-                    $nilai['tanggal_lahir'] ??= $urai['tanggal_lahir'];
-                    $nilai['jenis_kelamin'] ??= $urai['jenis_kelamin'];
-                }
+            // Anggota keluarga ini yang tidak tertulis di KK tetap satu keluarga: No. KK dan kodenya ikut disamakan.
+            $tertinggal = $serumahLama->whereNotIn('id', $dikenal);
+            $beda = $tertinggal->filter(fn ($a) => $a->nomor_kk !== $nomorKk || $a->kode_keluarga_internal !== $kode);
+            $beda->each(fn ($a) => $a->update(['nomor_kk' => $nomorKk, 'kode_keluarga_internal' => $kode]));
+            if ($tertinggal->isNotEmpty() && ($tujuan || $nomorLama !== $nomorKk)) {
+                $dilewati[] = $tertinggal->pluck('nama_lengkap')->implode(', ').' tercatat di keluarga ini tetapi tidak ada di KK yang dipindai. Periksa apakah sudah pindah, meninggal, atau membuat KK sendiri.';
+            }
 
-                $ada = null;
-                if (isset($nilai['nik'])) {
-                    $pemilik = AnggotaJemaat::where('nik', $nilai['nik'])->first();
-                    if ($pemilik && (int) $pemilik->jemaat_id !== $jemaatId) {
+            foreach ($baris as $i => $isi) {
+                $nilai = $nilaiBaris[$i];
+                unset($nilai['pilihan']);
+                $ada = $cocok['baris'][$i]['id'] ? AnggotaJemaat::find($cocok['baris'][$i]['id']) : null;
+                if (isset($nilai['nik']) && ($pemilik = AnggotaJemaat::where('nik', $nilai['nik'])->when($ada, fn ($q) => $q->whereKeyNot($ada->id))->first())) {
+                    if ((int) $pemilik->jemaat_id !== $jemaatId) {
                         $dilewati[] = $nilai['nama_lengkap'].': NIK sudah terdaftar di jemaat lain ('.($pemilik->jemaat->nama_jemaat ?? '-').'). Gunakan atestasi.';
                         continue;
                     }
-                    $ada = $pemilik;
+                    $dilewati[] = "{$nilai['nama_lengkap']}: NIK {$nilai['nik']} sudah dipakai {$pemilik->nama_lengkap}; NIK tidak disimpan.";
+                    unset($nilai['nik']);
                 }
-                $ada ??= AnggotaJemaat::where('jemaat_id', $jemaatId)->where('nama_lengkap', $nilai['nama_lengkap'])
-                    ->when(isset($nilai['tanggal_lahir']), fn ($q) => $q->whereDate('tanggal_lahir', $nilai['tanggal_lahir']))->first();
 
                 $keluarga = array_filter([
                     'nomor_kk' => $nomorKk,

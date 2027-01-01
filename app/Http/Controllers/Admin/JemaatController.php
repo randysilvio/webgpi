@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Support\Akses;
+use App\Support\PetaWilayah;
 use App\Support\Wilayah;
 use App\Http\Controllers\Controller;
 use App\Models\Jemaat;
@@ -112,6 +113,8 @@ class JemaatController extends Controller
             'kode_jemaat' => 'nullable|string|max:50|unique:jemaat,kode_jemaat',
             'klasis_id' => 'required|exists:klasis,id',
             'alamat_gereja' => 'nullable|string',
+            'koordinat_gps' => ['nullable', 'string', 'max:100', self::aturanTitik()],
+            'titik_perkiraan' => 'nullable|boolean',
             'status_jemaat' => 'required|in:Mandiri,Bakal Jemaat,Pos Pelayanan',
             'jenis_jemaat' => 'required|in:Umum,Kategorial',
             'jumlah_kk' => 'nullable|integer|min:0',
@@ -131,7 +134,7 @@ class JemaatController extends Controller
             $validatedData['foto_gereja_path'] = $request->file('foto_gereja_path')->store('jemaat_photos', 'public');
         }
 
-        Jemaat::create($validatedData);
+        Jemaat::create($this->dataTitik($validatedData));
 
         return redirect()->route('admin.jemaat.index')->with('success', 'Data Jemaat berhasil ditambahkan.');
     }
@@ -183,6 +186,8 @@ class JemaatController extends Controller
             'kode_jemaat' => 'nullable|string|max:50|unique:jemaat,kode_jemaat,' . $jemaat->id,
             'klasis_id' => 'required|exists:klasis,id',
             'alamat_gereja' => 'nullable|string',
+            'koordinat_gps' => ['nullable', 'string', 'max:100', self::aturanTitik()],
+            'titik_perkiraan' => 'nullable|boolean',
             'status_jemaat' => 'required|in:Mandiri,Bakal Jemaat,Pos Pelayanan',
             'jenis_jemaat' => 'required|in:Umum,Kategorial',
             'jumlah_kk' => 'nullable|integer|min:0',
@@ -197,9 +202,29 @@ class JemaatController extends Controller
             $validatedData['foto_gereja_path'] = $request->file('foto_gereja_path')->store('jemaat_photos', 'public');
         }
 
-        $jemaat->update($validatedData);
+        $jemaat->update($this->dataTitik($validatedData));
 
         return redirect()->route('admin.jemaat.index')->with('success', 'Data Jemaat berhasil diperbarui.'.\App\Support\PindahKlasis::ambilCatatan());
+    }
+
+    private static function aturanTitik(): \Closure
+    {
+        return fn ($kolom, $nilai, $gagal) => PetaWilayah::titik($nilai) ? null : $gagal('Titik lokasi ditulis sebagai lintang, bujur. Contoh: -2.9262, 132.2929');
+    }
+
+    /** Titik peta disimpan seragam "lintang, bujur"; penanda perkiraan hanya bila kolomnya sudah ada. */
+    private function dataTitik(array $data): array
+    {
+        if (! empty($data['koordinat_gps'])) {
+            $data['koordinat_gps'] = implode(', ', PetaWilayah::titik($data['koordinat_gps']));
+        }
+        if (! PetaWilayah::adaKolomPerkiraan('jemaat')) {
+            unset($data['titik_perkiraan']);
+        } elseif (array_key_exists('titik_perkiraan', $data)) {
+            $data['titik_perkiraan'] = ! empty($data['koordinat_gps']) && $data['titik_perkiraan'];
+        }
+
+        return $data;
     }
 
     public function destroy(Jemaat $jemaat)

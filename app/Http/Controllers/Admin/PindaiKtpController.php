@@ -7,6 +7,7 @@ use App\Models\AnggotaJemaat;
 use App\Models\Jemaat;
 use App\Models\SektorUnit;
 use App\Support\Akses;
+use App\Support\CocokAnggota;
 use App\Support\Keluarga;
 use App\Support\KolomSensus;
 use App\Support\Nik;
@@ -66,7 +67,7 @@ class PindaiKtpController extends Controller
         ]);
     }
 
-    /** Cari pemilik KTP: NIK, lalu nama + tanggal lahir, di jemaat terpilih. */
+    /** Cari pemilik KTP di jemaat terpilih (aturannya di CocokAnggota); yang meragukan dikirim sebagai calon. */
     public function cocok(Request $request)
     {
         $this->izin();
@@ -75,31 +76,26 @@ class PindaiKtpController extends Controller
 
         $nik = Nik::bersihkan((string) $request->input('nik'));
         $nama = trim((string) $request->input('nama'));
+        $ref = $request->filled('keluarga_id') ? AnggotaJemaat::where('jemaat_id', $jemaatId)->find($request->integer('keluarga_id')) : null;
         $tgl = KolomSensus::rapikan('tanggal_lahir', $request->input('tanggal_lahir'));
 
-        $a = null;
-        $kemungkinan = false;
         if (strlen($nik) === 16) {
             $pemilik = AnggotaJemaat::where('nik', $nik)->first();
             if ($pemilik && (int) $pemilik->jemaat_id !== $jemaatId) {
                 return response()->json(['anggota' => null, 'lain' => $pemilik->nama_lengkap.' di '.($pemilik->jemaat->nama_jemaat ?? 'jemaat lain')]);
             }
-            $a = $pemilik;
         }
-        if (! $a && $nama !== '' && $tgl) {
-            $a = AnggotaJemaat::where('jemaat_id', $jemaatId)->whereDate('tanggal_lahir', $tgl)
-                ->whereRaw("REPLACE(LOWER(nama_lengkap), ' ', '') = ?", [mb_strtolower(str_replace(' ', '', $nama))])->first();
-        }
-        if (! $a && $nama !== '') {
-            // Nama sama persis tanpa tanggal lahir yang cocok: hanya disarankan, petugas yang memastikan.
-            $sama = AnggotaJemaat::where('jemaat_id', $jemaatId)->whereRaw("REPLACE(LOWER(nama_lengkap), ' ', '') = ?", [mb_strtolower(str_replace(' ', '', $nama))])->limit(2)->get();
-            if ($sama->count() === 1) {
-                $a = $sama->first();
-                $kemungkinan = true;
-            }
-        }
+        $jk = KolomSensus::rapikan('jenis_kelamin', $request->input('jenis_kelamin')) ?? (Nik::urai($nik)['jenis_kelamin'] ?? null);
+        $hasil = (new CocokAnggota($jemaatId))->satu(
+            ['nik' => strlen($nik) === 16 ? $nik : null, 'nama_lengkap' => $nama, 'tanggal_lahir' => $tgl, 'jenis_kelamin' => $jk],
+            $ref ? Keluarga::anggota($ref)->pluck('id')->all() : [],
+        );
+        $calon = AnggotaJemaat::whereKey($hasil['calon'])->get()->map(fn ($c) => $this->ringkas($c))->values();
 
-        return response()->json(['anggota' => $a ? $this->ringkas($a) : null, 'kemungkinan' => $kemungkinan, 'lain' => null]);
+        return response()->json([
+            'anggota' => $hasil['id'] ? $this->ringkas(AnggotaJemaat::find($hasil['id'])) : ($calon[0] ?? null),
+            'kemungkinan' => $calon->isNotEmpty(), 'calon' => $calon, 'lain' => null,
+        ]);
     }
 
     /** Kotak cari keluarga tujuan (nama anggota, No. KK, atau NIK). */
@@ -189,8 +185,28 @@ class PindaiKtpController extends Controller
             }
         }
 
+        // Orang baru menurut perangkat (mis. disimpan tanpa sinyal): periksa sekali lagi supaya tidak tercatat dua kali.
+        $sudahAda = false;
+        if (! $anggota) {
+            $ref = $request->input('tujuan') === 'keluarga' && $request->filled('keluarga_id') ? AnggotaJemaat::where('jemaat_id', $jemaatId)->find($request->integer('keluarga_id')) : null;
+            $hasil = (new CocokAnggota($jemaatId))->satu($nilai, $ref ? Keluarga::anggota($ref)->pluck('id')->all() : []);
+            if ($hasil['id']) {
+                // Sudah terdaftar: hanya kolom yang masih kosong yang dilengkapi.
+                $anggota = AnggotaJemaat::find($hasil['id']);
+                $nilai = array_filter($nilai, fn ($v, $k) => ! $anggota->{$k}, ARRAY_FILTER_USE_BOTH);
+                $sudahAda = true;
+            } elseif ($hasil['calon'] && ! $request->boolean('bukan_sama')) {
+                $nama = AnggotaJemaat::whereKey($hasil['calon'])->pluck('nama_lengkap')->unique()->implode(', ');
+
+                return back()->withInput()->with('error', "Belum disimpan. Sudah ada warga yang mungkin orang yang sama: $nama. Pindai lagi, lalu pilih “Ya, orang ini” atau “Bukan”.");
+            }
+        }
+
         $catatan = [];
-        $keadaan = $request->input('keadaan');
+        if ($sudahAda) {
+            $catatan[] = "{$anggota->nama_lengkap} sudah terdaftar, jadi datanya dilengkapi dan tidak dibuat baru.";
+        }
+        $keadaan = $sudahAda ? null : $request->input('keadaan');
         $status = Keluarga::statusDari($keadaan, $request->input('tempat_rantau'));
         $orang = DB::transaction(function () use ($request, $anggota, $nilai, $jemaatId, $keadaan, $status, &$catatan) {
             if ($anggota) {

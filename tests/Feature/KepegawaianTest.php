@@ -132,4 +132,47 @@ class KepegawaianTest extends TestCase
 
         $this->assertSame($emailLama, $p->fresh()->email);
     }
+
+    public function test_impor_pegawai_melengkapi_tanpa_menimpa_dan_tanpa_dobel(): void
+    {
+        $klasis = \App\Models\Klasis::create(['nama_klasis' => 'KLASIS FAKFAK']);
+        $jemaat = \App\Models\Jemaat::create(['nama_jemaat' => 'JEMAAT EDEN WERI', 'klasis_id' => $klasis->id, 'kode_jemaat' => 'FFK-05']);
+        $lama = $this->buatPegawai(['nama_lengkap' => 'Yohanes Kabes', 'tanggal_lahir' => '1980-05-27', 'tempat_lahir' => 'Weri']);
+
+        $kolom = array_column(\App\Support\KolomPegawai::DATA, 0);
+        $baris = fn (array $isi) => array_map(fn ($k) => $isi[$k] ?? null, array_keys(\App\Support\KolomPegawai::DATA));
+        $dasar = ['jenis_pegawai' => 'Pendeta', 'status_kepegawaian' => 'Organik', 'jenis_kelamin' => 'P'];
+        $keluarga = array_column(\App\Support\KolomPegawai::KELUARGA, 0);
+        $buku = new \PhpOffice\PhpSpreadsheet\Spreadsheet;
+        $buku->getActiveSheet()->setTitle('Data')->fromArray([$kolom,
+            $baris(['nama_lengkap' => 'YOHANES KABES', 'tanggal_lahir' => '1980-05-27', 'jenis_kelamin' => 'L', 'tempat_lahir' => 'Salah', 'gelar_belakang' => 'S.Th', 'kode_jemaat' => 'FFK-05'] + $dasar),
+            $baris(['nama_lengkap' => 'Sara Iba', 'tanggal_lahir' => '1985-02-23', 'nama_klasis' => 'Fakfak', 'nama_jemaat' => 'Eden Weri'] + $dasar),
+            $baris(['nama_lengkap' => 'Sarah Iba', 'tanggal_lahir' => '1985-02-23'] + $dasar),
+            $baris(['nama_lengkap' => 'Tanpa Lahir'] + $dasar),
+        ]);
+        $buku->createSheet()->setTitle('Keluarga')->fromArray([$keluarga,
+            ['Sara Iba', '1985-02-23', 'Markus Iba', 'Suami', 'L'],
+            ['Sara Iba', '1985-02-23', 'Rut Iba', 'Anak', 'P', null, '2012-01-05'],
+            ['Orang Lain', '1985-02-23', 'Siapa', 'Anak'],
+        ]);
+        $jalur = tempnam(sys_get_temp_dir(), 'peg').'.xlsx';
+        (new \PhpOffice\PhpSpreadsheet\Writer\Xlsx($buku))->save($jalur);
+        $kirim = fn () => $this->post(route('admin.kepegawaian.pegawai.import'), ['import_file' => new \Illuminate\Http\UploadedFile($jalur, 'pegawai.xlsx', null, null, true)]);
+
+        $this->get(route('admin.kepegawaian.pegawai.import-form'))->assertOk()->assertSee('BELUM-0001');
+        $kirim()->assertRedirect(route('admin.kepegawaian.pegawai.index'))->assertSessionHas('success')->assertSessionHas('warning', fn ($w) => str_contains($w, '3 catatan') && str_contains($w, 'mirip'));
+        $kirim()->assertSessionHas('success', fn ($p) => str_contains($p, '0 pegawai baru, 2 sudah') && str_contains($p, '0 anggota keluarga'));
+        @unlink($jalur);
+
+        $this->assertSame(2, Pegawai::count());
+        $this->assertSame(['Yohanes Kabes', 'Weri', 'S.Th', $lama->nipg, $jemaat->id], array_values($lama->fresh()->only(['nama_lengkap', 'tempat_lahir', 'gelar_belakang', 'nipg', 'jemaat_id'])));
+        $sara = Pegawai::where('nama_lengkap', 'Sara Iba')->firstOrFail();
+        $this->assertSame(['BELUM-0001', $klasis->id, $jemaat->id, null], array_values($sara->only(['nipg', 'klasis_id', 'jemaat_id', 'user_id'])));
+        $this->assertSame('2045-02-23', $sara->tanggal_pensiun->format('Y-m-d'));
+        $this->assertSame(['Anak', 'Suami'], \App\Models\KeluargaPegawai::where('pegawai_id', $sara->id)->orderBy('hubungan')->pluck('hubungan')->all());
+        $this->get(route('admin.kepegawaian.pegawai.show', $sara))->assertOk();
+        $this->get(route('admin.kepegawaian.pegawai.edit', $sara))->assertOk();
+        $this->get(route('admin.kepegawaian.pegawai.print', $sara))->assertOk();
+        $this->get(route('admin.kepegawaian.pegawai.export', ['template' => 'yes']))->assertOk();
+    }
 }

@@ -115,6 +115,11 @@
 
         </div>
 
+        <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
+            <h4 class="card-title border-b border-slate-300 pb-2 mb-4">III. Letak di Peta</h4>
+            @include('admin.jemaat._titik')
+        </div>
+
         <div class="flex justify-end pt-2 pb-10">
             <button type="submit" class="btn-primary">
                 Perbarui Data Jemaat

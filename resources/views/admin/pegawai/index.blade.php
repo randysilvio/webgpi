@@ -16,6 +16,9 @@
             <a href="{{ route('admin.kepegawaian.pegawai.create') }}" class="btn-primary">
                 Registrasi Baru
             </a>
+            <a href="{{ route('admin.kepegawaian.pegawai.import-form') }}" class="btn-light">
+                Impor Excel
+            </a>
             <a href="{{ route('admin.kepegawaian.pegawai.export') }}" class="btn-light">
                 Ekspor Data
             </a>

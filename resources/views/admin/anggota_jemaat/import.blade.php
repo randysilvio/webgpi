@@ -41,6 +41,15 @@
                         <label class="label">Dokumen Migrasi (.XLSX / .CSV)</label>
                         <input type="file" name="import_file" required accept=".xlsx, .xls, .csv" class="block w-full">
                     </div>
+
+                    <fieldset>
+                        <legend class="label">Bila orangnya sudah terdaftar</legend>
+                        <label class="flex items-start gap-2 text-sm text-slate-700"><input type="radio" name="cara" value="lengkapi" class="mt-1" @checked(old('cara', 'lengkapi') === 'lengkapi')>
+                            <span><b>Lengkapi yang kosong saja.</b> Data yang sudah terisi di web tidak berubah. Pakai ini untuk data lama.</span></label>
+                        <label class="flex items-start gap-2 text-sm text-slate-700 mt-2"><input type="radio" name="cara" value="timpa" class="mt-1" @checked(old('cara') === 'timpa')>
+                            <span><b>Timpa dengan isi berkas.</b> Pakai ini untuk berkas hasil ekspor yang baru saja diperbaiki. Kolom kosong tetap tidak menghapus data.</span></label>
+                        <p class="text-xs text-slate-500 mt-2">Sektor dan unit yang disebut di berkas didaftarkan otomatis bila belum ada.</p>
+                    </fieldset>
                 </div>
 
                 <div class="flex flex-col sm:flex-row justify-between items-center pt-6 border-t border-slate-200 mt-8 gap-4">

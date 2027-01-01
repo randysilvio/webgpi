@@ -24,6 +24,9 @@ class KlasisExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSi
         'pusat_klasis'         => 'Pusat Klasis',
         'kabupaten_kota'       => 'Kabupaten Kota',
         'alamat_kantor'        => 'Alamat Kantor',
+        'latitude'             => 'Latitude',
+        'longitude'            => 'Longitude',
+        'titik_perkiraan'      => 'Titik Perkiraan',
         'telepon_kantor'       => 'Telepon Kantor',
         'email_klasis'         => 'Email Klasis',
         'website_klasis'       => 'Website Klasis',
@@ -60,6 +63,7 @@ class KlasisExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSi
     {
         return array_map(fn ($kunci) => match ($kunci) {
             'tanggal_pembentukan' => $k->tanggal_pembentukan?->format('Y-m-d'),
+            'titik_perkiraan' => blank($k->latitude) ? null : ($k->titik_perkiraan ? 'Ya' : 'Tidak'),
             'nipg_ketua_mpk' => $k->ketuaMp->nipg ?? '',
             'nama_ketua_mpk' => $k->ketuaMp->nama_lengkap ?? '',
             default => $k->{$kunci},

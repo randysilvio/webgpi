@@ -6,6 +6,7 @@ use App\Exports\KlasisExport;
 use App\Models\Klasis;
 use App\Models\Pegawai;
 use App\Support\KolomAnggota;
+use App\Support\PetaWilayah;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -47,7 +48,7 @@ class KlasisImport implements ToCollection, WithHeadingRow, WithMultipleSheets
                     $klasis->kode_klasis = $kode;
                 }
                 foreach (array_keys(KlasisExport::KOLOM) as $k) {
-                    if (in_array($k, ['nama_klasis', 'kode_klasis', 'nipg_ketua_mpk', 'nama_ketua_mpk'], true)) {
+                    if (in_array($k, ['nama_klasis', 'kode_klasis', 'nipg_ketua_mpk', 'nama_ketua_mpk', 'latitude', 'longitude', 'titik_perkiraan'], true)) {
                         continue;
                     }
                     $v = $row[$k] ?? null;
@@ -55,6 +56,10 @@ class KlasisImport implements ToCollection, WithHeadingRow, WithMultipleSheets
                         continue;
                     }
                     $klasis->{$k} = $k === 'tanggal_pembentukan' ? KolomAnggota::tanggal($v) : (is_string($v) ? trim($v) : $v);
+                }
+                if (! $this->isiTitik($klasis, $row)) {
+                    $this->dilewati[] = 'Baris '.($i + 2)." ($nama): Latitude dan Longitude harus angka koordinat. Contoh: -2.9262 dan 132.2929.";
+                    continue;
                 }
                 $nipg = trim((string) ($row['nipg_ketua_mpk'] ?? ''));
                 // Ketua yang sudah ditetapkan di Struktur Organisasi tidak ditimpa impor (satu sumber).
@@ -69,5 +74,28 @@ class KlasisImport implements ToCollection, WithHeadingRow, WithMultipleSheets
                 $this->dilewati[] = 'Baris '.($i + 2)." ($nama): ".(str_contains($e->getMessage(), 'Duplicate') ? 'kode atau email klasis sudah dipakai.' : 'data tidak dapat disimpan.');
             }
         }
+    }
+
+    /** Titik kantor di peta. Titik perkiraan dari berkas tidak menggeser titik yang sudah ada. False bila tidak terbaca. */
+    private function isiTitik(Klasis $klasis, array $row): bool
+    {
+        [$lat, $lng] = [trim((string) ($row['latitude'] ?? '')), trim((string) ($row['longitude'] ?? ''))];
+        if ($lat === '' && $lng === '') {
+            return true;
+        }
+        if (! $titik = PetaWilayah::titik("$lat; $lng")) {
+            return false;
+        }
+
+        $perkiraan = in_array(strtolower(trim((string) ($row['titik_perkiraan'] ?? ''))), ['ya', 'y', '1'], true);
+        if ($perkiraan && filled($klasis->latitude) && filled($klasis->longitude)) {
+            return true;
+        }
+        [$klasis->latitude, $klasis->longitude] = $titik;
+        if (PetaWilayah::adaKolomPerkiraan('klasis')) {
+            $klasis->titik_perkiraan = $perkiraan;
+        }
+
+        return true;
     }
 }

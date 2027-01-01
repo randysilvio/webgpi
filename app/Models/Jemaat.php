@@ -22,6 +22,7 @@ class Jemaat extends Model
         'nama_jemaat',
         'alamat_gereja',
         'koordinat_gps',
+        'titik_perkiraan', // titik baru perkiraan kampung/kota, belum dipastikan
         'foto_gereja_path',
         'status_jemaat',       
         'jenis_jemaat',        

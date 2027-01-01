@@ -126,7 +126,8 @@ class AnggotaJemaatController extends Controller
                  $q->where('nama_lengkap', 'like', $searchTerm)
                    ->orWhere('nik', 'like', $searchTerm)
                    ->orWhere('nomor_buku_induk', 'like', $searchTerm)
-                   ->orWhere('nomor_kk', 'like', $searchTerm);
+                   ->orWhere('nomor_kk', 'like', $searchTerm)
+                   ->orWhere('kode_keluarga_internal', 'like', $searchTerm);
              });
          }
 
@@ -524,6 +525,7 @@ class AnggotaJemaatController extends Controller
         $request->validate([
             'import_file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
             'jemaat_id'   => 'required|exists:jemaat,id', 
+            'cara'        => 'nullable|in:lengkapi,timpa',
         ], [
             'jemaat_id.required' => 'Anda wajib memilih Jemaat tujuan import data.',
             'import_file.mimes'  => 'Format file harus berupa Excel (.xlsx, .xls) atau CSV.',
@@ -533,13 +535,14 @@ class AnggotaJemaatController extends Controller
 
         try {
             $targetJemaatId = (int) $request->jemaat_id;
-            $import = new AnggotaJemaatImport($targetJemaatId);
+            @set_time_limit(600); // jemaat besar: ribuan baris
+            $import = new AnggotaJemaatImport($targetJemaatId, $request->input('cara') !== 'timpa');
             Excel::import($import, $request->file('import_file'));
 
-            $pesan = "Impor selesai: {$import->baru} anggota baru, {$import->diperbarui} diperbarui.";
+            $pesan = "Impor selesai: {$import->baru} anggota baru, {$import->diperbarui} sudah terdaftar dan diperbarui.".($import->sektorBaru ? " {$import->sektorBaru} sektor/unit didaftarkan dari berkas." : '');
             $redirect = redirect()->route('admin.anggota-jemaat.index', ['jemaat_id' => $targetJemaatId])->with('success', $pesan);
             if ($import->dilewati) {
-                $redirect->with('warning', count($import->dilewati).' baris dilewati: '.implode(' ', array_slice($import->dilewati, 0, 8)).(count($import->dilewati) > 8 ? ' …' : ''));
+                $redirect->with('warning', count($import->dilewati).' catatan: '.implode(' ', array_slice($import->dilewati, 0, 8)).(count($import->dilewati) > 8 ? ' …' : ''));
             }
 
             return $redirect;

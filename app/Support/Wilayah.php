@@ -394,4 +394,17 @@ class Wilayah
     {
         static::$cache = [];
     }
+
+    /**
+     * Kunci pembanding nama klasis/jemaat: tanpa kata Klasis/Jemaat/GPI Papua, spasi, tanda baca, dan beda huruf besar.
+     * Nama klasis di belakang nama jemaat juga diabaikan: "Pniel Kapaurtutin Fakfak" = "Pniel Kapaurtutin".
+     */
+    public static function kunciNama(string $nama, string $klasis = ''): string
+    {
+        $nama = preg_replace('/\b(klasis|bakal jemaat|pos pelayanan|jemaat|gpi papua|gpi)\b/i', ' ', $nama);
+        $nama = preg_replace('/[^a-z0-9]/', '', strtolower($nama));
+        $akhiran = $klasis === '' ? '' : self::kunciNama($klasis);
+
+        return $akhiran !== '' && $nama !== $akhiran && str_ends_with($nama, $akhiran) ? substr($nama, 0, -strlen($akhiran)) : $nama;
+    }
 }

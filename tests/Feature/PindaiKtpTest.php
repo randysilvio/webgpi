@@ -149,6 +149,28 @@ class PindaiKtpTest extends TestCase
         $this->actingAs($pendeta)->post(route('admin.sensus.ktp.simpan'), ['jemaat_id' => $this->jemaat->id, 'nilai' => ['nama_lengkap' => 'X'], 'tujuan' => 'baru'])->assertForbidden();
     }
 
+    public function test_ktp_tidak_membuat_orang_dobel(): void
+    {
+        $kirim = fn (array $isi) => $this->actingAs($this->admin)->post(route('admin.sensus.ktp.simpan'), $isi + ['jemaat_id' => $this->jemaat->id, 'tujuan' => 'baru']);
+        $jumlah = fn () => AnggotaJemaat::where('jemaat_id', $this->jemaat->id)->count();
+        $awal = $jumlah();
+
+        // Disimpan sebagai orang baru (mis. tanpa sinyal) padahal sudah terdaftar: dilengkapi.
+        $kirim(['nilai' => ['nama_lengkap' => 'MARIA  MAGDALENA KAMBU', 'nik' => '9203014507850003', 'pekerjaan_utama' => 'PETANI']])->assertSessionHas('success');
+        $this->assertSame($awal, $jumlah());
+        $this->assertSame(['9203014507850003', 'Guru', 'Istri'], array_values($this->istri->fresh()->only(['nik', 'pekerjaan_utama', 'status_dalam_keluarga'])));
+
+        // Nama sama, tanggal lahir lain: harus dipastikan petugas.
+        $lain = ['nilai' => ['nama_lengkap' => 'Yohanes Kambu', 'tanggal_lahir' => '2005-01-01']];
+        $kirim($lain)->assertSessionHas('error');
+        $this->assertSame($awal, $jumlah());
+        $kirim($lain + ['bukan_sama' => 1])->assertSessionHas('success');
+        $this->assertSame($awal + 1, $jumlah());
+
+        // Dua orang senama: keduanya ditawarkan.
+        $this->getJson(route('admin.sensus.ktp.cocok', ['jemaat_id' => $this->jemaat->id, 'nama' => 'Yohanes Kambu']))->assertJsonPath('kemungkinan', true)->assertJsonCount(2, 'calon');
+    }
+
     public function test_ktp_ibu_jadi_kepala_dan_perantau_tidak_dihitung(): void
     {
         $kirim = fn (array $isi) => $this->actingAs($this->admin)->post(route('admin.sensus.ktp.simpan'), $isi + ['jemaat_id' => $this->jemaat->id]);

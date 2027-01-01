@@ -98,6 +98,8 @@
                     <x-tindakan>
                         <a href="{{ route('admin.anggota-jemaat.cetak-kk', $anggotaJemaat->id) }}" target="_blank" class="{{ $itemTindakan }}"><i data-lucide="printer" class="w-4 h-4 text-slate-500"></i>Cetak KK</a>
                         @if($bisaKtp)
+                            <a href="{{ route('admin.sensus.pindai', ['keluarga' => $anggotaJemaat->id]) }}" class="{{ $itemTindakan }}" title="Foto KK: anggota yang belum tercatat ditambahkan ke keluarga ini"><i data-lucide="users" class="w-4 h-4 text-slate-500"></i>Lengkapi keluarga (pindai KK)</a>
+                            <a href="{{ route('admin.sensus.ktp', ['keluarga' => $anggotaJemaat->id]) }}" class="{{ $itemTindakan }}" title="Foto KTP orang lain di rumah ini, lalu ditambahkan ke keluarga ini"><i data-lucide="user-plus" class="w-4 h-4 text-slate-500"></i>Tambah anggota (pindai KTP)</a>
                             <a href="{{ route('admin.sensus.ktp', ['anggota' => $anggotaJemaat->id]) }}" class="{{ $itemTindakan }}" title="Foto KTP: data pribadi & keluarga diperbarui otomatis"><i data-lucide="id-card" class="w-4 h-4 text-slate-500"></i>Pindai KTP</a>
                         @endif
                         @if($bisaTautan)
@@ -308,6 +310,9 @@
                 <div class="border-slate-800 pt-6">
                     <div class="flex justify-between items-center mb-4">
                         <h4 class="card-title">Register Kartu Keluarga</h4>
+                        @if($anggotaJemaat->kode_keluarga_internal)
+                            <span class="text-xs font-mono font-bold bg-slate-100 border border-slate-300 px-3 py-1 rounded-lg shadow-sm">KK JEMAAT: {{ $anggotaJemaat->kode_keluarga_internal }}</span>
+                        @endif
                         @if($anggotaJemaat->nomor_kk)
                             <span class="text-xs font-mono font-bold bg-slate-100 border border-slate-300 px-3 py-1 rounded-lg shadow-sm">NO. KK: {{ $anggotaJemaat->nomor_kk }}</span>
                         @endif
