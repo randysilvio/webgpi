@@ -159,6 +159,7 @@ class Panduan
                 'Pilih lingkup, klik “Siapkan jabatan sesuai Tata Gereja” bila masih kosong, atau “Lengkapi susunan” untuk menambah jabatan yang belum ada. Nama yang sudah diisi tidak berubah.',
                 'Klik “Ubah” pada baris jabatan, lalu ketik sebagian nama, NIPG, atau tempat tugas pada kotak cari dan pilih orangnya. Urutan kata bebas dan ejaan lama (Johanis/Yohanis) tetap ditemukan. Saringan seperti “Bertugas di sini” mempersempit daftar. Jangan membuat baris baru untuk jabatan yang sudah ada.',
                 'Ketua Majelis Jemaat (KMJ) dipilih di sini. Pendeta yang bertugas atau beribadah di jemaat tidak otomatis menjadi KMJ; bila belum dipilih, nama pada tanda tangan surat dikosongkan.',
+                'Salah memilih periode? Jangan dihapus. Isi tahun yang benar pada “Ubah periode” di bagian atas halaman; semua jabatan aktif ikut berubah dan nama pejabat tetap.',
                 'Sistem menolak jabatan ganda: satu jabatan satu orang, dan satu orang satu jabatan per lingkup. Anggota majelis dan bendahara boleh merangkap satu bidang/sub bidang.',
                 'Pergantian pejabat: nonaktifkan baris lama (hilangkan centang Aktif), lalu tambahkan pejabat baru.',
                 'Foto pegawai/pendeta diambil dari data pegawai; foto penatua, diaken, dan warga diunggah di formulir jabatan.',

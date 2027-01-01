@@ -77,6 +77,33 @@ class BaganStrukturTest extends TestCase
         $this->assertSame(2027, (int) (clone $mps)->where('jabatan', 'Sekretaris')->value('periode_selesai'));
     }
 
+    public function test_ubah_periode_sekaligus_tanpa_menghapus_nama(): void
+    {
+        $ketua = $this->pendeta('Ketua Periode');
+        $isi = ['lingkup' => 'sinode', 'aktif' => true, 'periode_mulai' => 2012, 'periode_selesai' => 2017];
+        $a = S::create($isi + ['badan' => 'MPS', 'jabatan' => 'Ketua', 'pegawai_id' => $ketua->id]);
+        $b = S::create($isi + ['badan' => 'BPP', 'jabatan' => 'Ketua']);
+        $lama = S::create(['aktif' => false] + $isi + ['badan' => 'MPS', 'jabatan' => 'Sekretaris']);
+        $bendahara = S::create(['lingkup' => 'sinode', 'badan' => 'Bendahara', 'jabatan' => 'Bendahara', 'aktif' => true]);
+        $luar = S::create(['lingkup' => 'jemaat', 'jemaat_id' => $this->jemaat->id, 'badan' => 'Majelis Jemaat', 'jabatan' => 'Ketua'] + $isi);
+        $periode = fn (S $s) => $s->fresh()->periode;
+        $url = route('admin.struktur.periode', ['lingkup' => 'sinode']);
+        $this->get(route('admin.struktur.index'))->assertOk()->assertSee('Ubah periode');
+
+        $this->put($url, ['mulai' => 2022, 'selesai' => 2027])->assertSessionHasNoErrors()->assertSessionHas('success', fn ($p) => str_contains($p, '2 jabatan'));
+        $this->assertSame(['2022–2027', '2022–2027', '2012–2017', null, '2012–2017'], array_map($periode, [$a, $b, $lama, $bendahara, $luar]));
+        $this->assertSame($ketua->id, $a->fresh()->pegawai_id);
+
+        $this->put($url, ['mulai' => 2023, 'selesai' => 2027, 'bagian' => 'BPP'])->assertSessionHas('warning');
+        $this->assertSame(['2022–2027', '2023–2027'], array_map($periode, [$a, $b]));
+        $this->put($url, ['mulai' => 2027, 'selesai' => 2022])->assertSessionHasErrorsIn('periode', 'selesai');
+
+        $this->actingAs($this->pengguna('Admin Jemaat', ['jemaat_id' => $this->jemaat->id, 'klasis_id' => $this->jemaat->klasis_id]));
+        \App\Support\Wilayah::reset();
+        $this->put($url, ['mulai' => 2030, 'selesai' => 2035])->assertForbidden();
+        $this->assertSame('2022–2027', $periode($a));
+    }
+
     public function test_jabatan_dan_orang_tidak_bisa_ganda(): void
     {
         [$a, $b] = [$this->pendeta('Andreas Uji'), $this->pendeta('Barnabas Uji')];

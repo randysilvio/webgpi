@@ -83,6 +83,39 @@
         </form>
     @endif
 
+    {{-- Periode seluruh susunan, supaya salah tahun tidak perlu dibetulkan per jabatan. --}}
+    @php
+        $berperiode = $perBadan->toBase()->except(\App\Models\StrukturOrganisasi::BADAN_BENDAHARA)->map(fn ($d) => $d->where('aktif', true)->count())->filter();
+        $mulaiBaku = (int) old('mulai', $periodeBaku?->periode_mulai ?? now()->year);
+    @endphp
+    @if($bolehUbah && $berperiode->isNotEmpty())
+        <form method="POST" action="{{ route('admin.struktur.periode', $param()) }}" class="card card-body"
+              x-data="{ mulai: {{ $mulaiBaku }}, selesai: {{ (int) old('selesai', $periodeBaku?->periode_selesai ?? $mulaiBaku + \App\Models\StrukturOrganisasi::MASA) }}, bagian: @js((string) old('bagian')), jumlah: @js($berperiode) }"
+              @submit="confirm('Ubah periode ' + (bagian ? jumlah[bagian] : Object.values(jumlah).reduce((a, b) => a + b, 0)) + ' jabatan menjadi ' + mulai + '–' + selesai + '? Nama pejabat tidak berubah.') || $event.preventDefault()">
+            @csrf @method('PUT')
+            <div class="flex flex-wrap items-end gap-3">
+                <div>
+                    <label class="label" for="periode-mulai">Periode mulai</label>
+                    <input type="number" id="periode-mulai" name="mulai" x-model.number="mulai" @input="selesai = mulai + {{ \App\Models\StrukturOrganisasi::MASA }}" class="input w-28" min="1950" max="{{ now()->year + 10 }}" required>
+                </div>
+                <div>
+                    <label class="label" for="periode-selesai">Selesai</label>
+                    <input type="number" id="periode-selesai" name="selesai" x-model.number="selesai" class="input w-28" min="1950" max="{{ now()->year + 15 }}" required>
+                </div>
+                <div>
+                    <label class="label" for="periode-bagian">Berlaku untuk</label>
+                    <select id="periode-bagian" name="bagian" x-model="bagian" class="input">
+                        <option value="">Semua jabatan</option>
+                        @foreach($berperiode as $kode => $n)<option value="{{ $kode }}">{{ \App\Models\StrukturOrganisasi::BADAN[$lingkup][$kode] ?? $kode }}</option>@endforeach
+                    </select>
+                </div>
+                <button class="btn-primary">Ubah periode</button>
+            </div>
+            @foreach($errors->periode->all() as $galat)<p class="field-error">{{ $galat }}</p>@endforeach
+            <p class="hint">Mengganti periode semua jabatan aktif sekaligus tanpa menghapus nama. Bendahara tidak berperiode, jadi tidak ikut berubah.</p>
+        </form>
+    @endif
+
     {{-- Pratinjau kop & penandatangan --}}
     <div class="card">
         <div class="card-head"><h3 class="card-title">Pratinjau kop surat dan penandatangan</h3></div>

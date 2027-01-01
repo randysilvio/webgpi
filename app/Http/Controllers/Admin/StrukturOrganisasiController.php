@@ -148,6 +148,30 @@ class StrukturOrganisasiController extends Controller
         return $jumlah;
     }
 
+    /**
+     * Ganti periode semua jabatan aktif sekaligus (seluruh susunan atau satu bagian). Nama pejabat tidak disentuh.
+     * Jabatan tidak aktif adalah riwayat; bendahara diangkat dengan SK dan tidak berperiode, jadi keduanya dilewati.
+     */
+    public function periode(Request $request)
+    {
+        [$lingkup, $klasis, $jemaat] = $this->sasaran($request);
+        $this->pastikanUbah($lingkup, $klasis, $jemaat);
+        $data = $request->validateWithBag('periode', [
+            'mulai' => 'required|integer|min:1950|max:'.(now()->year + 10),
+            'selesai' => 'required|integer|gte:mulai|max:'.(now()->year + 15),
+            'bagian' => ['nullable', Rule::in(array_keys(StrukturOrganisasi::BADAN[$lingkup]))],
+        ], ['selesai.gte' => 'Tahun selesai tidak boleh sebelum tahun mulai.'], ['mulai' => 'tahun mulai', 'selesai' => 'tahun selesai']);
+
+        $jumlah = $this->terkunci(fn () => StrukturOrganisasi::lingkup($lingkup, $klasis?->id, $jemaat?->id)->where('aktif', true)
+            ->where('badan', '!=', StrukturOrganisasi::BADAN_BENDAHARA)
+            ->when($data['bagian'] ?? null, fn ($q, $b) => $q->where('badan', $b))
+            ->update(['periode_mulai' => $data['mulai'], 'periode_selesai' => $data['selesai']]));
+        $masa = $data['selesai'] - $data['mulai'];
+
+        return back()->with('success', "Periode $jumlah jabatan diubah menjadi {$data['mulai']}–{$data['selesai']}. Nama pejabat tidak berubah.")
+            ->with('warning', $masa !== StrukturOrganisasi::MASA ? "Periksa kembali: masa pelayanan $masa tahun, sedangkan menurut Tata Gereja ".StrukturOrganisasi::MASA.' tahun.' : null);
+    }
+
     /** Tambah satu Kantor Perwakilan Sinode Wilayah beserta jabatannya (bagan hal. 190). */
     public function kantor(Request $request)
     {
