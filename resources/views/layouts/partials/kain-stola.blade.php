@@ -1,6 +1,6 @@
 {{--
     Kain stola yang mengalir (WebGL2, tanpa pustaka luar). Pakai:
-    <canvas data-kain="beranda|halaman|masuk|baca"></canvas> lalu sertakan berkas ini TEPAT di bawahnya, supaya kain
+    <canvas data-kain="panggung|halaman|masuk|baca"></canvas> lalu sertakan berkas ini TEPAT di bawahnya, supaya kain
     sudah tergambar pada tampilan pertama halaman.
     Satu warna saja, seperti stola pelayan: warna liturgis masa gerejawi yang sedang berjalan (peraturan gereja,
     Pasal 12, lewat Tema::warnaLiturgis), dengan pelisir dan salib sulaman emas. Warna-warna liturgis SENGAJA tidak
@@ -68,7 +68,7 @@
     const WARNA_MASA = @json(\App\Support\Tema::LITURGIS[\App\Support\Tema::warnaLiturgis()][1]);
     // Titik kendali jalur kain (x dikali rasio layar), lebar kain; [layar lebar, ponsel].
     const BENTUK = {
-        beranda: [[[.36, 1.6], [.74, -.5], [.6, .9], [1.25, -1.5], .27], [[.62, 1.4], [.7, .3], [.95, .9], [1.5, .2], .12]],
+        panggung: [[[-.02, 1.7], [-.26, .5], [.04, -.45], [-.16, -1.7], .15], [[.72, 1.5], [.5, .4], [1.05, .1], [.72, -1.5], .11]],   // jatuh di sambungan tulisan dan foto
         halaman: [[[.38, 1.5], [.66, -.7], [.76, 1.2], [1.3, -.9], .27], [[.5, 1.5], [.62, -.4], [.86, .7], [1.4, -.8], .17]],
         baca:    [[[.55, 1.35], [1.1, .3], [-.12, -.1], [.52, -.84], .22], [[-.35, 1.8], [.15, -1.1], [.5, 1.4], [1.4, -.9], .37]],
         masuk:   [[[1.0, 1.6], [.75, .85], [-.75, .2], [1.6, -.12], .18], [[.42, 1.9], [.6, -.6], [.75, 1.], [1.3, -1.3], .40]],

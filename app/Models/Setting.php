@@ -29,7 +29,7 @@ class Setting extends Model
         'footer_description',
         'module_access', // Tambahan matriks akses
         'kop',      // Panel Tampilan: isi kop surat resmi
-        'tampilan', // Panel Tampilan: tema musiman & popup
+        'tampilan', // Panel Tampilan: tema musiman, popup & foto beranda
     ];
 
     protected $casts = [

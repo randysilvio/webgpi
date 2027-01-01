@@ -142,6 +142,44 @@ class TampilanTest extends TestCase
         $this->actingAs($admin)->get(route('home', ['pratinjau_tema' => 'paskah']))->assertSee('Selamat Paskah 2026');
     }
 
+    public function test_foto_beranda_bisa_diganti_dan_dikembalikan(): void
+    {
+        Storage::fake('public');
+        Setting::utama()->update(['vision' => "Visi\nJemaat yang bersaksi.\nMisi\n1. Pembinaan Umat: Persekutuan.", 'tampilan' => ['mode' => 'mati']]);
+        $this->get(route('home'))->assertOk()->assertSee('aset/foto/kesaksian.jpg', false)->assertSee('data-kain="panggung"', false);
+
+        // Hanya pengelola situs.
+        $this->actingAs($this->pengguna('Pendeta'))->put(route('admin.tampilan.foto'), ['bawaan' => ['visi' => 1]])->assertForbidden();
+
+        $admin = $this->pengguna('Super Admin');
+        $this->actingAs($admin)->get(route('admin.tampilan', ['tab' => 'foto']))->assertOk()->assertSee('Visi dan misi')->assertDontSee('Pakai foto bawaan');
+        $this->put(route('admin.tampilan.foto'), ['foto' => ['layanan_2' => UploadedFile::fake()->image('baru.jpg', 1200, 800)]])->assertSessionHasNoErrors();
+        $set = Setting::utama()->tampilan;
+        $path = $set['beranda']['layanan_2'];
+        Storage::disk('public')->assertExists($path);
+        $this->assertSame('mati', $set['mode']);   // tema dan popup di kolom yang sama tidak ikut hilang
+        $this->get(route('home'))->assertSee($path, false)->assertDontSee('aset/foto/kesaksian.jpg', false);
+        $this->get(route('admin.tampilan', ['tab' => 'foto']))->assertSee('Pakai foto bawaan');
+
+        // Foto terlalu kecil dan berkas bukan gambar ditolak; yang tersimpan tetap ada.
+        $this->put(route('admin.tampilan.foto'), ['foto' => [
+            'visi' => UploadedFile::fake()->image('kecil.jpg', 300, 200), 'kontak' => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf'),
+        ]])->assertSessionHasErrors(['foto.visi', 'foto.kontak']);
+        Storage::disk('public')->assertExists($path);
+
+        $this->put(route('admin.tampilan.foto'), ['bawaan' => ['layanan_2' => 1]])->assertSessionHasNoErrors();
+        Storage::disk('public')->assertMissing($path);
+        $this->get(route('home'))->assertSee('aset/foto/kesaksian.jpg', false);
+    }
+
+    public function test_beranda_memuat_semua_layanan_dari_panel(): void
+    {
+        foreach (range(1, 4) as $n) {
+            \App\Models\Service::create(['title' => "Layanan $n", 'description' => "Uraian $n", 'list_items' => "Butir $n", 'order' => $n]);
+        }
+        $this->get(route('home'))->assertOk()->assertSeeInOrder(['Layanan 1', 'Butir 1', 'Layanan 4', 'Uraian 4'])->assertDontSee('Pelayanan kasih');
+    }
+
     public function test_warna_custom_dan_logo_tematik(): void
     {
         Storage::fake('public');

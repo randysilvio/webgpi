@@ -144,6 +144,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
         Route::put('/tampilan/kop', [\App\Http\Controllers\Admin\TampilanController::class, 'simpanKop'])->name('tampilan.kop');
         Route::put('/tampilan/tema', [\App\Http\Controllers\Admin\TampilanController::class, 'simpanTema'])->name('tampilan.tema');
         Route::put('/tampilan/popup', [\App\Http\Controllers\Admin\TampilanController::class, 'simpanPopup'])->name('tampilan.popup');
+        Route::put('/tampilan/foto', [\App\Http\Controllers\Admin\TampilanController::class, 'simpanFoto'])->name('tampilan.foto');
     });
 
     Route::resource('posts', AdminPostController::class)->except(['show'])->middleware(Akses::role('berita'));

@@ -7,20 +7,22 @@ use App\Models\Jemaat;
 use App\Models\Klasis;
 use App\Models\PopupAd;
 use App\Models\Setting;
+use App\Support\FotoBeranda;
 use App\Support\Kop;
 use App\Support\Tema;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 /**
- * Panel Tampilan: kop surat resmi, tema musiman situs, dan popup pengumuman bergilir.
+ * Panel Tampilan: kop surat resmi, tema musiman situs, popup pengumuman bergilir, dan foto halaman depan.
  */
 class TampilanController extends Controller
 {
     public function index(Request $request)
     {
-        $tab = in_array($request->query('tab'), ['kop', 'tema', 'popup'], true) ? $request->query('tab') : 'kop';
+        $tab = in_array($request->query('tab'), ['kop', 'tema', 'popup', 'foto'], true) ? $request->query('tab') : 'kop';
         $klasis = Klasis::orderBy('kode_klasis')->first();
         $jemaat = Jemaat::with('klasis')->orderBy('id')->first();
 
@@ -34,6 +36,7 @@ class TampilanController extends Controller
                 'klasis' => $klasis ? Kop::data('klasis', $klasis) : null,
                 'jemaat' => $jemaat ? Kop::data('jemaat', null, $jemaat) : null,
             ],
+            'setting' => Setting::utama(),
             'tema' => Tema::pengaturan(),
             'temaAktif' => Tema::aktif(),
             'kalender' => Tema::kalender(now()->month === 12 ? now()->year + 1 : now()->year),
@@ -158,6 +161,44 @@ class TampilanController extends Controller
         $this->simpanTampilan(['popup_jumlah' => $data['popup_jumlah'], 'popup_jeda' => (int) $data['popup_jeda']]);
 
         return redirect()->route('admin.tampilan', ['tab' => 'popup'])->with('success', 'Pengaturan popup disimpan.');
+    }
+
+    public function simpanFoto(Request $request)
+    {
+        if (! $this->siap()) {
+            return back()->with('error', 'Jalankan "php artisan migrate" terlebih dahulu.');
+        }
+        $request->validate([
+            'foto' => 'nullable|array',
+            'foto.*' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:'.FotoBeranda::MAKS_KB.'|dimensions:min_width=800',
+            'bawaan' => 'nullable|array',
+        ], [
+            'foto.*.image' => 'Foto harus berupa gambar PNG, JPG, atau WebP.',
+            'foto.*.mimes' => 'Foto harus berupa gambar PNG, JPG, atau WebP.',
+            'foto.*.max' => 'Ukuran foto paling besar 2 MB.',
+            'foto.*.dimensions' => 'Lebar foto paling sedikit 800 piksel agar tidak pecah.',
+        ]);
+
+        $tersimpan = $this->setting()->tampilan['beranda'] ?? [];
+        $foto = array_intersect_key(is_array($tersimpan) ? $tersimpan : [], FotoBeranda::DAFTAR);
+        $buang = [];
+        foreach (array_keys(FotoBeranda::DAFTAR) as $kunci) {
+            $berkas = $request->file("foto.$kunci");
+            if (! $berkas && ! $request->boolean("bawaan.$kunci")) {
+                continue;
+            }
+            if (! empty($foto[$kunci])) {
+                $buang[] = $foto[$kunci];
+            }
+            unset($foto[$kunci]);
+            if ($berkas) {
+                $foto[$kunci] = $berkas->store('beranda', 'public');
+            }
+        }
+        $this->simpanTampilan(['beranda' => $foto]);
+        Storage::disk('public')->delete($buang);
+
+        return redirect()->route('admin.tampilan', ['tab' => 'foto'])->with('success', 'Foto halaman depan disimpan.');
     }
 
     /** Gabungkan dengan pengaturan tampilan yang sudah ada (tema & popup disimpan di kolom yang sama). */

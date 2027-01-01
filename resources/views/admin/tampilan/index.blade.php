@@ -4,7 +4,7 @@
 
 @php
     use App\Support\Tema;
-    $tabs = ['kop' => ['Kop Surat', 'file-badge'], 'tema' => ['Tema Musiman', 'sparkles'], 'popup' => ['Popup Pengumuman', 'gallery-horizontal-end']];
+    $tabs = ['kop' => ['Kop Surat', 'file-badge'], 'tema' => ['Tema Musiman', 'sparkles'], 'popup' => ['Popup Pengumuman', 'gallery-horizontal-end'], 'foto' => ['Foto Beranda', 'image']];
     $tempatPopup = ['semua' => 'Situs & panel admin', 'publik' => 'Situs publik saja', 'admin' => 'Panel admin saja'];
 @endphp
 
@@ -18,7 +18,7 @@
 <div class="space-y-6">
     <div>
         <h1 class="page-title">Tampilan & Popup</h1>
-        <p class="page-sub">Kop surat resmi untuk semua surat dan laporan, suasana situs pada hari raya gerejawi, dan popup pengumuman bergilir.</p>
+        <p class="page-sub">Kop surat resmi untuk semua surat dan laporan, suasana situs pada hari raya gerejawi, popup pengumuman bergilir, dan foto halaman depan.</p>
     </div>
 
     @unless($siap)
@@ -372,6 +372,35 @@
                 @endforelse
             </div>
         </div>
+    @endif
+
+    {{-- ===================== FOTO BERANDA ===================== --}}
+    @if($tab === 'foto')
+        <form method="POST" action="{{ route('admin.tampilan.foto') }}" enctype="multipart/form-data" class="card card-body space-y-6">
+            @csrf @method('PUT')
+            <p class="text-sm text-slate-600">JPG, PNG, atau WebP, lebar minimal 800 piksel, maksimal 2 MB. Foto pembuka diambil dari berita terbaru; foto bagian Tentang diatur di <a href="{{ route('admin.settings') }}" class="font-semibold text-brand-700 hover:underline">Pengaturan Situs</a>.</p>
+            <div class="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+                @foreach(\App\Support\FotoBeranda::DAFTAR as $kunci => [$nama])
+                    @php $milikSendiri = \App\Support\FotoBeranda::unggahan($kunci, $setting); @endphp
+                    <div x-data="{ lihat: @js(\App\Support\FotoBeranda::url($kunci, $setting)) }">
+                        <p class="label">{{ $nama }}</p>
+                        <img :src="lihat" src="{{ \App\Support\FotoBeranda::url($kunci, $setting) }}" alt="Foto {{ $nama }}" class="aspect-[3/2] w-full rounded-lg border border-slate-200 object-cover">
+                        <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">
+                            <label class="btn-light btn-sm cursor-pointer">Ganti foto
+                                <input type="file" name="foto[{{ $kunci }}]" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="if ($event.target.files[0]) lihat = URL.createObjectURL($event.target.files[0])">
+                            </label>
+                            @if($milikSendiri)
+                                <label class="inline-flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="bawaan[{{ $kunci }}]" value="1"> Pakai foto bawaan</label>
+                            @else
+                                <span class="text-sm text-slate-500">Foto bawaan</span>
+                            @endif
+                        </div>
+                        @error('foto.'.$kunci)<p class="field-error">{{ $message }}</p>@enderror
+                    </div>
+                @endforeach
+            </div>
+            <div class="flex justify-end"><button class="btn-primary" @disabled(! $siap)>Simpan foto</button></div>
+        </form>
     @endif
 </div>
 @endsection

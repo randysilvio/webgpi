@@ -63,10 +63,7 @@
         .publik .kepala-halaman { position: relative; overflow: hidden; background: var(--biru); color: #fff; padding: 144px 0 56px; }
         .publik .kepala-halaman p { margin-top: 1rem; max-width: 56ch; color: rgba(255, 255, 255, .78); font-size: 18px; }
 
-        .publik .kepala-halaman .wadah, .publik .sapaan .wadah { position: relative; }
-        .publik .sapaan { position: relative; overflow: hidden; background: var(--lembut); }
-        .publik .sapaan [data-kain] { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-        @media (max-width: 1023px) { .publik .sapaan [data-kain] { opacity: .55; } }
+        .publik .kepala-halaman .wadah { position: relative; }
         /* Stola kecil di sisi kanan, warna masa gerejawi yang berlaku; dibuat redup agar tidak menyaingi judul. */
         .publik .kepala-halaman [data-kain] { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; opacity: .8; }
 

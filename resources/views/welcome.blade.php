@@ -2,6 +2,10 @@
 
 @section('title', ($setting->site_name ?? 'Sinode GPI Papua').' | '.($setting->site_tagline ?? 'Gereja Protestan Indonesia di Papua'))
 
+@push('styles')
+    @include('beranda._gaya')
+@endpush
+
 @section('content')
 @php
     $namaSitus = $setting->site_name ?? 'Sinode GPI Papua';
@@ -19,7 +23,8 @@
     $lainnya = $posts->reject(fn ($p) => $berfoto->contains($p));
     $daftar = ($lainnya->count() >= 3 ? $lainnya : $posts)->take(5);
     ['visi' => $visi, 'misi' => $misi] = $setting->visiMisi();
-    $fotoTentang = ($setting->about_image_path ?? null) && Storage::disk('public')->exists($setting->about_image_path) ? Storage::url($setting->about_image_path) : null;
+    $fotoTentang = ($setting->about_image_path ?? null) && Storage::disk('public')->exists($setting->about_image_path) ? Storage::url($setting->about_image_path) : asset('aset/foto/obor.jpg');
+    $foto = fn ($kunci) => \App\Support\FotoBeranda::url($kunci, $setting);
 @endphp
 <script>
     // Pembuka: foto lama terdorong keluar dan foto baru masuk dari sisi yang sama dengan arah geser; tulisannya menyusul.
@@ -69,24 +74,19 @@
                 @endforeach
             </div>
             @if($berfoto->count() > 1)
-                <div class="mt-8 flex items-center gap-5">
-                    <div class="grid flex-1 gap-3" style="grid-template-columns: repeat({{ $berfoto->count() }}, minmax(0, 1fr))">
-                        @foreach($berfoto as $i => $post)
-                            <button type="button" class="py-4" @click="ke({{ $i }}, {{ $i }} > aktif ? 1 : -1)" aria-current="{{ $i === 0 ? 'true' : 'false' }}" :aria-current="aktif === {{ $i }} ? 'true' : 'false'" aria-label="Berita {{ $i + 1 }}: {{ $post->title }}">
-                                <span class="bilah"><span @animationend="geser(1)"></span></span>
-                            </button>
-                        @endforeach
-                    </div>
-                    <div class="flex">
-                        <button type="button" class="grid h-11 w-11 place-items-center text-white/80 transition-colors duration-300 hover:text-white" @click="geser(-1)" aria-label="Berita sebelumnya"><i data-lucide="chevron-left" class="h-6 w-6"></i></button>
-                        <button type="button" class="grid h-11 w-11 place-items-center text-white/80 transition-colors duration-300 hover:text-white" @click="geser(1)" aria-label="Berita berikutnya"><i data-lucide="chevron-right" class="h-6 w-6"></i></button>
-                    </div>
+                <div class="pilih-berita" style="grid-template-columns: repeat({{ $berfoto->count() }}, minmax(0, 1fr))">
+                    @foreach($berfoto as $i => $post)
+                        <button type="button" @click="ke({{ $i }}, {{ $i }} > aktif ? 1 : -1)" aria-current="{{ $i === 0 ? 'true' : 'false' }}" :aria-current="aktif === {{ $i }} ? 'true' : 'false'" aria-label="Berita {{ $i + 1 }}: {{ $post->title }}">
+                            <span class="bilah"><span @animationend="geser(1)"></span></span>
+                            <span>{{ $post->title }}</span>
+                        </button>
+                    @endforeach
                 </div>
             @endif
         </div>
     @else
         {{-- Belum ada berita berfoto: sapaan dengan foto dari pengaturan. --}}
-        <div class="panggung-foto">@if($fotoTentang)<a class="aktif" href="#tentang" tabindex="-1" aria-hidden="true"><img src="{{ $fotoTentang }}" alt=""></a>@endif</div>
+        <div class="panggung-foto"><a class="aktif" href="#tentang" tabindex="-1" aria-hidden="true"><img src="{{ $fotoTentang }}" alt=""></a></div>
         <div class="panggung-isi">
             <div class="panggung-teks">
                 <div class="aktif">
@@ -96,21 +96,13 @@
             </div>
         </div>
     @endif
-</section>
-
-{{-- ===== SAPAAN ===== --}}
-<section class="sapaan py-16 md:py-24">
-    <canvas data-kain="beranda" aria-hidden="true"></canvas>
+    <canvas data-kain="panggung" aria-hidden="true"></canvas>
     @include('layouts.partials.kain-stola')
-    <div class="wadah" data-muncul>
-        <p class="huruf-judul max-w-[30ch] text-[25px] sm:text-[31px] lg:text-[37px]" style="font-weight: 500; line-height: 1.28; color: var(--biru)">{{ $setting->hero_text ?? 'Bersekutu, bersaksi, dan melayani di Tanah Papua.' }}</p>
-        @if($setting->site_tagline ?? null)<p class="mt-5" style="color: var(--abu)">{{ $setting->site_tagline }}</p>@endif
-    </div>
 </section>
 
 {{-- ===== BERITA ===== --}}
 @if($posts->isNotEmpty())
-<section id="berita" class="py-20 md:py-28">
+<section id="berita" class="n-seksi">
     <div class="wadah">
         <div class="mb-10 flex flex-wrap items-end justify-between gap-4 md:mb-12" data-muncul>
             <h2 class="judul-seksi">Berita terkini</h2>
@@ -122,101 +114,98 @@
 @endif
 
 {{-- ===== TENTANG ===== --}}
-<section id="tentang" class="py-20 md:py-28" style="background: var(--lembut)">
-    <div class="wadah">
-        <div class="grid items-center gap-x-16 gap-y-10 lg:grid-cols-12">
-            <div class="{{ $fotoTentang ? 'lg:col-span-6' : 'lg:col-span-9' }}" data-muncul="kiri">
-                <h2 class="judul-seksi">Gereja yang tumbuh dari pekabaran Injil dan hidup bersama masyarakat Papua</h2>
-                <p class="teks-lead mt-6">{{ $setting->about_us ?? 'GPI di Papua lahir dari pekabaran Injil dan pelayanan badan-badan zending serta Gereja Protestan Maluku. Sebagai bagian dari gereja Kristus yang esa, kudus, am, dan rasuli, kami terpanggil menjadi berkat di tengah masyarakat, bangsa, dan negara.' }}</p>
-            </div>
-            @if($fotoTentang)
-                <div class="lg:col-span-6" data-muncul="kanan">
-                    <img src="{{ $fotoTentang }}" alt="{{ $namaSitus }}" class="aspect-[3/2] w-full rounded-lg object-cover">
-                </div>
-            @endif
+<section id="tentang">
+    <div class="n-tentang">
+        <img src="{{ $fotoTentang }}" alt="" loading="lazy">
+        <div data-muncul="kanan">
+            <h2 class="judul-seksi">Gereja yang tumbuh dari pekabaran Injil dan hidup bersama masyarakat Papua</h2>
+            @if($setting->hero_text ?? null)<p class="mt-6 text-[20px] font-semibold leading-normal" style="color: var(--biru)">{{ $setting->hero_text }}</p>@endif
+            <p class="teks-lead mt-5">{{ $setting->about_us ?? 'GPI di Papua lahir dari pekabaran Injil dan pelayanan badan-badan zending serta Gereja Protestan Maluku. Sebagai bagian dari gereja Kristus yang esa, kudus, am, dan rasuli, kami terpanggil menjadi berkat di tengah masyarakat, bangsa, dan negara.' }}</p>
+            @if($setting->site_tagline ?? null)<p class="mt-4 text-[16px]" style="color: var(--abu)">{{ $setting->site_tagline }}</p>@endif
+            <a href="{{ route('struktur.publik') }}" class="tombol tombol-garis mt-7">Lihat struktur organisasi</a>
         </div>
-        @if(($st['jemaat'] ?? 0) > 0)
-            <dl class="mt-14 grid grid-cols-2 gap-x-8 gap-y-8 border-t pt-8 lg:grid-cols-4" style="border-color: #cfd5e2" data-muncul>
+    </div>
+    @if(($st['jemaat'] ?? 0) > 0)
+        <div class="n-angka">
+            <dl class="wadah" data-muncul>
                 @foreach([['anggota', 'Anggota jemaat'], ['jemaat', 'Jemaat'], ['klasis', 'Klasis'], ['pendeta', 'Pendeta aktif']] as [$kunci, $label])
-                    <div class="flex flex-col-reverse">
-                        <dt style="color: var(--abu)">{{ $label }}</dt>
-                        <dd class="huruf-judul text-[40px] tabular-nums md:text-[52px]" style="color: var(--biru)" data-hitung="{{ (int) ($st[$kunci] ?? 0) }}">{{ $angka($st[$kunci] ?? 0) }}</dd>
+                    <div>
+                        <dt>{{ $label }}</dt>
+                        <dd class="huruf-judul" data-hitung="{{ (int) ($st[$kunci] ?? 0) }}">{{ $angka($st[$kunci] ?? 0) }}</dd>
                     </div>
                 @endforeach
             </dl>
-        @endif
-    </div>
+        </div>
+    @endif
 </section>
 
 {{-- ===== VISI DAN MISI ===== --}}
-<section id="visi-misi" class="py-20 text-white md:py-28" style="background: var(--biru)">
-    <div class="wadah grid gap-x-20 gap-y-14 lg:grid-cols-12">
-        <div class="{{ $misi ? 'lg:col-span-5' : 'lg:col-span-10' }}">
-            <div class="lg:sticky lg:top-28" data-muncul>
-                <h2 class="judul-seksi">Visi</h2>
-                <p class="mt-6 text-[21px] leading-[1.55] text-white/90 sm:text-[24px]">{{ $visi ?: 'Jemaat yang berakar kuat dalam iman kepada Yesus Kristus, bersaksi, melayani, dan membawa damai sejahtera bagi sesama serta alam Papua.' }}</p>
-            </div>
+<section id="visi-misi" class="n-seksi n-malam">
+    <div class="wadah n-visi">
+        <div class="n-tetap">
+            <h2 class="judul-seksi">Visi{{ $misi ? ' dan misi' : '' }}</h2>
+            <p class="n-kata">{{ $visi ?: 'Jemaat yang berakar kuat dalam iman kepada Yesus Kristus, bersaksi, melayani, dan membawa damai sejahtera bagi sesama serta alam Papua.' }}</p>
+            @if($misi)<img src="{{ $foto('visi') }}" alt="" loading="lazy">@endif
         </div>
         @if($misi)
-            <div class="lg:col-span-7">
-                <h2 class="judul-seksi" data-muncul>Misi</h2>
-                <ol class="mt-6" data-muncul>
+            <div>
+                <h2 class="sr-only">Misi</h2>
+                <ol class="n-misi">
                     @foreach($misi as $n => $butir)
-                        <li class="grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-4 border-t border-white/20 py-6 sm:grid-cols-[3rem_minmax(0,1fr)]">
-                            <span class="huruf-judul text-[22px] tabular-nums text-white/55" aria-hidden="true">{{ $n + 1 }}</span>
+                        <li>
+                            <span aria-hidden="true">{{ $n + 1 }}</span>
                             <div>
-                                @if($butir['judul'])<h3 class="huruf-judul text-[22px]">{{ $butir['judul'] }}</h3>@endif
-                                <p class="{{ $butir['judul'] ? 'mt-2' : '' }} max-w-[60ch] text-white/80">{{ $butir['isi'] }}</p>
+                                @if($butir['judul'])<h3 class="huruf-judul">{{ $butir['judul'] }}</h3>@endif
+                                <p>{{ $butir['isi'] }}</p>
                             </div>
                         </li>
                     @endforeach
                 </ol>
             </div>
+        @else
+            <img src="{{ $foto('visi') }}" alt="" loading="lazy">
         @endif
     </div>
 </section>
 
-{{-- ===== PELAYANAN ===== --}}
-<section id="pelayanan" class="py-20 md:py-28">
+{{-- ===== PELAYANAN: daftar dari panel admin, atau tiga pelayanan bawaan bila belum diisi ===== --}}
+@php
+    $layanan = $services->isNotEmpty()
+        ? $services->map(fn ($s) => [$s->title, $s->description, $s->list_items_array])
+        : collect([
+            ['Persekutuan', 'Ibadah Minggu, ibadah keluarga, dan persekutuan sektor yang mempererat kehidupan berjemaat.', []],
+            ['Kesaksian', 'Pekabaran Injil serta pembinaan iman bagi anak, remaja, pemuda, kaum dewasa, hingga lanjut usia.', []],
+            ['Pelayanan kasih', 'Kepedulian sosial, pendidikan, dan pendampingan bagi sesama serta pemeliharaan alam Papua.', []],
+        ]);
+@endphp
+<section id="pelayanan" class="n-seksi">
     <div class="wadah">
         <h2 class="judul-seksi max-w-[22ch]" data-muncul>Pelayanan yang menjangkau umat dan masyarakat</h2>
-        <div class="mt-12 grid gap-x-12 gap-y-10 sm:grid-cols-2 lg:grid-cols-3" data-muncul>
-            @forelse($services as $service)
-                <article class="border-t-2 pt-6" style="border-color: var(--biru)">
-                    <h3 class="huruf-judul text-[25px]">{{ $service->title }}</h3>
-                    @if($service->description)<p class="mt-3" style="color: var(--abu)">{{ $service->description }}</p>@endif
-                    @if(count($service->list_items_array) > 0)
-                        <ul class="mt-4 list-disc space-y-1.5 pl-5" style="color: var(--abu)">
-                            @foreach($service->list_items_array as $item)<li>{{ $item }}</li>@endforeach
-                        </ul>
-                    @endif
-                </article>
-            @empty
-                {{-- Bawaan bila daftar layanan belum diisi di panel admin. --}}
-                @foreach([
-                    ['Persekutuan', 'Ibadah Minggu, ibadah keluarga, dan persekutuan sektor yang mempererat kehidupan berjemaat.'],
-                    ['Kesaksian', 'Pekabaran Injil serta pembinaan iman bagi anak, remaja, pemuda, kaum dewasa, hingga lanjut usia.'],
-                    ['Pelayanan kasih', 'Kepedulian sosial, pendidikan, dan pendampingan bagi sesama serta pemeliharaan alam Papua.'],
-                ] as [$judul, $isi])
-                    <article class="border-t-2 pt-6" style="border-color: var(--biru)">
-                        <h3 class="huruf-judul text-[25px]">{{ $judul }}</h3>
-                        <p class="mt-3" style="color: var(--abu)">{{ $isi }}</p>
+        @foreach($layanan->values()->chunk(3) as $baris)
+            <div class="n-panel" data-muncul>
+                @foreach($baris as $n => [$judul, $uraian, $butir])
+                    <article>
+                        {{-- Foto hanya untuk tiga pelayanan pertama; berikutnya bidang biru. --}}
+                        @if($n < 3)<img src="{{ $foto('layanan_'.($n + 1)) }}" alt="" loading="lazy">@endif
+                        <div>
+                            <h3 class="huruf-judul">{{ $judul }}</h3>
+                            @if($uraian)<p>{{ $uraian }}</p>@endif
+                            @if($butir)<ul>@foreach($butir as $b)<li>{{ $b }}</li>@endforeach</ul>@endif
+                        </div>
                     </article>
                 @endforeach
-            @endforelse
-        </div>
-        @if($wadah->isNotEmpty())
-            <div class="mt-16" data-muncul>
-                <h3 class="huruf-judul text-[25px]">Pelayanan kategorial</h3>
-                <dl class="mt-6 grid grid-cols-2 gap-x-8 gap-y-6 md:grid-cols-3 lg:grid-cols-5">
-                    @foreach($wadah as $w)
-                        <div>
-                            <dt class="font-semibold">{{ $w->nama_wadah }}</dt>
-                            @if($w->nama_lengkap && $w->nama_lengkap !== $w->nama_wadah)<dd class="mt-0.5 text-[15.5px] leading-snug" style="color: var(--abu)">{{ $w->nama_lengkap }}</dd>@endif
-                        </div>
-                    @endforeach
-                </dl>
             </div>
+        @endforeach
+        @if($wadah->isNotEmpty())
+            <h3 class="sr-only">Pelayanan kategorial</h3>
+            <dl class="n-kategori" data-muncul>
+                @foreach($wadah as $w)
+                    <div>
+                        <dt class="huruf-judul">{{ $w->nama_wadah }}</dt>
+                        @if($w->nama_lengkap && $w->nama_lengkap !== $w->nama_wadah)<dd>{{ $w->nama_lengkap }}</dd>@endif
+                    </div>
+                @endforeach
+            </dl>
         @endif
     </div>
 </section>
@@ -226,7 +215,7 @@
 
 {{-- ===== WILAYAH: peta Tanah Papua dari data klasis ===== --}}
 @if($wilayahUrut->isNotEmpty())
-<section id="wilayah" class="py-20 md:py-28" style="background: var(--lembut)" x-data="{ pilih: null }">
+<section id="wilayah" class="n-seksi n-malam" x-data="{ pilih: null }">
     <div class="wadah">
         <div class="grid items-end gap-x-16 gap-y-5 lg:grid-cols-12">
             <h2 class="judul-seksi lg:col-span-6" data-muncul>{{ $angka($wilayahUrut->sum('jemaat_count')) }} jemaat dalam {{ $wilayahUrut->count() }} klasis di Tanah Papua</h2>
@@ -271,9 +260,11 @@
 @endif
 
 {{-- ===== KONTAK ===== --}}
-<section id="kontak" class="py-20 md:py-28">
-    <div class="wadah grid gap-x-16 gap-y-10 lg:grid-cols-12">
-        <div class="lg:col-span-5" data-muncul>
+<section id="kontak">
+    <div class="n-kontak">
+        <div class="n-alamat">
+            <img src="{{ $foto('kontak') }}" alt="" loading="lazy">
+            <div>
             <h2 class="judul-seksi">Hubungi kantor sinode</h2>
             <p class="teks-lead mt-5">Sampaikan pertanyaan, permohonan pelayanan, atau masukan. Sekretariat akan membalas melalui email.</p>
             <dl class="mt-8 border-t" style="border-color: var(--garis)">
@@ -286,9 +277,9 @@
                     @endif
                 @endforeach
             </dl>
+            </div>
         </div>
-        <div class="lg:col-span-7" data-muncul>
-            <form action="{{ route('contact.store') }}" method="POST" class="space-y-5 rounded-lg p-6 sm:p-9" style="background: var(--lembut)">
+            <form action="{{ route('contact.store') }}" method="POST" class="space-y-5">
                 @csrf
                 @if(session('success'))
                     <div class="alert alert-success !mb-0">{{ session('success') }}</div>
@@ -331,9 +322,8 @@
                     <textarea id="message" name="message" rows="5" required maxlength="5000" class="input">{{ old('message') }}</textarea>
                     @error('message') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
-                <button type="submit" class="tombol tombol-isi">Kirim pesan</button>
+                <button type="submit" class="tombol tombol-isi self-start">Kirim pesan</button>
             </form>
-        </div>
     </div>
 </section>
 
@@ -342,4 +332,14 @@
         <script>document.getElementById('kontak')?.scrollIntoView();</script>
     @endpush
 @endif
+
+@push('scripts')
+    <script>
+        // Butir misi menyala satu per satu saat digulir; tanpa skrip semuanya terang.
+        if (document.documentElement.classList.contains('gerak')) {
+            const lihat = new IntersectionObserver((d) => d.forEach((x) => { if (x.isIntersecting) { x.target.classList.add('nyala'); lihat.unobserve(x.target); } }), { rootMargin: '0px 0px -32% 0px' });
+            document.querySelectorAll('.n-misi li').forEach((li) => lihat.observe(li));
+        }
+    </script>
+@endpush
 @endsection
