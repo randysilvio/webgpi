@@ -106,12 +106,23 @@
             @include('admin.pegawai._klasifikasi')
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 border-t border-slate-200 pt-4">
-                <div class="bg-yellow-50 p-4 border border-yellow-200 rounded-lg col-span-full">
-                    <p class="text-xs font-bold text-yellow-800">Peringatan Mutasi</p>
-                    <p class="text-xs text-yellow-700 mt-1">Jika memindahkan area penugasan, disarankan menggunakan menu <strong>Riwayat Mutasi</strong> agar histori pergerakan pegawai tercatat secara sistematis di pangkalan data.</p>
+                @if(\App\Support\Penempatan::terkunci($pegawai))
+                <div class="col-span-full flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3">
+                    <div>
+                        <p class="text-sm font-medium text-slate-700">Tempat tugas</p>
+                        <p class="text-slate-900">{{ $pegawai->jemaat->nama_jemaat ?? ($pegawai->klasis ? 'Kantor klasis' : 'Kantor Sinode') }}@if($pegawai->klasis), {{ $pegawai->klasis->nama_klasis }}@endif</p>
+                        <p class="hint">Berubah hanya lewat SK Mutasi, supaya riwayat, masa tugas, dan keluarganya ikut tercatat.</p>
+                        @error('jemaat_id') <p class="field-error">{{ $message }}</p> @enderror
+                    </div>
+                    @if($sk = \App\Support\Penempatan::menunggu($pegawai))
+                        <a href="{{ route('admin.mutasi.show', $sk->id) }}" class="btn-light">Lihat SK yang menunggu berlaku</a>
+                    @else
+                        <a href="{{ route('admin.kepegawaian.pegawai.mutasi.create', $pegawai->id) }}" class="btn-light">Buat SK Mutasi</a>
+                    @endif
                 </div>
+                @else
                 <div>
-                    <label class="label">Penempatan Klasis</label>
+                    <label class="label" for="klasis_id">Penempatan Klasis</label>
                     <select id="klasis_id" name="klasis_id" onchange="loadJemaat(this.value)" class="input w-full">
                         <option value="">Diperbantukan Sinode (Pusat)</option>
                         @foreach(App\Models\Klasis::all() as $klasis)
@@ -120,11 +131,14 @@
                     </select>
                 </div>
                 <div>
-                    <label class="label">Penempatan Jemaat</label>
+                    <label class="label" for="jemaat_id">Penempatan Jemaat</label>
                     <select id="jemaat_id" name="jemaat_id" class="input w-full">
                         <option value="">Silakan Pilih Klasis Dulu</option>
                     </select>
+                    <p class="hint">Isi tempat tugasnya sekarang. Setelah disimpan, perpindahan berikutnya dicatat lewat SK Mutasi.</p>
+                    @error('jemaat_id') <p class="field-error">{{ $message }}</p> @enderror
                 </div>
+                @endif
                 @include('admin.pegawai._ibadah')
             </div>
         </div>
@@ -211,7 +225,7 @@
 
     document.addEventListener('DOMContentLoaded', () => {
         togglePendetaFields();
-        if(document.getElementById('klasis_id').value) {
+        if(document.getElementById('klasis_id')?.value) {
             loadJemaat(document.getElementById('klasis_id').value);
         }
     });

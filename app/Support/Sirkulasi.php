@@ -57,7 +57,7 @@ class Sirkulasi
     {
         $mutasi ??= $p->relationLoaded('mutasiHistory') ? $p->mutasiHistory : $p->mutasiHistory()->get();
         $terakhir = $mutasi
-            ->reject(fn (MutasiPendeta $m) => $m->keluarLayanan())
+            ->reject(fn (MutasiPendeta $m) => $m->keluarLayanan() || $m->menunggu)
             ->sortByDesc(fn ($m) => ($m->tanggal_efektif ?? $m->tanggal_sk)?->timestamp ?? 0)
             ->first();
 

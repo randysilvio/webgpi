@@ -29,7 +29,7 @@ class Pemeriksaan
         'pengguna' => ['Akun pengguna', 'Akun tanpa peran, atau belum dihubungkan ke klasis, jemaat, atau wadahnya.'],
         'anggota' => ['Anggota jemaat', 'Orang yang tercatat dua kali, kepala keluarga ganda, dan tanggal yang tidak masuk akal.'],
         'sakramen' => ['Sakramen', 'Catatan ganda dan tanggal sebelum kelahiran.'],
-        'struktur' => ['Struktur organisasi', 'Jabatan ganda, orang dengan jabatan ganda, dan Ketua MPK yang tidak sama.'],
+        'struktur' => ['Struktur organisasi', 'Jabatan ganda, orang dengan jabatan ganda, Ketua MPK yang tidak sama, dan Ketua Majelis Jemaat yang bertugas di tempat lain.'],
         'pegawai' => ['Kepegawaian', 'NIK ganda dan pegawai aktif yang melewati tanggal pensiun.'],
         'keuangan' => ['Keuangan', 'Saldo kas jemaat minus, nominal nol, dan tanggal di masa depan.'],
         'surat' => ['Persuratan', 'Nomor agenda ganda dan disposisi yang tidak lengkap.'],
@@ -78,8 +78,8 @@ class Pemeriksaan
             }
         }
         foreach (Menu::untukPengguna() as $grup) {
-            foreach ($grup['item'] as $item) {
-                $hasil['Menu '.($grup['judul'] ?? 'utama')][] = [$item['label'], route($item['route'])];
+            foreach (Menu::halaman($grup['item']) as $item) {
+                $hasil['Menu '.($grup['asal'] ?? 'utama')][] = [$item['label'], route($item['route'])];
             }
         }
 
@@ -219,6 +219,12 @@ class Pemeriksaan
         $beda = DB::table('klasis')->whereIn('id', $ketua->keys())->get(['id', 'nama_klasis', 'ketua_mpk_pendeta_id'])
             ->filter(fn ($k) => (int) $k->ketua_mpk_pendeta_id !== (int) $ketua[$k->id])->pluck('nama_klasis');
         $this->nihil($beda, 'Ketua MPK sama dengan data klasis', 'klasis dengan Ketua MPK berbeda', 'Buka jabatan Ketua di Struktur Organisasi lalu simpan ulang.');
+
+        // KMJ menandatangani surat jemaat, jadi pendeta yang sudah pindah tugas tidak boleh tertinggal di bagan.
+        $kmj = $aktif->where('badan', 'Majelis Jemaat')->where('jabatan', 'Ketua')->filter(fn ($s) => $s->pegawai && (int) $s->pegawai->jemaat_id !== (int) $s->jemaat_id);
+        $jemaat = DB::table('jemaat')->whereIn('id', $kmj->pluck('jemaat_id'))->pluck('nama_jemaat', 'id');
+        $this->nihil($kmj->map(fn ($s) => $s->nama.' ('.($jemaat[$s->jemaat_id] ?? '-').')')->values(), 'Ketua Majelis Jemaat bertugas di jemaatnya', 'Ketua Majelis Jemaat yang tempat tugasnya bukan jemaat itu',
+            'Bila ia sudah pindah, pilih penggantinya di Struktur Organisasi. Bila memang bertugas di sana, lengkapi tempat tugasnya di data pegawai atau lewat SK Mutasi.', 'awas');
     }
 
     private function periksaPegawai(): void

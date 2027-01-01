@@ -36,10 +36,10 @@ class ImporWilayahTest extends TestCase
         $this->assertNotNull($weri->fresh(), 'yang sudah dipakai data tidak dihapus');
 
         foreach ([1, 2] as $putaran) {
-            $this->impor(new KlasisImport, KlasisExport::KOLOM, [['nama_klasis' => 'KLASIS FAKFAK', 'kode_klasis' => 'FFK'], ['nama_klasis' => 'KLASIS JAYAPURA-NABIRE', 'kode_klasis' => 'JPR']]);
+            $this->impor(new KlasisImport, KlasisExport::KOLOM, [['nama_klasis' => 'KLASIS FAKFAK', 'kode_klasis' => 'FFK'], ['nama_klasis' => 'KLASIS NABIRE', 'kode_klasis' => 'NBR']]);
             $this->impor(new JemaatImport, JemaatExport::KOLOM, [
                 ['nama_klasis' => 'KLASIS FAKFAK', 'nama_jemaat' => 'JEMAAT EDEN WERI', 'kode_jemaat' => 'FFK-05'],
-                ['nama_klasis' => 'KLASIS JAYAPURA-NABIRE', 'nama_jemaat' => 'JEMAAT EFRATA NABIRE', 'kode_jemaat' => 'JPR-04'],
+                ['nama_klasis' => 'KLASIS NABIRE', 'nama_jemaat' => 'JEMAAT EFRATA NABIRE', 'kode_jemaat' => 'NBR-02'],
             ]);
             $this->assertSame([3, 2], [Klasis::count(), Jemaat::count()], "putaran $putaran");
         }

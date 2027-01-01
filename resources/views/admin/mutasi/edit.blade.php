@@ -40,6 +40,7 @@
                     <div>
                         <label class="label">Tanggal Efektif</label>
                         <input type="date" name="tanggal_efektif" value="{{ old('tanggal_efektif', $mutasi->tanggal_efektif?->format('Y-m-d')) }}" class="input w-full">
+                        @error('tanggal_efektif')<p class="field-error">{{ $message }}</p>@enderror
                     </div>
                 </div>
 

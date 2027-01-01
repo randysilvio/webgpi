@@ -42,6 +42,7 @@ class Kernel extends HttpKernel
             \Illuminate\Routing\Middleware\SubstituteBindings::class,
             \App\Http\Middleware\CatatAplikasi::class,
             \App\Http\Middleware\IngatDaftar::class,
+            \App\Http\Middleware\BerlakukanMutasi::class,
         ],
 
         'api' => [

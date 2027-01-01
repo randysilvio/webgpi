@@ -297,7 +297,7 @@
                         <td style="width:20%; text-align:right"><span class="lencana lencana-{{ $m['mode'] }}">{{ strtoupper($m['mode']) }}</span></td>
                     </tr>
                 </table>
-                <div class="jalur">Letak menu: <b>{{ $b['judul'] }} › {{ $m['label'] }}</b></div>
+                <div class="jalur">Letak menu: <b>{{ $m['letak'] }}</b></div>
                 @if($m['tujuan'])<p class="tujuan">{{ $m['tujuan'] }}</p>@endif
 
                 @if($m['langkah'])

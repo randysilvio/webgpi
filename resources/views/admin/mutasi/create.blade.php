@@ -58,7 +58,10 @@
           x-data="{ jenis: @js($bawaanJenis), klasis: @js((string) old('tujuan_klasis_id', $usulan?->tujuan_klasis_id ?? '')), jemaat: @js((string) old('tujuan_jemaat_id', $usulan?->tujuan_jemaat_id ?? '')),
                     semuaJemaat: @js($jemaatList), kosong: @js($kosong), keluar: @js(MutasiPendeta::JENIS_KELUAR_LAYANAN),
                     get pilihan() { return this.semuaJemaat.filter(j => !this.klasis || String(j.klasis_id) === this.klasis); },
-                    get selesai() { return this.keluar.includes(this.jenis); } }">
+                    get selesai() { return this.keluar.includes(this.jenis); },
+                    tmt: @js(old('tanggal_efektif', $usulan?->rencana_tmt?->format('Y-m-d') ?? date('Y-m-d'))), kmj: @js((object) $kmj->all()),
+                    get nanti() { return this.tmt > @js(date('Y-m-d')); },
+                    get kmjTujuan() { return this.kmj[this.jemaat] || ''; } }">
         @csrf
         @if($usulan)<input type="hidden" name="usulan_mutasi_id" value="{{ $usulan->id }}">@endif
 
@@ -92,7 +95,8 @@
                 </div>
                 <div>
                     <label class="label">TMT (mulai berlaku)</label>
-                    <input type="date" name="tanggal_efektif" value="{{ old('tanggal_efektif', $usulan?->rencana_tmt?->format('Y-m-d') ?? date('Y-m-d')) }}" class="input">
+                    <input type="date" name="tanggal_efektif" x-model="tmt" class="input">
+                    @if($penempatanSiap)<p class="hint" x-show="nanti" x-cloak>SK menunggu sampai tanggal ini. Penempatan, akun, dan jabatannya baru berubah pada hari itu.</p>@endif
                 </div>
             </div>
         </div>
@@ -121,14 +125,60 @@
             </div>
         </div>
 
+        @if($penempatanSiap)
+        <div class="card card-body space-y-5" x-show="!selesai || @js($jabatanSemua->isNotEmpty())">
+            <h2 class="card-title">III. Jabatan dan tempat beribadah</h2>
+
+            @php $sebut = fn ($d) => $d->map(fn ($s) => trim($s->sebutan().' '.($s->jemaat->nama_jemaat ?? $s->klasis->nama_klasis ?? '')))->implode('; '); @endphp
+            @if($jabatanSemua->isNotEmpty())
+            <fieldset x-show="selesai || @js($jabatanLama->isNotEmpty())">
+                <legend class="label">Jabatannya di bagan saat ini</legend>
+                <p class="text-slate-900" x-show="!selesai">{{ $sebut($jabatanLama) }}</p>
+                <p class="text-slate-900" x-show="selesai" x-cloak>{{ $sebut($jabatanSemua) }}</p>
+                <div class="mt-2 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+                    @foreach(['1' => 'Akhiri jabatan ini saat SK berlaku', '0' => 'Tetap menjabat sementara'] as $nilai => $label)
+                    <label class="flex items-center gap-2"><input type="radio" name="akhiri_jabatan" value="{{ $nilai }}" @checked(old('akhiri_jabatan') === (string) $nilai) :required="selesai || @js($jabatanLama->isNotEmpty())"> {{ $label }}</label>
+                    @endforeach
+                </div>
+                <p class="hint">Bila diakhiri, jabatannya kosong di bagan dan penggantinya dipilih di Struktur Organisasi. Surat tidak lagi memakai namanya.</p>
+            </fieldset>
+            @endif
+
+            @if($pegawai->jenis_pegawai === 'Pendeta')
+            <div x-show="!selesai && jemaat">
+                <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="jadikan_kmj" value="1" class="mt-0.5" @checked(old('jadikan_kmj')) :disabled="selesai || !jemaat || (!!kmjTujuan && !nanti)">
+                    <span>Tetapkan juga sebagai Ketua Majelis Jemaat di jemaat tujuan</span></label>
+                <p class="hint" x-show="kmjTujuan" x-cloak>KMJ di sana sekarang: <span x-text="kmjTujuan"></span>. Jabatannya harus diakhiri lebih dulu.</p>
+                @error('jadikan_kmj')<p class="field-error">{{ $message }}</p>@enderror
+            </div>
+            @endif
+
+            @if(\App\Models\Pegawai::adaKolomIbadah())
+            <div x-show="!selesai" class="md:w-1/2">
+                <label class="label" for="tempat_ibadah">Tempat beribadah setelah pindah</label>
+                <select id="tempat_ibadah" name="tempat_ibadah" class="input" :disabled="selesai">
+                    <option value="">Ikut jemaat tujuan</option>
+                    <option value="tetap" @selected(old('tempat_ibadah') === 'tetap')>Tetap: {{ $pegawai->jemaatIbadah->nama_jemaat ?? 'belum dicatat' }}</option>
+                    @foreach($klasisList as $k)
+                        <optgroup label="{{ $k->nama_klasis }}">
+                            @foreach($jemaatList->where('klasis_id', $k->id) as $j)<option value="{{ $j->id }}" @selected(old('tempat_ibadah') === (string) $j->id)>{{ $j->nama_jemaat }}</option>@endforeach
+                        </optgroup>
+                    @endforeach
+                </select>
+                @error('tempat_ibadah')<p class="field-error">{{ $message }}</p>@enderror
+            </div>
+            @endif
+        </div>
+        @endif
+
         <div class="card card-body">
             <label class="label">Keterangan</label>
             <textarea name="keterangan" rows="3" class="input" placeholder="Catatan tambahan (opsional)">{{ old('keterangan') }}</textarea>
-            <p class="text-xs text-slate-500 mt-2">Saat disimpan: penempatan pegawai dan wilayah akun loginnya diperbarui, keluarga pendeta (kategori "Keluarga Pendeta") ikut pindah ke jemaat tujuan{{ $usulan ? ', dan usulan MPK ditandai ditetapkan' : '' }}.</p>
+            <p class="text-xs text-slate-500 mt-2">Saat SK berlaku: penempatan pegawai dan wilayah akun loginnya diperbarui, keluarga pendeta (kategori "Keluarga Pendeta") ikut pindah ke jemaat tujuan{{ $usulan ? ', dan usulan MPK ditandai ditetapkan' : '' }}.</p>
         </div>
 
         <div class="flex justify-end pb-6">
-            <button type="submit" class="btn-primary">Simpan &amp; terapkan mutasi</button>
+            <button type="submit" class="btn-primary"><span x-text="nanti && @js($penempatanSiap) ? 'Simpan, berlaku pada tanggalnya' : 'Simpan dan terapkan mutasi'">Simpan dan terapkan mutasi</span></button>
         </div>
     </form>
 </div>

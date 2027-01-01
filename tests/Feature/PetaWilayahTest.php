@@ -178,7 +178,7 @@ class PetaWilayahTest extends TestCase
     public function test_seeder_data_publik_hanya_mengisi_yang_kosong(): void
     {
         $data = json_decode(file_get_contents(database_path('data/wilayah-pelayanan.json')), true);
-        $this->assertCount(20, $data['klasis']);
+        $this->assertCount(22, $data['klasis']);
         foreach ($data['jemaat'] as $kode => $j) {
             $this->assertArrayHasKey(substr($kode, 0, 3), $data['klasis']);
             $this->assertTrue($j['lat'] > -9.2 && $j['lat'] < 0.5 && $j['lng'] > 130 && $j['lng'] < 141.1, "$kode di luar Tanah Papua");

@@ -148,6 +148,9 @@ class SirkulasiController extends Controller
         if ($galat) {
             return back()->withInput()->withErrors($galat);
         }
+        if ($menunggu = \App\Support\Penempatan::menunggu($pegawai)) {
+            return back()->withInput()->with('error', 'SK mutasi '.$menunggu->nomor_sk.' untuk pegawai ini sudah ditetapkan dan mulai berlaku '.$menunggu->tanggal_efektif->translatedFormat('d F Y').'.');
+        }
         if ($pegawai->usulanMutasi()->terbuka()->exists()) {
             return back()->withInput()->with('error', 'Masih ada usulan mutasi yang belum diputuskan untuk pegawai ini.');
         }

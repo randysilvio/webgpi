@@ -37,6 +37,9 @@
                 @if($pegawai->jemaat_ibadah_id)<span>Beribadah di {{ $pegawai->jemaatIbadah->nama_jemaat ?? '-' }}</span>@endif
                 <span>{{ $pegawai->klasis->nama_klasis ?? 'Pusat Sinode' }}</span>
             </div>
+            @if($jabatanBagan->isNotEmpty())
+                <p class="mt-2 text-sm text-slate-700">{{ $jabatanBagan->map(fn ($s) => trim($s->sebutan().' '.($s->jemaat->nama_jemaat ?? $s->klasis->nama_klasis ?? '')))->implode('; ') }}</p>
+            @endif
         </div>
         <div class="flex-shrink-0 flex flex-wrap items-center gap-2">
             @if($bisaKelola)
@@ -53,6 +56,13 @@
         </div>
     </div>
 
+    @if($skMenunggu)
+        <div class="alert alert-info">
+            <div>SK {{ $skMenunggu->nomor_sk }} menunggu berlaku: {{ $skMenunggu->labelJenis() }}, {{ $skMenunggu->penempatanTujuan() }}, mulai {{ $skMenunggu->tanggal_efektif->translatedFormat('d F Y') }}.
+                @if($bisaKelola)<a href="{{ route('admin.mutasi.show', $skMenunggu->id) }}" class="font-semibold underline">Lihat SK</a>@endif</div>
+        </div>
+    @endif
+
     {{-- SIRKULASI (Peraturan Pokok No. 4 Pasal 7, 10, 11) --}}
     @php $sirk = \App\Support\Sirkulasi::analisa($pegawai); $usulanTerbuka = \App\Support\Sirkulasi::siap() ? $pegawai->usulanMutasi()->terbuka()->first() : null; @endphp
     @if(! $pegawai->sudahNonaktif())
@@ -62,7 +72,7 @@
             <div class="flex-1 min-w-[14rem]"><span class="badge {{ \App\Support\Sirkulasi::badge($sirk->warna) }}">{{ $sirk->label }}</span> <span class="text-xs text-slate-500">{{ $sirk->saran }}</span></div>
             @if($usulanTerbuka)
                 <span class="text-xs text-amber-700">Usulan mutasi ke {{ $usulanTerbuka->tujuanTeks() }} menunggu keputusan MPS.</span>
-            @elseif($sirk->boleh_mutasi && \App\Support\Sirkulasi::siap() && \App\Support\Akses::boleh('mutasi_usul') && $sirk->kode !== 'non_organik')
+            @elseif(! $skMenunggu && $sirk->boleh_mutasi && \App\Support\Sirkulasi::siap() && \App\Support\Akses::boleh('mutasi_usul') && $sirk->kode !== 'non_organik')
                 <a href="{{ route('admin.kepegawaian.usulan.create', $pegawai->id) }}" class="btn-sm {{ $sirk->reguler ? 'btn-primary' : 'btn-light' }}">Usulkan mutasi</a>
             @endif
         </div>
@@ -118,7 +128,8 @@
                     <div class="md:col-span-2">
                         <h4 class="card-title border-b border-slate-300 pb-2 mb-4">Administrasi Kepegawaian</h4>
                         <table class="w-full text-sm text-slate-700">
-                            <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/4 text-xs">Status Kepegawaian</td><td class="py-2">{{ $pegawai->status_kepegawaian ?? '-' }}</td><td class="py-2 font-bold w-1/4 text-xs">Golongan / Jabatan</td><td class="py-2">{{ $pegawai->golongan_terakhir ?? '-' }} / {{ $pegawai->jabatan_terakhir ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2 font-bold w-1/4 text-xs">Status Kepegawaian</td><td class="py-2">{{ $pegawai->status_kepegawaian ?? '-' }}</td><td class="py-2 font-bold w-1/4 text-xs">Golongan / Jabatan menurut SK</td><td class="py-2">{{ $pegawai->golongan_terakhir ?? '-' }} / {{ $pegawai->jabatan_terakhir ?? '-' }}</td></tr>
+                            <tr class="border-b border-slate-50"><td class="py-2 font-bold text-xs">Jabatan di Struktur Organisasi</td><td class="py-2" colspan="3">{{ $jabatanBagan->map(fn ($s) => trim($s->sebutan().' '.($s->jemaat->nama_jemaat ?? $s->klasis->nama_klasis ?? '')).($s->periode ? ' ('.$s->periode.')' : ''))->implode('; ') ?: '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold text-xs">TMT Pegawai</td><td class="py-2">{{ $pegawai->tmt_pegawai?->translatedFormat('d M Y') ?? '-' }}</td><td class="py-2 font-bold text-xs">Estimasi Pensiun</td><td class="py-2">{{ $pegawai->tanggal_pensiun?->translatedFormat('d M Y') ?? '-' }}</td></tr>
                             <tr class="border-b border-slate-50"><td class="py-2 font-bold text-xs">NPWP</td><td class="py-2 font-mono text-xs">{{ $pegawai->npwp ?? '-' }}</td><td class="py-2 font-bold text-xs">BPJS Kes. / TK</td><td class="py-2 font-mono text-xs">{{ $pegawai->no_bpjs_kesehatan ?? '-' }} / {{ $pegawai->no_bpjs_ketenagakerjaan ?? '-' }}</td></tr>
                             @if($pegawai->catatan_khusus)
@@ -274,7 +285,7 @@
             <div x-show="activeTab === 'mutasi'" x-cloak>
                 <div class="flex justify-between items-center mb-6 border-b border-slate-200 pb-4">
                     <h4 class="card-title">Jejak Penugasan</h4>
-                    @if($bisaKelola)
+                    @if($bisaKelola && ! $skMenunggu)
                     <a href="{{ route('admin.kepegawaian.pegawai.mutasi.create', $pegawai->id) }}" class="btn-primary">Catat Mutasi Baru</a>
                     @endif
                 </div>
@@ -283,7 +294,7 @@
                     <div class="relative group">
                         <div class="absolute -left-[33px] top-1 h-4 w-4 rounded-full bg-yellow-600 border-4 border-white"></div>
                         <div class="mb-1 text-xs font-bold text-slate-400">TMT: {{ ($mutasi->tanggal_efektif ?? $mutasi->tanggal_sk)?->translatedFormat('d M Y') ?? '-' }}</div>
-                        <h3 class="text-sm font-semibold text-slate-800">{{ $mutasi->labelJenis() }} — Ke: {{ $mutasi->penempatanTujuan() }}</h3>
+                        <h3 class="text-sm font-semibold text-slate-800">{{ $mutasi->labelJenis() }} — Ke: {{ $mutasi->penempatanTujuan() }} @if($mutasi->menunggu)<span class="badge-peringatan">Menunggu berlaku</span>@endif</h3>
                         @if($mutasi->alasan_khusus)<p class="text-xs text-slate-500">Alasan: {{ $mutasi->alasan_khusus }}</p>@endif
                         <p class="text-xs font-mono text-slate-500 mt-1">No SK: {{ $mutasi->nomor_sk }}</p>
 

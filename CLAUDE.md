@@ -32,7 +32,7 @@ Panel admin dan situs memakai berkas di `public/aset`, hasil `resources/aset/ban
 Aturan bisnis berada di `app/Support` (kelas dengan metode statis); controller di `app/Http/Controllers/Admin` memanggilnya. Periksa folder itu sebelum menulis rumus atau aturan baru.
 
 **Hak akses dua lapis**, keduanya wajib:
-1. `Akses` (per modul): `MODUL` = peran yang boleh membuka, `KELOLA` = peran yang boleh mengubah. Rute memakai `Akses::role('modul')`, yang memasang middleware `role:` dan `ubah:` (`BatasiUbah`, mode baca). Sidebar (`Menu`) dan buku panduan (`Panduan`) dihitung dari matriks yang sama.
+1. `Akses` (per modul): `MODUL` = peran yang boleh membuka, `KELOLA` = peran yang boleh mengubah. Rute memakai `Akses::role('modul')`, yang memasang middleware `role:` dan `ubah:` (`BatasiUbah`, mode baca). Sidebar (`Menu`) dan buku panduan (`Panduan`) dihitung dari matriks yang sama. `Menu::grup()` adalah daftar lengkap; `Menu::susun()` menatanya per peran (modul baca saja masuk "Lihat Data", halaman sekeluarga menjadi satu menu ber-tab lewat kunci `gabung`/`baca`).
 2. `Wilayah` (per data): tingkat `sinode`, `klasis`, `jemaat`, atau `none`. Batasi query dengan `scopeKolom`/`scopeRelasi` dan rekaman tunggal dengan `pastikanJemaat`/`pastikanRekaman`. Pengurus wadah kategorial dibatasi lagi oleh `Wadah`.
 
 **Satu sumber untuk tiap hal:**

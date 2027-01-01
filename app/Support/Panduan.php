@@ -202,9 +202,9 @@ class Panduan
         'admin.bpp.index' => ['Pemeriksaan oleh Badan Pengawas Perbendaharaan (PK 3).', ['Catat permintaan pemeriksaan, periode, dan hasil.', 'Catat temuan dan tindak lanjutnya sampai selesai.']],
         'admin.perbendaharaan.aset.index' => ['Aset dan inventaris gereja.', ['Kode aset dibuat otomatis dan berurutan per kantor, misalnya AST-SINODE-0001. Kode lama tidak berubah.', 'Tambah aset: nama, jenis, lokasi, nilai, kondisi, dan foto/dokumen.']],
         'admin.perbendaharaan.mata-anggaran.index' => ['Kode akun (ayat/pasal) penerimaan dan pengeluaran.', ['Tambah atau ubah kode; kode yang sudah dipakai sebaiknya dinonaktifkan, bukan dihapus.']],
-        'admin.kepegawaian.pegawai.index' => ['Buku induk pegawai dan pendeta.', ['Cari pegawai, buka profil untuk riwayat SK, pendidikan, dan keluarga.', 'Bidang 3 menambah dan mengubah data; kantor lain membaca.', 'Penempatan Jemaat adalah tempat tugas menurut SK. Jemaat Tempat Beribadah hanya mencatat keanggotaannya, boleh di klasis lain, dan tidak menjadikannya pendeta jemaat itu.', 'Impor Excel: unduh templat, isi lembar Data dan Keluarga, lalu unggah. Pegawai yang sudah terdaftar hanya dilengkapi kolom kosongnya. Yang belum punya NIPG diberi nomor sementara BELUM-0001 dan seterusnya; ganti dengan NIPG resmi lewat Edit. Impor tidak membuat akun login.']],
+        'admin.kepegawaian.pegawai.index' => ['Buku induk pegawai dan pendeta.', ['Cari pegawai, buka profil untuk riwayat SK, pendidikan, dan keluarga.', 'Bidang 3 menambah dan mengubah data; kantor lain membaca.', 'Penempatan Jemaat adalah tempat tugas menurut SK. Isi langsung bila masih kosong; setelah terisi hanya berubah lewat SK Mutasi. Jemaat Tempat Beribadah hanya mencatat keanggotaannya, boleh di klasis lain, dan tidak menjadikannya pendeta jemaat itu.', 'Impor Excel: unduh templat, isi lembar Data dan Keluarga, lalu unggah. Pegawai yang sudah terdaftar hanya dilengkapi kolom kosongnya. Yang belum punya NIPG diberi nomor sementara BELUM-0001 dan seterusnya; ganti dengan NIPG resmi lewat Edit. Impor tidak membuat akun login.']],
         'admin.kepegawaian.sirkulasi' => ['Peta masa tugas, Daftar Urut Golongan, dan usulan mutasi (PP No. 4).', ['Perhatikan pegawai yang sudah 2–4 tahun di penempatan dan yang mendekati pensiun (60 tahun).', 'MPK mengusulkan mutasi; MPS/Bidang 3 menetapkan dengan SK.']],
-        'admin.mutasi.index' => ['Penetapan mutasi pegawai.', ['Buat mutasi dari profil pegawai; cetak SK.', 'Keluarga pendeta ikut pindah ke jemaat tujuan dengan sektor dan unit kosong; jemaat baru yang menentukannya. Bila SK dibatalkan, sektor lamanya kembali.']],
+        'admin.mutasi.index' => ['Penetapan mutasi pegawai.', ['Buka profil pegawai, pilih tab Riwayat Mutasi, lalu “Catat Mutasi Baru”. Tempat tugas, wilayah akun, dan tempat beribadahnya ikut berubah.', 'Bila ia masih menjabat di jemaat lama (misalnya Ketua Majelis Jemaat), pilih apakah jabatannya diakhiri. Centang “Tetapkan juga sebagai Ketua Majelis Jemaat” hanya bila memang ditetapkan di jemaat tujuan.', 'SK yang tanggal berlakunya belum tiba berstatus “Menunggu berlaku” dan diterapkan sendiri pada tanggal itu. Batalkan SK untuk mengembalikan semuanya.', 'Keluarga pendeta ikut pindah ke jemaat tujuan dengan sektor dan unit kosong; jemaat baru yang menentukannya. Bila SK dibatalkan, sektor lamanya kembali.']],
         'admin.e-office.surat-masuk.index' => ['Agenda surat masuk dan disposisi.', ['Catat surat, unggah pindaian, lalu buat disposisi kepada bidang/pejabat.']],
         'admin.e-office.surat-keluar.index' => ['Agenda surat keluar.', ['Catat nomor, tujuan, perihal, dan unggah arsip surat.', 'Surat pindah dan atestasi sudah tercatat sendiri; tidak perlu dicatat lagi.']],
         'admin.triwulan.index' => ['Laporan triwulan: Majelis Jemaat ke MPK, MPK ke MPS (PP No. 1 Pasal 8 ayat 4).', ['Draf muncul sendiri setelah triwulan berakhir; statistik terisi otomatis dari data anggota, sakramen, atestasi, dan pejabat.', 'Lengkapi uraian pelayanan lalu kirim; penerima memeriksa dan memberi catatan.']],
@@ -226,7 +226,7 @@ class Panduan
     public const UMUM = [
         ['Masuk dan keluar', ['Buka gpipapua.org lalu klik “Masuk”, atau buka aplikasi Android/Windows GPI Papua.', 'Masukkan email dan kata sandi dari admin sinode.', 'Selalu klik nama Anda di kanan atas lalu “Keluar” bila memakai perangkat bersama.']],
         ['Mengganti kata sandi', ['Klik nama Anda di kanan atas → Profil.', 'Isi kata sandi lama dan kata sandi baru, lalu simpan. Jangan berbagi akun dengan orang lain.']],
-        ['Membaca layar', ['Menu di sebelah kiri hanya menampilkan modul yang boleh Anda buka.', 'Klik nama kelompok (misalnya “Data Jemaat”) untuk membuka atau menutup daftar menunya. Kelompok yang sedang dipakai selalu terbuka.', 'Di komputer, tombol di samping nama aplikasi menciutkan menu menjadi ikon supaya tabel lebih lebar; klik ikonnya untuk memilih menu. Di HP, menu dibuka dengan tombol tiga garis di kiri atas.', 'Angka merah di menu menandakan pekerjaan yang menunggu.', 'Kain di belakang logo memakai warna liturgis yang sedang berlaku.', 'Bila tertulis “mode baca”, data hanya dapat dilihat; perubahan dilakukan pemilik modul.']],
+        ['Membaca layar', ['Menu di sebelah kiri berisi pekerjaan peran Anda. Data milik kantor atau bidang lain yang hanya Anda baca ada di kelompok “Lihat Data” paling bawah.', 'Beberapa halaman yang berkaitan berada dalam satu menu, misalnya baptisan, sidi, dan pernikahan. Pindah halamannya lewat pilihan di atas isi halaman.', 'Klik nama kelompok (misalnya “Data Jemaat”) untuk membuka atau menutup daftar menunya. Kelompok yang sedang dipakai selalu terbuka.', 'Di komputer, tombol di samping nama aplikasi menciutkan menu menjadi ikon supaya tabel lebih lebar; klik ikonnya untuk memilih menu. Di HP, menu dibuka dengan tombol tiga garis di kiri atas.', 'Angka merah di menu menandakan pekerjaan yang menunggu.', 'Kain di belakang logo memakai warna liturgis yang sedang berlaku.', 'Bila tertulis “mode baca”, data hanya dapat dilihat; perubahan dilakukan pemilik modul.']],
         ['Mencetak', ['Surat dan laporan dicetak pada kertas F4 (21,59 × 33 cm), margin kiri 4 cm dan sisi lain 3 cm. Surat sakramen memakai A4.', 'Nama penanda tangan diambil otomatis dari Struktur Organisasi; yang belum ditetapkan dicetak sebagai garis kosong. Akta sakramen ditandatangani Pelayan Firman yang melayani.', 'Cetakan yang hanya berisi data (biodata, profil jemaat, statistik, laporan renstra) memakai cap sistem, bukan tanda tangan.', 'Bagan struktur organisasi dicetak mendatar, dari F4 sampai spanduk 2 × 3 m. Pada jendela cetak pilih “Simpan sebagai PDF” dengan skala 100%.']],
         ['Bila ada kendala', ['Catat halaman dan pesan yang muncul, lalu hubungi admin sinode.', 'Pesan “di luar wilayah pelayanan Anda” berarti data milik klasis/jemaat lain atau akun belum dihubungkan ke wilayahnya.']],
     ];
@@ -334,15 +334,15 @@ class Panduan
         $bagian = [];
         $jumlah = 0;
 
-        foreach (Menu::grup() as $grup) {
+        // Urutan dan letaknya sama dengan menu yang dilihat peran ini, termasuk halaman yang dibuka lewat tab.
+        foreach (Menu::susun([$peran]) as $grup) {
             $item = [];
-            foreach ($grup['item'] as $m) {
+            $daftar = collect($grup['item'])->flatMap(fn ($i) => array_map(
+                fn ($m) => $m + ['letak' => implode(' › ', array_filter([$grup['judul'], isset($i['tab']) ? $i['label'] : null, $m['label']]))], $i['tab'] ?? [$i]));
+            foreach ($daftar as $m) {
                 $modul = $m['akses'] ?? null;
                 // Pengurus wadah diarahkan langsung ke Ringkasan Wadah, bukan beranda umum.
                 if ($wadah && $m['route'] === 'admin.dashboard') {
-                    continue;
-                }
-                if (! static::boleh($peran, $modul)) {
                     continue;
                 }
                 [$tujuan, $langkah] = self::MENU[$m['route']] ?? ['', []];
@@ -353,13 +353,14 @@ class Panduan
                 }
                 $item[] = [
                     'label' => $m['label'],
+                    'letak' => $m['letak'],
                     'mode' => $mode,
                     'tujuan' => $tujuan,
                     'langkah' => $langkah,
                 ];
             }
             if ($item) {
-                $bagian[] = ['judul' => $grup['judul'] ?? 'Halaman Utama', 'item' => $item];
+                $bagian[] = ['judul' => $grup['asal'] ?? 'Halaman Utama', 'item' => $item];
                 $jumlah += count($item);
             }
         }

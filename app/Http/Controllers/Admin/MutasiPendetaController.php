@@ -3,13 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\AnggotaJemaat;
 use App\Models\MutasiPendeta;
-use App\Models\RiwayatAnggota;
 use App\Models\Pegawai;
 use App\Models\Klasis;
 use App\Models\Jemaat;
 use App\Models\UsulanMutasi;
+use App\Support\Penempatan;
 use App\Support\Sirkulasi;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -72,6 +71,9 @@ class MutasiPendetaController extends Controller
      */
     public function create(Request $request, Pegawai $pegawai)
     {
+        if ($menunggu = Penempatan::menunggu($pegawai)) {
+            return redirect()->route('admin.mutasi.show', $menunggu->id)->with('warning', self::pesanMenunggu($menunggu));
+        }
         // Menetapkan usulan MPK: isian diambil dari usulan (sedikit klik).
         $usulan = null;
         if ($request->filled('usulan') && Sirkulasi::siap()) {
@@ -86,6 +88,13 @@ class MutasiPendetaController extends Controller
             'jemaatList' => Jemaat::orderBy('nama_jemaat')->get(['id', 'nama_jemaat', 'klasis_id']),
             'kosong' => Sirkulasi::jemaatTanpaPendeta()->pluck('id')->all(),
             'siap' => Sirkulasi::siap(),
+            'penempatanSiap' => Penempatan::tersedia(),
+            'jabatanLama' => Penempatan::jabatanDitinggalkan($pegawai, false),
+            'jabatanSemua' => Penempatan::jabatanDitinggalkan($pegawai, true),
+            'kmj' => \App\Models\StrukturOrganisasi::tersedia()
+                ? \App\Models\StrukturOrganisasi::with(['pegawai', 'anggota'])->where('lingkup', 'jemaat')->where('badan', 'Majelis Jemaat')->where('jabatan', 'Ketua')->where('aktif', true)
+                    ->get()->filter(fn ($s) => $s->nama && (int) $s->pegawai_id !== $pegawai->id)->mapWithKeys(fn ($s) => [$s->jemaat_id => $s->nama])
+                : collect(),
         ]);
     }
 
@@ -106,8 +115,17 @@ class MutasiPendetaController extends Controller
             'keterangan' => 'nullable|string',
             'alasan_khusus' => ['nullable', \Illuminate\Validation\Rule::in(config('kepegawaian.alasan_mutasi_khusus'))],
             'usulan_mutasi_id' => 'nullable|integer',
+            'akhiri_jabatan' => 'nullable|boolean',
+            'jadikan_kmj' => 'nullable|boolean',
+            'tempat_ibadah' => ['nullable', fn ($k, $v, $gagal) => $v === 'tetap' || Jemaat::whereKey($v)->exists() ? null : $gagal('Jemaat tempat beribadah tidak ditemukan.')],
         ]);
-        
+        $tempatIbadah = $validatedData['tempat_ibadah'] ?? null;
+        $akibat = ['akhiri_jabatan' => $request->boolean('akhiri_jabatan'), 'jadikan_kmj' => $request->boolean('jadikan_kmj')];
+        unset($validatedData['tempat_ibadah'], $validatedData['akhiri_jabatan'], $validatedData['jadikan_kmj']);
+
+        if ($menunggu = Penempatan::menunggu($pegawai)) {
+            return back()->withInput()->with('error', self::pesanMenunggu($menunggu));
+        }
         if ($pegawai->sudahNonaktif()) {
             return back()->withInput()->with('error', 'Pegawai ini sudah berstatus '.$pegawai->status_aktif.'. Ubah statusnya terlebih dahulu bila perlu dimutasi.');
         }
@@ -163,61 +181,31 @@ class MutasiPendetaController extends Controller
             $validatedData['usulan_mutasi_id'] = $usulan->id;
         }
 
+        if (Penempatan::tersedia()) {
+            $jemaatTujuan = $validatedData['tujuan_jemaat_id'] ?? null;
+            $akibat['jadikan_kmj'] = $akibat['jadikan_kmj'] && $jemaatTujuan && $pegawai->jenis_pegawai === 'Pendeta';
+            $akibat['menunggu'] = \Carbon\Carbon::parse($validatedData['tanggal_efektif'])->startOfDay()->isAfter(today());
+            // Tempat beribadah ikut ke jemaat tujuan, kecuali petugas memilih lain.
+            $akibat['jemaat_ibadah_id'] = $keluarLayanan || $tempatIbadah === 'tetap' ? null : ($tempatIbadah ?: $jemaatTujuan);
+            if ($akibat['jadikan_kmj'] && ! $akibat['menunggu'] && ($lain = Penempatan::kmjLain((int) $jemaatTujuan, $pegawai))) {
+                return back()->withInput()->withErrors(['jadikan_kmj' => 'Ketua Majelis Jemaat di jemaat tujuan masih '.$lain.'. Akhiri dulu jabatannya lewat SK mutasinya atau di Struktur Organisasi, atau hapus centang ini.']);
+            }
+            $validatedData += $akibat;
+        }
+
         DB::beginTransaction();
         try {
             $mutasi = MutasiPendeta::create($validatedData);
             $usulan?->update(['status' => 'Ditetapkan', 'mutasi_id' => $mutasi->id, 'diputuskan_oleh' => Auth::id(), 'diputuskan_pada' => now()]);
 
-            $tujuanKlasisId = $mutasi->tujuan_klasis_id;
-            $tujuanJemaatId = $mutasi->tujuan_jemaat_id;
-            
-            $penempatan = [
-                'klasis_id' => $tujuanKlasisId,
-                'jemaat_id' => $tujuanJemaatId,
-            ];
-            if ($keluarLayanan) {
-                $penempatan['status_aktif'] = $jenis;
-            }
-
-            // Update penempatan di tabel pegawai
-            $pegawai->update($penempatan);
-
-            // Keluarga pendeta (kategori "Keluarga Pendeta") ikut pindah ke jemaat penempatan baru.
-            $keluarga = \App\Models\AnggotaJemaat::where('pegawai_id', $pegawai->id)
-                ->where('kategori_keanggotaan', 'Keluarga Pendeta')
-                ->whereIn('status_keanggotaan', ['Aktif', 'Tidak Aktif'])
-                ->get();
-            $catatanKeluarga = '';
-            if ($keluarga->isNotEmpty()) {
-                if (! $keluarLayanan && $tujuanJemaatId) {
-                    $ikut = $keluarga->filter(fn ($k) => (int) $k->jemaat_id !== (int) $tujuanJemaatId);
-                    foreach ($ikut as $k) {
-                        // Sektor dan unit jemaat lama tidak berlaku di jemaat baru.
-                        $k->update(['jemaat_id' => $tujuanJemaatId, 'sektor_pelayanan' => null, 'unit_pelayanan' => null,
-                            'tanggal_masuk_jemaat' => $mutasi->tanggal_efektif ?? now()->toDateString()]);
-                    }
-                    if ($ikut->isNotEmpty()) {
-                        $catatanKeluarga = ' '.$ikut->count().' anggota keluarga pendeta ikut dipindahkan ke jemaat tujuan; sektor dan unitnya ditentukan di jemaat baru.';
-                    }
-                } else {
-                    $catatanKeluarga = ' Tinjau kategori '.$keluarga->count().' anggota keluarga pendeta yang masih tercatat di jemaat lama.';
-                }
-            }
-
-            // Update penempatan di tabel users (Akses Login)
-            if ($pegawai->user) {
-                $pegawai->user->update([
-                    'klasis_id' => $tujuanKlasisId,
-                    'jemaat_id' => $tujuanJemaatId,
-                ]);
-            }
-            // Aturan akses sama dengan form edit pegawai (lihat Pegawai::STATUS_NONAKTIF).
-            $pegawai->sinkronAksesLogin();
+            $catatan = $mutasi->menunggu ? '' : Penempatan::berlakukan($mutasi);
 
             DB::commit();
             
             return redirect()->route('admin.kepegawaian.pegawai.show', $pegawai->id)
-                             ->with('success', 'Arsip mutasi dan penyesuaian wilayah kedinasan personel berhasil diproses.'.$catatanKeluarga)
+                             ->with('success', $mutasi->menunggu
+                                 ? 'SK mutasi disimpan dan mulai berlaku '.$mutasi->tanggal_efektif->translatedFormat('d F Y').'. Sampai tanggal itu penempatan pegawai tidak berubah.'
+                                 : trim('SK mutasi disimpan dan langsung berlaku. '.$catatan))
                              ->with('warning', implode(' ', \App\Support\JabatanOtomatis::ambilCatatan()) ?: null);
                              
         } catch (\Exception $e) {
@@ -262,32 +250,25 @@ class MutasiPendetaController extends Controller
             'tanggal_efektif' => 'nullable|date',
             'keterangan' => 'nullable|string',
         ]);
+        $mulai = \Carbon\Carbon::parse($validatedData['tanggal_efektif'] ?? $validatedData['tanggal_sk'])->startOfDay();
+        if (! $mutasi->menunggu && $mulai->isAfter(today())) {
+            return back()->withInput()->withErrors(['tanggal_efektif' => 'SK ini sudah berlaku. Untuk menundanya, batalkan SK ini lalu catat ulang dengan tanggal yang baru.']);
+        }
+        $validatedData['tanggal_efektif'] = $mulai->toDateString();
 
-        $mutasi->update($validatedData);
+        $catatan = DB::transaction(function () use ($mutasi, $validatedData, $mulai) {
+            $mutasi->update($validatedData);
 
-        return redirect()->route('admin.mutasi.show', $mutasi->id)->with('success', 'Data historis SK Mutasi berhasil dikoreksi.');
+            return $mutasi->menunggu && ! $mulai->isAfter(today()) ? 'SK mulai berlaku. '.Penempatan::berlakukan($mutasi) : '';
+        });
+
+        return redirect()->route('admin.mutasi.show', $mutasi->id)->with('success', trim('Data SK Mutasi berhasil dikoreksi. '.$catatan))
+            ->with('warning', implode(' ', \App\Support\JabatanOtomatis::ambilCatatan()) ?: null);
     }
 
-    /** Sektor, unit, dan tanggal masuk warga sebelum ikut pindah lewat mutasi ini, dari riwayat perubahannya. */
-    private function dataSebelumPindah(AnggotaJemaat $warga, MutasiPendeta $mutasi): array
+    private static function pesanMenunggu(MutasiPendeta $m): string
     {
-        if (! RiwayatAnggota::tersedia()) {
-            return [];
-        }
-        $pindah = RiwayatAnggota::where('anggota_jemaat_id', $warga->id)->where('aksi', 'diubah')
-            ->where('created_at', '>=', $mutasi->created_at)->latest('id')->get()
-            ->first(fn ($r) => (int) ($r->perubahan['jemaat_id'][0] ?? 0) === (int) $mutasi->asal_jemaat_id
-                && (int) ($r->perubahan['jemaat_id'][1] ?? 0) === (int) $mutasi->tujuan_jemaat_id);
-
-        // Mutasi lama (sebelum sektor dikosongkan) tidak mencatat perubahan sektor: nilainya dibiarkan.
-        $lama = [];
-        foreach (['sektor_pelayanan', 'unit_pelayanan', 'tanggal_masuk_jemaat'] as $kolom) {
-            if (isset($pindah->perubahan[$kolom])) {
-                $lama[$kolom] = $pindah->perubahan[$kolom][0];
-            }
-        }
-
-        return $lama;
+        return 'Masih ada SK '.$m->nomor_sk.' yang mulai berlaku '.$m->tanggal_efektif->translatedFormat('d F Y').'. Batalkan SK itu dahulu bila ingin mencatat mutasi lain.';
     }
 
     /**
@@ -305,48 +286,16 @@ class MutasiPendetaController extends Controller
         }
 
         try {
-            $catatan = DB::transaction(function () use ($mutasi) {
-                $catatan = '';
-                if ($pegawai = $mutasi->pegawai) {
-                    $pemulihan = [
-                        'klasis_id' => $mutasi->asal_klasis_id,
-                        'jemaat_id' => $mutasi->asal_jemaat_id,
-                    ];
-                    // Mutasi keluar layanan (Emeritus/Pensiun/Keluar/Meninggal) mengubah status: kembalikan.
-                    if ($mutasi->keluarLayanan()) {
-                        $pemulihan['status_aktif'] = $mutasi->status_aktif_sebelum ?: 'Aktif';
-                    }
-                    $pegawai->update($pemulihan);
-                    $pegawai->user?->update([
-                        'klasis_id' => $mutasi->asal_klasis_id,
-                        'jemaat_id' => $mutasi->asal_jemaat_id,
-                    ]);
-                    $pegawai->sinkronAksesLogin();
+            $menunggu = $mutasi->menunggu;
+            $catatan = DB::transaction(fn () => Penempatan::batalkan($mutasi));
 
-                    // Keluarga pendeta yang ikut pindah ke jemaat tujuan dikembalikan ke jemaat asal.
-                    if (! $mutasi->keluarLayanan() && $mutasi->tujuan_jemaat_id && $mutasi->asal_jemaat_id) {
-                        $jumlah = \App\Models\AnggotaJemaat::where('pegawai_id', $pegawai->id)
-                            ->where('kategori_keanggotaan', 'Keluarga Pendeta')
-                            ->where('jemaat_id', $mutasi->tujuan_jemaat_id)
-                            ->get()
-                            ->each(fn ($k) => $k->update(['jemaat_id' => $mutasi->asal_jemaat_id] + $this->dataSebelumPindah($k, $mutasi)))
-                            ->count();
-                        if ($jumlah) {
-                            $catatan = ' '.$jumlah.' anggota keluarga pendeta dikembalikan ke jemaat asal.';
-                        }
-                    }
-                }
-                // Usulan MPK yang ditetapkan lewat SK ini kembali menunggu keputusan.
-                if ($mutasi->usulan_mutasi_id && Sirkulasi::siap()) {
-                    UsulanMutasi::whereKey($mutasi->usulan_mutasi_id)->update(['status' => 'Diusulkan', 'mutasi_id' => null, 'diputuskan_oleh' => null, 'diputuskan_pada' => null]);
-                    $catatan .= ' Usulan MPK terkait kembali berstatus menunggu keputusan.';
-                }
-                $mutasi->delete();
-                return $catatan;
-            });
-            return redirect()->route('admin.mutasi.index')->with('success', 'Mutasi dibatalkan; penempatan dan status personel dikembalikan seperti sebelum mutasi.'.$catatan)
+            return redirect()->route('admin.mutasi.index')->with('success', trim(($menunggu
+                ? 'SK mutasi yang belum berlaku dibatalkan; penempatan pegawai tidak berubah. '
+                : 'Mutasi dibatalkan; penempatan dan status personel dikembalikan seperti sebelum mutasi. ').$catatan))
                 ->with('warning', implode(' ', \App\Support\JabatanOtomatis::ambilCatatan()) ?: null);
         } catch (\Exception $e) {
+            report($e);
+
             return redirect()->back()->with('error', 'Gagal menghapus mutasi.');
         }
     }

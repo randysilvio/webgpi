@@ -104,6 +104,10 @@
                 @else Instansi Pusat Sinode @endif
             </td>
         </tr>
+        @php $bagan = \App\Support\Penempatan::jabatanDitinggalkan($pegawai, true); @endphp
+        @if($bagan->isNotEmpty())
+        <tr><td class="label">Jabatan Gerejawi</td><td class="sep">:</td><td>{{ $bagan->map(fn ($s) => trim($s->sebutan().' '.($s->jemaat->nama_jemaat ?? $s->klasis->nama_klasis ?? '')))->implode('; ') }}</td></tr>
+        @endif
         @if($pegawai->jemaat_ibadah_id)
         <tr><td class="label">Tempat Beribadah</td><td class="sep">:</td><td>Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $pegawai->jemaatIbadah->nama_jemaat ?? '-') }}</td></tr>
         @endif

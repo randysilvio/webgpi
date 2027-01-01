@@ -29,6 +29,7 @@
                         <div>
                             <p class="font-semibold text-slate-900">{{ $m['label'] }}
                                 <span class="badge {{ $m['mode'] === 'Kelola' ? 'badge-sukses' : 'badge-netral' }} ml-1">{{ $m['mode'] === 'Kelola' ? 'Kelola' : 'Baca saja' }}</span></p>
+                            @if($m['letak'] !== $m['label'])<p class="text-xs text-slate-500">Letak menu: {{ $m['letak'] }}</p>@endif
                             @if($m['tujuan'])<p class="text-sm text-slate-600 mt-0.5">{{ $m['tujuan'] }}</p>@endif
                             @if($m['langkah'])
                                 <ol class="list-decimal pl-5 mt-1 space-y-0.5 text-sm text-slate-700">@foreach($m['langkah'] as $l)<li>{{ $l }}</li>@endforeach</ol>

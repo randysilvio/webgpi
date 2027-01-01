@@ -14,8 +14,9 @@
             @error('golongan_terakhir') <p class="field-error">{{ $message }}</p> @enderror
         </div>
         <div>
-            <label class="label">Jabatan Terakhir</label>
+            <label class="label">Jabatan menurut SK</label>
             <input type="text" name="jabatan_terakhir" value="{{ old('jabatan_terakhir', $p?->jabatan_terakhir) }}" class="input w-full">
+            <p class="hint">Jabatan kepegawaian. Ketua Majelis Jemaat, MPK, dan MPS dipilih di Struktur Organisasi, tidak ditulis di sini.</p>
             @error('jabatan_terakhir') <p class="field-error">{{ $message }}</p> @enderror
         </div>
         <div>

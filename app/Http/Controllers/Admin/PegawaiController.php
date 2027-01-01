@@ -18,6 +18,7 @@ use Illuminate\Support\Str;
 use Maatwebsite\Excel\Facades\Excel;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Support\Akses;
+use App\Support\Penempatan;
 use App\Support\Wilayah;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -112,7 +113,10 @@ class PegawaiController extends Controller
             ->where('kategori_keanggotaan', 'Keluarga Pendeta')
             ->orderBy('nama_lengkap')->get();
 
-        return view('admin.pegawai.show', compact('pegawai', 'bisaKelola', 'keluargaJemaat'));
+        $jabatanBagan = Penempatan::jabatanDitinggalkan($pegawai, true);
+        $skMenunggu = Penempatan::menunggu($pegawai);
+
+        return view('admin.pegawai.show', compact('pegawai', 'bisaKelola', 'keluargaJemaat', 'jabatanBagan', 'skMenunggu'));
     }
 
     public function edit(Pegawai $pegawai)
@@ -124,7 +128,7 @@ class PegawaiController extends Controller
 
     public function update(Request $request, Pegawai $pegawai)
     {
-        $data = $this->validasi($request, $pegawai);
+        $data = $this->jagaPenempatan($pegawai, $this->validasi($request, $pegawai));
         $this->pastikanEmailBoleh($pegawai, $data['email'] ?? null);
 
         if ($request->hasFile('foto_diri')) {
@@ -154,8 +158,8 @@ class PegawaiController extends Controller
             if ($user = $pegawai->user) {
                 $user->update(array_filter([
                     'name' => $data['nama_lengkap'],
-                    'klasis_id' => $data['klasis_id'] ?? null,
-                    'jemaat_id' => $data['jemaat_id'] ?? null,
+                    'klasis_id' => $pegawai->klasis_id,
+                    'jemaat_id' => $pegawai->jemaat_id,
                     'email' => $data['email'] ?? null,
                 ], fn ($v, $k) => $k !== 'email' || $v, ARRAY_FILTER_USE_BOTH));
             }
@@ -289,6 +293,22 @@ class PegawaiController extends Controller
         if ($request->filled('jenis')) {
             $query->where('jenis_pegawai', $request->jenis);
         }
+    }
+
+    /** Tempat tugas yang sudah terisi hanya berubah lewat SK mutasi, supaya riwayat dan masa tugasnya benar. */
+    private function jagaPenempatan(Pegawai $pegawai, array $data): array
+    {
+        if (! Penempatan::terkunci($pegawai)) {
+            return $data;
+        }
+        foreach (['klasis_id', 'jemaat_id'] as $kolom) {
+            if (! empty($data[$kolom]) && (int) $data[$kolom] !== (int) $pegawai->{$kolom}) {
+                throw ValidationException::withMessages(['jemaat_id' => 'Tempat tugas hanya dapat diubah lewat SK Mutasi.']);
+            }
+            unset($data[$kolom]);
+        }
+
+        return $data;
     }
 
     /** Validasi & ambil hanya field biodata yang boleh diisi dari form. */

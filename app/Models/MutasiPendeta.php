@@ -28,6 +28,9 @@ class MutasiPendeta extends Model
         'status_aktif_sebelum', // untuk memulihkan status bila mutasi dibatalkan
         'alasan_khusus',        // wajib untuk mutasi khusus (Penjelasan Pasal 10 ayat 4)
         'usulan_mutasi_id',     // usulan MPK yang ditetapkan menjadi SK ini
+        // Akibat SK (App\Support\Penempatan)
+        'menunggu',             // tanggal berlakunya belum tiba
+        'akhiri_jabatan', 'jadikan_kmj', 'jemaat_ibadah_id', 'dampak',
     ];
 
     /**
@@ -54,6 +57,10 @@ class MutasiPendeta extends Model
     protected $casts = [
         'tanggal_sk' => 'date',
         'tanggal_efektif' => 'date',
+        'menunggu' => 'boolean',
+        'akhiri_jabatan' => 'boolean',
+        'jadikan_kmj' => 'boolean',
+        'dampak' => 'array',
     ];
 
     /** Jenis mutasi yang mengakhiri masa tugas (tanpa tujuan penempatan). */

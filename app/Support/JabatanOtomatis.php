@@ -49,11 +49,19 @@ class JabatanOtomatis
         }
     }
 
-    /** Pegawai emeritus, pensiun, diberhentikan, keluar, atau meninggal: ingatkan bila namanya masih di bagan. */
+    /** Pegawai berhenti melayani atau pindah tugas: ingatkan bila namanya masih di bagan (tempat lama). */
     public static function dariPegawai(Pegawai $p): void
     {
-        if ($p->wasChanged('status_aktif') && $p->sudahNonaktif() && StrukturOrganisasi::tersedia()) {
+        if (! StrukturOrganisasi::tersedia()) {
+            return;
+        }
+        if ($p->wasChanged('status_aktif') && $p->sudahNonaktif()) {
             static::catatBagan($p->nama_lengkap, StrukturOrganisasi::where('pegawai_id', $p->id));
+        } elseif ($p->wasChanged(['jemaat_id', 'klasis_id'])) {
+            [$jemaat, $klasis] = [$p->getOriginal('jemaat_id'), $p->getOriginal('klasis_id')];
+            static::catatBagan($p->nama_lengkap, StrukturOrganisasi::where('pegawai_id', $p->id)->where(fn ($q) => $q
+                ->where(fn ($j) => $j->where('lingkup', 'jemaat')->where('jemaat_id', $p->wasChanged('jemaat_id') ? $jemaat : 0))
+                ->orWhere(fn ($k) => $k->where('lingkup', 'klasis')->where('klasis_id', $p->wasChanged('klasis_id') ? $klasis : 0))));
         }
     }
 

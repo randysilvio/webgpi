@@ -17,6 +17,12 @@
         </a>
     </div>
 
+    @if($mutasi->menunggu)
+        <div class="alert alert-info"><div>SK ini menunggu berlaku. Penempatan pegawai baru berubah pada {{ $mutasi->tanggal_efektif->translatedFormat('d F Y') }}{{ $mutasi->akhiri_jabatan ? ', jabatannya di bagan saat itu diakhiri' : '' }}{{ $mutasi->jadikan_kmj ? ', dan ia ditetapkan sebagai Ketua Majelis Jemaat di jemaat tujuan' : '' }}.</div></div>
+    @elseif(! empty($mutasi->dampak['catatan']))
+        <div class="alert {{ ! empty($mutasi->dampak['periksa']) || ! empty($mutasi->dampak['tidak_berlaku']) ? 'alert-warning' : 'alert-info' }}"><div>{{ $mutasi->dampak['catatan'] }}</div></div>
+    @endif
+
     {{-- MAIN CARD --}}
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-halus overflow-hidden relative">
         
@@ -103,10 +109,10 @@
             
             <div class="flex gap-2">
                 @if(\App\Support\Akses::boleh('pegawai_kelola'))
-                <form action="{{ route('admin.mutasi.destroy', $mutasi->id) }}" method="POST" onsubmit="return confirm('PERINGATAN: Membatalkan/menghapus SK Mutasi ini tidak akan mengembalikan pegawai ke lokasi sebelumnya secara otomatis. Yakin?');" class="inline">
+                <form action="{{ route('admin.mutasi.destroy', $mutasi->id) }}" method="POST" onsubmit="return confirm('{{ $mutasi->menunggu ? 'Batalkan SK yang belum berlaku ini?' : 'Batalkan SK ini? Penempatan, status, jabatan di bagan, dan keluarga pendeta dikembalikan seperti sebelumnya.' }}');" class="inline">
                     @csrf @method('DELETE')
                     <button type="submit" class="px-4 py-2 bg-white border border-slate-200/80 text-red-700 text-xs font-bold rounded-2xl shadow-halus hover:bg-red-50 transition">
-                        Hapus SK
+                        Batalkan SK
                     </button>
                 </form>
                 {{-- <a href="{{ route('admin.mutasi.edit', $mutasi->id) }}" class="btn-primary">

@@ -24,7 +24,7 @@
             @php
                 $item = collect($grup['item'])->map(fn ($i) => $i + [
                     'terpilih' => \App\Support\Menu::aktif($i['aktif']),
-                    'jumlah' => isset($i['lencana']) ? \App\Support\Menu::lencana($i['lencana']) : 0,
+                    'jumlah' => \App\Support\Menu::jumlah($i),
                 ]);
                 $grupAktif = $item->contains('terpilih', true);
                 $terbuka = $grupAktif || $modeInti;
@@ -32,6 +32,7 @@
             @endphp
             @if($grup['judul'])
                 <button type="button" class="sb-menu sb-kelompok {{ $grupAktif ? 'sb-dipakai' : '' }}" data-kelompok="{{ $grup['judul'] }}"
+                        @if($grup['judul'] === \App\Support\Menu::LIHAT) title="Data milik kantor atau bidang lain, hanya dibaca" @endif
                         aria-controls="sb-isi-{{ $g }}" aria-expanded="{{ $terbuka ? 'true' : 'false' }}">
                     <i data-lucide="{{ $grup['ikon'] ?? 'folder' }}"></i>
                     <span class="sb-nama">{{ $grup['judul'] }}</span>
@@ -49,7 +50,7 @@
                     </a>
                 @endforeach
             </div>
-            @if(! $grup['judul'])<hr>@endif
+            @if($loop->first && ! $grup['judul'])<hr>@endif
         @endforeach
         @if($modeInti)
             <div class="sb-catatan">

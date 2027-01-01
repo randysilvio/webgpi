@@ -97,6 +97,8 @@
                                 <span class="inline-flex items-center px-2 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-300">
                                     {{ $mutasi->tanggal_efektif ? \Carbon\Carbon::parse($mutasi->tanggal_efektif)->format('d/m/Y') : '-' }}
                                 </span>
+                                @if($mutasi->menunggu)<div class="mt-1"><span class="badge-peringatan">Menunggu berlaku</span></div>
+                                @elseif(! empty($mutasi->dampak['periksa']) || ! empty($mutasi->dampak['tidak_berlaku']))<div class="mt-1"><span class="badge-bahaya">Perlu diperiksa</span></div>@endif
                             </td>
                             <td class="px-6 py-2.5 text-left align-top">
                                 <a href="{{ route('admin.mutasi.show', $mutasi->id) }}" class="aksi" title="Lihat Detail SK">

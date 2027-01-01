@@ -179,6 +179,17 @@
                 @endif
             @endforeach
 
+            @if(! $modeInti && ($tabMenu = \App\Support\Menu::tab($menu)))
+                <nav class="tab-menu no-print" aria-label="Halaman terkait">
+                    @foreach($tabMenu as $t)
+                        @php $angka = \App\Support\Menu::jumlah($t); @endphp
+                        <a href="{{ route($t['route']) }}" @if(request()->routeIs($t['route'])) aria-current="page" @endif>{{ $t['label'] }}@if($angka)<span class="sb-angka" title="Menunggu tindakan">{{ $angka > 99 ? '99+' : $angka }}</span>@endif</a>
+                    @endforeach
+                </nav>
+                {{-- Di HP tab yang dibuka digulir agar terlihat. --}}
+                <script>{ const t = document.querySelector('.tab-menu'), a = t.querySelector('[aria-current]'); if (a) t.scrollLeft = a.offsetLeft - t.offsetLeft - 16; }</script>
+            @endif
+
             @yield('content')
             @isset($slot)
                 @isset($header)<div class="page-head"><div>{{ $header }}</div></div>@endisset
