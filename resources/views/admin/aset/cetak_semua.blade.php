@@ -62,21 +62,22 @@
         </table>
 
         {{-- AREA TANDA TANGAN --}}
+        @php $ttd = \App\Support\Kop::ttdPengguna(); @endphp
         <div class="mt-16 text-black">
             <div class="grid grid-cols-2 gap-x-20 text-xs font-serif">
                 <div class="text-center space-y-24">
                     <div>
                         <p class="mb-1 font-bold">Mengetahui,</p>
-                        <p class="font-semibold tracking-tight">Pimpinan / Ketua Majelis</p>
+                        <p class="font-semibold tracking-tight">{{ $ttd['sebutan_ketua'] }} {{ $ttd['badan'] }}</p>
                     </div>
                     <div>
-                        <p class="border-t border-black inline-block px-12 pt-1 font-semibold">(.........................................)</p>
+                        <p class="border-t border-black inline-block px-12 pt-1 font-semibold">{{ $ttd['ketua']->nama ?? '(.........................................)' }}</p>
                     </div>
                 </div>
                 <div class="text-center space-y-24">
                     <div>
                         <p class="mb-1 italic">&nbsp;</p>
-                        <p class="font-semibold tracking-tight">Otorisator Pengurus Barang (Aset)</p>
+                        <p class="font-semibold tracking-tight">Pengurus Barang</p>
                     </div>
                     <div>
                         <p class="border-t border-black inline-block px-12 pt-1 font-semibold">(.........................................)</p>

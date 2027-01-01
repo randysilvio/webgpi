@@ -62,11 +62,12 @@
     </div>
 
     <div class="section-title">C. Personalia Pelayan Firman</div>
+    <p>Ketua Majelis Jemaat: <strong>{{ \App\Support\Kop::pejabat('jemaat', 'Ketua', null, $jemaat->id)->nama ?? 'belum ditetapkan' }}</strong></p>
     <table class="data">
         <thead>
             <tr>
                 <th width="5%">No</th>
-                <th width="65%">Nama Lengkap Pendeta</th>
+                <th width="65%">Pendeta yang Bertugas</th>
                 <th width="30%">NIPG</th>
             </tr>
         </thead>
@@ -82,10 +83,11 @@
             @endforelse
         </tbody>
     </table>
+    @if($jemaat->relationLoaded('pendetaBeribadah') && $jemaat->pendetaBeribadah->isNotEmpty())
+        <p>Pendeta yang beribadah di jemaat ini, tidak ditugaskan di sini: {{ $jemaat->pendetaBeribadah->pluck('nama_gelar')->implode('; ') }}.</p>
+    @endif
 
-    <div style="margin-top: 40px; text-align: right; width: 100%;">
-        <p>Dicetak dari Pangkalan Data GPI Papua<br>Pada tanggal: {{ date('d F Y') }}</p>
-    </div>
+    <x-cap-sistem />
 
 </body>
 </html>

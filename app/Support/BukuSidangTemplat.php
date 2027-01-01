@@ -148,10 +148,10 @@ class BukuSidangTemplat
         $klasisId = $buku->klasis_id;
         $jemaat = $this->jemaatKlasis($buku);
 
-        $pendeta = Pegawai::pendeta()->aktif()->whereIn('jemaat_id', $jemaat->pluck('id'))
-            ->orderBy('nama_lengkap')->get()->groupBy('jemaat_id');
+        // Utusan jemaat dipimpin Ketua Majelis Jemaat menurut Struktur Organisasi; kosong bila belum ditetapkan.
+        $ketuaJemaat = $jemaat->mapWithKeys(fn ($j) => [$j->id => Kop::pejabat('jemaat', 'Ketua', null, $j->id)?->nama]);
 
-        $pegawaiKlasis = Pegawai::aktif()->where('klasis_id', $klasisId)->whereNull('jemaat_id')
+        $pegawaiKlasis = Pegawai::aktif()->penempatanTercatat()->where('klasis_id', $klasisId)->whereNull('jemaat_id')
             ->when($buku->klasis->ketua_mpk_pendeta_id, fn ($q, $id) => $q->where('id', '!=', $id))
             ->orderBy('nama_lengkap')->get();
 
@@ -173,7 +173,7 @@ class BukuSidangTemplat
                 ->orderBy('urutan')->get()
             : collect();
 
-        return compact('jemaat', 'pendeta', 'pegawaiKlasis', 'kompel', 'struktur', 'mps');
+        return compact('jemaat', 'ketuaJemaat', 'pegawaiKlasis', 'kompel', 'struktur', 'mps');
     }
 
     private function dataLaporan(BukuSidang $buku): array
@@ -212,7 +212,7 @@ class BukuSidangTemplat
         $pendeta = Pegawai::pendeta()->aktif()->whereIn('jemaat_id', $ids)
             ->selectRaw('jemaat_id, COUNT(*) AS n')->groupBy('jemaat_id')->pluck('n', 'jemaat_id');
 
-        $pegawaiKlasis = Pegawai::aktif()->where('klasis_id', $klasisId)->whereNull('jemaat_id')->orderBy('nama_lengkap')->get();
+        $pegawaiKlasis = Pegawai::aktif()->penempatanTercatat()->where('klasis_id', $klasisId)->whereNull('jemaat_id')->orderBy('nama_lengkap')->get();
 
         $kompel = WadahKategorialPengurus::with(['jenisWadah', 'anggotaJemaat'])
             ->where('tingkat', 'klasis')->where('klasis_id', $klasisId)->where('is_active', true)

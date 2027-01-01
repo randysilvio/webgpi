@@ -421,6 +421,10 @@ class StrukturOrganisasiController extends Controller
                 $catatan[] = 'usia '.$s->nama.' sekitar '.$usia.' tahun saat dipilih (Tata Gereja: maks. '.StrukturOrganisasi::USIA_MAKS.' tahun)';
             }
         }
+        // Pendeta yang hanya beribadah di jemaat ini bukan pendeta jemaatnya.
+        if ($s->aktif && $s->lingkup === 'jemaat' && $s->badan === 'Majelis Jemaat' && $s->jabatan === 'Ketua' && $s->pegawai && (int) $s->pegawai->jemaat_id !== (int) $s->jemaat_id) {
+            $catatan[] = $s->nama.' belum tercatat bertugas di jemaat ini (data pegawai, Penempatan Jemaat)';
+        }
         // Rangkap di lingkup lain (mis. majelis jemaat sekaligus anggota MPK) dimungkinkan Tata Gereja, tetapi diingatkan.
         if ($s->aktif && ($s->pegawai_id || $s->anggota_jemaat_id)) {
             $lain = StrukturOrganisasi::milikOrang($s->pegawai_id, $s->anggota_jemaat_id)->with(['klasis', 'jemaat'])->whereKeyNot($s->id)
@@ -438,11 +442,15 @@ class StrukturOrganisasiController extends Controller
 
     private function pilihanPegawai(string $lingkup, ?Klasis $klasis, ?Jemaat $jemaat)
     {
-        return Pegawai::with(['jemaat:id,nama_jemaat', 'klasis:id,nama_klasis'])
+        $ibadah = Pegawai::adaKolomIbadah();
+
+        return Pegawai::with(['jemaat:id,nama_jemaat', 'klasis:id,nama_klasis', ...($ibadah ? ['jemaatIbadah:id,nama_jemaat'] : [])])
             ->where('status_aktif', 'Aktif')
             ->when($lingkup === 'jemaat', fn ($q) => $q->where(fn ($w) => $w->where('jemaat_id', $jemaat->id)->orWhere('jenis_pegawai', 'Pendeta')))
+            // Yang bertugas di jemaat ini paling atas.
+            ->when($lingkup === 'jemaat', fn ($q) => $q->orderByRaw('coalesce(jemaat_id, 0) = ? DESC', [$jemaat->id]))
             ->orderByRaw("jenis_pegawai = 'Pendeta' DESC")->orderBy('nama_lengkap')
-            ->get(['id', 'nama_lengkap', 'gelar_depan', 'gelar_belakang', 'nipg', 'jenis_pegawai', 'jemaat_id', 'klasis_id']);
+            ->get(['id', 'nama_lengkap', 'gelar_depan', 'gelar_belakang', 'nipg', 'jenis_pegawai', 'jabatan_terakhir', 'jemaat_id', 'klasis_id', ...($ibadah ? ['jemaat_ibadah_id'] : [])]);
     }
 
     /** Anggota yang menjabat penatua/diaken/pengajar di wilayah (untuk Majelis/MPK/MPS unsur non-pendeta). */

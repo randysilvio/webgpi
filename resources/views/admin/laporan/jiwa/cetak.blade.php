@@ -18,7 +18,7 @@
         .catatan { font-size: 8.5pt; color: #333; }
         .ket { margin-top: 10px; font-size: 8.5pt; color: #444; }
         .ttd { margin-top: 24px; width: 100%; }
-        .ttd td { border: none; text-align: center; width: 33%; }
+        .ttd td { border: none; text-align: center; width: 50%; }
         .tombol-cetak { position: fixed; top: 10px; right: 10px; }
         @media print { .tombol-cetak { display: none; } }
     </style>
@@ -64,9 +64,9 @@
 <p class="ket">* Isian manual pada data jemaat (data anggota belum diinput). Baris berwarna: perlu ditinjau sebelum penetapan kewajiban sentralisasi.</p>
 
 <table class="ttd">
-    <tr><td>Mengetahui,<br>Bidang Keuangan</td><td></td><td>Disusun oleh,<br>Bidang Organisasi</td></tr>
-    <tr><td style="height: 60px"></td><td></td><td></td></tr>
-    <tr><td>( ............................ )</td><td></td><td>( ............................ )</td></tr>
+    <tr>@foreach($penanda as [$peran, $jabatan])<td>{{ $peran }},<br>{{ $jabatan }}</td>@endforeach</tr>
+    <tr><td style="height: 60px"></td><td></td></tr>
+    <tr>@foreach($penanda as [, , $pejabat])<td>{{ $pejabat->nama ?? '( ............................ )' }}</td>@endforeach</tr>
 </table>
 </body>
 </html>

@@ -40,9 +40,6 @@
         .data-table th { background-color: #e5e7eb; text-align: center; font-weight: bold; text-transform: uppercase; }
         
         /* FOOTER */
-        .footer { margin-top: 50px; width: 100%; }
-        .signature-box { float: right; width: 40%; text-align: center; font-size: 9pt; }
-        .signature-space { height: 60px; }
     </style>
 </head>
 <body>
@@ -103,9 +100,13 @@
             <td>
                 @if($pegawai->jemaat) Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $pegawai->jemaat->nama_jemaat) }}
                 @elseif($pegawai->klasis) Klasis {{ preg_replace('/^Klasis\s+/i', '', $pegawai->klasis->nama_klasis) }}
+                @elseif($pegawai->belumDitempatkan()) Belum dicatat
                 @else Instansi Pusat Sinode @endif
             </td>
         </tr>
+        @if($pegawai->jemaat_ibadah_id)
+        <tr><td class="label">Tempat Beribadah</td><td class="sep">:</td><td>Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $pegawai->jemaatIbadah->nama_jemaat ?? '-') }}</td></tr>
+        @endif
     </table>
 
     <h4>C. Riwayat Kepangkatan (SK)</h4>
@@ -132,14 +133,7 @@
         </tbody>
     </table>
 
-    <div class="footer">
-        <div class="signature-box">
-            <p>Papua, {{ now()->translatedFormat('d F Y') }}<br>Disahkan Oleh,</p>
-            <div class="signature-space"></div>
-            <p style="text-decoration: underline; font-weight: bold;">Sistem Manajemen Birokrasi</p>
-            <p style="font-size: 8pt; margin-top: -10px;">(Tercetak Secara Elektronik)</p>
-        </div>
-    </div>
+    <x-cap-sistem />
 
 </body>
 </html>

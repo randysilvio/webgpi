@@ -88,6 +88,10 @@ class Pengingat
                 }
             }
             if (Akses::boleh('struktur') && \App\Models\StrukturOrganisasi::tersedia()) {
+                if ($level === 'jemaat' && ! Kop::pejabat('jemaat', 'Ketua', null, Wilayah::jemaatId())) {
+                    $daftar->push(['kode' => 'kmj_kosong', 'label' => 'Ketua Majelis Jemaat belum ditetapkan; namanya kosong pada tanda tangan surat', 'ikon' => 'user-x',
+                        'jumlah' => 1, 'url' => route('admin.struktur.index')]);
+                }
                 $n = \App\Models\StrukturOrganisasi::lingkup($level, Wilayah::klasisId(), Wilayah::jemaatId())->where('aktif', true)
                     ->where(fn ($q) => $q->whereNotNull('pegawai_id')->orWhereNotNull('anggota_jemaat_id')->orWhere('nama_manual', '<>', ''))
                     ->where('periode_selesai', '<=', now()->year)->count();

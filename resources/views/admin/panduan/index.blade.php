@@ -26,6 +26,13 @@
     </div>
 @endif
 
+@if($impor)
+    <div class="card p-5 mb-6">
+        <h3 class="card-title mb-3">Cara dan urutan impor data</h3>
+        <ol class="list-decimal pl-5 space-y-1 text-sm text-slate-700">@foreach($impor as $l)<li>{{ $l }}</li>@endforeach</ol>
+    </div>
+@endif
+
 <div class="grid gap-6 lg:grid-cols-3">
     @foreach($perJenjang as $jenjang => $daftar)
         <div class="card p-5">

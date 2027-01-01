@@ -253,9 +253,9 @@
                 <span class="ttd-name">{{ $ttdJemaat['ketua']->nama ?? '( ........................................ )' }}</span>
                 <span class="ttd-jabatan">{{ $data->anggotaJemaat->jemaat->nama_jemaat ?? '' }}</span>
             @else
-            <div class="ttd-role">Pelayan Firman / Ketua Majelis,</div>
-            <span class="ttd-name">{{ $data->pendeta_pelayan }}</span>
-            <span class="ttd-jabatan">Pendeta Jemaat</span>
+            <div class="ttd-role">Pelayan Firman,</div>
+            <span class="ttd-name">{{ $data->pendeta_pelayan ?: '( ........................................ )' }}</span>
+            <span class="ttd-jabatan">yang melayani baptisan</span>
             @endif
         </div>
     </div>

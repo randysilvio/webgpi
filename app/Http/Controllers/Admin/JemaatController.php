@@ -143,7 +143,7 @@ class JemaatController extends Controller
     {
         Wilayah::pastikanJemaat($jemaat->id);
 
-        $jemaat->load(['klasis', 'anggotaJemaat', 'pendetaDitempatkan']); 
+        $jemaat->load(['klasis', 'anggotaJemaat', 'pendetaDitempatkan', ...(\App\Models\Pegawai::adaKolomIbadah() ? ['pendetaBeribadah'] : [])]);
 
         // Hitungan resmi: hanya anggota Aktif berkategori "Anggota" (lihat App\Support\Hitungan).
         $hitungan = \App\Support\Hitungan::jemaat($jemaat->id);
@@ -287,7 +287,7 @@ class JemaatController extends Controller
     {
         Wilayah::pastikanJemaat($jemaat->id);
 
-        $jemaat->load(['klasis', 'pendetaDitempatkan']);
+        $jemaat->load(['klasis', 'pendetaDitempatkan', ...(\App\Models\Pegawai::adaKolomIbadah() ? ['pendetaBeribadah'] : [])]);
 
         // Hitungan resmi: hanya anggota Aktif berkategori "Anggota" (lihat App\Support\Hitungan).
         $hitungan = \App\Support\Hitungan::jemaat($jemaat->id);

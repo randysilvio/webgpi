@@ -8,6 +8,7 @@ use App\Models\JenisWadahKategorial;
 use App\Models\Klasis;
 use App\Models\Setting;
 use App\Models\WadahKategorialAnggaran;
+use App\Models\WadahKategorialPengurus;
 use App\Models\WadahKategorialTransaksi;
 use App\Support\Wadah;
 use App\Support\Wilayah;
@@ -29,7 +30,15 @@ class WadahLaporanController extends Controller
         $data = $this->data($request);
         abort_unless($data['wadah'], 404);
 
-        return view('admin.wadah.laporan.cetak', $data + ['setting' => Setting::first()]);
+        // Penandatangan: pengurus aktif wadah pada tingkat yang sama.
+        $pengurus = WadahKategorialPengurus::with('anggotaJemaat')->where('jenis_wadah_id', $data['wadah']->id)->where('is_active', true)
+            ->where('tingkat', $data['tingkat'])
+            ->where('klasis_id', $data['tingkat'] === 'klasis' ? $data['klasisId'] : null)
+            ->where('jemaat_id', $data['tingkat'] === 'jemaat' ? $data['jemaatId'] : null)->latest('id')->get()
+            ->unique(fn ($p) => WadahKategorialPengurus::jabatanInti($p->jabatan))
+            ->mapWithKeys(fn ($p) => [(string) WadahKategorialPengurus::jabatanInti($p->jabatan) => $p->anggotaJemaat?->nama_lengkap]);
+
+        return view('admin.wadah.laporan.cetak', $data + compact('pengurus') + ['setting' => Setting::first()]);
     }
 
     private function data(Request $request): array

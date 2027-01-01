@@ -64,7 +64,6 @@
         .bg-red { background-color: #e74c3c; }
         .bg-grey { background-color: #95a5a6; }
 
-        .footer-table { margin-top: 40px; width: 100%; page-break-inside: avoid; }
     </style>
 </head>
 <body>
@@ -278,27 +277,9 @@
     </table>
     @endif
 
-    {{-- 7. FOOTER TTD --}}
-    <table class="footer-table">
-        <tr>
-            <td width="60%">
-                <div style="font-size: 8pt; color: #777; font-style: italic;">
-                    * Laporan ini digenerate otomatis oleh Sistem Informasi Manajemen Gereja (SIM-G).<br>
-                    * Data bersifat dinamis dan dapat berubah sewaktu-waktu sesuai pembaruan operator.
-                </div>
-            </td>
-            <td width="40%" align="center">
-                <p style="margin-bottom: 50px; font-size: 9pt;">
-                    {{ $setting->site_location ?? 'Fakfak' }}, {{ date('d F Y') }}<br>
-                    Mengetahui,<br>
-                    <strong>Administrator Sistem</strong>
-                </p>
-                <p style="text-decoration: underline; font-weight: bold; margin: 0;">
-                    {{ Auth::user()->name ?? 'Administrator' }}
-                </p>
-            </td>
-        </tr>
-    </table>
+    {{-- 7. CAP SISTEM: laporan otomatis, tidak ada pejabat yang menandatangani --}}
+    <p style="font-size: 8pt; color: #555; margin-top: 24px;">Angka mengikuti data pada saat dicetak dan dapat berubah bila data diperbarui.</p>
+    <x-cap-sistem />
 
 </body>
 </html>

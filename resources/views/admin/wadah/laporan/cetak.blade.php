@@ -59,7 +59,7 @@
 <table class="ttd">
     <tr><td>Mengetahui,<br>Ketua {{ $wadah->nama_wadah }}</td><td>Bendahara {{ $wadah->nama_wadah }}</td></tr>
     <tr><td style="height:60px"></td><td></td></tr>
-    <tr><td>(................................)</td><td>(................................)</td></tr>
+    <tr>@foreach(['Ketua', 'Bendahara'] as $j)<td>{{ $pengurus[$j] ?? '(................................)' }}</td>@endforeach</tr>
 </table>
 </body>
 </html>

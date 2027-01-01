@@ -95,7 +95,7 @@ class PegawaiImport implements WithMultipleSheets, SkipsUnknownSheets
         $data = ['nama_lengkap' => $nama];
         foreach (array_keys(KolomPegawai::DATA) as $k) {
             $v = $row[$k] ?? null;
-            if ($v === null || $v === '' || in_array($k, ['nama_lengkap', 'kode_jemaat', 'nama_klasis', 'nama_jemaat'], true)) {
+            if ($v === null || $v === '' || in_array($k, ['nama_lengkap', 'kode_jemaat', 'nama_klasis', 'nama_jemaat', 'kode_jemaat_ibadah', 'nama_jemaat_ibadah'], true)) {
                 continue;
             }
             if (in_array($k, KolomPegawai::TANGGAL, true)) {
@@ -132,6 +132,14 @@ class PegawaiImport implements WithMultipleSheets, SkipsUnknownSheets
         }
 
         [$data['klasis_id'], $data['jemaat_id']] = $this->tempat($row, "Baris $no ($nama)");
+
+        $kodeIbadah = strtoupper((string) ($row['kode_jemaat_ibadah'] ?? ''));
+        if ($kodeIbadah !== '' && Pegawai::adaKolomIbadah()) {
+            $data['jemaat_ibadah_id'] = $this->jemaat['kode'][$kodeIbadah]->id ?? null;
+            if (! $data['jemaat_ibadah_id']) {
+                $this->dilewati[] = "Baris $no ($nama): jemaat tempat beribadah $kodeIbadah tidak ditemukan, dikosongkan.";
+            }
+        }
 
         $lama = $this->cari($data, $mirip);
         if ($mirip) {

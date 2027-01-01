@@ -94,6 +94,23 @@ class PanduanTest extends TestCase
         $lihat('admin-jemaat')->assertOk()->assertSee('Lengkapi susunan');
     }
 
+    public function test_urutan_impor_sesuai_hak_peran(): void
+    {
+        $this->actingAs($this->pengguna('Super Admin'))->get(route('admin.panduan.index'))->assertOk()
+            ->assertSeeInOrder(['Cara dan urutan impor data', 'Cadangkan database', 'Klasis: menu', 'Jemaat: menu', 'Pegawai dan pendeta: menu', 'Anggota jemaat: menu', 'Struktur Organisasi: pilih']);
+        $this->get(route('admin.panduan.lihat', 'admin-jemaat'))->assertOk()->assertSee('Anggota jemaat: menu')->assertDontSee('Klasis: menu')->assertDontSee('php artisan');
+        $this->get(route('admin.panduan.lihat', 'admin-bidang-3'))->assertOk()->assertSee('Kode Jemaat Ibadah')->assertDontSee('Anggota jemaat: menu');
+
+        $this->actingAs($this->pengguna('Pendeta'))->get(route('admin.panduan.index'))->assertOk()->assertDontSee('urutan impor data');
+
+        // Yang disebut di panduan memang dapat membuka halaman impornya.
+        foreach ([['Admin Bidang 3', 'klasis.import-form'], ['Admin Klasis', 'jemaat.import-form'], ['Admin Bidang 3', 'kepegawaian.pegawai.import-form'], ['Admin Klasis', 'anggota-jemaat.import-form'], ['Admin Jemaat', 'anggota-jemaat.import-form']] as [$peran, $rute]) {
+            $this->assertTrue(collect(Panduan::IMPOR)->contains(fn ($i) => in_array($peran, $i[0], true)));
+            Wilayah::reset();
+            $this->actingAs($this->pengguna($peran))->get(route('admin.'.$rute))->assertOk();
+        }
+    }
+
     public function test_menu_panduan_tampil_untuk_semua_peran(): void
     {
         $this->actingAs($this->pengguna('Pendeta'))->get(route('admin.panduan.index'))->assertOk();

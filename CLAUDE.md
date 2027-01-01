@@ -57,5 +57,7 @@ Aturan bisnis berada di `app/Support` (kelas dengan metode statis); controller d
 
 - Kode aset otomatis dan berurutan per kantor (`AsetGereja::kodeBaru`). Nomor induk, KK jemaat, akta, dan surat keluar diisi petugas; jangan diotomatiskan.
 - Isi bagan struktur organisasi selalu dipilih manual. Sistem hanya mengingatkan.
+- `pegawai.jemaat_id` = tempat tugas; `pegawai.jemaat_ibadah_id` = tempat beribadah saja. Ketua Majelis Jemaat hanya dari Struktur Organisasi (`Kop::pejabat`), jangan ditebak dari pendeta yang tercatat di jemaat.
+- Surat dan laporan ditandatangani pejabat dari `Kop::pejabat`/`Kop::ttd`, tidak pernah oleh "sistem" atau nama akun yang masuk. Cetakan data tanpa penanggung jawab memakai `<x-cap-sistem />`.
 - Perkara disiplin gereja rahasia: jangan tampilkan rinciannya kepada peran di luar `Akses::MODUL['disiplin']`.
 - Bila alur suatu modul berubah, perbarui juga `app/Support/Panduan.php`.

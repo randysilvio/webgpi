@@ -75,11 +75,7 @@
     <tr class="subjudul"><td colspan="5">D. UTUSAN JEMAAT</td></tr>
     @foreach($jemaat as $j)
         <tr><td colspan="5" class="tebal">Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $j->nama_jemaat) }}</td></tr>
-        @forelse($pendeta->get($j->id, collect())->take(1) as $p)
-            <tr><td class="tengah">{{ ++$no }}</td><td>{{ $nama($p) }}</td><td>{{ $sidangKlasis ? 'Pendeta / Ketua Majelis Jemaat' : 'Ketua Majelis Jemaat' }}</td><td class="tengah">{{ $biasa }}</td><td></td></tr>
-        @empty
-            <tr><td class="tengah">{{ ++$no }}</td><td><span class="isian">&nbsp;</span></td><td>{{ $sidangKlasis ? 'Pendeta / Ketua Majelis Jemaat' : 'Ketua Majelis Jemaat' }}</td><td class="tengah">{{ $biasa }}</td><td></td></tr>
-        @endforelse
+        <tr><td class="tengah">{{ ++$no }}</td><td>@if($ketuaJemaat[$j->id]){{ $ketuaJemaat[$j->id] }}@else<span class="isian">&nbsp;</span>@endif</td><td>{{ $sidangKlasis ? 'Pendeta / Ketua Majelis Jemaat' : 'Ketua Majelis Jemaat' }}</td><td class="tengah">{{ $biasa }}</td><td></td></tr>
         {{-- Rakersis: 2 Penatua/Diaken. Sidang Klasis: 5 Penatua/Diaken/Pengajar (utusan 6 orang per jemaat). --}}
         @foreach(range(1, $sidangKlasis ? 5 : 2) as $u)
             <tr><td class="tengah">{{ ++$no }}</td><td><span class="isian">&nbsp;</span></td><td>{{ $sidangKlasis ? 'Utusan Penatua/Diaken/Pengajar' : 'Utusan Penatua/Diaken' }}</td><td class="tengah">{{ $biasa }}</td><td></td></tr>

@@ -123,6 +123,7 @@
                         <option value="">Silakan Pilih Klasis Dulu</option>
                     </select>
                 </div>
+                @include('admin.pegawai._ibadah')
             </div>
         </div>
 

@@ -122,7 +122,7 @@ class Panduan
         ],
         'Pendeta' => [
             'jenjang' => 'Jemaat',
-            'ringkas' => 'Pendeta jemaat sebagai Ketua Majelis Jemaat. Menulis jurnal pastoral dan membaca data pelayanan jemaatnya.',
+            'ringkas' => 'Pendeta yang bertugas di jemaat. Menjadi Ketua Majelis Jemaat hanya bila ditetapkan di Struktur Organisasi. Menulis jurnal pastoral dan membaca data pelayanan jemaatnya.',
             'tugas' => [
                 'Menulis Jurnal Pastoral (kunjungan, konseling, pelayanan khusus).',
                 'Menjalankan pemilihan Penatua dan Diaken bersama Majelis Jemaat.',
@@ -158,6 +158,7 @@ class Panduan
             [
                 'Pilih lingkup, klik “Siapkan jabatan sesuai Tata Gereja” bila masih kosong, atau “Lengkapi susunan” untuk menambah jabatan yang belum ada. Nama yang sudah diisi tidak berubah.',
                 'Klik “Ubah” pada baris jabatan, lalu pilih pegawai/pendeta atau warga jemaat. Jangan membuat baris baru untuk jabatan yang sudah ada.',
+                'Ketua Majelis Jemaat (KMJ) dipilih di sini. Pendeta yang bertugas atau beribadah di jemaat tidak otomatis menjadi KMJ; bila belum dipilih, nama pada tanda tangan surat dikosongkan.',
                 'Sistem menolak jabatan ganda: satu jabatan satu orang, dan satu orang satu jabatan per lingkup. Anggota majelis dan bendahara boleh merangkap satu bidang/sub bidang.',
                 'Pergantian pejabat: nonaktifkan baris lama (hilangkan centang Aktif), lalu tambahkan pejabat baru.',
                 'Foto pegawai/pendeta diambil dari data pegawai; foto penatua, diaken, dan warga diunggah di formulir jabatan.',
@@ -200,7 +201,7 @@ class Panduan
         'admin.bpp.index' => ['Pemeriksaan oleh Badan Pengawas Perbendaharaan (PK 3).', ['Catat permintaan pemeriksaan, periode, dan hasil.', 'Catat temuan dan tindak lanjutnya sampai selesai.']],
         'admin.perbendaharaan.aset.index' => ['Aset dan inventaris gereja.', ['Kode aset dibuat otomatis dan berurutan per kantor, misalnya AST-SINODE-0001. Kode lama tidak berubah.', 'Tambah aset: nama, jenis, lokasi, nilai, kondisi, dan foto/dokumen.']],
         'admin.perbendaharaan.mata-anggaran.index' => ['Kode akun (ayat/pasal) penerimaan dan pengeluaran.', ['Tambah atau ubah kode; kode yang sudah dipakai sebaiknya dinonaktifkan, bukan dihapus.']],
-        'admin.kepegawaian.pegawai.index' => ['Buku induk pegawai dan pendeta.', ['Cari pegawai, buka profil untuk riwayat SK, pendidikan, dan keluarga.', 'Bidang 3 menambah dan mengubah data; kantor lain membaca.', 'Impor Excel: unduh templat, isi lembar Data dan Keluarga, lalu unggah. Pegawai yang sudah terdaftar hanya dilengkapi kolom kosongnya. Yang belum punya NIPG diberi nomor sementara BELUM-0001 dan seterusnya; ganti dengan NIPG resmi lewat Edit. Impor tidak membuat akun login.']],
+        'admin.kepegawaian.pegawai.index' => ['Buku induk pegawai dan pendeta.', ['Cari pegawai, buka profil untuk riwayat SK, pendidikan, dan keluarga.', 'Bidang 3 menambah dan mengubah data; kantor lain membaca.', 'Penempatan Jemaat adalah tempat tugas menurut SK. Jemaat Tempat Beribadah hanya mencatat keanggotaannya, boleh di klasis lain, dan tidak menjadikannya pendeta jemaat itu.', 'Impor Excel: unduh templat, isi lembar Data dan Keluarga, lalu unggah. Pegawai yang sudah terdaftar hanya dilengkapi kolom kosongnya. Yang belum punya NIPG diberi nomor sementara BELUM-0001 dan seterusnya; ganti dengan NIPG resmi lewat Edit. Impor tidak membuat akun login.']],
         'admin.kepegawaian.sirkulasi' => ['Peta masa tugas, Daftar Urut Golongan, dan usulan mutasi (PP No. 4).', ['Perhatikan pegawai yang sudah 2–4 tahun di penempatan dan yang mendekati pensiun (60 tahun).', 'MPK mengusulkan mutasi; MPS/Bidang 3 menetapkan dengan SK.']],
         'admin.mutasi.index' => ['Penetapan mutasi pegawai.', ['Buat mutasi dari profil pegawai; cetak SK.', 'Keluarga pendeta ikut pindah ke jemaat tujuan dengan sektor dan unit kosong; jemaat baru yang menentukannya. Bila SK dibatalkan, sektor lamanya kembali.']],
         'admin.e-office.surat-masuk.index' => ['Agenda surat masuk dan disposisi.', ['Catat surat, unggah pindaian, lalu buat disposisi kepada bidang/pejabat.']],
@@ -225,9 +226,36 @@ class Panduan
         ['Masuk dan keluar', ['Buka gpipapua.org lalu klik “Masuk”, atau buka aplikasi Android/Windows GPI Papua.', 'Masukkan email dan kata sandi dari admin sinode.', 'Selalu klik nama Anda di kanan atas lalu “Keluar” bila memakai perangkat bersama.']],
         ['Mengganti kata sandi', ['Klik nama Anda di kanan atas → Profil.', 'Isi kata sandi lama dan kata sandi baru, lalu simpan. Jangan berbagi akun dengan orang lain.']],
         ['Membaca layar', ['Menu di sebelah kiri hanya menampilkan modul yang boleh Anda buka.', 'Klik nama kelompok (misalnya “Data Jemaat”) untuk membuka atau menutup daftar menunya. Kelompok yang sedang dipakai selalu terbuka.', 'Di komputer, tombol di samping nama aplikasi menciutkan menu menjadi ikon supaya tabel lebih lebar; klik ikonnya untuk memilih menu. Di HP, menu dibuka dengan tombol tiga garis di kiri atas.', 'Angka merah di menu menandakan pekerjaan yang menunggu.', 'Kain di belakang logo memakai warna liturgis yang sedang berlaku.', 'Bila tertulis “mode baca”, data hanya dapat dilihat; perubahan dilakukan pemilik modul.']],
-        ['Mencetak', ['Surat dan laporan dicetak pada kertas F4 (21,59 × 33 cm), margin kiri 4 cm dan sisi lain 3 cm. Surat sakramen memakai A4.', 'Nama penanda tangan diambil otomatis dari Struktur Organisasi.', 'Bagan struktur organisasi dicetak mendatar, dari F4 sampai spanduk 2 × 3 m. Pada jendela cetak pilih “Simpan sebagai PDF” dengan skala 100%.']],
+        ['Mencetak', ['Surat dan laporan dicetak pada kertas F4 (21,59 × 33 cm), margin kiri 4 cm dan sisi lain 3 cm. Surat sakramen memakai A4.', 'Nama penanda tangan diambil otomatis dari Struktur Organisasi; yang belum ditetapkan dicetak sebagai garis kosong. Akta sakramen ditandatangani Pelayan Firman yang melayani.', 'Cetakan yang hanya berisi data (biodata, profil jemaat, statistik, laporan renstra) memakai cap sistem, bukan tanda tangan.', 'Bagan struktur organisasi dicetak mendatar, dari F4 sampai spanduk 2 × 3 m. Pada jendela cetak pilih “Simpan sebagai PDF” dengan skala 100%.']],
         ['Bila ada kendala', ['Catat halaman dan pesan yang muncul, lalu hubungi admin sinode.', 'Pesan “di luar wilayah pelayanan Anda” berarti data milik klasis/jemaat lain atau akun belum dihubungkan ke wilayahnya.']],
     ];
+
+    /** Impor Excel menurut urutannya: berkas berikutnya mencari data dari berkas sebelumnya. [peran yang mengimpor, petunjuk] */
+    public const IMPOR = [
+        [['Super Admin', 'Admin Bidang 3'], 'Klasis: menu Klasis, tombol impor. Didahulukan karena jemaat dan pegawai dicocokkan dengan nama klasisnya.'],
+        [['Super Admin', 'Admin Klasis'], 'Jemaat: menu Jemaat → Import Data. Klasisnya harus sudah ada. Kode Jemaat dipakai impor pegawai, jadi jangan diubah di tengah proses.'],
+        [['Super Admin', 'Admin Bidang 3'], 'Pegawai dan pendeta: menu Pegawai & Pendeta → Impor Excel. Kode Jemaat diisi hanya untuk tempat tugas menurut SK; yang sekadar beribadah di jemaat itu diisi di Kode Jemaat Ibadah.'],
+        [['Super Admin', 'Admin Klasis', 'Admin Jemaat'], 'Anggota jemaat: menu Anggota Jemaat → Import Data. Satu berkas untuk satu jemaat; pilih jemaat yang sama dengan nama berkasnya, lalu “Lengkapi yang kosong saja”. Sektor dan unit didaftarkan otomatis.'],
+        [['Super Admin', 'Admin Klasis', 'Admin Jemaat'], 'Struktur Organisasi: pilih Ketua Majelis Jemaat dan pejabat lain satu per satu. Jabatan ini tidak ikut diimpor.'],
+    ];
+
+    /** Cara dan urutan impor untuk satu peran; kosong bila peran itu tidak mengimpor apa pun. */
+    public static function impor(string $peran): array
+    {
+        $langkah = array_column(array_filter(self::IMPOR, fn ($i) => in_array($peran, $i[0], true)), 1);
+        if (! $langkah) {
+            return [];
+        }
+
+        return array_merge(
+            $peran === 'Super Admin'
+                ? ['Cadangkan database lebih dulu. Setelah memasang kode terbaru, jalankan php artisan migrate di server.']
+                : ['Pastikan data kantor di atasnya sudah diimpor. Urutan lengkapnya: klasis, jemaat, pegawai dan pendeta, anggota jemaat, lalu Struktur Organisasi.'],
+            ['Unduh templat di halaman impor. Jangan mengubah judul kolom, dan hapus baris contohnya. Tanggal ditulis TTTT-BB-HH.'],
+            $langkah,
+            ['Sesudah tiap impor, baca pesan di atas halaman: baris yang dilewati disebut beserta alasannya. Perbaiki baris itu di Excel, lalu impor lagi berkas yang sama; orang yang sudah terdaftar tidak digandakan.'],
+        );
+    }
 
     public static function slug(string $peran): string
     {
@@ -335,6 +363,11 @@ class Panduan
             }
         }
 
-        return ['peran' => $peran, 'info' => $info, 'umum' => self::UMUM, 'bagian' => $bagian, 'jumlah' => $jumlah];
+        $umum = self::UMUM;
+        if ($impor = static::impor($peran)) {
+            array_splice($umum, -1, 0, [['Cara dan urutan impor data', $impor]]);
+        }
+
+        return ['peran' => $peran, 'info' => $info, 'umum' => $umum, 'bagian' => $bagian, 'jumlah' => $jumlah];
     }
 }

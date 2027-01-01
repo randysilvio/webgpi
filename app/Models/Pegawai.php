@@ -49,6 +49,7 @@ class Pegawai extends Model
         // --- LOKASI TUGAS SAAT INI ---
         'klasis_id', 
         'jemaat_id', 
+        'jemaat_ibadah_id', // tempat beribadah saja, bukan penugasan
 
         // --- DATA KHUSUS PENDETA (Nullable untuk staff lain) ---
         'tanggal_tahbisan',
@@ -187,6 +188,32 @@ class Pegawai extends Model
      */
     public function jemaat(): BelongsTo {
         return $this->belongsTo(Jemaat::class, 'jemaat_id');
+    }
+
+    /** Jemaat tempat beribadah (keanggotaan). Tidak menjadikannya pendeta jemaat atau Ketua Majelis Jemaat. */
+    public function jemaatIbadah(): BelongsTo {
+        return $this->belongsTo(Jemaat::class, 'jemaat_ibadah_id');
+    }
+
+    /** Kolom tempat beribadah sudah ada (migrasi bisa terlambat di server). */
+    public static function adaKolomIbadah(): bool
+    {
+        static $ada = false;
+
+        return $ada = $ada || \Illuminate\Support\Facades\Schema::hasColumn('pegawai', 'jemaat_ibadah_id');
+    }
+
+    /** Hanya tempat beribadahnya yang diketahui; penugasannya belum dicatat. */
+    public function belumDitempatkan(): bool
+    {
+        return ! $this->jemaat_id && ! $this->jabatan_terakhir && $this->jemaat_ibadah_id;
+    }
+
+    public function scopePenempatanTercatat($query)
+    {
+        return self::adaKolomIbadah()
+            ? $query->where(fn ($q) => $q->whereNotNull('jemaat_id')->orWhereNull('jemaat_ibadah_id')->orWhere('jabatan_terakhir', '<>', ''))
+            : $query;
     }
 
     /**

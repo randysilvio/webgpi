@@ -10,7 +10,11 @@
         default => 'Majelis Pekerja Sinode GPI Papua',
     };
     $param = fn ($tambah = []) => array_filter(['lingkup' => $lingkup, 'klasis_id' => $klasis?->id, 'jemaat_id' => $jemaat?->id] + $tambah);
-    $opsiPegawai = $pegawai->map(fn ($p) => ['id' => $p->id, 'teks' => \App\Models\StrukturOrganisasi::namaPegawai($p).' — '.$p->jenis_pegawai.($p->jemaat ? ' · '.$p->jemaat->nama_jemaat : ($p->klasis ? ' · '.$p->klasis->nama_klasis : ''))]);
+    $opsiPegawai = $pegawai->map(fn ($p) => ['id' => $p->id, 'teks' => \App\Models\StrukturOrganisasi::namaPegawai($p).' — '.$p->jenis_pegawai.match (true) {
+        (bool) $p->jemaat => ' · bertugas di '.$p->jemaat->nama_jemaat,
+        (bool) $p->belumDitempatkan() => ' · beribadah di '.($p->jemaatIbadah->nama_jemaat ?? 'jemaat lain'),
+        default => $p->klasis ? ' · '.$p->klasis->nama_klasis : '',
+    }]);
     $urlCariWarga = route('admin.struktur.cari-warga', $param());
 @endphp
 

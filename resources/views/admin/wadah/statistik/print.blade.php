@@ -31,9 +31,6 @@
         .bg-total { background-color: #1f2937; color: #ffffff; }
 
         /* FOOTER TANDA TANGAN */
-        .footer { margin-top: 40px; width: 100%; }
-        .signature-box { float: right; width: 40%; text-align: center; font-size: 9pt; }
-        .signature-space { height: 60px; }
     </style>
 </head>
 <body>
@@ -106,14 +103,7 @@
 
     <p style="font-size:8pt;color:#555;">Catatan: jiwa dihitung hanya anggota jemaat aktif berkategori Anggota (dasar hitungan sentralisasi). Jemaat tamu dan keluarga pendeta dilayani dalam wadah tetapi tidak dihitung.</p>
 
-    <div class="footer">
-        <div class="signature-box">
-            <p>Papua, {{ now()->translatedFormat('d F Y') }}<br>Mengesahkan,</p>
-            <div class="signature-space"></div>
-            <p style="text-decoration: underline; font-weight: bold; text-transform: uppercase;">{{ auth()->user()->name ?? 'Administrator Sistem' }}</p>
-            <p style="font-size: 8pt; color: #555;">Sistem Informasi Manajemen Terpadu</p>
-        </div>
-    </div>
+    <x-cap-sistem />
 
 </body>
 </html>

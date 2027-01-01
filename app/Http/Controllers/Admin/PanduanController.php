@@ -29,6 +29,7 @@ class PanduanController extends Controller
         return view('admin.panduan.index', [
             'perJenjang' => Panduan::terlihat(Auth::user()),
             'milik' => $milik,
+            'impor' => $milik->map(fn ($r) => Panduan::impor($r))->sortByDesc(fn ($l) => count($l))->first() ?? [],
         ]);
     }
 

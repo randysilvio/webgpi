@@ -38,13 +38,21 @@ class LaporanJiwaController extends Controller
         $data = $this->data($request);
         $setting = Setting::first();
 
-        $kop = match (Wilayah::level()) {
-            'jemaat' => \App\Support\Kop::untuk(Jemaat::find(Wilayah::jemaatId())),
-            'klasis' => \App\Support\Kop::untuk(null, Klasis::find(Wilayah::klasisId())),
-            default => \App\Support\Kop::untuk(null, $request->filled('klasis_id') ? Klasis::find((int) $request->klasis_id) : null),
+        [$jemaat, $klasis] = match (Wilayah::level()) {
+            'jemaat' => [Jemaat::find(Wilayah::jemaatId()), null],
+            'klasis' => [null, Klasis::find(Wilayah::klasisId())],
+            default => [null, $request->filled('klasis_id') ? Klasis::find((int) $request->klasis_id) : null],
         };
+        $kop = \App\Support\Kop::untuk($jemaat, $klasis);
 
-        return view('admin.laporan.jiwa.cetak', $data + compact('setting', 'kop'));
+        // Jemaat ditandatangani Ketua dan Sekretaris Majelis; klasis dan sinode oleh bidang yang menyusun dan yang memakai.
+        $ttd = \App\Support\Kop::ttd($jemaat, $klasis);
+        $penanda = $jemaat
+            ? [['Mengetahui', 'Ketua '.$ttd['badan'], $ttd['ketua']], ['Disusun oleh', 'Sekretaris '.$ttd['badan'], $ttd['sekretaris']]]
+            : array_map(fn ($p) => [...$p, \App\Support\Kop::pejabat($klasis ? 'klasis' : 'sinode', $p[1], $klasis?->id)],
+                [['Mengetahui', 'Bidang Keuangan, Pembangunan dan Perbendaharaan'], ['Disusun oleh', 'Bidang Organisasi']]);
+
+        return view('admin.laporan.jiwa.cetak', $data + compact('setting', 'kop', 'penanda'));
     }
 
     public function csv(Request $request)

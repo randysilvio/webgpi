@@ -46,7 +46,7 @@
             @foreach($buku['umum'] as [$judul, $langkah])
                 <div>
                     <p class="text-sm font-semibold text-slate-800">{{ $judul }}</p>
-                    <ul class="list-disc pl-5 mt-1 space-y-0.5 text-sm text-slate-600">@foreach($langkah as $l)<li>{{ $l }}</li>@endforeach</ul>
+                    <ol class="list-decimal pl-5 mt-1 space-y-0.5 text-sm text-slate-700">@foreach($langkah as $l)<li>{{ $l }}</li>@endforeach</ol>
                 </div>
             @endforeach
         </div>

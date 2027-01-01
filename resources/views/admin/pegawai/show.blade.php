@@ -33,7 +33,8 @@
             </div>
 
             <div class="mt-4 flex flex-wrap justify-center md:justify-start gap-4 text-xs font-bold text-slate-600">
-                <span>{{ $pegawai->jemaat->nama_jemaat ?? 'Tanpa Jemaat' }}</span>
+                <span>{{ $pegawai->jemaat ? 'Bertugas di '.$pegawai->jemaat->nama_jemaat : ($pegawai->belumDitempatkan() ? 'Penempatan belum dicatat' : 'Tanpa Jemaat') }}</span>
+                @if($pegawai->jemaat_ibadah_id)<span>Beribadah di {{ $pegawai->jemaatIbadah->nama_jemaat ?? '-' }}</span>@endif
                 <span>{{ $pegawai->klasis->nama_klasis ?? 'Pusat Sinode' }}</span>
             </div>
         </div>

@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Models\Jemaat;
 use App\Models\Klasis;
-use App\Models\Pegawai;
 use App\Models\Setting;
 use App\Models\StrukturOrganisasi;
 
@@ -18,7 +17,8 @@ use App\Models\StrukturOrganisasi;
  *     alamat kantor
  *     Email: …
  * Pejabat: diambil dari Struktur Organisasi (MPS/MPK/Majelis Jemaat). Bila belum diisi:
- *          klasis -> Ketua MPK di data klasis; jemaat -> pendeta yang ditempatkan (ketua majelis jemaat).
+ *          klasis -> Ketua MPK di data klasis; jemaat -> garis kosong. Pendeta yang bertugas atau beribadah
+ *          di jemaat belum tentu Ketua Majelis Jemaat, jadi tidak pernah ditebak.
  */
 class Kop
 {
@@ -174,7 +174,11 @@ class Kop
         if (StrukturOrganisasi::tersedia()) {
             $badan = ['sinode' => 'MPS', 'klasis' => 'MPK', 'jemaat' => 'Majelis Jemaat'][$lingkup] ?? 'MPS';
             // Bendahara dicatat pada bagian tersendiri (PP 5); data lama di bawah majelis tetap terbaca.
-            $badanCari = $jabatan === 'Bendahara' ? [StrukturOrganisasi::BADAN_BENDAHARA, $badan] : [$badan];
+            $badanCari = match (true) {
+                $jabatan === 'Bendahara' => [StrukturOrganisasi::BADAN_BENDAHARA, $badan],
+                str_starts_with($jabatan, 'Bidang ') => [StrukturOrganisasi::BADAN_BIDANG],
+                default => [$badan],
+            };
             $baris = StrukturOrganisasi::with(['pegawai', 'anggota'])
                 ->lingkup($lingkup, $klasisId, $jemaatId)
                 ->whereIn('badan', $badanCari)->where('aktif', true)->where('jabatan', $jabatan)
@@ -187,12 +191,7 @@ class Kop
 
         // Cadangan dari data yang sudah ada.
         if (! $hasil && $jabatan === 'Ketua') {
-            $pegawai = null;
-            if ($lingkup === 'klasis' && $klasisId) {
-                $pegawai = Klasis::with('ketuaMp')->find($klasisId)?->ketuaMp;
-            } elseif ($lingkup === 'jemaat' && $jemaatId) {
-                $pegawai = Pegawai::pendeta()->where('status_aktif', 'Aktif')->where('jemaat_id', $jemaatId)->orderBy('id')->first();
-            }
+            $pegawai = $lingkup === 'klasis' && $klasisId ? Klasis::with('ketuaMp')->find($klasisId)?->ketuaMp : null;
             if ($pegawai) {
                 $hasil = (object) ['nama' => StrukturOrganisasi::namaPegawai($pegawai), 'nipg' => $pegawai->nipg, 'jabatan' => $jabatan];
             }
@@ -223,6 +222,16 @@ class Kop
             'sebutan_ketua' => 'Ketua',
             'sebutan_sekretaris' => 'Sekretaris',
         ];
+    }
+
+    /** Penandatangan kantor akun yang sedang masuk (sepasang dengan wilayahPengguna). */
+    public static function ttdPengguna(): array
+    {
+        return match (Wilayah::level()) {
+            'jemaat' => static::ttd(Jemaat::find(Wilayah::jemaatId())),
+            'klasis' => static::ttd(null, Klasis::find(Wilayah::klasisId())),
+            default => static::ttd(),
+        };
     }
 
     private static function setting(): ?Setting

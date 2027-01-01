@@ -80,6 +80,15 @@ class Jemaat extends Model
                     ->where('jenis_pegawai', 'Pendeta'); 
     }
 
+    /** Pendeta yang beribadah di jemaat ini tetapi tidak ditugaskan di sini. */
+    public function pendetaBeribadah()
+    {
+        return $this->hasMany(Pegawai::class, 'jemaat_ibadah_id')
+                    ->where('jenis_pegawai', 'Pendeta')
+                    ->where(fn ($q) => $q->whereNull('pegawai.jemaat_id')->orWhereColumn('pegawai.jemaat_id', '<>', 'pegawai.jemaat_ibadah_id'))
+                    ->orderBy('nama_lengkap');
+    }
+
     public function users()
     {
         return $this->hasMany(User::class, 'jemaat_id');

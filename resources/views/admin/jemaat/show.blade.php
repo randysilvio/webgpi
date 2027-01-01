@@ -141,6 +141,15 @@
 
             {{-- TAB 3: SDM PELAYAN FIRMAN --}}
             <div x-show="activeTab === 'sdm'" x-cloak>
+                @php
+                    $kmj = \App\Support\Kop::pejabat('jemaat', 'Ketua', null, $jemaat->id);
+                    $beribadah = $jemaat->relationLoaded('pendetaBeribadah') ? $jemaat->pendetaBeribadah : collect();
+                @endphp
+                <p class="text-sm text-slate-700 mb-4">Ketua Majelis Jemaat:
+                    <strong class="text-slate-900">{{ $kmj->nama ?? 'belum ditetapkan' }}</strong>
+                    @if(\App\Support\Akses::boleh('struktur'))<a href="{{ route('admin.struktur.index', ['lingkup' => 'jemaat', 'jemaat_id' => $jemaat->id]) }}" class="text-brand-800 hover:underline">{{ $kmj ? 'Lihat struktur' : 'Tetapkan di Struktur Organisasi' }}</a>@endif
+                </p>
+                <h4 class="text-sm font-semibold text-slate-900 mb-3">Pendeta yang bertugas di jemaat ini</h4>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                     @forelse($jemaat->pendetaDitempatkan as $p)
                     <div class="bg-slate-50 border border-slate-200 p-4 rounded-lg flex items-center gap-4 hover:bg-slate-100 transition shadow-sm">
@@ -159,6 +168,15 @@
                     </div>
                     @endforelse
                 </div>
+                @if($beribadah->isNotEmpty())
+                    <h4 class="text-sm font-semibold text-slate-900 mt-6 mb-1">Pendeta yang beribadah di sini</h4>
+                    <p class="text-xs text-slate-500 mb-3">Anggota persekutuan jemaat ini, tidak ditugaskan di sini.</p>
+                    <ul class="grid grid-cols-1 md:grid-cols-2 gap-x-6">
+                        @foreach($beribadah as $p)
+                            <li class="flex justify-between gap-4 border-b border-slate-200 py-2 text-sm"><span class="text-slate-900">{{ $p->nama_gelar }}</span>@if($p->status_aktif !== 'Aktif')<span class="text-slate-500">{{ $p->status_aktif }}</span>@endif</li>
+                        @endforeach
+                    </ul>
+                @endif
             </div>
 
         </div>

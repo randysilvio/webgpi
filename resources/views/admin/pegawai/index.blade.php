@@ -132,6 +132,9 @@
                                 @if($p->jemaat)
                                     <span class="block text-sm font-medium text-slate-700">{{ $p->jemaat->nama_jemaat }}</span>
                                     <span class="text-xs text-slate-500 font-bold">{{ $p->klasis->nama_klasis ?? '-' }}</span>
+                                @elseif($p->belumDitempatkan())
+                                    <span class="block text-sm font-medium text-slate-700">Penempatan belum dicatat</span>
+                                    <span class="text-xs text-slate-500">Beribadah di {{ $p->jemaatIbadah->nama_jemaat ?? '-' }}</span>
                                 @elseif($p->klasis)
                                     <span class="block text-sm font-medium text-slate-700">{{ $p->klasis->nama_klasis }}</span>
                                     <span class="text-xs text-slate-500 font-bold">Kantor Klasis</span>

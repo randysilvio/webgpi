@@ -17,6 +17,7 @@
 <body>
     @php($klasisBuku = ! empty($buku["klasis_id"]) ? \App\Models\Klasis::find($buku["klasis_id"]) : null)
     @php($ttdBuku = \App\Support\Kop::ttd(null, $klasisBuku))
+    @php($bendaharaBuku = \App\Support\Kop::pejabat($klasisBuku ? 'klasis' : 'sinode', 'Bendahara', $klasisBuku?->id))
     <x-kop-surat :kop="\App\Support\Kop::untuk(null, $klasisBuku)" ukuran="kecil" />
     <div class="header" style="border-bottom:none">
         <div class="title">LAPORAN KEUANGAN KONSOLIDASI</div>
@@ -67,7 +68,7 @@
     <table style="margin-top:36px; width:100%; border:none">
         <tr>
             <td style="border:none; text-align:center; width:50%">Mengetahui,<br>Ketua {{ $ttdBuku["badan"] }}<br><br><br><br><u><b>{{ $ttdBuku["ketua"]->nama ?? "(....................................)" }}</b></u>@if($ttdBuku["ketua"]?->nipg)<br>NIPG. {{ $ttdBuku["ketua"]->nipg }}@endif</td>
-            <td style="border:none; text-align:center; width:50%">{{ now()->locale("id")->isoFormat("D MMMM Y") }}<br>Bendahara<br><br><br><br>(....................................)</td>
+            <td style="border:none; text-align:center; width:50%">{{ now()->locale("id")->isoFormat("D MMMM Y") }}<br>Bendahara {{ $klasisBuku ? 'Klasis' : 'Sinode' }}<br><br><br><br><u><b>{{ $bendaharaBuku->nama ?? "(....................................)" }}</b></u>@if($bendaharaBuku?->nipg)<br>NIPG. {{ $bendaharaBuku->nipg }}@endif</td>
         </tr>
     </table>
 </body>

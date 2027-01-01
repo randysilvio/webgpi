@@ -27,7 +27,7 @@ class PegawaiController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        $query = Pegawai::with(['klasis', 'jemaat', 'user']);
+        $query = Pegawai::with(['klasis', 'jemaat', 'jemaatIbadah', 'user']);
 
         Wilayah::scopeKolom($query);
 
@@ -229,7 +229,7 @@ class PegawaiController extends Controller
             return Excel::download(new \App\Exports\TemplatPegawaiExport, 'templat_impor_pegawai.xlsx');
         }
 
-        $query = Pegawai::with(['klasis', 'jemaat']);
+        $query = Pegawai::with(['klasis', 'jemaat', 'jemaatIbadah']);
         Wilayah::scopeKolom($query);
         $this->terapkanFilter($query, $request);
 
@@ -238,7 +238,7 @@ class PegawaiController extends Controller
         return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF"); // BOM agar Excel membaca UTF-8
-            fputcsv($out, \App\Support\Csv::baris(['NIPG', 'Nama Lengkap', 'Jenis Pegawai', 'Status Kepegawaian', 'Status Aktif', 'JK', 'Tempat Lahir', 'Tanggal Lahir', 'Tanggal Pensiun', 'Klasis', 'Jemaat', 'No HP', 'Email']), ';');
+            fputcsv($out, \App\Support\Csv::baris(['NIPG', 'Nama Lengkap', 'Jenis Pegawai', 'Status Kepegawaian', 'Status Aktif', 'JK', 'Tempat Lahir', 'Tanggal Lahir', 'Tanggal Pensiun', 'Klasis', 'Jemaat', 'Jemaat Tempat Beribadah', 'No HP', 'Email']), ';');
             $query->orderBy('nama_lengkap')->chunk(500, function ($rows) use ($out) {
                 foreach ($rows as $p) {
                     fputcsv($out, \App\Support\Csv::baris([
@@ -253,6 +253,7 @@ class PegawaiController extends Controller
                         $p->tanggal_pensiun ? \Carbon\Carbon::parse($p->tanggal_pensiun)->format('d-m-Y') : '',
                         $p->klasis->nama_klasis ?? 'Sinode',
                         $p->jemaat->nama_jemaat ?? '',
+                        $p->jemaatIbadah->nama_jemaat ?? '',
                         $p->no_hp,
                         $p->email,
                     ]), ';');
@@ -323,6 +324,7 @@ class PegawaiController extends Controller
             'email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($pegawai?->user_id ?? 0)],
             'klasis_id' => 'nullable|exists:klasis,id',
             'jemaat_id' => 'nullable|exists:jemaat,id',
+            ...(Pegawai::adaKolomIbadah() ? ['jemaat_ibadah_id' => 'nullable|exists:jemaat,id'] : []),
             'foto_diri' => 'nullable|image|max:2048',
             'tanggal_tahbisan' => 'nullable|date',
             'tempat_tahbisan' => 'nullable|string|max:255',
