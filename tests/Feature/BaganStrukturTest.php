@@ -172,6 +172,56 @@ class BaganStrukturTest extends TestCase
         }
     }
 
+    public function test_bagan_lengkap_walau_kosong_dan_template(): void
+    {
+        $klasis = $this->jemaat->klasis;
+        $ketua = $this->pendeta('Ketua Tercatat');
+        $klasis->forceFill(['ketua_mpk_pendeta_id' => $ketua->id])->save();
+        $jumlah = S::count();
+        $sinode = ['lingkup' => 'sinode'];
+        $buka = function (array $p) {
+            $svg = '<svg'.Str::between($this->get(route('admin.struktur.cetak', $p))->assertOk()->getContent(), '<svg', '</svg>').'</svg>';
+            $this->assertNotFalse(simplexml_load_string($svg), 'SVG tidak sah');
+
+            return $svg;
+        };
+
+        // Belum ada satu baris pun, tetapi bagannya sudah utuh dan tidak ada yang tersimpan.
+        foreach ([$sinode, ['lingkup' => 'klasis', 'klasis_id' => $klasis->id], ['lingkup' => 'jemaat', 'jemaat_id' => $this->jemaat->id]] as $p) {
+            $svg = $buka($p);
+            foreach (['KETUA', 'WAKIL KETUA III', 'WAKIL SEKRETARIS', 'BENDAHARA', 'ANGGOTA', 'belum diisi'] as $teks) {
+                $this->assertStringContainsString('>'.$teks.'<', $svg);
+            }
+            $this->assertStringNotContainsString('data-isian', $svg);
+        }
+        $this->assertStringContainsString('Ketua Tercatat', $buka(['lingkup' => 'klasis', 'klasis_id' => $klasis->id]));
+        $this->assertSame($jumlah, S::count());
+
+        // Susunan sebagian: urutan tetap menurut Tata Gereja dan bagannya sama dengan susunan yang sudah disiapkan.
+        $this->simpan(['badan' => 'BPP', 'jabatan' => 'Anggota', 'nama_manual' => 'Anggota Pengawas']);
+        $this->simpan(['jabatan' => 'Ketua', 'pegawai_id' => $this->pendeta('Silas Iha')->id])->assertSessionHasNoErrors();
+        $sebelum = $buka($sinode);
+        $this->assertStringContainsString('Silas Iha', $sebelum);
+        $this->post(route('admin.struktur.siapkan', $sinode));
+        preg_match_all('/<polyline[^>]*>/', $sebelum, $a);
+        preg_match_all('/<polyline[^>]*>/', $buka($sinode), $b);
+        $this->assertSame($b[0], $a[0]);
+
+        // Template: tanpa nama, ada ruang isian, periode kosong.
+        $templat = $buka($sinode + ['isi' => 'kosong']);
+        $this->assertStringNotContainsString('Silas Iha', $templat);
+        $this->assertStringNotContainsString('belum diisi', $templat);
+        $this->assertStringNotContainsString('PERIODE 2022', $templat);
+        $this->assertStringContainsString('data-isian="nama"', $templat);
+        $this->assertStringContainsString('>Foto<', $templat);
+        $this->assertStringContainsString('STAF TATA USAHA', $templat);
+        $this->assertStringNotContainsString('>Foto<', $buka($sinode + ['isi' => 'kosong', 'foto' => 0]));
+        $kantor = $buka($sinode + ['kantor' => '_templat']);
+        $this->assertStringContainsString('KEPALA KANTOR', $kantor);
+        $this->assertSame(3, substr_count($kantor, '>Staf</text><line data-isian'));
+        $this->get(route('admin.struktur.index'))->assertOk()->assertSee('Template kosong');
+    }
+
     public function test_foto_warga_sekali_unggah_dan_batas_wilayah(): void
     {
         Storage::fake('public');

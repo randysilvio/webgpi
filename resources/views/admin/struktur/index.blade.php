@@ -37,8 +37,9 @@
                         <button class="btn-light btn-sm" title="Menambah jabatan yang belum ada menurut Tata Gereja. Nama yang sudah diisi tidak berubah.">Lengkapi susunan</button>
                     </form>
                 @endif
-                <a href="{{ route('admin.struktur.cetak', $param()) }}" target="_blank" class="btn-primary btn-sm">Cetak bagan</a>
             @endif
+            <a href="{{ route('admin.struktur.cetak', $param(['isi' => 'kosong'])) }}" target="_blank" class="btn-light btn-sm" title="Bagan lengkap dengan ruang kosong untuk nama dan foto.">Template kosong</a>
+            <a href="{{ route('admin.struktur.cetak', $param()) }}" target="_blank" class="btn-primary btn-sm">Cetak bagan</a>
         </div>
     </div>
 
@@ -103,6 +104,7 @@
                     @foreach($daftar->where('aktif', true)->pluck('bidang')->unique()->filter() as $wilayah)
                         <a href="{{ route('admin.struktur.cetak', $param(['kantor' => $wilayah])) }}" target="_blank" class="btn-light btn-sm">Cetak bagan {{ $wilayah }}</a>
                     @endforeach
+                    <a href="{{ route('admin.struktur.cetak', $param(['kantor' => \App\Http\Controllers\Admin\StrukturOrganisasiController::KANTOR_TEMPLAT])) }}" target="_blank" class="btn-light btn-sm">Template kosong kantor</a>
                     @if($bolehUbah)
                         <form method="POST" action="{{ route('admin.struktur.kantor') }}" class="flex flex-wrap items-end gap-2">
                             @csrf

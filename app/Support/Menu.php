@@ -124,6 +124,7 @@ class Menu
                 'item' => [
                     ['label' => 'Pengguna', 'ikon' => 'shield-check', 'route' => 'admin.users.index', 'aktif' => 'admin.users.*', 'akses' => 'pengguna'],
                     ['label' => 'Pengaturan', 'ikon' => 'settings', 'route' => 'admin.settings', 'aktif' => 'admin.settings', 'akses' => 'web'],
+                    ['label' => 'Pemeriksaan Sistem', 'ikon' => 'clipboard-check', 'route' => 'admin.pemeriksaan.index', 'aktif' => 'admin.pemeriksaan.*', 'akses' => 'pengguna'],
                 ],
             ],
         ];

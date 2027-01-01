@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -238,6 +239,49 @@ class StrukturOrganisasi extends Model
         ];
 
         return $lingkup === 'sinode' ? $hasil + ['Badan Pertimbangan' => $pengawas] : $hasil;
+    }
+
+    /**
+     * Lengkapi baris satu badan dengan jabatan baku yang belum ada, hanya untuk ditampilkan (tidak disimpan),
+     * sehingga bagan selalu utuh walau susunannya belum disiapkan.
+     */
+    public static function genapi(Collection $baris, string $lingkup, ?Klasis $klasis = null, ?string $kantor = null): Collection
+    {
+        $susunan = $kantor !== null
+            ? [self::BADAN_KANTOR => array_map(fn ($j) => [$j, $kantor], self::SUSUNAN_KANTOR)]
+            : self::susunanLengkap($lingkup);
+        $majelis = $baris->where('badan', self::MAJELIS[$lingkup]);
+        $hasil = $baris->whereNotIn('badan', array_keys($susunan))->values();
+
+        foreach ($susunan as $badan => $baku) {
+            $ada = $baris->where('badan', $badan)->values();
+            $sisa = $ada->countBy('jabatan')->all();
+            $kurang = collect();
+            foreach ($baku as $i => [$jabatan, $bidang]) {
+                if (($sisa[$jabatan] ?? 0) > 0) {
+                    $sisa[$jabatan]--;
+
+                    continue;
+                }
+                // Data lama: Bendahara masih tercatat di bawah majelis.
+                if ($badan === self::BADAN_BENDAHARA && $majelis->contains('jabatan', 'Bendahara')) {
+                    continue;
+                }
+                $baru = ['lingkup' => $lingkup, 'klasis_id' => $klasis?->id, 'badan' => $badan, 'jabatan' => $jabatan, 'bidang' => $bidang, 'urutan' => ($i + 1) * 10, 'aktif' => true];
+                // Ketua MPK yang sudah tercatat di data klasis tetap tampil.
+                if ($badan === 'MPK' && $jabatan === 'Ketua' && $klasis?->ketua_mpk_pendeta_id && ! self::bentrok($baru + ['pegawai_id' => $klasis->ketua_mpk_pendeta_id])) {
+                    $baru['pegawai_id'] = $klasis->ketua_mpk_pendeta_id;
+                }
+                $kurang->push(new self($baru));
+            }
+            if ($kurang->isNotEmpty()) {
+                $urut = array_flip(self::pilihanJabatan($lingkup, $badan));
+                $ada = $ada->concat($kurang)->sortBy(fn ($s) => $urut[$s->jabatan] ?? 999)->values();
+            }
+            $hasil = $hasil->concat($ada);
+        }
+
+        return $hasil;
     }
 
     /** Baris aktif milik orang yang sama (pegawai, atau warga yang terhubung ke pegawai itu). */

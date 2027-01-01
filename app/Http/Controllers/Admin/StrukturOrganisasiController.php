@@ -33,6 +33,9 @@ use Illuminate\Validation\Rule;
  */
 class StrukturOrganisasiController extends Controller
 {
+    /** Nilai `kantor` untuk template Kantor Perwakilan yang wilayahnya belum terdaftar. */
+    public const KANTOR_TEMPLAT = '_templat';
+
     public function index(Request $request)
     {
         [$lingkup, $klasis, $jemaat] = $this->sasaran($request);
@@ -168,7 +171,10 @@ class StrukturOrganisasiController extends Controller
             : back()->withErrors(['wilayah' => 'Kantor Perwakilan '.$wilayah.' sudah ada.']);
     }
 
-    /** Bagan struktur siap cetak, dari F4 sampai spanduk 2 x 3 m, dengan atau tanpa foto. */
+    /**
+     * Bagan struktur siap cetak, dari F4 sampai spanduk 2 x 3 m, dengan atau tanpa foto.
+     * Jabatan yang belum ada pengisinya tetap tampil; isi=kosong menghasilkan template untuk ditulisi.
+     */
     public function cetak(Request $request)
     {
         [$lingkup, $klasis, $jemaat] = $this->sasaran($request);
@@ -177,22 +183,33 @@ class StrukturOrganisasiController extends Controller
         $kertas = array_key_exists((string) $request->query('kertas'), LembarBagan::UKURAN) ? (string) $request->query('kertas') : 'a3';
         $foto = $request->query('foto') !== '0';
         $kantor = $lingkup === 'sinode' ? trim((string) $request->query('kantor')) : '';
+        $kantorBaru = $kantor === self::KANTOR_TEMPLAT;
+        $kosong = $kantorBaru || $request->query('isi') === 'kosong';
 
         $baris = StrukturOrganisasi::with(['pegawai', 'anggota'])->lingkup($lingkup, $klasis?->id, $jemaat?->id)
             ->where('aktif', true)->orderBy('urutan')->orderBy('id')->get();
         if ($kantor !== '') {
             $baris = $baris->where('badan', StrukturOrganisasi::BADAN_KANTOR)->where('bidang', $kantor)->values();
-            abort_if($baris->isEmpty(), 404);
+            abort_if($baris->isEmpty() && ! $kantorBaru, 404);
         }
 
-        $nama = $kantor !== '' ? 'Kantor Perwakilan Sinode Wilayah '.$kantor : Kop::ttd($jemaat, $klasis)['badan'];
-        $periode = $baris->whereNotNull('periode_mulai')->sortByDesc('periode_mulai')->first()?->periode;
+        $nama = $kantor !== '' ? 'Kantor Perwakilan Sinode Wilayah '.($kantorBaru ? '....................' : $kantor) : Kop::ttd($jemaat, $klasis)['badan'];
+        $periode = $kosong ? '........ – ........' : $baris->whereNotNull('periode_mulai')->sortByDesc('periode_mulai')->first()?->periode;
+        $baris = StrukturOrganisasi::genapi($baris, $lingkup, $lingkup === 'klasis' ? $klasis : null, $kantor !== '' ? $kantor : null);
+        if ($kosong) {
+            $baris = $baris->map(fn ($s) => new StrukturOrganisasi($s->only(['lingkup', 'badan', 'jabatan', 'bidang', 'urutan'])));
+            // Jumlah staf tidak ditetapkan Tata Gereja: sediakan beberapa ruang isian.
+            [$badan, $staf, $ruang] = $kantor === '' ? [StrukturOrganisasi::BADAN_BIDANG, 'Staf Tata Usaha', 2] : [StrukturOrganisasi::BADAN_KANTOR, 'Staf', 3];
+            for ($n = $baris->where('jabatan', $staf)->count(); $n < $ruang; $n++) {
+                $baris->push(new StrukturOrganisasi(['lingkup' => $lingkup, 'badan' => $badan, 'jabatan' => $staf]));
+            }
+        }
         $lembar = LembarBagan::buat($kertas, Kop::untuk($jemaat, $klasis), 'Bagan Struktur '.$nama.($periode ? ' Periode '.$periode : ''),
-            fn (float $rasio) => $kantor !== '' ? BaganStruktur::kantor($baris, $foto, $rasio) : BaganStruktur::majelis($baris, $lingkup, $foto, $rasio));
+            fn (float $rasio) => $kantor !== '' ? BaganStruktur::kantor($baris, $foto, $rasio, $kosong) : BaganStruktur::majelis($baris, $lingkup, $foto, $rasio, $kosong));
 
         return view('admin.struktur.cetak', [
-            'lembar' => $lembar, 'nama' => 'Struktur '.$nama.($periode ? ' '.$periode : ''),
-            'kertas' => $kertas, 'foto' => $foto,
+            'lembar' => $lembar, 'nama' => ($kosong ? 'Template Struktur ' : 'Struktur ').$nama.($periode && ! $kosong ? ' '.$periode : ''),
+            'kertas' => $kertas, 'foto' => $foto, 'kosong' => $kosong, 'kantorBaru' => $kantorBaru,
             'param' => array_filter(['lingkup' => $lingkup, 'klasis_id' => $klasis?->id, 'jemaat_id' => $jemaat?->id, 'kantor' => $kantor]),
         ]);
     }

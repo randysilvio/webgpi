@@ -1,6 +1,6 @@
 @php
     [$label, $lebar, $tinggi, $dpi, $guna] = \App\Support\LembarBagan::UKURAN[$kertas];
-    $tautan = fn ($ubah) => route('admin.struktur.cetak', array_merge($param, ['kertas' => $kertas, 'foto' => $foto ? 1 : 0], $ubah));
+    $tautan = fn ($ubah) => route('admin.struktur.cetak', array_merge($param, ['kertas' => $kertas, 'foto' => $foto ? 1 : 0] + ($kosong ? ['isi' => 'kosong'] : []), $ubah));
     $kurang = $lembar->kurangTajam();
 @endphp
 <!DOCTYPE html>
@@ -39,11 +39,20 @@
             @foreach(\App\Support\LembarBagan::UKURAN as $kode => [$n, , , , $g])<option value="{{ $tautan(['kertas' => $kode]) }}" @selected($kode === $kertas)>{{ $n }} - {{ $g }}</option>@endforeach
         </select>
     </div>
+    @unless($kantorBaru)
+        <div>
+            <label for="isi">Isi bagan</label>
+            <select id="isi" onchange="location.href = this.value">
+                <option value="{{ $tautan(['isi' => 'nama']) }}" @selected(! $kosong)>Nama pejabat</option>
+                <option value="{{ $tautan(['isi' => 'kosong']) }}" @selected($kosong)>Template kosong</option>
+            </select>
+        </div>
+    @endunless
     <div>
         <label for="foto">Foto</label>
         <select id="foto" onchange="location.href = this.value">
-            <option value="{{ $tautan(['foto' => 1]) }}" @selected($foto)>Dengan foto</option>
-            <option value="{{ $tautan(['foto' => 0]) }}" @selected(! $foto)>Tanpa foto</option>
+            <option value="{{ $tautan(['foto' => 1]) }}" @selected($foto)>{{ $kosong ? 'Dengan kotak foto' : 'Dengan foto' }}</option>
+            <option value="{{ $tautan(['foto' => 0]) }}" @selected(! $foto)>{{ $kosong ? 'Tanpa kotak foto' : 'Tanpa foto' }}</option>
         </select>
     </div>
     <button type="button" class="utama" onclick="window.print()">Cetak / Simpan PDF</button>

@@ -41,28 +41,29 @@ class BaganStruktur
     /**
      * @param  float  $kolom  lebar satu kolom bagan
      * @param  float  $v  pengali jarak dan tinggi baris
+     * @param  bool  $templat  nama dan foto berupa ruang isian kosong
      */
-    private function __construct(private bool $foto, private float $kolom = 380, private float $v = 1)
+    private function __construct(private bool $foto, private float $kolom = 380, private float $v = 1, private bool $templat = false)
     {
     }
 
     /** @param  float  $rasio  lebar : tinggi bidang cetak */
-    public static function majelis(Collection $baris, string $lingkup, bool $foto = true, float $rasio = 1.75): array
+    public static function majelis(Collection $baris, string $lingkup, bool $foto = true, float $rasio = 1.75, bool $templat = false): array
     {
-        return self::penuhi($foto, $rasio, 380, fn (self $b) => $b->gambarMajelis($baris, $lingkup));
+        return self::penuhi($foto, $templat, $rasio, 380, fn (self $b) => $b->gambarMajelis($baris, $lingkup));
     }
 
-    public static function kantor(Collection $baris, bool $foto = true, float $rasio = 1.75): array
+    public static function kantor(Collection $baris, bool $foto = true, float $rasio = 1.75, bool $templat = false): array
     {
-        return self::penuhi($foto, $rasio, 430, fn (self $b) => $b->gambarKantor($baris));
+        return self::penuhi($foto, $templat, $rasio, 430, fn (self $b) => $b->gambarKantor($baris));
     }
 
     /** Gambar dengan ukuran dasar, lalu lebarkan kolom atau renggangkan baris sampai bidang cetak terisi. */
-    private static function penuhi(bool $foto, float $rasio, float $kolom, \Closure $gambar): array
+    private static function penuhi(bool $foto, bool $templat, float $rasio, float $kolom, \Closure $gambar): array
     {
         $v = 1.0;
         for ($i = 0; $i < 4; $i++) {
-            $b = new self($foto, $kolom, $v);
+            $b = new self($foto, $kolom, $v, $templat);
             [$w, $h] = $gambar($b);
             $beda = ($w / $h) / $rasio;
             if (abs($beda - 1) < .01) {
@@ -399,6 +400,11 @@ class BaganStruktur
             [...$this->seragam($kosong ? 'belum diisi' : $s->nama, $sempit, $ruang, ($kosong ? 14 : ['utama' => 22, 'pimpinan' => 18, 'bidang' => 16, 'sub' => 15.5][$gaya]) * $besar, $unit ? 2 : 3),
                 $kosong ? ($gaya === 'utama' ? '#bccae6' : self::PUDAR) : $warnaNama, $kosong ? 400 : 600],
         ];
+        if ($this->templat) {
+            $this->isian($kiri + $lf, $y, $w - $lf, $h, $blok[0], $gaya === 'utama');
+
+            return;
+        }
         // Kecilkan bersama bila tinggi kotak tidak cukup.
         $tinggi = collect($blok)->sum(fn ($b) => count($b[0]) * $b[1] * 1.16) + 6;
         $skala = min(1, ($h - 8) / $tinggi);
@@ -411,6 +417,33 @@ class BaganStruktur
             $yt += 6 * $skala;
         }
         $this->kotak .= '</g>';
+    }
+
+    /** Isi kotak template: jabatan di atas, ruang tulis nama di bawahnya. Menutup grup kotak. */
+    private function isian(float $x, float $y, float $w, float $h, array $jabatan, bool $gelap): void
+    {
+        [$baris, $uk, $warna, $tebal] = $jabatan;
+        $skala = min(1, $h * .46 / (count($baris) * $uk * 1.16));
+        $uk *= $skala;
+        $yt = $y + $h * .07;
+        foreach ($baris as $teks) {
+            $yt += $uk * 1.16;
+            $this->kotak .= $this->teks($x + $w / 2, $yt - $uk * .28, $teks, $uk, $warna, $tebal);
+        }
+        $tepi = $w * .07;
+        if ($gelap) {
+            // Latar biru tidak dapat ditulisi, jadi Ketua diberi bidang putih.
+            $atas = $yt + $h * .05;
+            $this->kotak .= '<rect x="'.round($x + $tepi, 1).'" y="'.round($atas, 1).'" width="'.round($w - 2 * $tepi, 1).'" height="'.round($y + $h * .91 - $atas, 1).'" rx="3" fill="#ffffff"/>';
+        } else {
+            $this->kotak .= $this->garisIsian($x + $tepi, $x + $w - $tepi, $y + $h * .86);
+        }
+        $this->kotak .= '</g>';
+    }
+
+    private function garisIsian(float $x1, float $x2, float $y): string
+    {
+        return '<line data-isian="nama" x1="'.round($x1, 1).'" y1="'.round($y, 1).'" x2="'.round($x2, 1).'" y2="'.round($y, 1).'" stroke="'.self::PUDAR.'" stroke-width="1.3"/>';
     }
 
     /** Daftar orang dalam satu badan (BP, BPP, Staf). Mengembalikan posisi bawahnya. */
@@ -441,6 +474,14 @@ class BaganStruktur
             }
             $xt = $kiri + $lf + 15;
             $ruang = $w - $lf - 22;
+            if ($this->templat) {
+                if (! str_starts_with($s->jabatan, 'Staf')) {
+                    $this->kotak .= $this->teks($xt, $yb + $t * .3, $s->jabatan, min(12.5 * $besar, $t * .28), '#6d530a', 600, 'start');
+                }
+                $this->kotak .= $this->garisIsian($xt, $xt + $ruang, $yb + $t * .84);
+
+                continue;
+            }
             $nama = $s->nama ?: 'belum diisi';
             [$warna, $tebal] = $s->nama ? [self::HITAM, 600] : [self::PUDAR, 400];
             // Jabatan staf sudah tertulis di judul, jadi seluruh ruang dipakai untuk nama.
@@ -492,7 +533,9 @@ class BaganStruktur
     {
         $b = ' x="'.round($x, 1).'" y="'.round($y, 1).'" width="'.round($w, 1).'" height="'.round($h, 1).'"';
         $this->kotak .= '<rect'.$b.' rx="4" fill="'.($gelap ? '#325399' : '#eaecf0').'"/>';
-        if ($url = $this->berkasFoto($s)) {
+        if ($this->templat) {
+            $this->kotak .= $this->teks($x + $w / 2, $y + $h / 2 + $w * .09, 'Foto', $w * .26, $gelap ? '#dfe6f4' : self::PUDAR, 400);
+        } elseif ($url = $this->berkasFoto($s)) {
             $id = 'potret'.(++$this->nomor);
             $this->daftarFoto[] = [(string) $s->nama, $s->pegawai->foto_diri ?? $s->anggota->foto_path, $w, $h];
             $this->kotak .= '<clipPath id="'.$id.'"><rect'.$b.' rx="4"/></clipPath><image href="'.e($url).'"'.$b.' preserveAspectRatio="xMidYMin slice" clip-path="url(#'.$id.')"/>';

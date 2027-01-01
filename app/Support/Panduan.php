@@ -24,6 +24,7 @@ class Panduan
                 'Membuat, mengubah, dan menonaktifkan akun pengguna sesuai Struktur Organisasi; memberi peran dan wilayah yang tepat.',
                 'Memastikan setiap akun klasis/jemaat terhubung ke klasis/jemaatnya, dan akun pengurus wadah ke jenis wadah serta wilayahnya.',
                 'Memakai “Menyamar sebagai” untuk melihat persis apa yang dilihat pengguna saat membantu menyelesaikan masalah.',
+                'Memakai “Pemeriksaan Sistem” untuk mencari sumber kendala sebelum menghubungi pengelola aplikasi.',
                 'Menjaga data induk: klasis, jemaat, kode akun, dan jenis wadah bersama bidang pemiliknya.',
             ],
             'catatan' => 'Gunakan wewenang penuh dengan hati-hati: perubahan langsung berlaku untuk seluruh sinode. Data pokok tetap menjadi tanggung jawab bidang pemiliknya.',
@@ -161,11 +162,13 @@ class Panduan
                 'Pergantian pejabat: nonaktifkan baris lama (hilangkan centang Aktif), lalu tambahkan pejabat baru.',
                 'Foto pegawai/pendeta diambil dari data pegawai; foto penatua, diaken, dan warga diunggah di formulir jabatan.',
                 'Klik “Cetak bagan”, pilih ukuran (F4 sampai spanduk 2 × 3 m) dan dengan atau tanpa foto, lalu “Cetak / Simpan PDF”. Kirim PDF ke percetakan karena tidak pecah; pakai JPG hanya bila diminta.',
+                'Jabatan yang belum ada pengisinya tetap tampil di bagan. Untuk bagan tanpa nama yang dapat ditulisi, klik “Template kosong”.',
                 'Bila muncul peringatan “kurang tajam”, ganti foto atau logo dengan berkas yang lebih besar, atau pilih ukuran cetak yang lebih kecil.',
             ],
             [
                 'Pilih lingkup untuk melihat susunan pejabatnya.',
                 'Klik “Cetak bagan”, pilih ukuran (F4 sampai spanduk 2 × 3 m) dan dengan atau tanpa foto, lalu “Cetak / Simpan PDF”. Untuk percetakan, kirim PDF.',
+                'Jabatan yang belum ada pengisinya tetap tampil di bagan. Untuk bagan tanpa nama yang dapat ditulisi, klik “Template kosong”.',
                 'Bila ada nama atau jabatan yang keliru, sampaikan kepada kantor pemilik data.',
             ],
         ],
@@ -213,6 +216,7 @@ class Panduan
         'admin.services.index' => ['Daftar layanan di halaman depan situs.', ['Tambah, ubah urutan, atau sembunyikan layanan.']],
         'admin.messages' => ['Pesan yang dikirim pengunjung lewat formulir kontak situs.', ['Baca dan tindak lanjuti; hapus pesan yang sudah selesai.']],
         'admin.users.index' => ['Akun pengguna dan perannya.', ['Klik “Tambah”, isi nama, email, kata sandi, lalu pilih peran.', 'Isi wilayah sesuai peran: Admin Klasis → klasis; Admin Jemaat/Pendeta → jemaat; Pengurus Wadah → jenis wadah ditambah klasis/jemaat sesuai jenjang.', 'Gunakan “Menyamar” untuk melihat tampilan pengguna saat membantu; kembali lewat tombol di bagian atas.']],
+        'admin.pemeriksaan.index' => ['Mencari sumber kendala per bagian. Hanya membaca data, tidak mengubah apa pun.', ['Klik “Periksa” pada bagian yang bermasalah, atau “Periksa semua”.', '“Masalah” perlu segera diperbaiki, “Perhatikan” perlu dilihat, “Baik” tidak ada kendala. Saran perbaikan tertulis di sebelahnya.', 'Bila ada halaman yang tidak terbuka, lihat “Catatan galat” lalu kirim pesannya kepada pengelola aplikasi.']],
         'admin.settings' => ['Identitas situs: nama, logo, kontak, media sosial.', ['Ubah dan simpan; perubahan langsung tampil di situs.']],
     ];
 
