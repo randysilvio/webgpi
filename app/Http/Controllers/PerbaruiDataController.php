@@ -79,6 +79,7 @@ class PerbaruiDataController extends Controller
             if (! $orang || ! is_array($isi)) {
                 continue;
             }
+            $isi = array_filter($isi, fn ($v) => $v === null || is_scalar($v));
             [$ubah, $lama] = $this->selisih($orang, $isi);
             $laporan = in_array($isi['laporan'] ?? null, ['meninggal', 'pindah'], true) ? $isi['laporan'] : null;
             $kelKini = $orang->id === $kepala->id ? $ubahKeluarga : [];

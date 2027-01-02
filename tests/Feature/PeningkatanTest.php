@@ -138,11 +138,17 @@ class PeningkatanTest extends TestCase
         $kepala->update(['status_dalam_keluarga' => 'Kepala Keluarga', 'tanggal_lahir' => '1980-02-03', 'nik' => '9101010101010001']);
         $jumlahAwal = AnggotaJemaat::where('jemaat_id', $jemaat->id)->count();
 
-        $berkas = tempnam(sys_get_temp_dir(), 'agt').'.xlsx';
-        file_put_contents($berkas, Excel::raw(new AnggotaJemaatExport(null, null, $jemaat->id), \Maatwebsite\Excel\Excel::XLSX));
+        $kepala->update(['alamat_lengkap' => '=1+1 <Jalan> & "Gereja"']);
+        $ekspor = new AnggotaJemaatExport(null, null, $jemaat->id);
+        $berkas = \App\Support\XlsxAlir::tulis($ekspor->headings(), $ekspor->baris());
+        $lembar = \PhpOffice\PhpSpreadsheet\IOFactory::createReader('Xlsx')->load($berkas)->getActiveSheet();
+        $this->assertSame($jumlahAwal + 1, $lembar->getHighestDataRow());
+        $isi = collect($lembar->toArray())->flatten();
+        $this->assertTrue($isi->contains('9101010101010001'), 'NIK tetap 16 digit');
+        $this->assertTrue($isi->contains('=1+1 <Jalan> & "Gereja"'), 'isian berawalan = tetap teks, bukan rumus');
 
         $impor = new AnggotaJemaatImport($jemaat->id);
-        Excel::import($impor, $berkas);
+        Excel::import($impor, $berkas, null, \Maatwebsite\Excel\Excel::XLSX);
         @unlink($berkas);
 
         $this->assertSame(0, $impor->baru, implode(' ', $impor->dilewati));

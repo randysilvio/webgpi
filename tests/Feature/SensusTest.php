@@ -367,4 +367,24 @@ class SensusTest extends TestCase
             ->getJson(route('admin.struktur.cari-warga', ['lingkup' => 'jemaat', 'jemaat_id' => $this->jemaat->id, 'q' => 'Maria U']))
             ->assertOk()->assertJsonFragment(['id' => $this->istri->id]);
     }
+
+    public function test_masukan_yang_diutak_atik_tidak_membuat_halaman_galat(): void
+    {
+        $admin = $this->adminJemaat();
+        $this->kepala->forceFill(['tanggal_lahir' => '1980-02-03', 'tanggal_sidi' => '1998-04-05'])->save();
+        $this->actingAs($admin)->get(route('admin.tata-gereja.pejabat.create'))->assertOk()->assertSee(\Illuminate\Support\Carbon::parse('1980-02-03')->age.' tahun');
+        foreach (['admin.kepegawaian.pegawai.index', 'admin.perbendaharaan.transaksi.index', 'admin.anggota-jemaat.index', 'admin.struktur.cari-warga'] as $nama) {
+            $status = $this->get(route($nama, ['search' => ['a'], 'q' => ['a'], 'status' => ['a'], 'bulan' => '2026-13', 'tahun' => '-1']))->getStatusCode();
+            $this->assertLessThan(500, $status, $nama);
+        }
+
+        $this->post(route('admin.sensus.tautan', $this->istri));
+        $token = TautanKeluarga::firstOrFail()->token;
+        auth()->logout();
+        $this->post(route('perbarui-data.store', $token), [
+            'anggota' => [$this->kepala->id => ['pekerjaan_utama' => ['x'], 'keterangan' => ['x'], 'nama_ayah' => 'Petrus Uji'], 999999 => 'x'],
+            'baru' => [['nama_lengkap' => 'Bayi Uji', 'tempat_lahir' => ['x']], 'x'],
+        ])->assertOk();
+        $this->assertSame(['nama_ayah'], array_keys(UsulanPerubahan::whereNotNull('anggota_jemaat_id')->sole()->data['ubah']));
+    }
 }

@@ -24,6 +24,11 @@ class SaringMasukan
             abort_if(strlen($request->getContent()) > self::JSON_MAKS, 413);
         }
 
+        // Saringan daftar selalu satu nilai; "?status[]=a" hanya datang dari alamat yang diutak-atik dan membuat halaman galat.
+        if ($request->isMethod('GET') || $request->isMethod('HEAD')) {
+            $request->query->replace(array_filter($request->query->all(), 'is_scalar'));
+        }
+
         $masukan = array_merge($request->query->all(), $request->request->all());
         array_walk_recursive($masukan, function ($nilai, $kunci) {
             if (! is_string($nilai)) {

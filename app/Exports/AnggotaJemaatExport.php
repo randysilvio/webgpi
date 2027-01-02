@@ -5,19 +5,14 @@ namespace App\Exports;
 use App\Models\AnggotaJemaat;
 use App\Support\KolomAnggota;
 use App\Support\Wilayah;
-use Maatwebsite\Excel\Concerns\FromQuery;
-use Maatwebsite\Excel\Concerns\ShouldAutoSize;
-use Maatwebsite\Excel\Concerns\WithHeadings;
-use Maatwebsite\Excel\Concerns\WithMapping;
-use Maatwebsite\Excel\Concerns\WithStyles;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 /**
  * Ekspor anggota jemaat. Kolom sama dengan templat impor (App\Support\KolomAnggota),
  * ditambah Jemaat & Klasis di depan sebagai keterangan (diabaikan saat impor).
+ * Ditulis lewat App\Support\XlsxAlir karena seluruh sinode berisi puluhan ribu baris.
  * Selalu dibatasi wilayah pengguna; filter dari halaman daftar beririsan dengan batas itu.
  */
-class AnggotaJemaatExport implements FromQuery, WithHeadings, WithMapping, ShouldAutoSize, WithStyles
+class AnggotaJemaatExport
 {
     public function __construct(
         protected ?string $search = null,
@@ -30,8 +25,7 @@ class AnggotaJemaatExport implements FromQuery, WithHeadings, WithMapping, Shoul
 
     public function query()
     {
-        $q = AnggotaJemaat::query()->with(['jemaat:id,nama_jemaat,klasis_id', 'jemaat.klasis:id,nama_klasis'])
-            ->orderBy('jemaat_id')->orderBy('nomor_kk')->orderBy('tanggal_lahir');
+        $q = AnggotaJemaat::query()->orderBy('jemaat_id')->orderBy('nomor_kk')->orderBy('tanggal_lahir');
 
         Wilayah::scopeKolom($q, 'jemaat_id', null);
 
@@ -71,12 +65,16 @@ class AnggotaJemaatExport implements FromQuery, WithHeadings, WithMapping, Shoul
         return $baris;
     }
 
-    public function styles(Worksheet $sheet): array
+    /** Baris berkas, diambil per 1.000 anggota supaya memori tetap kecil. */
+    public function baris(): \Generator
     {
-        // NIK & No. KK sebagai teks agar 16 digit tidak berubah menjadi notasi ilmiah.
-        $sheet->getStyle('D:D')->getNumberFormat()->setFormatCode('@');
-        $sheet->getStyle('F:F')->getNumberFormat()->setFormatCode('@');
-
-        return [1 => ['font' => ['bold' => true]]];
+        foreach ($this->query()->orderBy('id')->pluck('id')->chunk(1000) as $ids) {
+            $anggota = AnggotaJemaat::with(['jemaat:id,nama_jemaat,klasis_id', 'jemaat.klasis:id,nama_klasis'])->whereKey($ids->all())->get()->keyBy('id');
+            foreach ($ids as $id) {
+                if ($a = $anggota->get($id)) {
+                    yield $this->map($a);
+                }
+            }
+        }
     }
 }

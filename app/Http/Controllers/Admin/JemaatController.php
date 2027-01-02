@@ -111,6 +111,9 @@ class JemaatController extends Controller
         $validatedData = $request->validate([
             'nama_jemaat' => 'required|string|max:255',
             'kode_jemaat' => 'nullable|string|max:50|unique:jemaat,kode_jemaat',
+            'tanggal_berdiri' => 'nullable|date',
+            'telepon_kantor' => 'nullable|string|max:50',
+            'email_jemaat' => 'nullable|email|max:255|unique:jemaat,email_jemaat',
             'klasis_id' => 'required|exists:klasis,id',
             'alamat_gereja' => 'nullable|string',
             'koordinat_gps' => ['nullable', 'string', 'max:100', self::aturanTitik()],
@@ -184,6 +187,9 @@ class JemaatController extends Controller
         $validatedData = $request->validate([
             'nama_jemaat' => 'required|string|max:255',
             'kode_jemaat' => 'nullable|string|max:50|unique:jemaat,kode_jemaat,' . $jemaat->id,
+            'tanggal_berdiri' => 'nullable|date',
+            'telepon_kantor' => 'nullable|string|max:50',
+            'email_jemaat' => 'nullable|email|max:255|unique:jemaat,email_jemaat,' . $jemaat->id,
             'klasis_id' => 'required|exists:klasis,id',
             'alamat_gereja' => 'nullable|string',
             'koordinat_gps' => ['nullable', 'string', 'max:100', self::aturanTitik()],
@@ -263,7 +269,7 @@ class JemaatController extends Controller
             }
 
             $import = new JemaatImport($klasisId);
-            Excel::import($import, $request->file('import_file'));
+            \App\Support\Aktivitas::impor('Jemaat', null, $import, fn () => Excel::import($import, $request->file('import_file')));
 
             $pesan = "Impor selesai: {$import->baru} jemaat baru, {$import->diperbarui} diperbarui.";
             if ($import->dilewati) {

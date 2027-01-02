@@ -19,7 +19,7 @@ class RiwayatSkController extends Controller
             'tmt_sk' => 'required|date',
             'golongan_baru' => 'nullable|string|max:50',
             'jabatan_baru' => 'nullable|string|max:255',
-            'gaji_pokok_baru' => 'nullable|numeric|min:0',
+            'gaji_pokok_baru' => 'nullable|numeric|min:0|max:999999999999',
             'pejabat_penanda_tangan' => 'nullable|string|max:255',
             'keterangan' => 'nullable|string|max:2000',
             'file_sk' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:2048',

@@ -23,8 +23,8 @@
     {{-- KOP HEADER --}}
     <div class="bg-white border border-slate-200/80 rounded-2xl shadow-halus p-6 flex flex-col md:flex-row items-center md:items-start gap-6 border-l-8">
         <div class="h-28 w-28 rounded-lg bg-slate-100 border border-slate-300 flex items-center justify-center overflow-hidden shrink-0 shadow-inner">
-            @if(isset($anggotaJemaat->foto_profil) && $anggotaJemaat->foto_profil)
-                <img src="{{ Storage::url($anggotaJemaat->foto_profil) }}" class="h-full w-full object-cover">
+            @if($anggotaJemaat->foto_path)
+                <img src="{{ Storage::url($anggotaJemaat->foto_path) }}" class="h-full w-full object-cover">
             @else
                 <span class="text-4xl text-slate-400 font-semibold">{{ substr($anggotaJemaat->nama_lengkap, 0, 1) }}</span>
             @endif

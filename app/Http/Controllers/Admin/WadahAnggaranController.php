@@ -60,7 +60,7 @@ class WadahAnggaranController extends Controller
             'klasis_id' => 'nullable|exists:klasis,id',
             'jemaat_id' => 'nullable|exists:jemaat,id',
             'nama_pos_anggaran' => 'required|string|max:255',
-            'jumlah_target' => 'required|numeric|min:0',
+            'jumlah_target' => 'required|numeric|min:0|max:999999999999',
             'jenis_anggaran' => 'required|in:penerimaan,pengeluaran',
             'program_kerja_id' => 'nullable|exists:wadah_kategorial_program_kerja,id',
             'keterangan' => 'nullable|string|max:1000',
@@ -99,7 +99,7 @@ class WadahAnggaranController extends Controller
 
         $data = $request->validate([
             'nama_pos_anggaran' => 'required|string|max:255',
-            'jumlah_target' => 'required|numeric|min:0',
+            'jumlah_target' => 'required|numeric|min:0|max:999999999999',
             'jenis_anggaran' => 'required|in:penerimaan,pengeluaran',
             'keterangan' => 'nullable|string|max:1000',
             'program_kerja_id' => 'nullable|exists:wadah_kategorial_program_kerja,id',

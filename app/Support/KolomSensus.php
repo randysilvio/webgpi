@@ -61,7 +61,7 @@ class KolomSensus
      */
     public static function rapikan(string $kolom, $nilai)
     {
-        if ($nilai === null) {
+        if (! is_scalar($nilai)) {
             return null;
         }
         $teks = trim(preg_replace('/\s+/', ' ', (string) $nilai));

@@ -36,7 +36,8 @@ class PegawaiController extends Controller
         $stats = $statsQuery->reorder()->selectRaw('
             count(*) as total,
             sum(case when jenis_pegawai = "Pendeta" then 1 else 0 end) as total_pendeta,
-            sum(case when jenis_pegawai != "Pendeta" then 1 else 0 end) as total_non_pendeta,
+            sum(case when jenis_pegawai = "Pengajar" then 1 else 0 end) as total_pengajar,
+            sum(case when jenis_pegawai not in ("Pendeta", "Pengajar") then 1 else 0 end) as total_pegawai,
             sum(case when status_aktif = "Aktif" then 1 else 0 end) as total_aktif
         ')->first();
 
@@ -212,7 +213,7 @@ class PegawaiController extends Controller
         try {
             @set_time_limit(300);
             $import = new \App\Imports\PegawaiImport;
-            DB::transaction(fn () => Excel::import($import, $request->file('import_file')));
+            \App\Support\Aktivitas::impor('Pegawai & Pendeta', null, $import, fn () => DB::transaction(fn () => Excel::import($import, $request->file('import_file'))));
         } catch (\Throwable $e) {
             Log::error('Impor pegawai gagal: '.$e->getMessage());
 
@@ -290,8 +291,11 @@ class PegawaiController extends Controller
                   ->orWhere('nipg', 'like', '%' . $request->search . '%');
             });
         }
-        if ($request->filled('jenis')) {
-            $query->where('jenis_pegawai', $request->jenis);
+        if ($request->filled('kategori')) {
+            $query->where('jenis_pegawai', (string) $request->kategori);
+        }
+        if ($request->filled('status')) {
+            $query->where('status_aktif', (string) $request->status);
         }
     }
 
@@ -345,7 +349,7 @@ class PegawaiController extends Controller
             'klasis_id' => 'nullable|exists:klasis,id',
             'jemaat_id' => 'nullable|exists:jemaat,id',
             ...(Pegawai::adaKolomIbadah() ? ['jemaat_ibadah_id' => 'nullable|exists:jemaat,id'] : []),
-            'foto_diri' => 'nullable|image|max:2048',
+            'foto_diri' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'tanggal_tahbisan' => 'nullable|date',
             'tempat_tahbisan' => 'nullable|string|max:255',
         ];

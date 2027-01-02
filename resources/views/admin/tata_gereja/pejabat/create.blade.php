@@ -21,7 +21,7 @@
                     <option value="">Cari Nama Anggota</option>
                     @foreach($anggotas as $a)
                         <option value="{{ $a->id }}" {{ old('anggota_jemaat_id') == $a->id ? 'selected' : '' }}>
-                            {{ $a->nama_lengkap }} ({{ $a->jemaat->nama_jemaat ?? 'Umum' }}) - {{ $a->umur }} Thn
+                            {{ $a->nama_lengkap }} ({{ $a->jemaat->nama_jemaat ?? 'Umum' }}) {{ $a->tanggal_lahir ? '- '.\Illuminate\Support\Carbon::parse($a->tanggal_lahir)->age.' tahun' : '' }}
                         </option>
                     @endforeach
                 </select>

@@ -8,6 +8,7 @@ use App\Models\Klasis;
 use App\Models\Jemaat; 
 use App\Models\Pegawai; 
 use App\Models\JenisWadahKategorial;
+use App\Support\Aktivitas;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
@@ -88,6 +89,7 @@ class UserController extends Controller
                 $rolesToSync = array_filter($rolesToSync, fn($r) => $r !== 'Super Admin');
             }
             $user->assignRole($rolesToSync);
+            Aktivitas::peran($user, [], array_values($rolesToSync));
 
             return redirect()->route('admin.users.index')->with('success', 'User baru berhasil dibuat.');
 
@@ -170,7 +172,9 @@ class UserController extends Controller
             if ($request->filled('password') && (int) $user->id !== (int) Auth::id()) {
                 $this->wajibGantiSandi($user);
             }
+            $rolesLama = $user->getRoleNames()->all();
             $user->syncRoles($rolesBaru);
+            Aktivitas::peran($user, $rolesLama, array_values($rolesBaru));
             
             return redirect()->route('admin.users.index')->with('success', 'User berhasil diperbarui.');
 
@@ -206,13 +210,13 @@ class UserController extends Controller
             return back()->with('error', 'Tidak bisa menyamar sebagai Super Admin lain atau diri sendiri.');
         }
 
-        Log::info('Masuk sebagai pengguna lain', ['oleh' => Auth::id(), 'sebagai' => $targetUser->id]);
+        Aktivitas::catat('menyamar', 'Pengguna', 'Mulai memakai akun '.$targetUser->name);
 
         // Simpan ID asli (Super Admin) ke dalam session
         session()->put('impersonate_by', Auth::id());
 
         // Login paksa sebagai target (ID sesi diganti untuk mencegah session fixation)
-        Auth::loginUsingId($id);
+        Aktivitas::diam(fn () => Auth::loginUsingId($id));
         session()->regenerate();
         \App\Support\Wilayah::reset();
 
@@ -226,10 +230,12 @@ class UserController extends Controller
     {
         // Cek apakah user sedang dalam mode menyamar
         if (session()->has('impersonate_by')) {
+            $disamar = Auth::user()?->name;
             $originalUserId = session()->pull('impersonate_by');
             
             // Login kembali sebagai Super Admin
-            Auth::loginUsingId($originalUserId);
+            Aktivitas::diam(fn () => Auth::loginUsingId($originalUserId));
+            Aktivitas::catat('menyamar', 'Pengguna', 'Selesai memakai akun '.$disamar);
             session()->regenerate();
             \App\Support\Wilayah::reset();
             

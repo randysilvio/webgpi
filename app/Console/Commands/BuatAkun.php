@@ -110,6 +110,7 @@ class BuatAkun extends Command
             }
         });
 
+        \App\Support\Aktivitas::catat('tambah', 'Pengguna', $baru->count().' akun dibuat sekaligus');
         $this->info($baru->count().' akun dibuat'.($sambung ? ', '.count($sambung).' akun lama dihubungkan kembali' : '').'.');
         if ($baru->isNotEmpty()) {
             $this->line("Daftar kata sandi awal: $berkas");

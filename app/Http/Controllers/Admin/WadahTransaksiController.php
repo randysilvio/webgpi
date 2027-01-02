@@ -20,7 +20,7 @@ class WadahTransaksiController extends Controller
         $request->validate([
             'anggaran_id' => 'required|exists:wadah_kategorial_anggaran,id',
             'tanggal_transaksi' => 'required|date|before_or_equal:today',
-            'jumlah' => 'required|numeric|min:1',
+            'jumlah' => 'required|numeric|min:1|max:999999999999',
             'uraian' => 'required|string|max:255',
             'bukti_transaksi' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048', // Max 2MB
         ]);
@@ -63,7 +63,7 @@ class WadahTransaksiController extends Controller
 
         $data = $request->validate([
             'tanggal_transaksi' => 'required|date|before_or_equal:today',
-            'jumlah' => 'required|numeric|min:1',
+            'jumlah' => 'required|numeric|min:1|max:999999999999',
             'uraian' => 'required|string|max:255',
             'bukti_transaksi' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:2048',
         ]);

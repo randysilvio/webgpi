@@ -140,7 +140,7 @@
     <div class="footer">
         <div class="ttd-box">
             <div class="ttd-date">
-                Ditetapkan di: {{ $data->suami->jemaat->kota ?? 'Papua' }}<br>
+                Ditetapkan di: {{ $data->suami->jemaat->klasis->pusat_klasis ?? 'Papua' }}<br>
                 Pada Tanggal: {{ $data->tanpa_akta ? now()->translatedFormat('d F Y') : \Carbon\Carbon::parse($data->tanggal_nikah)->isoFormat('D MMMM Y') }}
             </div>
             @if($data->tanpa_akta)

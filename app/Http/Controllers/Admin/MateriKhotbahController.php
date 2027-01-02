@@ -56,7 +56,7 @@ class MateriKhotbahController extends Controller
             'judul_dokumen' => 'required|string|max:255',
             'kategori' => ['required', \Illuminate\Validation\Rule::in(array_keys(MateriKhotbah::KATEGORI))],
             'deskripsi_singkat' => 'required|string|max:5000',
-            'harga_dokumen' => 'required|numeric|min:0',
+            'harga_dokumen' => 'required|numeric|min:0|max:999999999999',
             'file_dokumen' => 'required|file|mimes:pdf,doc,docx|max:10240', // Maks 10MB
             'cover_image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
         ]);
@@ -103,7 +103,7 @@ class MateriKhotbahController extends Controller
             'judul_dokumen' => 'required|string|max:255',
             'kategori' => ['required', \Illuminate\Validation\Rule::in(array_filter([...array_keys(MateriKhotbah::KATEGORI), $bursa->kategori]))],
             'deskripsi_singkat' => 'required|string|max:5000',
-            'harga_dokumen' => 'required|numeric|min:0',
+            'harga_dokumen' => 'required|numeric|min:0|max:999999999999',
             'is_active' => 'required|boolean',
             'file_dokumen' => 'nullable|file|mimes:pdf,doc,docx|max:10240',
             'cover_image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048',

@@ -7,6 +7,7 @@ use App\Imports\JemaatImport;
 use App\Imports\KlasisImport;
 use App\Imports\PegawaiImport;
 use App\Models\Jemaat;
+use App\Support\Aktivitas;
 use App\Support\CocokAnggota;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -125,7 +126,7 @@ class ImporData extends Command
             2 => new JemaatImport,
             3 => new PegawaiImport,
         };
-        DB::transaction(fn () => Excel::import($impor, $berkas));
+        Aktivitas::impor([1 => 'Klasis', 'Jemaat', 'Pegawai & Pendeta'][$nomor], null, $impor, fn () => DB::transaction(fn () => Excel::import($impor, $berkas)));
         $this->info(basename($berkas).": {$impor->baru} baru, {$impor->diperbarui} sudah ada.");
         $this->catat(basename($berkas), $impor->dilewati);
 
@@ -149,7 +150,7 @@ class ImporData extends Command
             if (! $sebab) {
                 try {
                     $impor = new AnggotaJemaatImport($jemaat->id, true);
-                    CocokAnggota::bergiliran($jemaat->id, fn () => Excel::import($impor, $b), 300);
+                    CocokAnggota::bergiliran($jemaat->id, fn () => Aktivitas::impor('Anggota Jemaat', $jemaat->nama_jemaat, $impor, fn () => Excel::import($impor, $b)), 300);
                     $baru += $impor->baru;
                     $lama += $impor->diperbarui;
                     $this->line("$awal: {$impor->baru} baru, {$impor->diperbarui} sudah ada".($impor->dilewati ? ', '.count($impor->dilewati).' catatan' : ''));

@@ -75,7 +75,7 @@ class PemeriksaanBppController extends Controller
             'nomor_surat_tugas' => 'nullable|string|max:100',
             'tanggal_periksa' => ($aksi === 'sampaikan' ? 'required' : 'nullable').'|date|before_or_equal:today',
             'pemeriksa' => ($aksi === 'sampaikan' ? 'required' : 'nullable').'|string|max:500',
-            'kas_fisik' => 'nullable|numeric|min:0',
+            'kas_fisik' => 'nullable|numeric|min:0|max:999999999999',
             'kesimpulan' => ($aksi === 'sampaikan' ? 'required' : 'nullable').'|string|max:20000',
         ]);
         $bpp->fill($data);
@@ -97,7 +97,7 @@ class PemeriksaanBppController extends Controller
     {
         $this->pastikanLihat($bpp);
         abort_unless($this->bolehUbah($bpp), 403);
-        $data = $request->validate(['uraian' => 'required|string|max:5000', 'rekomendasi' => 'nullable|string|max:5000', 'nilai' => 'nullable|numeric|min:0']);
+        $data = $request->validate(['uraian' => 'required|string|max:5000', 'rekomendasi' => 'nullable|string|max:5000', 'nilai' => 'nullable|numeric|min:0|max:999999999999']);
         $bpp->temuan()->create($data + ['status' => 'Belum']);
         if ($bpp->status === 'Selesai') {
             $bpp->update(['status' => 'Disampaikan']);

@@ -405,6 +405,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'berperan'])->group(
     Route::middleware(Akses::role('pengguna'))->group(function () {
         Route::post('users/{id}/impersonate', [UserController::class, 'impersonate'])->whereNumber('id')->name('users.impersonate');
         Route::resource('users', UserController::class);
+        Route::get('log-aktivitas', [\App\Http\Controllers\Admin\LogAktivitasController::class, 'index'])->name('aktivitas.index');
         Route::get('pemeriksaan', [\App\Http\Controllers\Admin\PemeriksaanController::class, 'index'])->name('pemeriksaan.index');
         Route::post('pemeriksaan/{kode}', [\App\Http\Controllers\Admin\PemeriksaanController::class, 'jalankan'])->where('kode', '[a-z-]+')->name('pemeriksaan.jalankan');
     });

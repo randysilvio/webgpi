@@ -11,6 +11,7 @@
             Indeks Pengguna
         </a>
         <div class="flex gap-2">
+            <a href="{{ route('admin.aktivitas.index', ['cari' => $user->email]) }}" class="btn-light">Lihat aktivitas</a>
             <a href="{{ route('admin.users.edit', $user->id) }}" class="btn-primary">
                 Modifikasi Kredensial
             </a>

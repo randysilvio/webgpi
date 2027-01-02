@@ -168,6 +168,7 @@ class Menu
                 'item' => [
                     ['label' => 'Pengguna', 'ikon' => 'user-cog', 'route' => 'admin.users.index', 'aktif' => 'admin.users.*', 'akses' => 'pengguna'],
                     ['label' => 'Pengaturan', 'ikon' => 'sliders-horizontal', 'route' => 'admin.settings', 'aktif' => 'admin.settings', 'akses' => 'web'],
+                    ['label' => 'Log Aktivitas', 'ikon' => 'history', 'route' => 'admin.aktivitas.index', 'aktif' => 'admin.aktivitas.*', 'akses' => 'pengguna'],
                     ['label' => 'Pemeriksaan Sistem', 'ikon' => 'shield-check', 'route' => 'admin.pemeriksaan.index', 'aktif' => 'admin.pemeriksaan.*', 'akses' => 'pengguna'],
                 ],
             ],

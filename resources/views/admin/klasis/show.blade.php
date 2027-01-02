@@ -120,7 +120,7 @@
                                     <span class="text-xs font-bold {{ $statusClass }} border px-2 py-0.5 rounded-lg">{{ $jemaat->status_jemaat ?? '-' }}</span>
                                 </td>
                                 <td class="px-5 py-2.5 text-xs text-slate-600">
-                                    {{ Str::limit($jemaat->alamat ?? '-', 40) }}
+                                    {{ Str::limit($jemaat->alamat_gereja ?: '-', 40) }}
                                 </td>
                                 <td class="px-5 py-2.5 text-left">
                                     <a href="{{ route('admin.jemaat.show', $jemaat->id) }}" class="aksi" title="Lihat Direktori Jemaat">

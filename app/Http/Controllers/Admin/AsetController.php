@@ -232,14 +232,14 @@ class AsetController extends Controller
             'kategori' => 'required|in:Tanah,Gedung,Kendaraan,Peralatan Elektronik,Meubelair,Alat Musik,Lainnya',
             'kondisi' => 'required|in:Baik,Rusak Ringan,Rusak Berat',
             'tanggal_perolehan' => 'nullable|date|before_or_equal:today',
-            'nilai_perolehan' => 'nullable|numeric|min:0',
+            'nilai_perolehan' => 'nullable|numeric|min:0|max:999999999999',
             'sumber_perolehan' => 'nullable|string|max:255',
             'status_kepemilikan' => 'nullable|in:Milik Sendiri,Sewa,Pinjam Pakai',
             'lokasi_fisik' => 'nullable|string|max:255',
             'nomor_dokumen' => 'nullable|string|max:255',
             'catatan' => 'nullable|string|max:2000',
             'file_dokumen' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
-            'foto_aset' => 'nullable|image|max:2048',
+            'foto_aset' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
         unset($data['file_dokumen'], $data['foto_aset']);
         $data['nilai_perolehan'] = $data['nilai_perolehan'] ?? 0;

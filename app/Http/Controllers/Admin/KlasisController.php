@@ -86,7 +86,7 @@ class KlasisController extends Controller
             'email_klasis' => 'nullable|email|max:255',
             'telepon_kantor' => 'nullable|string|max:50',
             'website_klasis' => 'nullable|url',
-            'foto_kantor_path' => 'nullable|image|max:2048',
+            'foto_kantor_path' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         if ($request->hasFile('foto_kantor_path')) {
@@ -139,7 +139,7 @@ class KlasisController extends Controller
             'email_klasis' => 'nullable|email|max:255',
             'telepon_kantor' => 'nullable|string|max:50',
             'website_klasis' => 'nullable|url',
-            'foto_kantor_path' => 'nullable|image|max:2048',
+            'foto_kantor_path' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
         ]);
 
         if ($request->hasFile('foto_kantor_path')) {
@@ -205,7 +205,7 @@ class KlasisController extends Controller
         $request->validate(['import_file' => 'required|file|mimes:xlsx,xls,csv|max:10240']);
         try {
             $import = new KlasisImport();
-            Excel::import($import, $request->file('import_file'));
+            \App\Support\Aktivitas::impor('Klasis', null, $import, fn () => Excel::import($import, $request->file('import_file')));
             $pesan = "Impor selesai: {$import->baru} klasis baru, {$import->diperbarui} diperbarui.";
             if ($import->dilewati) {
                 return redirect()->route('admin.klasis.index')->with('warning', $pesan.' '.implode(' ', array_slice($import->dilewati, 0, 5)));

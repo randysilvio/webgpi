@@ -82,7 +82,7 @@
 <table class="ttd">
     <tr>
         <td></td>
-        <td>{{ $asal->kota ?? ($asal->klasis->pusat_klasis ?? 'Papua') }}, {{ $atestasi->tanggal_surat->translatedFormat('d F Y') }}</td>
+        <td>{{ $asal->klasis->pusat_klasis ?? 'Papua' }}, {{ $atestasi->tanggal_surat->translatedFormat('d F Y') }}</td>
     </tr>
     <tr>
         <td>Majelis Jemaat {{ preg_replace('/^Jemaat\s+/i', '', $asal->nama_jemaat ?? '') }}<br>Sekretaris,</td>

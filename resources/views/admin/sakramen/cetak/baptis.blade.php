@@ -245,7 +245,7 @@
     <div class="footer">
         <div class="ttd-box">
             <div class="ttd-date">
-                Ditetapkan di: {{ $data->anggotaJemaat->jemaat->kota ?? 'Papua' }}<br>
+                Ditetapkan di: {{ $data->anggotaJemaat->jemaat->klasis->pusat_klasis ?? 'Papua' }}<br>
                 Pada Tanggal: {{ now()->translatedFormat('d F Y') }}
             </div>
             @if($data->tanpa_akta)

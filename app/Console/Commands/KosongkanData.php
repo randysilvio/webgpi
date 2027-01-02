@@ -10,7 +10,7 @@ use Symfony\Component\Process\Process;
 
 /**
  * Mulai dari awal sebelum impor data resmi: database dicadangkan, lalu data gereja dikosongkan.
- * Akun, peran, pengaturan, berita, jenis wadah, dan mata anggaran tetap ada.
+ * Akun, peran, pengaturan, berita, jenis wadah, mata anggaran, dan log aktivitas tetap ada.
  */
 class KosongkanData extends Command
 {
@@ -81,6 +81,7 @@ class KosongkanData extends Command
             }
         }));
         Artisan::call('cache:clear');
+        \App\Support\Aktivitas::catat('hapus', 'Semua Data', 'Data klasis, jemaat, anggota, dan pegawai dikosongkan');
         $this->info('Selesai. Data sudah kosong; lanjutkan dengan impor klasis, jemaat, pegawai, lalu anggota.');
 
         return self::SUCCESS;

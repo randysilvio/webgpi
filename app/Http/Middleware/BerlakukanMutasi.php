@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Aktivitas;
 use App\Support\Penempatan;
 use Closure;
 use Illuminate\Http\Request;
@@ -13,7 +14,10 @@ class BerlakukanMutasi
     {
         if ($request->is('admin', 'admin/*') && $request->user()) {
             try {
-                Penempatan::berlakukanYangTiba();
+                // Bukan pekerjaan pengguna yang kebetulan membuka panel.
+                if ($n = Aktivitas::diam(fn () => Penempatan::berlakukanYangTiba())) {
+                    Aktivitas::otomatis('Mutasi', "$n SK mulai berlaku");
+                }
             } catch (\Throwable $e) {
                 // Jangan menghalangi pekerjaan lain; dicoba lagi pada permintaan berikutnya.
                 report($e);

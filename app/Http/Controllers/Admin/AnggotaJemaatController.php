@@ -165,7 +165,7 @@ class AnggotaJemaatController extends Controller
         $prefillData = [
              'nomor_kk' => $request->query('nomor_kk'),
              'alamat_lengkap' => $request->query('alamat'),
-             'jemaat_id' => $request->query('jemaat_id'),
+             'jemaat_id' => $jemaatOptions->has($request->query('jemaat_id')) ? $request->query('jemaat_id') : null,
              'sektor_pelayanan' => $request->query('sektor'),
              'unit_pelayanan' => $request->query('unit'),
         ];
@@ -571,7 +571,7 @@ class AnggotaJemaatController extends Controller
             $targetJemaatId = (int) $request->jemaat_id;
             @set_time_limit(600); // jemaat besar: ribuan baris
             $import = new AnggotaJemaatImport($targetJemaatId, $request->input('cara') !== 'timpa', $request->boolean('mirip_baru'));
-            CocokAnggota::bergiliran($targetJemaatId, fn () => Excel::import($import, $request->file('import_file')), 660);
+            CocokAnggota::bergiliran($targetJemaatId, fn () => \App\Support\Aktivitas::impor('Anggota Jemaat', \App\Models\Jemaat::whereKey($targetJemaatId)->value('nama_jemaat'), $import, fn () => Excel::import($import, $request->file('import_file'))), 660);
 
             $pesan = "Impor selesai: {$import->baru} anggota baru, {$import->diperbarui} sudah terdaftar dan diperbarui.".($import->sektorBaru ? " {$import->sektorBaru} sektor/unit didaftarkan dari berkas." : '');
             $redirect = redirect()->route('admin.anggota-jemaat.index', ['jemaat_id' => $targetJemaatId])->with('success', $pesan);
@@ -624,7 +624,8 @@ class AnggotaJemaatController extends Controller
 
              $status = in_array($request->query('status_keanggotaan'), \App\Support\KolomAnggota::PILIHAN['status_keanggotaan'], true) ? $request->query('status_keanggotaan') : null;
              $export = new AnggotaJemaatExport($search, $klasisId, $jemaatId, $nomorKkFilter, $status);
-             return Excel::download($export, $fileName);
+
+             return \App\Support\XlsxAlir::unduh($fileName, $export->headings(), $export->baris());
         } catch (\Exception $e) {
              Log::error('Gagal export Anggota Jemaat: ' . $e->getMessage());
              return redirect()->route('admin.anggota-jemaat.index')

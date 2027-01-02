@@ -19,7 +19,7 @@
             <a href="{{ route('admin.kepegawaian.pegawai.import-form') }}" class="btn-light">
                 Impor Excel
             </a>
-            <a href="{{ route('admin.kepegawaian.pegawai.export') }}" class="btn-light">
+            <a href="{{ route('admin.kepegawaian.pegawai.export', request()->only(['kategori', 'status', 'search'])) }}" class="btn-light">
                 Ekspor Data
             </a>
         </div>
@@ -33,7 +33,7 @@
             <p class="stat-value">{{ number_format($stats->total ?? 0) }}</p>
         </div>
         <div class="stat">
-            <p class="stat-label">Pendeta Organik</p>
+            <p class="stat-label">Pendeta</p>
             <p class="stat-value">{{ number_format($stats->total_pendeta ?? 0) }}</p>
         </div>
         <div class="stat">
@@ -53,18 +53,18 @@
             <div class="w-full md:w-48 flex-shrink-0">
                 <select name="kategori" onchange="this.form.submit()" class="input">
                     <option value="">Semua Kategori</option>
-                    <option value="Pendeta" {{ request('kategori') == 'Pendeta' ? 'selected' : '' }}>PENDETA</option>
-                    <option value="Pengajar" {{ request('kategori') == 'Pengajar' ? 'selected' : '' }}>PENGAJAR</option>
-                    <option value="Pegawai Kantor" {{ request('kategori') == 'Pegawai Kantor' ? 'selected' : '' }}>STAF KANTOR</option>
+                    @foreach(array_keys(\App\Models\Pegawai::JENIS_PEGAWAI) as $jenis)
+                        <option value="{{ $jenis }}" @selected(request('kategori') === $jenis)>{{ $jenis }}</option>
+                    @endforeach
                 </select>
             </div>
 
             <div class="w-full md:w-48 flex-shrink-0">
                 <select name="status" onchange="this.form.submit()" class="input">
                     <option value="">Semua Status</option>
-                    <option value="Aktif" {{ request('status') == 'Aktif' ? 'selected' : '' }}>AKTIF BERDinas</option>
-                    <option value="Pensiun" {{ request('status') == 'Pensiun' ? 'selected' : '' }}>PURNA TUGAS</option>
-                    <option value="Meninggal" {{ request('status') == 'Meninggal' ? 'selected' : '' }}>MENINGGAL DUNIA</option>
+                    @foreach(array_keys(\App\Models\Pegawai::STATUS_AKTIF) as $status)
+                        <option value="{{ $status }}" @selected(request('status') === $status)>{{ $status }}</option>
+                    @endforeach
                 </select>
             </div>
 
@@ -113,11 +113,7 @@
                                     <div>
                                         <a href="{{ route('admin.kepegawaian.pegawai.show', $p->id) }}" class="font-medium text-slate-900 text-sm hover:text-brand-800 transition">{{ $p->nama_lengkap }}</a>
                                         <div class="text-xs text-slate-500 font-mono mt-1 font-bold">
-                                            @if($p->jenis_pegawai == 'Pendeta')
-                                                NIPG: {{ $p->nipg ?? '-' }}
-                                            @else
-                                                NIP/NIK: {{ $p->nip ?? '-' }}
-                                            @endif
+                                            NIPG: {{ $p->nipg ?? '-' }}
                                         </div>
                                     </div>
                                 </div>

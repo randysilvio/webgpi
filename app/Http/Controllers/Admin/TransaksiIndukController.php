@@ -27,14 +27,15 @@ class TransaksiIndukController extends Controller
     public function index(Request $request)
     {
         $buku = BukuKas::dariRequest($request);
-        $tahun = (int) $request->get('tahun', now()->year);
+        $tahun = max(2000, min(2100, (int) $request->get('tahun', now()->year)));
+        $bulan = $request->filled('bulan') ? max(1, min(12, (int) $request->bulan)) : null;
 
         $query = TransaksiInduk::with(['mataAnggaran', 'creator']);
         BukuKas::scope($query, $buku);
         $query->whereYear('tanggal_transaksi', $tahun);
 
-        if ($request->filled('bulan')) {
-            $query->whereMonth('tanggal_transaksi', $request->bulan);
+        if ($bulan) {
+            $query->whereMonth('tanggal_transaksi', $bulan);
         }
         if ($request->filled('search')) {
             $search = $request->search;
@@ -46,7 +47,7 @@ class TransaksiIndukController extends Controller
 
         $transaksis = $query->orderBy('tanggal_transaksi', 'desc')->orderBy('id', 'desc')->paginate(20)->withQueryString();
         $bisaMencatat = BukuKas::milikSendiri($buku);
-        $ringkasan = $this->ringkasan($buku, $tahun, $request->filled('bulan') ? (int) $request->bulan : null);
+        $ringkasan = $this->ringkasan($buku, $tahun, $bulan);
 
         $kodeBuku = Periode::bukuInduk($buku['klasis_id']);
         $terkunciSampai = Periode::sampai($kodeBuku);

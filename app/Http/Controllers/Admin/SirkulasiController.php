@@ -40,7 +40,8 @@ class SirkulasiController extends Controller
         $hitung = $semua->countBy(fn ($r) => $r->a->kode);
 
         $usulan = collect();
-        if (Sirkulasi::siap()) {
+        // Usulan yang belum diputuskan hanya untuk pengusul (klasis) dan penetap (sinode), bukan kantor jemaat.
+        if (Sirkulasi::siap() && Wilayah::level() !== 'jemaat') {
             $q = UsulanMutasi::with(['pegawai', 'asalJemaat', 'asalKlasis', 'tujuanJemaat', 'tujuanKlasis', 'pengusul'])->terbuka()->latest('id');
             if (Wilayah::level() !== 'sinode') {
                 $q->where(fn ($w) => $w->where('klasis_pengusul_id', Wilayah::klasisId())->orWhere('asal_klasis_id', Wilayah::klasisId()));
