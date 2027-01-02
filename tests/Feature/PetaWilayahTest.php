@@ -101,7 +101,7 @@ class PetaWilayahTest extends TestCase
             ->assertSee('Majelis Pekerja Sinode')->assertSee('Peta Wilayah Pelayanan')->assertSee('Klasis Kaimana');
 
         // Pilihan latar hanya ada di layar, tidak di cetakan.
-        $this->get(route('admin.dashboard.peta_widget', ['print' => 1]))->assertSee('Jumlah (2 klasis)')->assertDontSee('data-latar="satelit"', false);
+        $this->get(route('admin.dashboard.peta_widget', ['print' => 1]))->assertSee('Jumlah (2 klasis)')->assertDontSee('data-latar="satelit"', false)->assertDontSee('Tampilkan jemaat');
         $this->get(route('admin.dashboard.peta_widget'))->assertSee('data-latar="satelit"', false)->assertSee('data-latar="jalan"', false)
             ->assertSee('Contains modified Copernicus Sentinel data 2025');
 
