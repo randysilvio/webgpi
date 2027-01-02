@@ -104,6 +104,9 @@
                         <div class="md:col-span-3">
                             <label class="label">Alamat</label>
                             <input type="text" name="alamat_lengkap" x-model="hasil.alamat" class="input" maxlength="500">
+                            <label class="mt-1 flex items-start gap-2 text-sm text-slate-700" x-show="keluarga?.alamat && hasil.alamat && rata(keluarga.alamat) !== rata(hasil.alamat)">
+                                <input type="checkbox" name="ganti_alamat" value="1" class="mt-1" x-model="hasil.ganti_alamat">
+                                <span>Alamat tercatat: <b x-text="keluarga?.alamat"></b>. Centang untuk menggantinya dengan alamat di atas.</span></label>
                         </div>
                     </div>
                 </div>
@@ -126,6 +129,16 @@
                                     <td><input type="text" :name="`anggota[${i}][nama_lengkap]`" x-model="a.nama_lengkap" @change="periksa()" class="input py-1 min-w-[11rem]" required>
                                         <input type="hidden" :name="`anggota[${i}][pilihan]`" :value="a.pilihan || ''">
                                         <p class="text-xs text-slate-600 mt-1" x-show="a.cek?.ada" :title="a.cek?.ada?.info">Memperbarui <b x-text="a.cek?.ada?.nama"></b></p>
+                                        <template x-if="beda(a).length">
+                                            <fieldset class="mt-2 min-w-[17rem] rounded-lg bg-amber-50 p-2 text-xs text-amber-900">
+                                                <legend class="sr-only">Isi yang berbeda dari data lama</legend>
+                                                <p>Berbeda dari data lama. Centang yang perlu diganti:</p>
+                                                <template x-for="k in beda(a)" :key="k">
+                                                    <label class="mt-1 flex items-start gap-2"><input type="checkbox" class="mt-0.5" :name="`anggota[${i}][ganti][]`" :value="k" x-model="a.ganti">
+                                                        <span><span x-text="label[k]"></span>: <span x-text="tampil(k, a.cek.ada.nilai[k])"></span> menjadi <b x-text="tampil(k, a[k])"></b></span></label>
+                                                </template>
+                                            </fieldset>
+                                        </template>
                                         <p class="text-xs text-slate-600 mt-1" x-show="a.cek && !a.cek.ada && !a.cek.calon.length">Orang baru</p>
                                         <template x-if="a.cek?.calon.length">
                                             <select class="input py-1 mt-1 min-w-[15rem] border-amber-500" aria-label="Orang yang sama?" @change="a.pilihan = $event.target.value; periksa()">
@@ -167,7 +180,7 @@
                         <p class="text-slate-600"><b x-text="hasil.anggota.filter((a) => !tidakTinggal(a)).length"></b> orang tercatat aktif<span x-show="hasil.anggota.some((a) => tidakTinggal(a))">, <b x-text="hasil.anggota.filter((a) => tidakTinggal(a)).length"></b> tercatat Tidak Aktif (merantau/beda agama) dan tidak masuk hitungan jiwa maupun sentralisasi</span>.</p>
                     </div>
                     <div class="card-body flex flex-wrap items-center justify-between gap-3 border-t border-slate-100">
-                        <p class="text-xs text-slate-500">Yang sudah terdaftar (NIK sama, nama dan tanggal lahir sama, atau nama sama di keluarga ini) diperbarui, bukan digandakan. Yang meragukan ditanyakan di bawah namanya. Data gerejawi (baptis, sidi) dilengkapi kemudian.</p>
+                        <p class="text-xs text-slate-500">Yang sudah terdaftar (NIK sama, nama dan tanggal lahir sama, atau nama sama di keluarga ini) dilengkapi, bukan digandakan. Isi lama hanya diganti bila dicentang. Yang meragukan ditanyakan di bawah namanya. Data gerejawi (baptis, sidi) dilengkapi kemudian.</p>
                         <button class="btn-primary" :disabled="mengirim || adaRagu() || (tujuan && bentrok) || !hasil.anggota.length || masalahKepala() === 'ganda'"><span x-text="mengirim ? 'Menyimpan…' : 'Simpan ke data anggota'"></span></button>
                     </div>
                 </div>
@@ -180,13 +193,24 @@
     function pindaiKK(awal, tujuan) {
         let layanan = null;
         let dokPdf = null; // di luar state Alpine: objek pdf.js tidak boleh dibungkus Proxy
-        const kosong = () => ({ nama_lengkap: '', nik: '', jenis_kelamin: '', tempat_lahir: '', tanggal_lahir: '', status_dalam_keluarga: '', status_pernikahan: '', pendidikan_terakhir: '', pekerjaan_utama: '', golongan_darah: '', nama_ayah: '', nama_ibu: '', pilihan: '', cek: null, dari_nik: false, agama: '', keadaan: 'tinggal', tempat_rantau: '', sektor_lain: '', unit_lain: '' });
+        const kosong = () => ({ nama_lengkap: '', nik: '', jenis_kelamin: '', tempat_lahir: '', tanggal_lahir: '', status_dalam_keluarga: '', status_pernikahan: '', pendidikan_terakhir: '', pekerjaan_utama: '', golongan_darah: '', nama_ayah: '', nama_ibu: '', pilihan: '', ganti: [], cek: null, dari_nik: false, agama: '', keadaan: 'tinggal', tempat_rantau: '', sektor_lain: '', unit_lain: '' });
         const bedaAgama = (agama) => !!agama && !/kristen|protestan/i.test(agama);
 
         return {
             ...window.pilihSektor(awal || tujuan),
             tujuan, keluarga: null, bentrok: null, sudahCek: false, q: '', hasilCari: [],
             bedaAgama,
+            label: @js(collect(\App\Support\KolomSensus::KOLOM)->map(fn ($k) => $k[0])),
+            rata: (v) => String(v ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, ''),
+            tampil: (k, v) => (k.startsWith('tanggal_') ? String(v || '').slice(0, 10).split('-').reverse().join('-') : String(v ?? '')),
+            /** Kolom yang sudah terisi di data lama dan isinya lain di KK ini. */
+            beda(a) {
+                const lama = a.cek?.ada?.nilai;
+                if (!lama) return [];
+                const potong = (k, v) => (k.startsWith('tanggal_') ? String(v || '').slice(0, 10) : v);
+                return Object.keys(this.label).filter((k) => a[k] && lama[k] && this.rata(potong(k, lama[k])) !== this.rata(potong(k, a[k]))
+                    && !(k === 'status_dalam_keluarga' && [a[k], lama[k]].includes('Kepala Keluarga')));
+            },
             // Isian yang dikembalikan server memakai nama kolom sektor_pelayanan/unit_pelayanan per orang.
             hasil: awal ? { catatan: [], ...awal, anggota: awal.anggota.map((a) => ({ ...kosong(), ...a, sektor_lain: a.sektor_pelayanan || '', unit_lain: a.unit_pelayanan || '' })) } : null,
             terhapus: null,

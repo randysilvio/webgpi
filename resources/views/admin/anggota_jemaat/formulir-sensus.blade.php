@@ -194,6 +194,8 @@
         </tr>
     </table>
 
+    <div style="font-size:8pt; margin-top:6px;">{{ \App\Support\PelindunganData::RINGKAS }}</div>
+
     <table class="footer-ttd">
         <tr>
             <td>

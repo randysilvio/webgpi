@@ -154,6 +154,7 @@ class AnggotaJemaat extends Model
     {
         // Jejak perubahan kategori (pengecualian dari hitungan diawasi sinode).
         static::saving(function (AnggotaJemaat $anggota) {
+            static::lepasNomorTerhapus($anggota);
             $anggota->kategori_keanggotaan = $anggota->kategori_keanggotaan ?: self::KATEGORI_DIHITUNG;
             if ($anggota->kategori_keanggotaan !== 'Keluarga Pendeta') {
                 $anggota->pegawai_id = null;
@@ -183,6 +184,20 @@ class AnggotaJemaat extends Model
         // Jabatan dan status pasangan mengikuti warga yang meninggal atau pindah.
         static::updated(fn (AnggotaJemaat $anggota) => \App\Support\JabatanOtomatis::dariAnggota($anggota));
         static::deleted(fn (AnggotaJemaat $anggota) => RiwayatAnggota::catat($anggota, 'dihapus'));
+    }
+
+    /** NIK dan nomor induk orang yang sudah dihapus boleh dipakai lagi; nomornya dipindahkan ke catatan arsipnya. */
+    private static function lepasNomorTerhapus(AnggotaJemaat $anggota): void
+    {
+        foreach (['nik' => 'NIK', 'nomor_buku_induk' => 'Nomor induk'] as $kolom => $label) {
+            if (! $anggota->{$kolom} || ! $anggota->isDirty($kolom)) {
+                continue;
+            }
+            $arsip = static::onlyTrashed()->where($kolom, $anggota->{$kolom})->when($anggota->exists, fn ($q) => $q->whereKeyNot($anggota->getKey()))->first();
+            if ($arsip) {
+                static::onlyTrashed()->whereKey($arsip->getKey())->update([$kolom => null, 'catatan' => trim($arsip->catatan."\n$label sebelum dihapus: ".$arsip->{$kolom})]);
+            }
+        }
     }
 
     // --- RELASI SAKRAMEN ---

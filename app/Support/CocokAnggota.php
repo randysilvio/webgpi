@@ -3,14 +3,18 @@
 namespace App\Support;
 
 use App\Models\AnggotaJemaat;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Mencari orang yang sudah terdaftar sebelum hasil pindai KK/KTP disimpan, supaya tidak tercatat dua kali.
  *
- * - Pasti orang yang sama (data diperbarui): NIK sama; nama lengkap dan tanggal lahir sama;
- *   atau nama lengkap sama di dalam keluarga (KK) yang sama.
- * - Mungkin orang yang sama (petugas memilih): nama sama tetapi tanggal lahirnya kosong/berbeda di keluarga lain,
+ * - Pasti orang yang sama (data diperbarui): NIK sama dan nama atau tanggal lahirnya mendukung; nama lengkap dan
+ *   tanggal lahir sama; atau nama lengkap sama di dalam keluarga (KK) yang sama.
+ * - Mungkin orang yang sama (petugas memilih): NIK sama tetapi nama dan tanggal lahirnya lain (salah baca/salah ketik);
+ *   nama sama tetapi tanggal lahirnya kosong/berbeda di keluarga lain; nama hampir sama dengan tanggal lahir yang sama;
  *   atau di keluarga yang sama tanggal lahirnya sama/namanya hampir sama.
  * - Selain itu orang baru.
  *
@@ -34,6 +38,19 @@ class CocokAnggota
             })->keyBy('id');
     }
 
+    /**
+     * Pemeriksaan "sudah terdaftar?" dan penyimpanannya dikerjakan bergiliran per jemaat, supaya dua petugas yang
+     * menyimpan keluarga yang sama pada saat bersamaan tidak membuat orang dobel.
+     */
+    public static function bergiliran(int $jemaatId, \Closure $kerja, int $lama = 60): mixed
+    {
+        try {
+            return Cache::lock("data-anggota-$jemaatId", $lama)->block(20, $kerja);
+        } catch (LockTimeoutException) {
+            throw ValidationException::withMessages(['jemaat_id' => 'Data jemaat ini sedang diproses pengguna lain (misalnya impor Excel). Tunggu sebentar, lalu simpan lagi.']);
+        }
+    }
+
     public static function nama(?string $nama): string
     {
         return preg_replace('/[^\p{L}]/u', '', mb_strtolower((string) $nama));
@@ -52,7 +69,7 @@ class CocokAnggota
         $sisa = $this->warga->except($terpakai);
 
         if ($nik !== '' && ($w = $sisa->firstWhere('nik', $nik))) {
-            return ['id' => $w->id, 'calon' => []];
+            return $this->nikCocok($w, $nilai) ? ['id' => $w->id, 'calon' => []] : ['id' => null, 'calon' => [$w->id]];
         }
         if ($kunci === '') {
             return ['id' => null, 'calon' => []];
@@ -75,7 +92,8 @@ class CocokAnggota
             return $hasil;
         }
 
-        $mirip = $rumah->filter(fn ($w) => ! $orangLain($w) && ! $jkBeda($w) && ($lahirSama($w) || (! $lahirBeda($w) && static::mirip($kunci, $w->kunci))));
+        $mirip = $rumah->filter(fn ($w) => ! $orangLain($w) && ! $jkBeda($w) && ($lahirSama($w) || (! $lahirBeda($w) && static::mirip($nilai['nama_lengkap'], $w->nama_lengkap))))
+            ->union($sisa->filter(fn ($w) => $lahirSama($w) && ! $jkBeda($w) && static::mirip($nilai['nama_lengkap'], $w->nama_lengkap)));
 
         return ['id' => null, 'calon' => $senamaRumah->union($mirip)->union($senama)->keys()->take(5)->all()];
     }
@@ -101,7 +119,7 @@ class CocokAnggota
 
         // Yang pasti didahulukan, supaya orangnya tidak ditawarkan lagi untuk baris lain.
         foreach ($baris as $i => $b) {
-            if (! empty($b['nik']) && ($w = $this->warga->except($terpakai)->firstWhere('nik', $b['nik']))) {
+            if (! empty($b['nik']) && ($w = $this->warga->except($terpakai)->firstWhere('nik', $b['nik'])) && $this->nikCocok($w, $b)) {
                 $pakai($i, $w->id);
             }
         }
@@ -171,14 +189,43 @@ class CocokAnggota
         return $atas !== null && $skor[$atas] >= 2 && ! $seri ? (string) $atas : null;
     }
 
-    /** Beda ejaan paling banyak dua huruf, atau salah satunya dipotong (mis. "Maria M" dan "Maria Magdalena"). */
-    private static function mirip(string $a, string $b): bool
+    /** NIK sama baru meyakinkan bila namanya mirip atau tanggal lahirnya sama; selain itu satu angka NIK mungkin salah. */
+    private function nikCocok(object $w, array $nilai): bool
     {
-        if (min(strlen($a), strlen($b)) < 5) {
+        return static::nama($nilai['nama_lengkap'] ?? '') === '' || static::mirip($nilai['nama_lengkap'], $w->nama_lengkap)
+            || (! empty($nilai['tanggal_lahir']) && $w->lahir === $nilai['tanggal_lahir']);
+    }
+
+    /**
+     * Beda ejaan paling banyak dua huruf, salah satunya dipotong (mis. "Maria M" dan "Maria Magdalena"),
+     * urutan katanya terbalik, atau nama tengahnya tidak ditulis.
+     */
+    public static function mirip(?string $a, ?string $b): bool
+    {
+        [$x, $y] = [static::nama($a), static::nama($b)];
+        if ($x === $y) {
+            return $x !== '';
+        }
+        if (min(strlen($x), strlen($y)) < 5) {
             return false;
         }
+        if (levenshtein(substr($x, 0, 255), substr($y, 0, 255)) <= 2 || str_starts_with($x, $y) || str_starts_with($y, $x)) {
+            return true;
+        }
+        $kata = fn ($n) => array_values(array_filter(preg_split('/[^\p{L}]+/u', mb_strtolower((string) $n)), fn ($k) => strlen($k) >= 3));
+        [$p, $q] = [$kata($a), $kata($b)];
+        if (count($p) > count($q)) {
+            [$p, $q] = [$q, $p];
+        }
+        foreach ($p as $k) {
+            $sama = array_filter($q, fn ($l) => $l === $k || (strlen($k) >= 5 && levenshtein($k, $l) <= 1));
+            if (! $sama) {
+                return false;
+            }
+            unset($q[array_key_first($sama)]);
+        }
 
-        return levenshtein(substr($a, 0, 255), substr($b, 0, 255)) <= 2 || str_starts_with($a, $b) || str_starts_with($b, $a);
+        return count($p) >= 2;
     }
 
     /** Keluarga lain yang sudah memakai No. KK ini (nama salah satu anggotanya), atau null. */
@@ -198,6 +245,7 @@ class CocokAnggota
         return [
             'id' => $w->id,
             'nama' => $w->nama_lengkap,
+            'nilai' => AnggotaJemaat::find($id)?->only(array_keys(KolomSensus::KOLOM)) ?? [],
             'info' => collect([
                 $w->lahir ? 'lahir '.date('d-m-Y', strtotime($w->lahir)) : 'tanggal lahir belum ada',
                 $w->status_dalam_keluarga,

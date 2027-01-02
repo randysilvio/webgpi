@@ -90,6 +90,7 @@ class SensusTest extends TestCase
             'baru' => [['nama_lengkap' => 'Bayi Uji', 'jenis_kelamin' => 'Perempuan', 'tanggal_lahir' => '2026-05-01', 'status_dalam_keluarga' => 'Anak']],
             'keluarga' => ['alamat_lengkap' => 'Jl. Imam Bonjol 12'],
         ])->assertOk()->assertSee('2 perubahan');
+        $this->get(route('pelindungan-data'))->assertOk()->assertSee('Memperbaiki data');
 
         $this->assertNull($this->kepala->fresh()->pekerjaan_utama, 'Data resmi belum berubah sebelum diverifikasi');
         $this->assertSame(2, UsulanPerubahan::menunggu()->count());
@@ -212,6 +213,7 @@ class SensusTest extends TestCase
         $this->assertNull($ayah->fresh()->nomor_kk);
 
         $isi['anggota'][2]['pilihan'] = (string) $anak->id;
+        $isi['anggota'][2]['ganti'] = ['nama_lengkap']; // ejaan di KK yang benar
         $isi['anggota'][3]['pilihan'] = 'baru';
         $this->post(route('admin.sensus.pindai.simpan'), $isi)->assertSessionHas('success')->assertSessionHas('warning');
         $this->assertSame($awal + 1, $jumlah(), 'Hanya Petrus yang baru');

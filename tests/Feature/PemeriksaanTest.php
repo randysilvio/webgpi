@@ -56,6 +56,8 @@ class PemeriksaanTest extends TestCase
         $this->get(route('admin.pemeriksaan.index'))->assertOk()->assertSee('Periksa semua')->assertSee('Menu Persuratan');
         $this->post($url('tidak-ada'))->assertNotFound();
 
+        $this->assertTrue(collect($this->post($url('server'))->json('hasil'))->contains(fn ($h) => str_starts_with($h['teks'], 'OPcache')));
+
         // Tiap tombol berjalan tanpa terhenti dan tidak mengubah data.
         DB::enableQueryLog();
         foreach (array_keys(Pemeriksaan::DAFTAR) as $kode) {

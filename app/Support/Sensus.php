@@ -48,13 +48,38 @@ class Sensus
 
     /**
      * Terapkan satu usulan. $kolomDipilih = kolom yang disetujui (null = semua).
-     * Mengembalikan daftar catatan (mis. NIK dipakai orang lain sehingga dilewati).
+     * Mengembalikan daftar catatan (mis. NIK dipakai orang lain sehingga dilewati). Usulan anggota baru yang mirip
+     * dengan orang terdaftar tetap menunggu sampai petugas memastikan ($orangBaru).
      */
-    public static function terapkan(UsulanPerubahan $u, ?array $kolomDipilih, ?int $userId): array
+    public static function terapkan(UsulanPerubahan $u, ?array $kolomDipilih, ?int $userId, bool $orangBaru = false): array
+    {
+        return CocokAnggota::bergiliran((int) $u->jemaat_id, fn () => static::kerjakan($u, $kolomDipilih, $userId, $orangBaru));
+    }
+
+    /** Nama orang terdaftar yang mungkin sama dengan anggota baru pada usulan ini. */
+    public static function mungkinSama(UsulanPerubahan $u): array
+    {
+        $hasil = static::cocokkan($u, $u->data['ubah'] ?? []);
+
+        return AnggotaJemaat::whereKey($hasil['id'] ? [$hasil['id']] : $hasil['calon'])->pluck('nama_lengkap')->all();
+    }
+
+    private static function cocokkan(UsulanPerubahan $u, array $ubah): array
+    {
+        return (new CocokAnggota((int) $u->jemaat_id))->satu($ubah, $u->kepala ? Keluarga::anggota($u->kepala)->pluck('id')->all() : []);
+    }
+
+    private static function kerjakan(UsulanPerubahan $u, ?array $kolomDipilih, ?int $userId, bool $orangBaru): array
     {
         $catatan = [];
 
-        DB::transaction(function () use ($u, $kolomDipilih, $userId, &$catatan) {
+        DB::transaction(function () use ($u, $kolomDipilih, $userId, $orangBaru, &$catatan) {
+            // Dua petugas menekan Setujui bersamaan: hanya yang pertama yang diterapkan.
+            if (UsulanPerubahan::whereKey($u->id)->lockForUpdate()->value('status') !== 'menunggu') {
+                $catatan[] = 'Usulan ini sudah diproses pengguna lain.';
+
+                return;
+            }
             $data = $u->data ?? [];
             $ubah = collect($data['ubah'] ?? [])->only(array_keys(KolomSensus::KOLOM));
             $keluargaUbah = collect($data['keluarga'] ?? [])->only(array_keys(KolomSensus::KOLOM_KELUARGA));
@@ -65,6 +90,31 @@ class Sensus
 
             $anggota = $u->anggota;
             $kepala = $u->kepala ?? $anggota;
+
+            // Disetujui sekaligus: kolom yang sudah dikoreksi kantor setelah warga mengirim tidak dibalik.
+            if ($kolomDipilih === null && $anggota) {
+                $lama = $data['lama'] ?? [];
+                $sudahBerubah = $ubah->filter(fn ($v, $k) => array_key_exists($k, $lama) && ! KolomSensus::sama($k, $anggota->{$k}, $lama[$k]) && ! KolomSensus::sama($k, $anggota->{$k}, $v));
+                if ($sudahBerubah->isNotEmpty()) {
+                    $catatan[] = "{$anggota->nama_lengkap}: ".$sudahBerubah->keys()->map(fn ($k) => KolomSensus::label($k))->implode(', ').' sudah diubah kantor setelah warga mengirim, jadi tidak diganti.';
+                    $ubah = $ubah->except($sudahBerubah->keys());
+                }
+            }
+            // Anggota baru yang ternyata sudah tercatat (mis. lewat pindai KK): dilengkapi, tidak dibuat lagi.
+            if (! $anggota && ! $orangBaru && $ubah->get('nama_lengkap')) {
+                $cocok = static::cocokkan($u, $ubah->all());
+                if ($cocok['calon']) {
+                    $catatan[] = $ubah['nama_lengkap'].' belum ditambahkan: mungkin sama dengan '.AnggotaJemaat::whereKey($cocok['calon'])->pluck('nama_lengkap')->unique()->implode(', ').'. Periksa, lalu centang “orang baru” atau tolak usulannya.';
+
+                    return;
+                }
+                if ($cocok['id']) {
+                    $anggota = AnggotaJemaat::find($cocok['id']);
+                    $ubah = $ubah->filter(fn ($v, $k) => $anggota->{$k} === null || $anggota->{$k} === '');
+                    $catatan[] = "{$anggota->nama_lengkap} sudah terdaftar, jadi datanya dilengkapi dan tidak dibuat baru.";
+                    $u->anggota_jemaat_id = $anggota->id;
+                }
+            }
 
             if (isset($ubah['nik']) && $ubah['nik']) {
                 $pemilik = AnggotaJemaat::where('nik', $ubah['nik'])->when($anggota, fn ($q) => $q->whereKeyNot($anggota->id))->first();

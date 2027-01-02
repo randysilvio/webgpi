@@ -2,6 +2,10 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\CocokAnggota;
+use App\Support\KolomAnggota;
+use App\Support\KolomSensus;
+use App\Support\SuntingBersama;
 use App\Support\Wilayah;
 use App\Http\Controllers\Controller;
 use App\Models\AnggotaJemaat;
@@ -184,7 +188,7 @@ class AnggotaJemaatController extends Controller
          $validatedData = $request->validate([
             'nama_lengkap' => 'required|string|max:255',
             'nik' => ['nullable', 'string', 'max:20', Rule::unique('anggota_jemaat', 'nik')->whereNull('deleted_at')],
-            'jemaat_id' => 'required|exists:jemaat,id',
+            'jemaat_id' => 'required|integer|exists:jemaat,id',
             'nomor_buku_induk' => ['nullable', 'string', 'max:50', Rule::unique('anggota_jemaat', 'nomor_buku_induk')->whereNull('deleted_at')],
             'nomor_kk' => 'nullable|string|max:50',
             'status_dalam_keluarga' => 'nullable|string|max:50',
@@ -248,6 +252,25 @@ class AnggotaJemaatController extends Controller
         $this->pastikanOrangTua($validatedData);
         if (! Wilayah::bolehJemaat($validatedData['jemaat_id'])) {
             return redirect()->back()->with('error', 'Anda hanya bisa menambah anggota untuk Jemaat dalam wilayah pelayanan Anda.')->withInput();
+        }
+
+        return CocokAnggota::bergiliran((int) $validatedData['jemaat_id'], fn () => $this->simpanBaru($request, $validatedData));
+    }
+
+    private function simpanBaru(Request $request, array $validatedData)
+    {
+        // Orang yang mungkin sudah terdaftar ditanyakan dulu; yang senama dengan tanggal lahir lain memang orang lain.
+        if (! $request->boolean('bukan_sama')) {
+            $hasil = (new CocokAnggota((int) $validatedData['jemaat_id']))->satu($validatedData);
+            $lahir = $validatedData['tanggal_lahir'] ?? null;
+            $sama = AnggotaJemaat::whereKey($hasil['id'] ? [$hasil['id']] : $hasil['calon'])->get()
+                ->filter(fn ($a) => ! $lahir || ! $a->tanggal_lahir || KolomSensus::sama('tanggal_lahir', $a->tanggal_lahir, date('Y-m-d', strtotime($lahir))));
+            if ($sama->isNotEmpty()) {
+                $nama = $sama->map(fn ($a) => $a->nama_lengkap.($a->tanggal_lahir ? ' (lahir '.date('d-m-Y', strtotime($a->tanggal_lahir)).')' : ''))->implode(', ');
+
+                return back()->withInput()->with('mungkinSama', $sama->pluck('nama_lengkap', 'id')->all())
+                    ->with('error', "Belum disimpan. Sudah terdaftar: $nama. Bila orangnya sama, perbarui biodatanya. Bila memang orang lain, centang “orang yang berbeda” di formulir lalu simpan lagi.");
+            }
         }
 
         try {
@@ -466,6 +489,14 @@ class AnggotaJemaatController extends Controller
                 $validatedData['nama_ibu'] = strtoupper($request->nama_ibu);
             }
 
+            // Yang sudah diubah orang lain selama formulir ini terbuka tidak dikembalikan ke isi lama.
+            $anggotaJemaat->refresh();
+            [$validatedData, $bentrok] = SuntingBersama::saring($anggotaJemaat, $validatedData, $request->input('_awal'));
+            if ($bentrok) {
+                return redirect()->route('admin.anggota-jemaat.edit', $anggotaJemaat)->withInput($request->except('_awal'))
+                    ->with('error', 'Belum disimpan. Selama formulir ini terbuka, pengguna lain sudah mengubah: '.implode(', ', array_map(fn ($k) => \App\Models\RiwayatAnggota::LABEL[$k] ?? KolomAnggota::KOLOM[$k][0] ?? $k, $bentrok)).'. Lihat isi terbarunya di biodata, lalu simpan lagi bila isian Anda yang benar.');
+            }
+
             $anggotaJemaat->update($validatedData);
              return redirect()->route('admin.anggota-jemaat.show', $anggotaJemaat->id)
                               ->with('success', 'Data Anggota Jemaat berhasil diperbarui.')
@@ -526,6 +557,7 @@ class AnggotaJemaatController extends Controller
             'import_file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
             'jemaat_id'   => 'required|exists:jemaat,id', 
             'cara'        => 'nullable|in:lengkapi,timpa',
+            'mirip_baru'  => 'nullable|boolean',
         ], [
             'jemaat_id.required' => 'Anda wajib memilih Jemaat tujuan import data.',
             'import_file.mimes'  => 'Format file harus berupa Excel (.xlsx, .xls) atau CSV.',
@@ -536,17 +568,19 @@ class AnggotaJemaatController extends Controller
         try {
             $targetJemaatId = (int) $request->jemaat_id;
             @set_time_limit(600); // jemaat besar: ribuan baris
-            $import = new AnggotaJemaatImport($targetJemaatId, $request->input('cara') !== 'timpa');
-            Excel::import($import, $request->file('import_file'));
+            $import = new AnggotaJemaatImport($targetJemaatId, $request->input('cara') !== 'timpa', $request->boolean('mirip_baru'));
+            CocokAnggota::bergiliran($targetJemaatId, fn () => Excel::import($import, $request->file('import_file')), 660);
 
             $pesan = "Impor selesai: {$import->baru} anggota baru, {$import->diperbarui} sudah terdaftar dan diperbarui.".($import->sektorBaru ? " {$import->sektorBaru} sektor/unit didaftarkan dari berkas." : '');
             $redirect = redirect()->route('admin.anggota-jemaat.index', ['jemaat_id' => $targetJemaatId])->with('success', $pesan);
             if ($import->dilewati) {
-                $redirect->with('warning', count($import->dilewati).' catatan: '.implode(' ', array_slice($import->dilewati, 0, 8)).(count($import->dilewati) > 8 ? ' …' : ''));
+                $redirect->with('catatanImpor', $import->dilewati);
             }
 
             return $redirect;
 
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            throw $e; // jemaat ini sedang diproses pengguna lain
         } catch (ValidationException $e) {
              return redirect()->back()->with('error', 'Validasi gagal: periksa kolom dan format tanggal pada berkas impor.');
         } catch (\Exception $e) {

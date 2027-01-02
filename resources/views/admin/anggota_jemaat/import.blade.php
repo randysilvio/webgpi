@@ -48,6 +48,9 @@
                             <span><b>Lengkapi yang kosong saja.</b> Data yang sudah terisi di web tidak berubah. Pakai ini untuk data lama.</span></label>
                         <label class="flex items-start gap-2 text-sm text-slate-700 mt-2"><input type="radio" name="cara" value="timpa" class="mt-1" @checked(old('cara') === 'timpa')>
                             <span><b>Timpa dengan isi berkas.</b> Pakai ini untuk berkas hasil ekspor yang baru saja diperbaiki. Kolom kosong tetap tidak menghapus data.</span></label>
+                        <p class="text-xs text-slate-500 mt-3">Nama yang hanya mirip dengan warga terdaftar (tanggal lahir atau keluarganya sama) tidak dimasukkan dulu, tetapi dilaporkan untuk diperiksa.</p>
+                        <label class="flex items-start gap-2 text-sm text-slate-700 mt-2"><input type="checkbox" name="mirip_baru" value="1" class="mt-1" @checked(old('mirip_baru'))>
+                            <span>Laporannya sudah diperiksa: yang mirip memang orang lain, masukkan sebagai orang baru.</span></label>
                         <p class="text-xs text-slate-500 mt-2">Sektor dan unit yang disebut di berkas didaftarkan otomatis bila belum ada.</p>
                     </fieldset>
                 </div>

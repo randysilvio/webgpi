@@ -99,4 +99,40 @@ class ImporWilayahTest extends TestCase
         $this->assertSame(1, count($i->dilewati));
         $this->assertFalse(Jemaat::where('kode_jemaat', 'FFK-99')->exists());
     }
+
+    public function test_impor_satu_folder_sekaligus_dan_aman_diulang(): void
+    {
+        $folder = sys_get_temp_dir().DIRECTORY_SEPARATOR.'impor-'.uniqid();
+        $tulis = function (string $nama, array $kolom, array $baris) use ($folder) {
+            is_dir(dirname("$folder/$nama")) || mkdir(dirname("$folder/$nama"), 0700, true);
+            $buku = new Spreadsheet;
+            $buku->getActiveSheet()->fromArray([array_map(fn ($k) => is_array($k) ? $k[0] : $k, array_values($kolom)), ...array_map(fn ($b) => array_map(fn ($k) => $b[$k] ?? null, array_keys($kolom)), $baris)]);
+            (new Xlsx($buku))->save("$folder/$nama");
+        };
+        $orang = ['nama_lengkap' => 'Nama Lengkap', 'tanggal_lahir' => 'Tanggal Lahir', 'jenis_kelamin' => 'Jenis Kelamin'];
+        $tulis('01 IMPOR KLASIS.xlsx', KlasisExport::KOLOM, [['nama_klasis' => 'KLASIS FAKFAK', 'kode_klasis' => 'FFK']]);
+        $tulis('02 IMPOR JEMAAT.xlsx', JemaatExport::KOLOM, [
+            ['nama_klasis' => 'KLASIS FAKFAK', 'nama_jemaat' => 'JEMAAT EDEN WERI', 'kode_jemaat' => 'FFK-05'],
+            ['nama_klasis' => 'KLASIS FAKFAK', 'nama_jemaat' => 'JEMAAT PNIEL', 'kode_jemaat' => 'FFK-13'],
+        ]);
+        $tulis('04 IMPOR ANGGOTA JEMAAT/KLASIS FAKFAK/FFK-05 JEMAAT EDEN WERI.xlsx', $orang, [['nama_lengkap' => 'Warga Satu', 'tanggal_lahir' => '1980-01-02', 'jenis_kelamin' => 'L'], ['nama_lengkap' => 'Warga Dua', 'tanggal_lahir' => '1982-03-04', 'jenis_kelamin' => 'P']]);
+        // Kode yang di web menunjuk jemaat lain tidak boleh dimasuki warga dari berkas ini.
+        $tulis('04 IMPOR ANGGOTA JEMAAT/KLASIS FAKFAK/FFK-13 JEMAAT LAIN.xlsx', $orang, [['nama_lengkap' => 'Warga Salah Alamat']]);
+
+        $this->artisan('data:impor', ['folder' => $folder, '--lihat' => true])->assertSuccessful();
+        $this->artisan('data:impor', ['folder' => $folder])->expectsConfirmation('Impor ke database ini?', 'no')->assertFailed();
+        $this->assertSame(0, Klasis::where('kode_klasis', 'FFK')->count());
+
+        $lama = glob(storage_path('app/catatan-impor-*.txt'));
+        foreach ([1, 2] as $putaran) {
+            $this->artisan('data:impor', ['folder' => $folder, '--ya' => true])->expectsOutputToContain('FFK-13 di web bernama JEMAAT PNIEL')->assertFailed();
+            $this->assertSame(['Warga Dua', 'Warga Satu'], AnggotaJemaat::orderBy('nama_lengkap')->pluck('nama_lengkap')->map(fn ($n) => ucwords(strtolower($n)))->all(), "putaran $putaran");
+        }
+        unlink("$folder/04 IMPOR ANGGOTA JEMAAT/KLASIS FAKFAK/FFK-13 JEMAAT LAIN.xlsx");
+        $this->artisan('data:impor', ['folder' => $folder, '--klasis' => 'FFK', '--ya' => true])->assertSuccessful();
+        $this->assertSame(2, AnggotaJemaat::count());
+
+        array_map('unlink', array_diff(glob(storage_path('app/catatan-impor-*.txt')), $lama));
+        (new \Illuminate\Filesystem\Filesystem)->deleteDirectory($folder);
+    }
 }

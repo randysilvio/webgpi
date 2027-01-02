@@ -80,6 +80,8 @@ class UserController extends Controller
                 'jenis_wadah_id' => $validatedData['jenis_wadah_id'] ?? null,
             ]);
 
+            $this->wajibGantiSandi($user);
+
             $rolesToSync = $validatedData['roles'];
             // Proteksi Super Admin (Opsional jika user login bukan ID 1)
             if (Auth::check() && Auth::id() != 1) {
@@ -165,6 +167,9 @@ class UserController extends Controller
             }
 
             $user->update($data);
+            if ($request->filled('password') && (int) $user->id !== (int) Auth::id()) {
+                $this->wajibGantiSandi($user);
+            }
             $user->syncRoles($rolesBaru);
             
             return redirect()->route('admin.users.index')->with('success', 'User berhasil diperbarui.');
@@ -256,6 +261,14 @@ class UserController extends Controller
         }
         if ($galat) {
             throw \Illuminate\Validation\ValidationException::withMessages($galat);
+        }
+    }
+
+    /** Kata sandi yang ditetapkan Super Admin hanya sementara: pemilik akun menggantinya saat masuk. */
+    private function wajibGantiSandi(User $user): void
+    {
+        if (\Illuminate\Support\Facades\Schema::hasColumn('users', 'wajib_ganti_sandi')) {
+            $user->forceFill(['wajib_ganti_sandi' => true])->save();
         }
     }
 

@@ -25,7 +25,7 @@
         @yield('content')
     </main>
     <footer class="max-w-2xl mx-auto px-4 pb-8 text-sm text-slate-600">
-        Data hanya dipakai untuk pelayanan jemaat dan tidak dibagikan kepada pihak lain.
+        <a href="{{ route('pelindungan-data') }}" target="_blank" class="underline">Pelindungan data pribadi</a>
     </footer>
     @include('layouts.partials.ikon')
 </body>

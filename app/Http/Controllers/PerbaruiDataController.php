@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\TautanKeluarga;
 use App\Models\UsulanPerubahan;
+use App\Support\CocokAnggota;
 use App\Support\Keluarga;
 use App\Support\KolomSensus;
 use App\Support\Sensus;
@@ -119,10 +120,14 @@ class PerbaruiDataController extends Controller
                     $ubah[$k] = $v;
                 }
             }
-            UsulanPerubahan::create([
-                'tautan_keluarga_id' => $tautan->id, 'jemaat_id' => $kepala->jemaat_id, 'anggota_jemaat_id' => null,
-                'kepala_id' => $kepala->id, 'data' => ['ubah' => $ubah, 'lama' => [], 'keluarga' => []], 'catatan' => $catatanUmum,
-            ]);
+            // Dikirim ulang: usulan orang yang sama diperbarui, bukan ditambah.
+            $sama = UsulanPerubahan::menunggu()->where('tautan_keluarga_id', $tautan->id)->whereNull('anggota_jemaat_id')->get()
+                ->first(fn ($u) => CocokAnggota::nama($u->data['ubah']['nama_lengkap'] ?? '') === CocokAnggota::nama($ubah['nama_lengkap'] ?? '')
+                    && in_array($ubah['tanggal_lahir'] ?? null, [null, $u->data['ubah']['tanggal_lahir'] ?? null], true));
+            ($sama ?? new UsulanPerubahan)->fill([
+                'tautan_keluarga_id' => $tautan->id, 'jemaat_id' => $kepala->jemaat_id, 'anggota_jemaat_id' => null, 'status' => 'menunggu',
+                'kepala_id' => $kepala->id, 'data' => ['ubah' => $ubah + ($sama->data['ubah'] ?? []), 'lama' => [], 'keluarga' => []], 'catatan' => $catatanUmum,
+            ])->save();
             $jumlah++;
         }
 

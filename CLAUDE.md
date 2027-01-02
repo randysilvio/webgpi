@@ -14,6 +14,8 @@ php artisan test tests/Feature/SensusTest.php             # satu berkas
 php artisan test --filter=test_kode_aset_berurutan_per_kantor   # satu tes
 npm run aset            # bangun ulang gaya & ikon (npm run aset:pantau selama mengubah tampilan)
 php artisan keamanan:periksa
+php artisan data:impor <folder> --lihat   # impor folder data bersih sekaligus (klasis, jemaat, pegawai, anggota); aman diulang
+php artisan akun:buat <folder> --lihat    # akun kantor sinode/klasis/jemaat yang belum ada; kata sandi awal wajib diganti (GantiSandiAwal)
 php artisan data:kosongkan --lihat   # kosongkan data gereja sebelum impor ulang (mencadangkan dulu; akun & pengaturan tetap)
 ```
 

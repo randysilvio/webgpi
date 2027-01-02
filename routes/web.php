@@ -78,6 +78,7 @@ Route::get('/', \App\Http\Controllers\BerandaController::class)->name('home');
 
 Route::get('/berita', [PostPublicController::class, 'index'])->name('posts.public.index');
 Route::get('/struktur-organisasi', \App\Http\Controllers\StrukturPublikController::class)->name('struktur.publik');
+Route::view('/pelindungan-data', 'pelindungan-data')->name('pelindungan-data');
 // Aplikasi Android/Windows: halaman unduh, info versi, dan Digital Asset Links (APK layar penuh).
 Route::get('/unduh-aplikasi', [\App\Http\Controllers\AplikasiController::class, 'unduh'])->name('aplikasi.unduh');
 Route::get('/aplikasi/versi.json', [\App\Http\Controllers\AplikasiController::class, 'versi'])->name('aplikasi.versi');

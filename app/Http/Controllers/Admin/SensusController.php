@@ -118,7 +118,8 @@ class SensusController extends Controller
         $pesan = "Syalom Bapak/Ibu {$kepala->nama_lengkap},\n\n"
             .'Majelis Jemaat '.preg_replace('/^Jemaat\s+/i', '', $anggota->jemaat->nama_jemaat)." sedang memperbarui data warga jemaat. "
             ."Mohon periksa dan lengkapi data keluarga Bapak/Ibu melalui link berikut (berlaku sampai ".$tautan->kedaluwarsa_pada->locale('id')->isoFormat('D MMMM Y')."):\n\n"
-            .$tautan->url()."\n\nJika semua data sudah benar, cukup tekan tombol \"Data kami sudah benar\". Tuhan memberkati.";
+            .$tautan->url()."\n\nJika semua data sudah benar, cukup tekan tombol \"Data kami sudah benar\".\n\n"
+            .'Link ini khusus untuk keluarga Bapak/Ibu, mohon tidak diteruskan.'."\n\nTuhan memberkati.";
 
         return back()->with('tautan', [
             'nama' => $kepala->nama_lengkap,
@@ -165,7 +166,10 @@ class SensusController extends Controller
 
         $perKeluarga = $usulan->groupBy(fn ($u) => $u->kepala_id ?: 'u'.$u->id);
 
-        return view('admin.sensus.antrean', ['perKeluarga' => $perKeluarga, 'bolehUbah' => Akses::bolehUbah('sensus')]);
+        // Anggota baru yang mungkin sudah tercatat (misalnya lewat pindai KK) ditunjukkan sebelum disetujui.
+        $mungkinSama = $usulan->filter(fn ($u) => ! $u->anggota_jemaat_id)->mapWithKeys(fn ($u) => [$u->id => Sensus::mungkinSama($u)])->filter();
+
+        return view('admin.sensus.antrean', ['perKeluarga' => $perKeluarga, 'mungkinSama' => $mungkinSama, 'bolehUbah' => Akses::bolehUbah('sensus')]);
     }
 
     public function setujui(Request $request, UsulanPerubahan $usulan)
@@ -189,7 +193,10 @@ class SensusController extends Controller
         }
         $usulan->data = $data;
 
-        $catatan = Sensus::terapkan($usulan, $request->has('kolom') ? (array) $request->input('kolom') : null, Auth::id());
+        $catatan = Sensus::terapkan($usulan, $request->has('kolom') ? (array) $request->input('kolom') : null, Auth::id(), $request->boolean('orang_baru'));
+        if ($usulan->fresh()->status === 'menunggu') {
+            return back()->with('warning', implode(' ', $catatan));
+        }
         $pesan = 'Usulan untuk '.($usulan->fresh('anggota')->anggota->nama_lengkap ?? 'anggota baru').' disetujui.';
         if ($usulan->laporan === 'pindah') {
             $pesan .= ' Untuk perpindahan, lanjutkan dengan surat atestasi.';
@@ -208,7 +215,7 @@ class SensusController extends Controller
                 continue;
             }
             $catatan = array_merge($catatan, Sensus::terapkan($u, null, Auth::id()));
-            $n++;
+            $n += $u->fresh()->status === 'disetujui' ? 1 : 0;
         }
 
         return back()->with('success', "$n usulan disetujui.")->with('warning', $catatan ? implode(' ', $catatan) : null);
@@ -217,6 +224,7 @@ class SensusController extends Controller
     public function tolak(UsulanPerubahan $usulan)
     {
         Wilayah::pastikanJemaat($usulan->jemaat_id);
+        abort_unless($usulan->status === 'menunggu', 422, 'Usulan ini sudah diproses.');
         $usulan->forceFill(['status' => 'ditolak', 'diproses_oleh' => Auth::id(), 'diproses_pada' => now()])->save();
 
         return back()->with('success', 'Usulan ditolak; data resmi tidak berubah.');
@@ -252,7 +260,7 @@ class SensusController extends Controller
         return [
             'id' => $a->id, 'teks' => $kepala->nama_lengkap, 'anggota' => $serumah->pluck('nama_lengkap')->all(),
             'sektor' => (string) $kepala->sektor_pelayanan, 'unit' => (string) $kepala->unit_pelayanan,
-            'nomor_kk' => (string) $kepala->nomor_kk, 'alamat' => (string) $kepala->alamat_lengkap,
+            'nomor_kk' => (string) $kepala->nomor_kk, 'alamat' => (string) ($kepala->alamat_lengkap ?: $serumah->first(fn ($o) => $o->alamat_lengkap)?->alamat_lengkap),
         ];
     }
 
@@ -315,9 +323,16 @@ class SensusController extends Controller
             'anggota.*.tempat_rantau' => 'nullable|string|max:100',
             'anggota.*.sektor_pelayanan' => 'nullable|string|max:50',
             'anggota.*.unit_pelayanan' => 'nullable|string|max:50',
+            'anggota.*.ganti' => 'nullable|array',
+            'ganti_alamat' => 'nullable|boolean',
         ], ['anggota.required' => 'Belum ada anggota keluarga yang terbaca.']);
         Wilayah::pastikanJemaat((int) $data['jemaat_id']);
 
+        return CocokAnggota::bergiliran((int) $data['jemaat_id'], fn () => $this->simpanKk($request, $data));
+    }
+
+    private function simpanKk(Request $request, array $data)
+    {
         $jemaatId = (int) $data['jemaat_id'];
         $nomorKk = KolomSensus::rapikan('nomor_kk', $data['nomor_kk'] ?? null);
         $baris = collect((array) $request->input('anggota'))->filter(fn ($a) => is_array($a) && trim((string) ($a['nama_lengkap'] ?? '')) !== '');
@@ -361,6 +376,11 @@ class SensusController extends Controller
             $kepalaLama = Keluarga::kepalaAktif($serumahLama);
             $acuan = $serumahLama->isNotEmpty() ? clone Keluarga::kepala($serumahLama) : null;
             $kepalaBaru = null;
+            // Satu keluarga satu alamat: tanpa centang, yang masih kosong mengikuti alamat keluarga yang tercatat, bukan alamat di KK.
+            $alamatKk = trim((string) ($data['alamat_lengkap'] ?? '')) ?: null;
+            $alamatLama = $acuan?->alamat_lengkap ?: $serumahLama->first(fn ($a) => $a->alamat_lengkap)?->alamat_lengkap;
+            $alamat = $alamatLama && empty($data['ganti_alamat']) ? $alamatLama : $alamatKk;
+            $alamatBeda = $alamatLama && $alamatKk && empty($data['ganti_alamat']) && ! KolomSensus::sama('alamat_lengkap', $alamatLama, $alamatKk);
             $pertama = null;
             $kode = $serumahLama->first(fn ($a) => $a->kode_keluarga_internal)?->kode_keluarga_internal // No. KK jemaat tetap walau KK Dukcapil berganti
                 ?? ($nomorKk ? AnggotaJemaat::where('jemaat_id', $jemaatId)->where('nomor_kk', $nomorKk)->whereNotNull('kode_keluarga_internal')->value('kode_keluarga_internal') : null)
@@ -390,7 +410,7 @@ class SensusController extends Controller
                 $keluarga = array_filter([
                     'nomor_kk' => $nomorKk,
                     'kode_keluarga_internal' => $kode,
-                    'alamat_lengkap' => trim((string) ($data['alamat_lengkap'] ?? '')) ?: null,
+                    'alamat_lengkap' => $alamat,
                 ], fn ($v) => $v !== null && $v !== '');
 
                 $keadaan = $isi['keadaan'] ?? 'tinggal';
@@ -423,7 +443,18 @@ class SensusController extends Controller
                         $peranDiKk = $nilai['status_dalam_keluarga'];
                         unset($nilai['status_dalam_keluarga']);
                     }
-                    $ada->update($nilai + $keluarga + $status);
+                    // Isi lama hanya diganti bila petugas mencentangnya; yang kosong dilengkapi.
+                    $ganti = (array) ($isi['ganti'] ?? []);
+                    $tetap = array_filter($nilai, fn ($v, $k) => $ada->{$k} !== null && $ada->{$k} !== '' && ! in_array($k, $ganti, true)
+                        && ! ($k === 'status_dalam_keluarga' && in_array('Kepala Keluarga', [$v, $ada->{$k}], true)), ARRAY_FILTER_USE_BOTH);
+                    $beda = array_filter($tetap, fn ($v, $k) => ! KolomSensus::sama($k, $ada->{$k}, $v), ARRAY_FILTER_USE_BOTH);
+                    if ($beda) {
+                        $dilewati[] = "{$ada->nama_lengkap}: isi lama dipertahankan untuk ".implode(', ', array_map(fn ($k) => KolomSensus::label($k), array_keys($beda))).' (di KK berbeda).';
+                    }
+                    if ($ada->alamat_lengkap && empty($data['ganti_alamat'])) {
+                        unset($keluarga['alamat_lengkap']);
+                    }
+                    $ada->update(array_diff_key($nilai, $tetap) + $keluarga + $status);
                     $diperbarui++;
                     $orang = $ada;
                 } else {
@@ -441,6 +472,10 @@ class SensusController extends Controller
                 if ($peranKepala($isi) && $orang->status_keanggotaan === 'Aktif') {
                     $kepalaBaru = $orang;
                 }
+            }
+
+            if ($alamatBeda) {
+                $dilewati[] = 'Alamat lama dipertahankan karena berbeda dari alamat di KK.';
             }
 
             // Satu KK satu kepala yang aktif; ibu boleh menjadi kepala bila ayah sudah tidak ada.

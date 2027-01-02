@@ -26,6 +26,10 @@
             <x-input-error :messages="$errors->updatePassword->get('password_confirmation')" class="mt-1" />
         </div>
 
+        @if($user->wajib_ganti_sandi && ! session()->has('impersonate_by'))
+            <p class="text-sm text-slate-600">{{ \App\Support\PelindunganData::PETUGAS }}</p>
+        @endif
+
         <div class="flex items-center gap-3 pt-1">
             <x-primary-button>Simpan kata sandi</x-primary-button>
             @if (session('status') === 'password-updated')

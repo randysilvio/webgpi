@@ -45,6 +45,7 @@
                                 <div>
                                     <div class="font-bold text-slate-900">{{ $user->name }}</div>
                                     <div class="text-xs text-slate-500 font-medium">{{ $user->email }}</div>
+                                    @if($user->wajib_ganti_sandi)<div class="text-xs text-amber-700">Kata sandi awal belum diganti</div>@endif
                                 </div>
                             </div>
                         </td>

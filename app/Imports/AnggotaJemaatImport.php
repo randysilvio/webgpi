@@ -8,6 +8,7 @@ use App\Support\CocokAnggota;
 use App\Support\Keluarga;
 use App\Support\KolomAnggota;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Maatwebsite\Excel\Concerns\ToCollection;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -18,6 +19,8 @@ use Maatwebsite\Excel\Concerns\WithMultipleSheets;
  *
  * - Hanya lembar pertama yang dibaca (lembar "Petunjuk" diabaikan).
  * - Pencocokan data lama: NIK, lalu nomor buku induk, lalu nama + tanggal lahir, lalu nama (dalam jemaat yang sama).
+ * - NIK atau nomor induk yang sama tetapi nama dan tanggal lahirnya lain tidak dianggap orang yang sama: data lama tidak disentuh.
+ * - Nama yang hanya mirip (tanggal lahir atau keluarganya sama) ditahan dan dilaporkan, kecuali $miripBaru.
  * - Dua baris bernama sama dalam satu berkas adalah dua orang, kecuali tanggal lahirnya juga sama dan jenis kelaminnya tidak bertentangan.
  * - Kolom kosong tidak menimpa data lama. Dengan $lengkapiSaja, kolom yang sudah terisi di web juga tidak ditimpa, dan
  *   anggota baru dari keluarga yang sudah ada di web mengikuti KK serta sektor/unit versi web.
@@ -47,9 +50,15 @@ class AnggotaJemaatImport implements ToCollection, WithHeadingRow, WithMultipleS
 
     private ?Collection $sektor = null;
 
+    /** @var array<int, object> warga sebelum impor, untuk mengenali nama yang mirip */
+    private array $awal = [];
+
+    /** @var array<string, true> nama yang tertulis persis di berkas */
+    private array $diBerkas = [];
+
     private bool $adaKolomMeninggal;
 
-    public function __construct(private int $jemaatId, private bool $lengkapiSaja = false)
+    public function __construct(private int $jemaatId, private bool $lengkapiSaja = false, private bool $miripBaru = false)
     {
         $this->adaKolomMeninggal = Schema::hasColumn('anggota_jemaat', 'tanggal_meninggal');
     }
@@ -62,13 +71,28 @@ class AnggotaJemaatImport implements ToCollection, WithHeadingRow, WithMultipleS
     public function collection(Collection $baris): void
     {
         $this->warga = [];
-        foreach (AnggotaJemaat::where('jemaat_id', $this->jemaatId)->orderBy('id')->toBase()->get(['id', 'nama_lengkap', 'tanggal_lahir', 'jenis_kelamin']) as $w) {
+        foreach (AnggotaJemaat::where('jemaat_id', $this->jemaatId)->orderBy('id')->toBase()->get(['id', 'nama_lengkap', 'tanggal_lahir', 'jenis_kelamin', 'nomor_kk', 'kode_keluarga_internal']) as $w) {
             $this->catat($w);
+            $this->awal[$w->id] = $w;
+        }
+        foreach ($baris as $row) {
+            $this->diBerkas[CocokAnggota::nama(KolomAnggota::ambil($row->toArray(), 'nama_lengkap'))] = true;
         }
         if ($this->lengkapiSaja && $this->warga) {
             $this->cariAcuan($baris);
         }
 
+        // Disimpan per 200 baris sekaligus: jauh lebih cepat, dan impor yang terputus cukup diulang.
+        foreach ($baris->chunk(200) as $bagian) {
+            DB::transaction(fn () => $this->olah($bagian));
+        }
+        if ($this->sektorBaru) {
+            SektorUnit::segarkanJemaat($this->jemaatId);
+        }
+    }
+
+    private function olah(Collection $baris): void
+    {
         foreach ($baris as $i => $row) {
             $nomorBaris = $i + 2; // baris 1 = judul kolom
             $row = $row->toArray();
@@ -87,6 +111,10 @@ class AnggotaJemaatImport implements ToCollection, WithHeadingRow, WithMultipleS
             try {
                 $anggota = $this->cari($row, $nama);
                 $baru = ! $anggota->exists;
+                if ($baru && ($sebab = $this->perluDiperiksa($row, $nama))) {
+                    $this->dilewati[] = "Baris $nomorBaris ($nama): $sebab";
+                    continue;
+                }
                 $this->isi($anggota, $row, $nama);
                 $anggota->save();
                 $this->terpakai[$anggota->id] = true;
@@ -97,9 +125,44 @@ class AnggotaJemaatImport implements ToCollection, WithHeadingRow, WithMultipleS
                 $this->dilewati[] = "Baris $nomorBaris ($nama): $pesan";
             }
         }
-        if ($this->sektorBaru) {
-            SektorUnit::segarkanJemaat($this->jemaatId);
+    }
+
+    /** Alasan baris ini tidak langsung dimasukkan sebagai orang baru, atau null. */
+    private function perluDiperiksa(array $row, string $nama): ?string
+    {
+        $nik = trim((string) KolomAnggota::ambil($row, 'nik'));
+        if ($nik !== '' && ($p = AnggotaJemaat::with('jemaat:id,nama_jemaat')->where('nik', $nik)->first())) {
+            return "NIK $nik sudah dipakai {$p->nama_lengkap}".((int) $p->jemaat_id === $this->jemaatId ? '' : ' di '.($p->jemaat->nama_jemaat ?? 'jemaat lain')).'. Tidak dimasukkan; periksa NIK-nya.';
         }
+        if ($this->miripBaru) {
+            return null;
+        }
+        $lahir = KolomAnggota::tanggal(KolomAnggota::ambil($row, 'tanggal_lahir'));
+        $jk = KolomAnggota::pilihan('jenis_kelamin', KolomAnggota::ambil($row, 'jenis_kelamin'));
+        $kk = array_filter([trim((string) KolomAnggota::ambil($row, 'nomor_kk')), trim((string) KolomAnggota::ambil($row, 'kode_keluarga_internal'))]);
+        foreach ($this->awal as $w) {
+            $lahirWeb = $w->tanggal_lahir ? substr((string) $w->tanggal_lahir, 0, 10) : null;
+            $serumah = $kk && array_intersect($kk, [$w->nomor_kk, $w->kode_keluarga_internal]);
+            if ($lahir && $lahirWeb ? $lahir !== $lahirWeb : ! $serumah) {
+                continue;
+            }
+            if (isset($this->terpakai[$w->id]) || isset($this->diBerkas[CocokAnggota::nama($w->nama_lengkap)]) || ($jk && $w->jenis_kelamin && $jk !== $w->jenis_kelamin)
+                || ! CocokAnggota::mirip($nama, $w->nama_lengkap)) {
+                continue;
+            }
+
+            return "mirip dengan {$w->nama_lengkap} yang sudah terdaftar (".($lahir && $lahirWeb ? 'tanggal lahir' : 'keluarga').' sama). Tidak dimasukkan; samakan namanya bila orangnya sama.';
+        }
+
+        return null;
+    }
+
+    /** Nomor yang sama baru berarti orang yang sama bila nama atau tanggal lahirnya mendukung. */
+    private function orangnyaSama(AnggotaJemaat $a, array $row, string $nama): bool
+    {
+        $lahir = KolomAnggota::tanggal(KolomAnggota::ambil($row, 'tanggal_lahir'));
+
+        return CocokAnggota::mirip($nama, $a->nama_lengkap) || ($lahir && $a->tanggal_lahir && $lahir === substr((string) $a->tanggal_lahir, 0, 10));
     }
 
     private function catat(object $w): void
@@ -157,11 +220,11 @@ class AnggotaJemaatImport implements ToCollection, WithHeadingRow, WithMultipleS
         $dasar = fn () => AnggotaJemaat::where('jemaat_id', $this->jemaatId);
 
         $nik = trim((string) KolomAnggota::ambil($row, 'nik'));
-        if ($nik !== '' && ($a = AnggotaJemaat::where('nik', $nik)->where('jemaat_id', $this->jemaatId)->first())) {
+        if ($nik !== '' && ($a = AnggotaJemaat::where('nik', $nik)->where('jemaat_id', $this->jemaatId)->first()) && $this->orangnyaSama($a, $row, $nama)) {
             return $a;
         }
         $induk = trim((string) KolomAnggota::ambil($row, 'nomor_buku_induk'));
-        if ($induk !== '' && ($a = $dasar()->where('nomor_buku_induk', $induk)->first()) && (! $this->lengkapiSaja || CocokAnggota::nama($a->nama_lengkap) === CocokAnggota::nama($nama))) {
+        if ($induk !== '' && ($a = $dasar()->where('nomor_buku_induk', $induk)->first()) && ($this->lengkapiSaja ? CocokAnggota::nama($a->nama_lengkap) === CocokAnggota::nama($nama) : $this->orangnyaSama($a, $row, $nama))) {
             return $a;
         }
         $lahir = KolomAnggota::tanggal(KolomAnggota::ambil($row, 'tanggal_lahir'));
@@ -260,7 +323,7 @@ class AnggotaJemaatImport implements ToCollection, WithHeadingRow, WithMultipleS
         }
         // Nomor induk yang di web sudah dipakai orang lain tidak diambil alih; orangnya tetap masuk.
         $induk = $teks('nomor_buku_induk');
-        if ($this->lengkapiSaja && $induk !== '' && ! $a->nomor_buku_induk && ($pemilik = AnggotaJemaat::withTrashed()->where('nomor_buku_induk', $induk)->first())) {
+        if ($induk !== '' && $a->nomor_buku_induk !== $induk && (! $this->lengkapiSaja || ! $a->nomor_buku_induk) && ($pemilik = AnggotaJemaat::withTrashed()->where('nomor_buku_induk', $induk)->first())) {
             $this->dilewati[] = "{$a->nama_lengkap}: nomor induk $induk sudah dipakai {$pemilik->nama_lengkap}, jadi nomor induknya dikosongkan.";
             $row['nomor_buku_induk'] = '';
         }

@@ -22,7 +22,7 @@ class Pemeriksaan
 {
     /** kode => [judul, yang diperiksa] */
     public const DAFTAR = [
-        'server' => ['Server', 'Versi PHP, ekstensi, izin tulis folder, sisa ruang, dan batas unggah.'],
+        'server' => ['Server', 'Versi PHP, ekstensi, OPcache, izin tulis folder, sisa ruang, dan batas unggah.'],
         'basisdata' => ['Database', 'Sambungan dan pembaruan tabel (migrasi) yang belum dijalankan.'],
         'keamanan' => ['Keamanan', 'Pengaturan server, kata sandi lemah, akun contoh, dan berkas yang terbuka. Dapat memakan waktu satu menit.'],
         'galat' => ['Catatan galat', 'Galat yang tercatat di server selama 7 hari terakhir.'],
@@ -93,6 +93,7 @@ class Pemeriksaan
         $this->cek(version_compare(PHP_VERSION, '8.1', '>='), 'PHP '.PHP_VERSION, 'Aplikasi memerlukan PHP 8.1 atau lebih baru.');
         $kurang = array_filter(['pdo_mysql', 'mbstring', 'gd', 'zip', 'fileinfo', 'dom', 'openssl', 'curl'], fn ($e) => ! extension_loaded($e));
         $this->cek(! $kurang, 'Ekstensi PHP lengkap', 'Aktifkan di panel hosting: '.implode(', ', $kurang).'.');
+        $this->periksaOpcache();
         foreach (['storage/app', 'storage/logs', 'storage/framework/views', 'storage/framework/cache', 'bootstrap/cache'] as $f) {
             $this->cek(is_writable(base_path($f)), "Folder $f dapat ditulisi", 'Ubah izin folder menjadi 775.');
         }
@@ -103,6 +104,17 @@ class Pemeriksaan
         }
         $unggah = min($this->bita(ini_get('upload_max_filesize')), $this->bita(ini_get('post_max_size')));
         $this->cek($unggah >= 5 * 1048576, 'Batas unggah '.round($unggah / 1048576).' MB', 'Lampiran surat boleh 5 MB. Naikkan upload_max_filesize dan post_max_size.', 'awas');
+    }
+
+    /** Dibaca dari permintaan web ini, jadi yang dinilai PHP situs, bukan PHP terminal. */
+    private function periksaOpcache(): void
+    {
+        $aktif = extension_loaded('Zend OPcache') && filter_var(ini_get(PHP_SAPI === 'cli' ? 'opcache.enable_cli' : 'opcache.enable'), FILTER_VALIDATE_BOOL);
+        $this->cek($aktif, $aktif ? 'OPcache aktif' : 'OPcache belum aktif', 'Halaman dapat dibuka lebih cepat bila OPcache menyala. Di hPanel: Lanjutan → Konfigurasi PHP → Ekstensi PHP → centang opcache → Simpan.', 'awas');
+        $status = $aktif && function_exists('opcache_get_status') ? @opcache_get_status(false) : false;
+        if (is_array($status) && ! empty($status['cache_full'])) {
+            $this->catat('awas', 'Memori OPcache penuh', 'Naikkan opcache.memory_consumption menjadi 128 atau lebih di Opsi PHP.');
+        }
     }
 
     private function periksaBasisdata(): void

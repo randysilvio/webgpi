@@ -99,6 +99,17 @@ class KolomSensus
         };
     }
 
+    /** Isi lama dan baru dianggap sama bila hanya berbeda huruf besar/kecil, spasi, atau tanda baca. */
+    public static function sama(string $kolom, $lama, $baru): bool
+    {
+        if (str_starts_with($kolom, 'tanggal_')) {
+            return substr((string) $lama, 0, 10) === substr((string) $baru, 0, 10);
+        }
+        $ringkas = fn ($v) => preg_replace('/[^\p{L}\p{N}]/u', '', mb_strtolower((string) $v));
+
+        return $ringkas($lama) === $ringkas($baru);
+    }
+
     private static function pendidikan(string $besar, string $asli): ?string
     {
         if (in_array($asli, self::PILIHAN['pendidikan'], true)) {

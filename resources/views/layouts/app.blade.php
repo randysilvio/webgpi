@@ -286,7 +286,7 @@
             }, 0);
         });
     </script>
-    <script src="{{ asset('js/offlineManager.js') }}"></script>
+    <script src="{{ asset('js/offlineManager.js') }}?v=3"></script>
     <script src="{{ asset('js/tetap-posisi.js') }}?v={{ filemtime(public_path('js/tetap-posisi.js')) }}"></script>
     @stack('scripts')
     @include('layouts.partials.ikon')

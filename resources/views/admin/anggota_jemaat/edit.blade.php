@@ -32,6 +32,7 @@
 <form action="{{ route('admin.anggota-jemaat.update', $anggotaJemaat->id) }}" method="POST" enctype="multipart/form-data" class="offline-ready">
     @csrf
     @method('PUT')
+    <input type="hidden" name="_awal" value="{{ \App\Support\SuntingBersama::potret($anggotaJemaat) }}">
     <div class="space-y-6 max-w-6xl mx-auto">
         
         {{-- SECTION 1: DATA PRIBADI --}}

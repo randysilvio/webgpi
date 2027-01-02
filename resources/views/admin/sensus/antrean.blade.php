@@ -64,7 +64,9 @@
                                             <tr>
                                                 <td><input type="checkbox" name="kolom[]" value="{{ $k }}" checked></td>
                                                 <td class="text-slate-600">{{ KolomSensus::label($k) }}{{ isset($kel[$k]) ? ' (seluruh keluarga)' : '' }}</td>
-                                                <td class="text-slate-500">{{ $tampil($k, $lama[$k] ?? ($a ? (isset($kel[$k]) ? $kepala?->{$k} : null) : null)) }}</td>
+                                                <td class="text-slate-500">{{ $tampil($k, $a ? (isset($kel[$k]) ? $kepala : $a)?->{$k} : null) }}
+                                                    @if($a && array_key_exists($k, $lama) && ! KolomSensus::sama($k, $a->{$k}, $lama[$k]))<span class="block text-xs text-amber-700">Diubah kantor setelah warga mengirim</span>@endif
+                                                </td>
                                                 <td>
                                                     @php $pil = KolomSensus::pilihan($k); @endphp
                                                     @if(! $bolehUbah)
@@ -83,6 +85,12 @@
                                     </table>
                                 </div>
                                 <input type="hidden" name="kolom[]" value="__">
+                            @endif
+                            @if($bolehUbah && isset($mungkinSama[$u->id]))
+                                <div class="alert alert-warning"><div>
+                                    <p>Mungkin sudah terdaftar: <b>{{ implode(', ', $mungkinSama[$u->id]) }}</b>. Orang yang sama akan dilengkapi datanya, tidak dibuat dua kali.</p>
+                                    <label class="mt-1 flex items-center gap-2"><input type="checkbox" name="orang_baru" value="1"> Ini orang baru, bukan orang di atas</label>
+                                </div></div>
                             @endif
                             @if($bolehUbah)
                                 <div class="flex gap-2">

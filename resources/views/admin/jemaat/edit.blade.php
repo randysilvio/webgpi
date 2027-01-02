@@ -16,6 +16,7 @@
 <form action="{{ route('admin.jemaat.update', $jemaat->id) }}" method="POST" enctype="multipart/form-data" class="offline-ready">
     @csrf
     @method('PUT')
+    <input type="hidden" name="_awal" value="{{ \App\Support\SuntingBersama::potret($jemaat) }}">
     <div class="space-y-6 max-w-5xl mx-auto">
         
         <div class="grid grid-cols-1 md:grid-cols-2 gap-6">

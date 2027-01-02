@@ -141,9 +141,14 @@ class PindaiKtpController extends Controller
             'sektor_pelayanan' => 'nullable|string|max:50',
             'unit_pelayanan' => 'nullable|string|max:50',
         ]);
-        $jemaatId = $request->integer('jemaat_id');
-        Wilayah::pastikanJemaat($jemaatId);
+        Wilayah::pastikanJemaat($request->integer('jemaat_id'));
 
+        return CocokAnggota::bergiliran($request->integer('jemaat_id'), fn () => $this->simpanKtp($request));
+    }
+
+    private function simpanKtp(Request $request)
+    {
+        $jemaatId = $request->integer('jemaat_id');
         // Nilai dari KTP (sudah diperiksa petugas), dirapikan ke pilihan resmi aplikasi.
         $nilai = [];
         foreach (self::KOLOM_KTP as $k) {

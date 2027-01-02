@@ -194,6 +194,11 @@ class JemaatController extends Controller
             'jumlah_total_jiwa' => 'nullable|integer|min:0',
             'foto_gereja_path' => 'nullable|image|mimes:jpeg,png,jpg,gif|max:2048',
         ]);
+        [$validatedData, $bentrok] = \App\Support\SuntingBersama::saring($jemaat, $this->dataTitik($validatedData), $request->input('_awal'));
+        if ($bentrok) {
+            return redirect()->route('admin.jemaat.edit', $jemaat)->withInput($request->except('_awal', 'foto_gereja_path'))
+                ->with('error', 'Belum disimpan. Selama formulir ini terbuka, pengguna lain sudah mengubah: '.implode(', ', array_map(fn ($k) => str_replace('_', ' ', $k), $bentrok)).'. Periksa, lalu simpan lagi bila isian Anda yang benar.');
+        }
 
         if ($request->hasFile('foto_gereja_path')) {
             if ($jemaat->foto_gereja_path && Storage::disk('public')->exists($jemaat->foto_gereja_path)) {
@@ -202,7 +207,7 @@ class JemaatController extends Controller
             $validatedData['foto_gereja_path'] = $request->file('foto_gereja_path')->store('jemaat_photos', 'public');
         }
 
-        $jemaat->update($this->dataTitik($validatedData));
+        $jemaat->update($validatedData);
 
         return redirect()->route('admin.jemaat.index')->with('success', 'Data Jemaat berhasil diperbarui.'.\App\Support\PindahKlasis::ambilCatatan());
     }

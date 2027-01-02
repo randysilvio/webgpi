@@ -4,6 +4,12 @@
 
 @section('content')
 <div class="space-y-6">
+    @if(session('catatanImpor'))
+        <div class="alert alert-warning"><div class="w-full">
+            <p class="font-semibold">{{ count(session('catatanImpor')) }} catatan impor. Baris yang disebut di bawah perlu diperiksa.</p>
+            <ol class="mt-2 max-h-72 list-decimal overflow-auto pl-6 text-sm">@foreach(session('catatanImpor') as $c)<li>{{ $c }}</li>@endforeach</ol>
+        </div></div>
+    @endif
 
     {{-- HEADER & TOOLS --}}
     <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">

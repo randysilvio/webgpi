@@ -18,6 +18,8 @@
         @if($menunggu)
             <p class="text-xs text-amber-700 bg-amber-50 rounded-lg px-3 py-2">Ada {{ $menunggu }} perubahan yang sudah Anda kirim dan sedang diperiksa. Mengirim lagi akan menggantikan perubahan itu.</p>
         @endif
+        @if($errors->any())<p class="text-sm text-red-700" role="alert">{{ $errors->first() }}</p>@endif
+        <p class="text-sm text-slate-600">{{ \App\Support\PelindunganData::RINGKAS }}</p>
         <form method="POST" action="{{ route('perbarui-data.store', $tautan->token) }}">@csrf
             <button class="btn-primary w-full mt-2 !h-12 text-base">Data kami sudah benar</button>
         </form>

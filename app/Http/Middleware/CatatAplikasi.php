@@ -4,8 +4,12 @@ namespace App\Http\Middleware;
 
 use App\Support\Aplikasi;
 use Closure;
+use Illuminate\Contracts\Cache\LockTimeoutException;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 
 /**
@@ -13,6 +17,8 @@ use Illuminate\Support\Facades\Cookie;
  *    aplikasi Android sekaligus menyalakan mode inti (menu pendataan saja).
  * 2. Kiriman dari antrean luring (header X-Luring) dijawab JSON, bukan redirect, supaya perangkat tahu
  *    pasti apakah data diterima atau ditolak (mis. NIK ganda) dan bisa menampilkan alasannya.
+ * 3. Header X-Kiriman (nomor unik per pengisian formulir): bila jawaban pertama tidak sampai karena sinyal putus dan
+ *    perangkat mengirim lagi, data tidak diproses dua kali; jawaban yang sama diulang.
  */
 class CatatAplikasi
 {
@@ -28,6 +34,31 @@ class CatatAplikasi
             }
         }
 
+        $nomor = (string) $request->header('X-Kiriman');
+        if ($request->headers->has('X-Luring') && $request->getRealMethod() === 'POST' && preg_match('/^[A-Za-z0-9-]{8,64}$/', $nomor)) {
+            $kunci = 'kiriman:'.(Auth::id() ?? 0).":$nomor";
+            try {
+                return Cache::lock("$kunci:giliran", 120)->block(20, function () use ($kunci, $request, $next) {
+                    if ($jawab = Cache::get($kunci)) {
+                        return response()->json($jawab);
+                    }
+                    $response = $this->jawab($request, $next);
+                    if ($response instanceof JsonResponse && $response->isSuccessful() && ($isi = $response->getData(true)) && ($isi['ok'] ?? false)) {
+                        Cache::put($kunci, $isi, now()->addDays(14));
+                    }
+
+                    return $response;
+                });
+            } catch (LockTimeoutException) {
+                return response()->json(['ok' => false, 'pesan' => 'Kiriman ini masih diproses.'], 503);
+            }
+        }
+
+        return $this->jawab($request, $next);
+    }
+
+    private function jawab(Request $request, Closure $next)
+    {
         $response = $next($request);
 
         // getRealMethod: formulir ubah dikirim sebagai POST dengan _method=PUT dan harus dijawab JSON juga.

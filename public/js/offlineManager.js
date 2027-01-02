@@ -7,6 +7,7 @@
  * Semua isian disimpan apa adanya (termasuk kolom[] ganda dan berkas), jadi tidak ada isian yang hilang.
  * Server menjawab kiriman antrean dengan JSON (middleware CatatAplikasi), sehingga penolakan
  * (mis. NIK ganda) tampil jelas di daftar antrean dan tidak dianggap terkirim.
+ * Setiap pengisian membawa nomor unik (X-Kiriman), sehingga kiriman ulang tidak diproses dua kali.
  */
 (function () {
     const DB_NAME = 'SIMGPI_OfflineDB';
@@ -102,8 +103,13 @@
         return fd;
     }
 
-    async function masukAntrean(form, entri, alasan) {
+    const nomorBaru = () => (window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12));
+    /** Server sibuk atau sedang diperbarui: dicoba lagi nanti, bukan penolakan data. */
+    const sibuk = res => [429, 500, 502, 503, 504].includes(res.status);
+
+    async function masukAntrean(form, entri, alasan, nomor) {
         await simpan({
+            nomor: nomor,
             action: form.action,
             method: 'POST',
             label: form.dataset.luringLabel || document.title.split('·')[0].trim(),
@@ -132,9 +138,10 @@
         const fd = new FormData(form);
         if (e.submitter && e.submitter.name) fd.append(e.submitter.name, e.submitter.value);
         const entri = Array.from(fd.entries());
+        const nomor = nomorBaru();
 
         if (!navigator.onLine) {
-            return masukAntrean(form, entri, 'Tidak ada sinyal.');
+            return masukAntrean(form, entri, 'Tidak ada sinyal.', nomor);
         }
 
         kunci(true);
@@ -142,11 +149,15 @@
         try {
             res = await denganBatas(fetch(form.action, {
                 method: 'POST', body: fd, credentials: 'same-origin',
-                headers: { 'X-Luring': 'kirim' },
+                headers: { 'X-Luring': 'kirim', 'X-Kiriman': nomor },
             }), BATAS_KIRIM_MS);
         } catch (err) {
             kunci(false);
-            return masukAntrean(form, entri, 'Sinyal terlalu lemah.');
+            return masukAntrean(form, entri, 'Sinyal terlalu lemah.', nomor);
+        }
+        if (res.status === 429 || res.status >= 502) {
+            kunci(false);
+            return masukAntrean(form, entri, 'Server sedang sibuk.', nomor);
         }
 
         const jenis = res.headers.get('Content-Type') || '';
@@ -154,7 +165,7 @@
             const j = await res.json().catch(() => ({}));
             kunci(false);
             // Sesi habis: data jangan hilang; simpan dulu, kirim setelah masuk lagi.
-            if (j.sesi) return masukAntrean(form, entri, 'Sesi berakhir, silakan masuk lagi.');
+            if (j.sesi) return masukAntrean(form, entri, 'Sesi berakhir, silakan masuk lagi.', nomor);
             if (j.ok && form._buangDraf) form._buangDraf();
             if (j.arah) { location.href = j.arah; return; }
             if (j.pesan) kabar(j.pesan, j.ok ? 'ok' : 'galat');
@@ -188,15 +199,19 @@
 
         for (const item of isi) {
             const entri = item.entri || Object.entries(item.data || {});
+            // Simpanan dari versi lama belum bernomor: diberi sekali lalu dipakai terus.
+            if (!item.nomor) { item.nomor = nomorBaru(); await simpan(item); }
             try {
                 let res = await denganBatas(fetch(item.action, {
                     method: 'POST', body: dataForm(entri, token), credentials: 'same-origin',
-                    headers: { 'X-Luring': 'antre', 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
+                    headers: { 'X-Luring': 'antre', 'X-Kiriman': item.nomor, 'X-Requested-With': 'XMLHttpRequest', Accept: 'application/json' },
                 }), BATAS_KIRIM_MS);
                 if (res.status === 419) {
                     token = await tokenBaru();
-                    res = await fetch(item.action, { method: 'POST', body: dataForm(entri, token), credentials: 'same-origin', headers: { 'X-Luring': 'antre', Accept: 'application/json' } });
+                    res = await fetch(item.action, { method: 'POST', body: dataForm(entri, token), credentials: 'same-origin', headers: { 'X-Luring': 'antre', 'X-Kiriman': item.nomor, Accept: 'application/json' } });
                 }
+                // Galat 500 dicoba tiga kali sebelum ditandai ditolak, supaya antrean tidak tertahan selamanya.
+                if (sibuk(res) && (res.status !== 500 || (item.coba = (item.coba || 0) + 1) < 3)) { await simpan(item); putus = true; break; }
                 if (res.status === 401) { putus = true; kabar('Sesi berakhir. Masuk lagi untuk mengirim data di perangkat.', 'galat'); break; }
                 const j = await res.json().catch(() => null);
                 if (res.ok && (!j || j.ok !== false)) {

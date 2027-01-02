@@ -241,6 +241,7 @@
         <div class="border-t border-white/10">
             <div class="wadah py-6 flex flex-col sm:flex-row justify-between gap-2 text-sm text-white/70">
                 <p>&copy; {{ date('Y') }} {{ $namaSitus }}</p>
+                <a href="{{ route('pelindungan-data') }}" class="hover:text-white">Pelindungan data pribadi</a>
                 <a href="{{ route('login') }}" class="hover:text-white">Sistem informasi manajemen</a>
             </div>
         </div>

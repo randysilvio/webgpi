@@ -19,6 +19,14 @@
 <form action="{{ route('admin.anggota-jemaat.store') }}" method="POST" enctype="multipart/form-data" class="offline-ready" data-draf="anggota-baru">
     @csrf
     <div class="space-y-6 max-w-6xl mx-auto">
+        @if(session('mungkinSama'))
+            <div class="alert alert-warning"><div>
+                <p>Mungkin sudah terdaftar:
+                    @foreach(session('mungkinSama') as $id => $nama)<a href="{{ route('admin.anggota-jemaat.show', $id) }}" target="_blank" class="font-semibold underline">{{ $nama }}</a>{{ $loop->last ? '.' : ', ' }}@endforeach
+                </p>
+                <label class="mt-1 flex items-center gap-2"><input type="checkbox" name="bukan_sama" value="1"> Ini orang yang berbeda, tetap daftarkan</label>
+            </div></div>
+        @endif
         
         {{-- SECTION 1: DATA PRIBADI --}}
         <div class="bg-white border border-slate-200/80 p-5 rounded-2xl shadow-halus">
