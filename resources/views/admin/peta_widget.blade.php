@@ -54,7 +54,11 @@
         @media (prefers-reduced-motion: reduce) { .nama-klasis { transition: none; } }
         @media (max-width: 640px) { .leaflet-container .leaflet-control-attribution { font-size: 10px; } }
         /* Jemaat di layar: warnanya mengikuti klasis. Ukurannya mengikuti jarak pandang, dan disembunyikan saat seluruh Papua terlihat. */
-        .titik-klasis { left: -7px; top: -7px; width: 14px; height: 14px; }
+        /* Titik kantor: --k diatur menurut jarak pandang, kecil saat seluruh Papua terlihat supaya tidak bertumpuk. */
+        .titik-klasis { --s: var(--k, 12px); left: calc(var(--s) / -2); top: calc(var(--s) / -2); width: var(--s); height: var(--s); border-width: max(1px, calc(var(--s) / 7)); transition: width .15s, height .15s, left .15s, top .15s; }
+        .titik-klasis::after { content: ''; position: absolute; inset: -5px; border-radius: 50%; }
+        .titik-kecil .titik-klasis { box-shadow: 0 0 0 .5px rgba(21,23,28,.6); }
+        .sorot-klasis .titik-klasis { --s: 12px; }
         .pin-jemaat { --u: 8px; left: calc(var(--u) / -2); top: calc(var(--u) / -2); width: var(--u); height: var(--u); border: 1px solid #fff; background: var(--warna); box-shadow: none; }
         .pin-jemaat.kira { border: 2px solid var(--warna); background: #fff; }
         .pin-jemaat::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
@@ -125,7 +129,8 @@
         .longgar #sisipan { height: 5.1cm; }
         .longgar .letak + .keterangan .butir { display: grid; }
         .nomor { position: absolute; left: -9px; top: -8px; width: 18px; height: 16px; border: 1px solid #fff; border-radius: 8px; font: bold 10px/14px 'Times New Roman', Times, serif; text-align: center; }
-        .titik-klasis { left: -4.5px; top: -4.5px; width: 9px; height: 9px; border: 2px solid #15171c; background: #fff !important; box-shadow: 0 0 0 1px #fff; }
+        .titik-klasis { left: -4px; top: -4px; width: 8px; height: 8px; border: 2px solid #15171c; background: #fff !important; box-shadow: 0 0 0 1px #fff; }
+        .papua-utuh .titik-klasis { left: -3px; top: -3px; width: 6px; height: 6px; border-width: 1.5px; box-shadow: 0 0 0 .75px #fff; }
         .nama-laut { position: absolute; transform: translate(-50%, -50%); width: max-content; color: #5d8aa6; font: italic 11px/1.15 'Times New Roman', Times, serif; letter-spacing: .08em; text-align: center; }
         .nama-tunjuk { position: absolute; transform: translate(-50%, -50%); padding: 3px 8px; border: 1px solid #1f2937; background: #fff; color: #000; font: bold 13px/1.15 'Times New Roman', Times, serif; white-space: nowrap; }
         /* Jemaat hanya di cetakan satu klasis, sewarna klasisnya seperti di layar. */
@@ -182,7 +187,7 @@
             </div>
         </div>
         <div class="isi">
-            <div class="bingkai">
+            <div class="bingkai {{ $papuaUtuh ? 'papua-utuh' : '' }}">
                 <div id="map"></div>
                 <svg class="utara" viewBox="0 0 38 52" aria-label="Arah utara"><text x="19" y="11" text-anchor="middle" font-size="13" font-weight="bold" font-family="Times New Roman, serif" fill="#1f2937">U</text><circle cx="19" cy="33" r="13" fill="#fff" fill-opacity=".7" stroke="#1f2937" stroke-width=".8"/><path d="M19 15 24 33H14Z" fill="#1f2937"/><path d="M19 51 24 33H14Z" fill="#fff" stroke="#1f2937" stroke-width=".8" stroke-linejoin="round"/></svg>
             </div>
@@ -422,6 +427,9 @@
         kelas.toggle('pin-sembunyi', ! tampil[jarak]);
         kelas.toggle('pin-jauh', jarak === 'jauh' && data.length > 1);
         kelas.toggle('pin-dekat', z >= 10);
+        const titik = data.length === 1 ? 12 : Math.min(14, Math.max(6, 6 + (z - 5.5) * 2.5));
+        map.getContainer().style.setProperty('--k', titik + 'px');
+        kelas.toggle('titik-kecil', titik < 9);
         if (saklar) saklar.checked = tampil[jarak];
     };
     map.on('zoomend', aturJemaat);
