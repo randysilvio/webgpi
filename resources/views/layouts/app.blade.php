@@ -289,6 +289,10 @@
     <script src="{{ asset('js/offlineManager.js') }}?v=3"></script>
     <script src="{{ asset('js/tetap-posisi.js') }}?v={{ filemtime(public_path('js/tetap-posisi.js')) }}"></script>
     @stack('scripts')
+    <script>
+        // Daftar pilihan yang bisa dicari (Select2): begitu dibuka, kursor langsung di kotak carinya.
+        window.jQuery?.(document).on('select2:open', () => document.querySelector('.select2-container--open .select2-search__field')?.focus());
+    </script>
     @include('layouts.partials.ikon')
 </body>
 </html>

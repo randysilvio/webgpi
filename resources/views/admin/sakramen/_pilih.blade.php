@@ -1,4 +1,4 @@
-{{-- Kotak pilihan yang bisa dicari (Select2) untuk daftar anggota yang panjang. --}}
+{{-- Kotak pilihan yang bisa dicari (Select2) untuk daftar yang panjang: beri kelas "pilih-cari" pada select. --}}
 @once
     @push('styles')
         <link href="{{ asset('aset/css/select2-4.1.0.min.css') }}" rel="stylesheet" />

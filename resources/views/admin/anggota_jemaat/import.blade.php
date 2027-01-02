@@ -3,8 +3,6 @@
 @section('title', 'Migrasi Pangkalan Data Anggota Jemaat')
 
 @section('content')
-<link href="{{ asset('aset/css/select2-4.1.0.min.css') }}" rel="stylesheet" />
-
 <div class="max-w-2xl mx-auto mt-8">
     <div class="bg-white rounded-2xl border border-slate-200/80 shadow-halus overflow-hidden">
         
@@ -24,11 +22,11 @@
                     
                     {{-- Dropdown Jemaat Select2 --}}
                     <div class="bg-slate-50 p-5 rounded-lg border border-slate-300 shadow-sm">
-                        <label class="label">Tentukan Target Jemaat Induk <span class="text-red-600">*</span></label>
-                        <select name="jemaat_id" id="select-jemaat" class="input w-full" required>
-                            <option value="">Ketik untuk Mencari Institusi Jemaat</option>
+                        <label class="label" for="select-jemaat">Tentukan Target Jemaat Induk <span class="text-red-600">*</span></label>
+                        <select name="jemaat_id" id="select-jemaat" class="input w-full pilih-cari" data-placeholder="Pilih jemaat" required>
+                            <option value=""></option>
                             @foreach($jemaatOptions as $id => $nama)
-                                <option value="{{ $id }}">{{ $nama }}</option>
+                                <option value="{{ $id }}" @selected(count($jemaatOptions) === 1 || (int) old('jemaat_id') === $id)>{{ $nama }}</option>
                             @endforeach
                         </select>
                         <p class="text-xs text-slate-500 mt-2 font-bold">
@@ -68,41 +66,14 @@
     </div>
 </div>
 
-{{-- Script Select2 --}}
+@include('admin.sakramen._pilih')
 @push('scripts')
-<script src="{{ asset('aset/js/jquery-3.6.0.min.js') }}"></script>
-<script src="{{ asset('aset/js/select2-4.1.0.min.js') }}"></script>
 <script>
-    $(document).ready(function() {
-        $('#select-jemaat').select2({
-            placeholder: "Ketik nama jemaat",
-            allowClear: true,
-            width: '100%'
-        });
+    // Memilih jemaat adalah langkah pertama: di komputer daftarnya langsung terbuka, tinggal ketik.
+    $(function () {
+        const pilih = $('#select-jemaat');
+        if (! pilih.val() && matchMedia('(hover: hover) and (pointer: fine)').matches) pilih.select2('open');
     });
 </script>
-@endpush
-
-{{-- Custom CSS untuk menyelaraskan Select2 dengan gaya Tailwind yang tajam --}}
-@push('styles')
-<style>
-    .select2-container .select2-selection--single {
-        height: 42px !important;
-        border-color: #d1d5db !important;
-        border-radius: 0.25rem !important; /* Rounded biasa (bukan full/lg) */
-        display: flex !important;
-        align-items: center !important;
-        background-color: #ffffff;
-    }
-    .select2-container--default .select2-selection--single .select2-selection__arrow {
-        height: 40px !important;
-    }
-    .select2-container--default .select2-selection--single .select2-selection__placeholder {
-        font-size: 10px;
-        font-weight: bold;
-        letter-spacing: 0.05em;
-        color: #9ca3af;
-    }
-</style>
 @endpush
 @endsection

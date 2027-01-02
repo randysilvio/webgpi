@@ -53,6 +53,20 @@ class TempatIbadahTest extends TestCase
         return StrukturOrganisasi::create(['lingkup' => 'jemaat', 'jemaat_id' => $this->jemaat->id, 'badan' => 'Majelis Jemaat', 'jabatan' => 'Ketua', 'pegawai_id' => $p->id, 'urutan' => 1, 'aktif' => true]);
     }
 
+    public function test_pilihan_jemaat_bisa_dicari(): void
+    {
+        $p = $this->pendeta('Abner Ibadah', ['jemaat_ibadah_id' => $this->jemaat->id]);
+        $this->get(route('admin.kepegawaian.pegawai.create'))->assertOk()->assertSee('name="jemaat_ibadah_id" class="input w-full pilih-cari"', false)->assertSee('select2-4.1.0.min.js')->assertSee('select2:open');
+        $this->get(route('admin.kepegawaian.pegawai.edit', $p))->assertOk()->assertSee('name="jemaat_ibadah_id" class="input w-full pilih-cari"', false);
+        $this->get(route('admin.kepegawaian.pegawai.mutasi.create', $p))->assertOk()->assertSee('name="tempat_ibadah" class="input pilih-cari"', false);
+
+        // Impor: satu-satunya jemaat langsung terpilih; bila jemaatnya dari beberapa klasis, nama klasis ikut ditulis.
+        $impor = route('admin.anggota-jemaat.import-form');
+        $this->get($impor)->assertOk()->assertSee('value="'.$this->jemaat->id.'" selected', false)->assertDontSee('JEMAAT EDEN WERI (');
+        Jemaat::create(['nama_jemaat' => 'JEMAAT EDEN WERI', 'klasis_id' => Klasis::create(['nama_klasis' => 'KLASIS MERAUKE'])->id, 'kode_jemaat' => 'MRK-01']);
+        $this->get($impor)->assertSee('JEMAAT EDEN WERI (KLASIS FAKFAK)')->assertSee('JEMAAT EDEN WERI (KLASIS MERAUKE)')->assertDontSee('value="'.$this->jemaat->id.'" selected', false);
+    }
+
     public function test_ketua_majelis_jemaat_hanya_dari_struktur(): void
     {
         $ibadah = $this->pendeta('Abner Ibadah', ['jemaat_ibadah_id' => $this->jemaat->id]);

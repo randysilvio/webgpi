@@ -544,10 +544,12 @@ class AnggotaJemaatController extends Controller
 
     public function showImportForm()
     {
-        $klasisOptions = Wilayah::daftarKlasis();
-        $jemaatOptions = Wilayah::daftarJemaat()->pluck('nama_jemaat', 'id');
+        $jemaat = Wilayah::daftarJemaat()->load('klasis');
+        // Nama jemaat yang sama ada di beberapa klasis; nama klasisnya disertakan supaya berkas tidak masuk ke jemaat yang keliru.
+        $banyakKlasis = $jemaat->pluck('klasis_id')->unique()->count() > 1;
+        $jemaatOptions = $jemaat->mapWithKeys(fn ($j) => [$j->id => $j->nama_jemaat.($banyakKlasis && $j->klasis ? ' ('.$j->klasis->nama_klasis.')' : '')]);
 
-        return view('admin.anggota_jemaat.import', compact('klasisOptions', 'jemaatOptions'));
+        return view('admin.anggota_jemaat.import', compact('jemaatOptions'));
     }
 
     // --- IMPORT ACTION ---

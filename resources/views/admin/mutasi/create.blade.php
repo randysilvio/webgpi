@@ -156,7 +156,7 @@
             @if(\App\Models\Pegawai::adaKolomIbadah())
             <div x-show="!selesai" class="md:w-1/2">
                 <label class="label" for="tempat_ibadah">Tempat beribadah setelah pindah</label>
-                <select id="tempat_ibadah" name="tempat_ibadah" class="input" :disabled="selesai">
+                <select id="tempat_ibadah" name="tempat_ibadah" class="input pilih-cari" :disabled="selesai">
                     <option value="">Ikut jemaat tujuan</option>
                     <option value="tetap" @selected(old('tempat_ibadah') === 'tetap')>Tetap: {{ $pegawai->jemaatIbadah->nama_jemaat ?? 'belum dicatat' }}</option>
                     @foreach($klasisList as $k)
@@ -165,6 +165,7 @@
                         </optgroup>
                     @endforeach
                 </select>
+                @include('admin.sakramen._pilih')
                 @error('tempat_ibadah')<p class="field-error">{{ $message }}</p>@enderror
             </div>
             @endif
